@@ -3346,6 +3346,8 @@ include:
     name: review-deskops-plugin-de-sldb-b05-node-1
   - path: desk/reviews/deskops-plugin-de-sldb-b06/node-1.md
     name: review-deskops-plugin-de-sldb-b06-node-1
+  - path: desk/reviews/deskops-plugin-de-sldb-b06/node-2.md
+    name: review-deskops-plugin-de-sldb-b06-node-2
   - path: desk/reviews/deskops-plugin-de-sldb-b01/node-2.md
     name: review-deskops-plugin-de-sldb-b01-node-2
   - path: desk/reviews/deskops-plugin-de-sldb-b02/node-2.md
