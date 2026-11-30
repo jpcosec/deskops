@@ -1,0 +1,19 @@
+name: 20261130-001545-unclear-hbc-latina-lifecycle-sin-commitear-tras-edit-y-tarea-task-docs-integrada-sin-camino-de-cierre
+path: desk/inbox/20261130-001545-unclear-hbc-latina-lifecycle-sin-commitear-tras-edit-y-tarea-task-docs-integrada-sin-camino-de-cierre.md
+source_hash: 1b3dced3499bfe4de123b4961457e6698f08c42e9f6e09fb5a8a1dff664d0339
+content_hash: e2b5f944daf392491933d9b19f7f68bc168d6c10ad4ad8b3e6aff26c081985d3
+field_hashes:
+  kind: 683144a12969e0fd85512737e57b4db93ed15ee760906165a5516d581a77889a
+  sender_project: 49dd79627e3243e8e87555525170fa5e0ddaec5c52fcf2b43276109105b58663
+  target_project: be1a918d36a26b50ff05a32144905fa0851e3a2c55c93b05726d8a3bab97b3e7
+  created_at: 78896a57703e29f18fa21d269b9858c94f46efef0d60750dbe84c09815b00322
+  status: 35ff74aeea25311f4fe759a6b762c8cd41a79adb23dd5615b92cf215175a63e5
+  ack_reason: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  title: 0def2d4c5674e006807d5ea91c7b7b63edc29ede469b4846f9f4405d2b5016f4
+  body: 53e39fa257d54ecba5d9437a50d1f750c7be17c7eb017c114dfe2f10ac7f0da0
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.desk.inbox-note
+- workspace.desk.inbox
+provenance: null
