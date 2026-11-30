@@ -9,8 +9,8 @@ from typing import Any
 import yaml
 from sldb.api import Transaction
 from sldb.api import transaction
-from sldb.cli.model_utils import registered_model
-from sldb.cli.store_context import get_store_context
+from sldb.api import registered_model
+from sldb.api import get_store_context
 from sldb.core.exceptions import SLDBStoreError, SLDBValidationError
 from sldb.runtime.validation import extract_model_data
 from sldb.runtime.validation import render_model_markdown

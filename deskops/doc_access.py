@@ -43,7 +43,7 @@ from sldb.core.exceptions import SLDBDocumentTargetError
 from sldb.store.layout import store_exists
 from sldb.api.documents.frontmatter_keys import undeclared_frontmatter_keys
 from sldb.api.documents.structural_noise import find_structural_noise
-from sldb.cli.utils import parse_data_value
+from sldb.api import parse_data_value
 from sldb.core.ast import AST_Handler
 from sldb.core.template_extractor import TemplateExtractor
 from sldb.runtime.validation import extract_model_data

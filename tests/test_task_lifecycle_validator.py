@@ -211,7 +211,7 @@ def _store_args(root: Path) -> list[str]:
 
 def _current_payload(root: Path) -> dict:
     """The task's payload as sldb holds it (what ``/save``'s ``expected`` guard compares)."""
-    from sldb.cli.model_utils import resolve_model_ref
+    from sldb.api import resolve_model_ref
     from sldb.store.query import load_runtime_documents
 
     [doc] = [d for d in load_runtime_documents(root / ".sldb", resolve_model_ref, str(ROOT)) if d.name == "task-probe"]

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 
-from sldb.cli.store_context import get_store_context
+from sldb.api import get_store_context
 from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import extract_model_data
 from sldb.store.layout import project_root

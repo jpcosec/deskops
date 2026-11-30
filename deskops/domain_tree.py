@@ -230,7 +230,7 @@ class DomainTree:
         return matches[0]
 
     def _resolve_model(self, name: str) -> type[Any]:
-        from sldb.cli.model_utils import resolve_model_ref
+        from sldb.api import resolve_model_ref
         from sldb.store.io import load_store_index
         from sldb.store.layout import store_exists
 
