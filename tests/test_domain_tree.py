@@ -109,13 +109,13 @@ def test_atom_creation_refuses_an_unwritten_domain(desk: Path, capsys) -> None:
 
 def _undeclare_namespace(root: Path, name: str) -> None:
     """Drop ``name`` from the store's tag declaration (what a store edited by hand looks like)."""
-    from sldb.api.stores.store_declaration import load_declaration, save_declaration
+    from sldb.api import DeclaredStore
 
-    store = root / ".sldb"
-    declaration = load_declaration(store)
+    store = DeclaredStore.at(root / ".sldb")
+    declaration = store.load_declaration()
     kept = [item for item in declaration.tag_namespaces if (item["name"] if isinstance(item, dict) else item.name) != name]
     assert len(kept) < len(declaration.tag_namespaces)
-    save_declaration(store, declaration.model_copy(update={"tag_namespaces": kept}))
+    store.save_declaration(declaration.model_copy(update={"tag_namespaces": kept}))
 
 
 def _tracked_atoms(root: Path) -> set[str]:
@@ -267,15 +267,15 @@ def test_tasks_and_pills_with_undeclared_namespaces_are_not_findings(desk: Path)
 
 
 def test_desk_update_apply_writes_the_tag_declaration_once(lifecycle_desk: Path, capsys) -> None:
-    from sldb.api import tag_namespaces
-    from sldb.api.stores.store_declaration import load_declaration, save_declaration
+    from sldb.api import DeclaredStore, tag_namespaces
 
     root = lifecycle_desk
+    store = DeclaredStore.at(root / ".sldb")
     # A desk initialized before CC35d resto: lifecycle_desk is built as `deskops init` leaves it
     # today (declaration included), so drop the tag declaration to start from the old state.
-    old = load_declaration(root / ".sldb")
+    old = store.load_declaration()
     fields = type(old).model_fields
-    save_declaration(root / ".sldb", old.model_copy(update={
+    store.save_declaration(old.model_copy(update={
         "tag_namespaces": fields["tag_namespaces"].get_default(call_default_factory=True),
         "tag_models": fields["tag_models"].get_default(call_default_factory=True),
     }))
@@ -286,7 +286,7 @@ def test_desk_update_apply_writes_the_tag_declaration_once(lifecycle_desk: Path,
     assert "Declared the tag namespaces of desk/atoms/tag-namespaces.yaml in .sldb/store.yaml." in capsys.readouterr().out
     declared = {item["name"]: item for item in tag_namespaces(root / ".sldb")}
     assert declared["domain"]["anchored_by"] == {"model": "CrossroadDoc", "field": "path", "value": "bare"}
-    assert load_declaration(root / ".sldb").tag_models == ["AtomDoc", "ProtoAtomDoc", "TaskDoc"]
+    assert store.load_declaration().tag_models == ["AtomDoc", "ProtoAtomDoc", "TaskDoc"]
     text = (root / ".sldb" / "store.yaml").read_text(encoding="utf-8")
 
     assert main(["desk", "update", "--apply", "--root", str(root)]) == 0

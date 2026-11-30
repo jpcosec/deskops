@@ -355,7 +355,7 @@ def transition_findings(root: Path, document: str, payload: dict[str, Any], *, s
         return [finding_dict(f) for f in sldb_transition_findings(_store(root), document, payload)]
     from sldb.api.rules.rule_graph import rule_graph
     from sldb.api.rules.rule_subjects import resolve_subject
-    from sldb.api.rules.rules_on_transition import has_rules
+    from sldb.api import has_rules
     from sldb.api.rules.rules_on_transition import payload_findings
 
     if snapshot.has_rules is None:

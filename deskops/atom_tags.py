@@ -199,18 +199,16 @@ def sync_tag_declaration(root: Path, *, apply: bool = True) -> bool:
     A store without ``store.yaml`` (``deskops init`` creates none) starts from the declaration its
     index implies (sldb's ``declare_store``) once there is a namespace to declare.
     """
-    from sldb.api.stores.declare_store import declare_store
-    from sldb.api.stores.store_declaration import declaration_path
-    from sldb.api.stores.store_declaration import load_declaration
-    from sldb.api.stores.store_declaration import save_declaration
+    from sldb.api import DeclaredStore
 
     root = Path(root)
-    store = tag_store(root)
-    if store is None:
+    store_dir = tag_store(root)
+    if store_dir is None:
         return False
+    store = DeclaredStore.at(store_dir)
     namespaces, models = wanted_tag_declaration(root)
-    if declaration_path(store).is_file():
-        current = load_declaration(store)
+    if store.declaration_path().is_file():
+        current = store.load_declaration()
     elif namespaces:
         current = None
     else:
@@ -218,8 +216,8 @@ def sync_tag_declaration(root: Path, *, apply: bool = True) -> bool:
     if current is not None and current.tag_namespaces == namespaces and current.tag_models == models:
         return False
     if apply:
-        base = current if current is not None else declare_store(store, Path(root).resolve())
-        save_declaration(store, base.model_copy(update={"tag_namespaces": namespaces, "tag_models": models}))
+        base = current if current is not None else store.declare()
+        store.save_declaration(base.model_copy(update={"tag_namespaces": namespaces, "tag_models": models}))
     return True
 
 

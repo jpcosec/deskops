@@ -316,11 +316,11 @@ def pending_desk_includes(root: Path) -> list[tuple[str, str]]:
     """``(model, path)`` of each desk document the declared includes name and the store does not
     track yet: what ``apply_desk_includes`` would track (every declared file when there is no store)."""
     from sldb.api.stores.declared_files import declared_files
-    from sldb.api.stores.declared_includes import tracked_rows
+    from sldb.api import DeclaredStore
 
     root = root.resolve()
     store_dir = root / ".sldb"
-    tracked = set(tracked_rows(store_dir, root)) if store_dir.exists() else set()
+    tracked = set(DeclaredStore.at(store_dir).tracked_rows()) if store_dir.exists() else set()
     return [
         (model, path)
         for model, path, name in declared_files(root, desk_declaration(root.name))
@@ -330,10 +330,10 @@ def pending_desk_includes(root: Path) -> list[tuple[str, str]]:
 
 def apply_desk_includes(root: Path) -> list[str]:
     """Track every pending declared desk document under its declared model; the paths tracked."""
-    from sldb.api.stores.apply_declaration import apply_includes
+    from sldb.api import DeclaredStore
 
     root = root.resolve()
-    return apply_includes(root / ".sldb", root, desk_declaration(root.name))
+    return DeclaredStore.at(root / ".sldb").apply_includes(desk_declaration(root.name))
 
 
 def _write_or_patch_config(root: Path) -> str | None:

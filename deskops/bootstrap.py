@@ -152,7 +152,7 @@ class SLDBBootstrap:
         Returns the `.gitattributes` lines and git config keys it wrote.
         """
         try:
-            from sldb.api.stores.merge_driver_install import install_merge_driver
+            from sldb.api import install_merge_driver
         except ImportError:
             return []
         try:

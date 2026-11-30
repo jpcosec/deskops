@@ -136,9 +136,9 @@ def _linked_roots(root: Path) -> dict[Path, str]:
     if not store.is_dir():
         return found
     try:
-        from sldb.api.stores.store_declaration import load_declaration
+        from sldb.api import DeclaredStore
 
-        entries = [(link["name"], (root / link["path"]).resolve()) for link in load_declaration(store).links]
+        entries = [(link["name"], (root / link["path"]).resolve()) for link in DeclaredStore.at(store).load_declaration().links]
     except Exception:
         try:
             from sldb.api import store_links
