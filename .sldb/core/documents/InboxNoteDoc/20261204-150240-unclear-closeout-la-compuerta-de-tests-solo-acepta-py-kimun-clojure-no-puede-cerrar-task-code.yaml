@@ -1,0 +1,19 @@
+name: 20261204-150240-unclear-closeout-la-compuerta-de-tests-solo-acepta-py-kimun-clojure-no-puede-cerrar-task-code
+path: desk/inbox/20261204-150240-unclear-closeout-la-compuerta-de-tests-solo-acepta-py-kimun-clojure-no-puede-cerrar-task-code.md
+source_hash: ebe9fba4f1958672245e13d62883dea88347bb4130862536b1509e3144cda5b8
+content_hash: 5009ccfda3408a9479d37f9d0507582dd9c8989ad789fcd130d1ea8e9fa8d319
+field_hashes:
+  kind: 683144a12969e0fd85512737e57b4db93ed15ee760906165a5516d581a77889a
+  sender_project: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  target_project: be1a918d36a26b50ff05a32144905fa0851e3a2c55c93b05726d8a3bab97b3e7
+  created_at: 4ff72f3aa61e6f44dd67c15c0a882318c4b82922ad3798180cdde02170746c10
+  status: 35ff74aeea25311f4fe759a6b762c8cd41a79adb23dd5615b92cf215175a63e5
+  ack_reason: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  title: 6a54e77e747e55a1fa132b4e151592ad17c7c6ead1aac373af372fc05194b25b
+  body: 720dbbfe509a9c6f52b912c4d650187035203fe0b3ca36a7c31b1f80899cb01b
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.desk.inbox-note
+- workspace.desk.inbox
+provenance: null
