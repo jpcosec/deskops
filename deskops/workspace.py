@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from dataclasses import field
+import functools
 import importlib
 import json
 from pathlib import Path
@@ -194,6 +195,15 @@ def desk_declaration(name: str) -> Any:
     operation do not have yet. The lifecycle graph's seeds are ``managed``: a desk's copy that
     differs is rewritten.
     """
+    st = DESK_DECLARATION_PATH.stat()
+    return _desk_declaration(name, st.st_mtime_ns, st.st_size).model_copy(deep=True)
+
+
+@functools.lru_cache(maxsize=8)
+def _desk_declaration(name: str, _mtime_ns: int, _size: int) -> Any:
+    """``desk_declaration`` once per process and state of the declaration file: its seeds are
+    package data and deskops' own models, so a long-lived process (``sldb.resident``) renders
+    them once instead of on every desk operation (``ensure_workspace``)."""
     from sldb.api import Seed
     from sldb.api import StoreDeclaration
 

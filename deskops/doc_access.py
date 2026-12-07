@@ -268,7 +268,7 @@ def _index_signature(root: Path) -> str:
     from sldb.store.io import load_store_index
 
     try:
-        return load_store_index(store_path(root)).store_hash
+        return load_store_index(store_path(root), copy=False).store_hash
     except (OSError, ValueError):
         return ""
 

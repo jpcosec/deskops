@@ -33,6 +33,10 @@ SLDB_SRC = resolve_sldb_src()
 if SLDB_SRC is not None and str(SLDB_SRC) not in sys.path:
     sys.path.insert(0, str(SLDB_SRC))
 
+# Every `python -m deskops` a test starts runs in its own process, never in a store's resident
+# (sldb.resident); tests/test_resident_client.py drops it for the runs it sends to one.
+os.environ.setdefault("SLDB_NO_RESIDENT", "1")
+
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(

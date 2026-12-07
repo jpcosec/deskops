@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import importlib
 import os
 from pathlib import Path
@@ -45,6 +46,20 @@ _SLDB_BEFORE_DISPATCH = frozenset(
     }
 )
 _DEFAULT_PYTHONPATH_COMMANDS = frozenset({"message", "inbox", "repo"})
+
+
+@functools.cache
+def _parser() -> Any:
+    """The argparse tree, built once per process (a resident parses many commands with it)."""
+    return build_parser()
+
+
+def _fresh_containers(args: Any) -> None:
+    """A list, dict or set default is the parser's own object; each parse gets its copy so a
+    handler that edits it cannot change the next command's default."""
+    for name, value in vars(args).items():
+        if isinstance(value, (list, dict, set)):
+            setattr(args, name, type(value)(value))
 
 
 def _load_handler(reference: str) -> type:
@@ -94,13 +109,14 @@ class CLI:
         bootstrap = SLDBBootstrap()
         raw_argv = list(sys.argv[1:] if argv is None else argv)
         root_explicit = _root_option_given(raw_argv)
-        parser = build_parser()
+        parser = _parser()
         try:
             args = parser.parse_args(argv)
         except SystemExit as exc:
             if isinstance(exc.code, int):
                 return exc.code
             return 0 if exc.code is None else 1
+        _fresh_containers(args)
 
         self.debug = bool(getattr(args, "debug", False))
 

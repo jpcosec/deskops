@@ -1,4 +1,4 @@
-from .cli.main import main
+from .cli.thin import main
 
 
 if __name__ == "__main__":
