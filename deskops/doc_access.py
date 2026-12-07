@@ -22,28 +22,31 @@ from deskops.slugs import ascii_slug
 
 from contextlib import contextmanager
 import copy
-from functools import lru_cache
 from dataclasses import dataclass
+import fnmatch
+from functools import lru_cache
 import json
 import os
-import re
 from pathlib import Path
+import re
 import sys
 from typing import Any, Iterator
 
 import yaml
-from sldb.api import AmbiguousSelectionError
 from sldb.api import ConflictError
 from sldb.api import Transaction
-from sldb.api import store_fingerprint
-from sldb.api import tracked_documents
-from sldb.api import select_documents
+from sldb.api import indexed_entries
+from sldb.api import indexed_model_bases
+from sldb.api import indexed_payload
+from sldb.api import indexed_payloads
+from sldb.api import open_store
+from sldb.api import parse_data_value
+from sldb.api import stale_checked_once
 from sldb.api import transaction
-from sldb.core.exceptions import SLDBDocumentTargetError
+from sldb.store.io import index_db
 from sldb.store.layout import store_exists
 from sldb.api.documents.frontmatter_keys import undeclared_frontmatter_keys
 from sldb.api.documents.structural_noise import find_structural_noise
-from sldb.api import parse_data_value
 from sldb.core.ast import AST_Handler
 from sldb.core.template_extractor import TemplateExtractor
 from sldb.runtime.validation import extract_model_data
@@ -157,7 +160,13 @@ _DOC_PAYLOADS: dict[tuple[str, Any], tuple[str, dict[str, Any]]] = {}
 _READ_HASHES: dict[str, str | None] = {}
 
 # resolved store path -> (store index signature, {relative path: IndexEntry}).
-_INDEX_ENTRIES: dict[str, tuple[tuple[int, int], dict[str, "IndexEntry"]]] = {}
+_INDEX_ENTRIES: dict[str, tuple[str, dict[str, "IndexEntry"]]] = {}
+
+# resolved store path -> (store index signature, {model name: [base model names]}).
+_MODEL_BASES: dict[str, tuple[str, dict[str, list[str]]]] = {}
+
+# (resolved store path, store index signature, model, name) -> projected payload dict.
+_INDEXED_PAYLOADS: dict[tuple[str, str, str, str], dict[str, Any]] = {}
 
 
 def slugify(text: str) -> str:
@@ -207,12 +216,14 @@ def ensure_workspace(root: Path) -> None:
 # ---------------------------------------------------------------- store
 @dataclass(frozen=True)
 class IndexEntry:
-    """What the desk's store records about one tracked document: its model, its name and
-    the ``source_hash`` of the text it last indexed."""
+    """What the desk's store records about one tracked document: its model, its name, the
+    ``source_hash`` of the text it last indexed, and the file stat at index time."""
 
     model: str
     name: str
     source_hash: str
+    mtime_ns: int = 0
+    size: int = -1
 
 
 def store_path(root: Path) -> Path:
@@ -244,7 +255,7 @@ def _model_name(model: Any) -> str:
 
 
 @contextmanager
-def desk_transaction(root: Path) -> Iterator[Transaction | None]:
+def desk_transaction(root: Path, *, defer_reindex: bool = False) -> Iterator[Transaction | None]:
     """``sldb.api.transaction`` over the desk's store, importing its models from the deskops package.
 
     Nested blocks over the same root join the open one, so a service that writes several
@@ -255,20 +266,35 @@ def desk_transaction(root: Path) -> Iterator[Transaction | None]:
     if not has_store(root):
         yield None
         return
-    with transaction(store_path(root), pythonpath=package_pythonpath()) as tx:
+    with transaction(store_path(root), pythonpath=package_pythonpath(), defer_reindex=defer_reindex) as tx:
         # Opening the store re-indexes a document edited by hand (sldb's read absorbs it), and
         # that does not move the signature the cached entries are kept under: take them again.
         forget_index(root)
-        yield tx
+        try:
+            yield tx
+        finally:
+            forget_index(root)
+
+
+@contextmanager
+def desk_read_session(root: Path) -> Iterator[None]:
+    """Ensure any ``open_store`` stale sweep within this read command runs at most once."""
+    if not has_store(root):
+        yield
+        return
+    with stale_checked_once(store_path(root)):
+        yield
+
+
+def _ensure_index_db(store: Path) -> None:
+    if not index_db.is_built(store):
+        open_store(store, mode="readonly")
 
 
 def _index_signature(root: Path) -> str:
-    """The store's root hash: it moves with any document hash. Since sldb keeps its index in
-    SQLite (2026-12-07) there is no `core/store_index.yaml` whose stat could say it."""
-    from sldb.store.io import load_store_index
-
+    """The SQLite index generation: moves on every committed write to this store."""
     try:
-        return load_store_index(store_path(root), copy=False).store_hash
+        return str(index_db.generation(store_path(root)))
     except (OSError, ValueError):
         return ""
 
@@ -276,37 +302,54 @@ def _index_signature(root: Path) -> str:
 def index_entries(root: Path) -> dict[str, IndexEntry]:
     """Relative path -> index entry of every document the desk's store tracks.
 
-    Read from the store's indexes alone (``store_fingerprint`` for the hashes,
-    ``tracked_documents`` for the paths): no model is imported and no document is extracted.
-    Kept per process while the store index keeps its signature: every sldb write moves it, a
-    hand edit of a document does not, which is what the update guard needs (the hash of the
-    text the store indexed, not of the file on disk).
+    Read from SQLite in one query (``indexed_entries``): no model is imported and no document
+    is extracted. Kept per process while the store generation stays unchanged.
     """
     if not has_store(root):
         return {}
     store = store_path(root)
+    _ensure_index_db(store)
     key = str(store.resolve())
     signature = _index_signature(root)
     hit = _INDEX_ENTRIES.get(key)
     if hit is not None and hit[0] == signature:
         return hit[1]
-    fingerprint = store_fingerprint(store)
-    refs = {key.replace(":", "/", 1): key for key in fingerprint.documents}
-    statuses = tracked_documents(store, list(refs))
     entries = {
-        str(status.path): IndexEntry(
-            model=str(status.model),
-            name=str(status.name),
-            source_hash=fingerprint.documents[refs[ref]].source_hash,
+        str(row["path"]): IndexEntry(
+            model=str(row["model"]),
+            name=str(row["name"]),
+            source_hash=str(row["source_hash"]),
+            mtime_ns=int(row["mtime_ns"]),
+            size=int(row["size"]),
         )
-        for ref, status in statuses.items()
+        for row in indexed_entries(store)
     }
     _INDEX_ENTRIES[key] = (signature, entries)
     return entries
 
 
+def model_bases(root: Path) -> dict[str, list[str]]:
+    """Each tracked model's base models, cached per SQLite generation."""
+    if not has_store(root):
+        return {}
+    store = store_path(root)
+    _ensure_index_db(store)
+    key = str(store.resolve())
+    signature = _index_signature(root)
+    hit = _MODEL_BASES.get(key)
+    if hit is not None and hit[0] == signature:
+        return hit[1]
+    bases = indexed_model_bases(store)
+    _MODEL_BASES[key] = (signature, bases)
+    return bases
+
+
 def forget_index(root: Path) -> None:
-    _INDEX_ENTRIES.pop(str(store_path(root).resolve()), None)
+    key = str(store_path(root).resolve())
+    _INDEX_ENTRIES.pop(key, None)
+    _MODEL_BASES.pop(key, None)
+    for cache_key in [k for k in _INDEXED_PAYLOADS if k[0] == key]:
+        _INDEXED_PAYLOADS.pop(cache_key, None)
 
 
 def index_entry(root: Path, path: Path | str) -> IndexEntry | None:
@@ -419,14 +462,93 @@ def atom_subtype_model(model: type[Any], text: str | None = None, payload: dict[
     return ATOM_TYPE_MODELS.get(name, model)
 
 
+def _stat_matches(path: Path, mtime_ns: int, size: int) -> bool:
+    if size < 0:
+        return False
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return st.st_mtime_ns == mtime_ns and st.st_size == size
+
+
+def _indexed_doc_payload(path: Path, model: type[Any]) -> dict[str, Any] | None:
+    if model is BoardDoc:
+        return None
+    root = _store_root_of(path)
+    if root is None:
+        return None
+    entry = index_entry(root, path)
+    if entry is None or not _stat_matches(path, entry.mtime_ns, entry.size):
+        return None
+    target = _model_name(model)
+    if entry.model != target and target not in model_bases(root).get(entry.model, ()):
+        return None
+    store = store_path(root)
+    store_key = str(store.resolve())
+    sig = _index_signature(root)
+    cache_key = (store_key, sig, entry.model, entry.name)
+    cached = _INDEXED_PAYLOADS.get(cache_key)
+    if cached is None:
+        row = indexed_payload(store, entry.model, entry.name)
+        raw = row.get("payload") if row is not None else None
+        if not raw:
+            return None
+        cached = dict(raw)
+        _INDEXED_PAYLOADS[cache_key] = cached
+    _READ_HASHES[os.path.abspath(path)] = entry.source_hash
+    payload = copy.deepcopy(cached)
+    if "id" not in payload:
+        payload["id"] = path.stem
+    return payload
+
+
+def load_indexed_tasks(root: Path) -> list[tuple[Path, dict[str, Any]]]:
+    """All direct tasks under ``desk/tasks`` loaded in one SQLite query when fresh on disk."""
+    tasks_dir = desk_root(root) / "tasks"
+    if not tasks_dir.exists() or not has_store(root):
+        return []
+    store = store_path(root)
+    _ensure_index_db(store)
+    store_key = str(store.resolve())
+    sig = _index_signature(root)
+    prefix = relative_path(root, tasks_dir) + "/"
+    by_path: dict[Path, dict[str, Any]] = {}
+    for row in indexed_payloads(store, "TaskDoc"):
+        rel = str(row["path"])
+        if not rel.startswith(prefix) or "/" in rel[len(prefix):]:
+            continue
+        path = (root / rel).resolve()
+        if not path.is_file():
+            continue
+        raw = row.get("payload")
+        if raw and _stat_matches(path, int(row["mtime_ns"]), int(row["size"])):
+            payload = dict(raw)
+            if "id" not in payload:
+                payload["id"] = path.stem
+            _INDEXED_PAYLOADS[(store_key, sig, str(row["model"]), str(row["name"]))] = copy.deepcopy(payload)
+            _READ_HASHES[os.path.abspath(path)] = str(row["source_hash"])
+            by_path[path] = payload
+        else:
+            by_path[path] = read_doc(path, TaskDoc)
+    for disk_path in tasks_dir.glob("task-*.md"):
+        resolved = disk_path.resolve()
+        if resolved not in by_path and resolved.is_file():
+            by_path[resolved] = read_doc(resolved, TaskDoc)
+    return sorted(by_path.items(), key=lambda item: item[0])
+
+
 def read_doc(path: Path, model: type[Any]) -> dict[str, Any]:
-    """The model payload of a document, parsed once per text of the file.
+    """The model payload of a document, read from the store index when fresh or parsed once per text.
 
     The parse is kept for the whole process under (path, model) with the text it came
     from, and handed out as a copy: a reader that builds a new ``DeskopsOperations`` per
     request (the UI's server) does not re-parse unchanged documents, and a caller that
     edits the payload it got does not edit the kept one.
     """
+    indexed = _indexed_doc_payload(path, model)
+    if indexed is not None:
+        return indexed
     raw_text = path.read_text(encoding="utf-8")
     _note_read(path)
     model = atom_subtype_model(model, text=raw_text)
@@ -685,22 +807,22 @@ def _tracked_surface(root: Path, directory: Path) -> bool:
     return not (relative.parts and relative.parts[0] in _UNTRACKED_DESK_FOLDERS)
 
 
-def _select_one(root: Path, query: dict[str, str], selector: str, what: str) -> Path | None:
-    """The one document ``query`` names (``select_documents``, ``expect="one"``), or None.
-
-    Several matches raise the deskops ambiguity message, its candidates the rows of the same
-    query (``expect="many"``) that ``AmbiguousSelectionError`` names, relative to ``desk/``.
-    """
-    store = store_path(root)
-    try:
-        rows = select_documents(store, query, expect="one")
-    except AmbiguousSelectionError as error:
-        named = set(error.candidates)
-        paths = [root / row["path"] for row in select_documents(store, query) if row["export_id"] in named]
-        raise ValueError(f"Ambiguous {what} selector '{selector}': {relative_candidates(desk_root(root), paths)}") from None
-    except SLDBDocumentTargetError:
+def _in_directory(rel_path: str, base_prefix: str, recursive: bool) -> str | None:
+    if not rel_path.startswith(base_prefix):
         return None
-    return root / rows[0]["path"]
+    tail = rel_path[len(base_prefix):]
+    if not tail or (not recursive and "/" in tail):
+        return None
+    return tail.rsplit("/", 1)[-1]
+
+
+def _pick_indexed_match(root: Path, matches: list[Path], exact: list[Path], selector: str, what: str) -> Path | None:
+    chosen = exact if exact else matches
+    if not chosen:
+        return None
+    if len(chosen) == 1:
+        return chosen[0]
+    raise ValueError(f"Ambiguous {what} selector '{selector}': {relative_candidates(desk_root(root), chosen)}")
 
 
 def resolve_document(
@@ -715,13 +837,11 @@ def resolve_document(
 ) -> Path:
     """The document ``selector`` names under ``directory`` (``pattern``; ``recursive`` reaches subfolders).
 
-    A tracked surface asks ``sldb.api.select_documents`` twice, in order (TaskDoc c3): by
-    name (``prefix``, where an exact name wins over the unique prefix match), then, only if
-    that found nothing, by file name (``path_glob`` of ``<selector>*.md``), which keeps the
-    files whose name differs from their document's (``desk/rituals/execution.md`` is
-    ``ritual-execution``). An ambiguous query stops there. Zero matches raise
-    ``FileNotFoundError``, several ``ValueError``, with the messages the disk rule uses.
-    A path selector (``desk/...``) asks by its stem (``selector_stem``).
+    A tracked surface queries ``index_entries`` and ``model_bases`` directly: first by
+    name (where an exact name wins over the unique prefix match), then, only if that found
+    nothing, by file name (``<selector>*.md``), which keeps the files whose name differs
+    from their document's (``desk/rituals/execution.md`` is ``ritual-execution``). Zero
+    matches raise ``FileNotFoundError``, several ``ValueError``.
     """
     if not selector or not str(selector).strip():
         raise ValueError(f"Empty or whitespace-only selector provided for {what}")
@@ -729,12 +849,29 @@ def resolve_document(
         # CC35b-a3: untracked surface, resolved on disk
         return resolve_selector(desk_root(root), [directory], selector, pattern, what, recursive=recursive)
     stem = selector_stem(desk_root(root), selector)
-    base = relative_path(root, directory) + ("/**/" if recursive else "/")
-    by_name = {"prefix": stem, "path_glob": base + pattern}
-    if model is not None:
-        by_name["model"] = model
-    for query in (by_name, {"path_glob": f"{base}{stem}*.md"}):
-        found = _select_one(root, query, selector, what)
+    base_prefix = relative_path(root, directory) + "/"
+    entries = index_entries(root)
+    bases = model_bases(root) if model is not None else {}
+
+    by_name_matches: list[Path] = []
+    by_name_exact: list[Path] = []
+    by_file_matches: list[Path] = []
+    for rel_path, entry in sorted(entries.items()):
+        filename = _in_directory(rel_path, base_prefix, recursive)
+        if filename is None:
+            continue
+        if fnmatch.fnmatch(filename, pattern):
+            if model is None or entry.model == model or model in bases.get(entry.model, ()):
+                if entry.name == stem:
+                    by_name_exact.append(root / rel_path)
+                    by_name_matches.append(root / rel_path)
+                elif entry.name.startswith(stem):
+                    by_name_matches.append(root / rel_path)
+        if rel_path.endswith(".md") and filename[:-3].startswith(stem):
+            by_file_matches.append(root / rel_path)
+
+    for matches, exact in ((by_name_matches, by_name_exact), (by_file_matches, [])):
+        found = _pick_indexed_match(root, matches, exact, selector, what)
         if found is not None:
             return found
     raise FileNotFoundError(not_found_message(what, selector))
@@ -810,22 +947,31 @@ def resolve_task_payload(
     *,
     path: Path | None = None,
     cache: dict[str, dict[str, Any]] | None = None,
+    raw_payload: dict[str, Any] | None = None,
+    raw_by_id: dict[str, tuple[Path, dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """The normalized payload of a task with its inherited context (``effective_*``).
 
-    ``path`` skips resolving ``task_id`` again (a caller that already has the file, such as a
-    view row); ``cache`` keeps one payload per task id for a read-only pass, so a task read by
-    several operations and the parents it inherits from are parsed and resolved once.
+    ``path`` / ``raw_payload`` skip resolving ``task_id`` or re-reading the document again;
+    ``raw_by_id`` lets a batch reader resolve ``inherits_from`` from preloaded task payloads;
+    ``cache`` keeps one resolved payload per task id for a read-only pass.
     """
     if task_id in stack:
         chain = " -> ".join([*stack, task_id])
         raise ValueError(f"Task inheritance cycle detected: {chain}")
     if cache is not None and task_id in cache:
         return copy.deepcopy(cache[task_id])
-    path = Path(path) if path is not None else resolve_task_path(root, task_id)
-    payload = compile_task_spec(read_doc(path, TaskDoc), entry_node="").task_payload
+    if raw_payload is None and raw_by_id is not None and task_id in raw_by_id:
+        path, raw_payload = raw_by_id[task_id]
+    if raw_payload is None:
+        path = Path(path) if path is not None else resolve_task_path(root, task_id)
+        raw_payload = read_doc(path, TaskDoc)
+    payload = compile_task_spec(raw_payload, entry_node="").task_payload
     inherited_ids = coerce_list(payload.get("inherits_from") or [])
-    inherited_payloads = [resolve_task_payload(root, parent_id, (*stack, task_id), cache=cache) for parent_id in inherited_ids]
+    inherited_payloads = [
+        resolve_task_payload(root, parent_id, (*stack, task_id), cache=cache, raw_by_id=raw_by_id)
+        for parent_id in inherited_ids
+    ]
 
     payload["effective_references"] = merge_unique(
         *[parent.get("effective_references", parent.get("references", [])) for parent in inherited_payloads],
@@ -1004,13 +1150,19 @@ def refresh_board(root: Path) -> None:
 # ---------------------------------------------------------------- registry
 def registered_repositories(root: Path) -> list[dict[str, Any]]:
     """The repositories of ``desk/registry/repo-*.md``: the documents the store tracks there
-    (``select_documents``), or the files on disk in a desk without a store."""
+    (from SQLite ``index_entries``), or the files on disk in a desk without a store."""
     registry_dir = desk_root(root) / "registry"
     if not registry_dir.exists():
         return []
     if has_store(root):
-        pattern = relative_path(root, registry_dir) + "/repo-*.md"
-        paths = [root / row["path"] for row in select_documents(store_path(root), {"path_glob": pattern})]
+        base_prefix = relative_path(root, registry_dir) + "/"
+        paths = [
+            root / rel_path
+            for rel_path in sorted(index_entries(root))
+            if rel_path.startswith(base_prefix)
+            and "/" not in rel_path[len(base_prefix):]
+            and fnmatch.fnmatch(rel_path[len(base_prefix):], "repo-*.md")
+        ]
     else:
         # CC35b-a3: untracked surface, resolved on disk
         paths = sorted(registry_dir.glob("repo-*.md"))

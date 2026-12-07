@@ -95,7 +95,8 @@ class DeskopsOperations:
             return
         self.snapshot = ReadSnapshot()
         try:
-            yield
+            with doc_access.desk_read_session(self.root):
+                yield
         finally:
             self.snapshot = None
 
@@ -200,6 +201,7 @@ class DeskopsOperations:
             resolved.stem,
             path=resolved,
             cache=snapshot.task_payloads if snapshot is not None else None,
+            raw_payload=raw,
         )
         record = (resolved, raw, payload)
         if snapshot is not None:

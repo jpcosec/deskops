@@ -166,6 +166,11 @@ class CLI:
         if command.path[0] in _DEFAULT_PYTHONPATH_COMMANDS:
             self._apply_default_pythonpath(args, bootstrap)
 
+        if not command.mutates and getattr(args, "root", None) is not None:
+            from deskops import doc_access
+
+            with doc_access.desk_read_session(Path(args.root).resolve()):
+                return _load_handler(command.handler)().run(args)
         return _load_handler(command.handler)().run(args)
 
     def _apply_test_root_override(self, args: Any, *, mutates: bool, root_explicit: bool) -> None:

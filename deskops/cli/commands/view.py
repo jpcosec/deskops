@@ -69,18 +69,24 @@ def task_params(root: Path, selector: str) -> dict[str, str]:
         path = doc_access.resolve_artifact_selector(root, "artifact.task", root / "desk" / "tasks", selector)
     except (FileNotFoundError, ValueError) as exc:
         raise ViewError(f"Task '{selector}' does not resolve: {exc}") from exc
-    return {"id": str(doc_access.resolve_task_payload(root, path.stem).get("id") or path.stem)}
+    return {"id": str(doc_access.resolve_task_payload(root, path.stem, path=path).get("id") or path.stem)}
 
 
 def board_view(root: Path) -> dict[str, Any]:
     root = Path(root).resolve()
     _require_board(root)
-    return project("board", run_view(root, "board"), root)
+    from deskops import doc_access
+
+    with doc_access.desk_read_session(root):
+        return project("board", run_view(root, "board"), root)
 
 
 def task_view(root: Path, selector: str) -> dict[str, Any]:
     root = Path(root).resolve()
-    return project("task", run_view(root, "task", task_params(root, selector)), root)
+    from deskops import doc_access
+
+    with doc_access.desk_read_session(root):
+        return project("task", run_view(root, "task", task_params(root, selector)), root)
 
 
 # ---------------------------------------------------------------- projection

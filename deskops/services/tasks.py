@@ -109,7 +109,7 @@ class TasksService:
         task_id = compiled.task_payload["id"]
         task_path = self._task_path(task_id)
 
-        with doc_access.desk_transaction(self.root):
+        with doc_access.desk_transaction(self.root, defer_reindex=True):
             doc_access.create_doc(self.root, task_path, type_model, compiled.task_payload, task_id)
             self._append_task_to_board(task_id)
         return TaskBundle(task_id=task_id, task_path=task_path)
@@ -146,7 +146,31 @@ class TasksService:
             if not self.desk_root.exists():
                 raise FileNotFoundError(f"Desk root not found at {self.desk_root}. Run 'deskops init' to initialize.")
             return []
-        tasks: list[Task] = []
+        if doc_access.has_store(self.root):
+            pairs = doc_access.load_indexed_tasks(self.root)
+            raw_by_id: dict[str, tuple[Path, dict[str, Any]]] = {}
+            for path, raw in pairs:
+                doc_id = str(raw.get("id") or path.stem)
+                raw_by_id.setdefault(doc_id, (path, raw))
+                raw_by_id.setdefault(path.stem, (path, raw))
+            cache: dict[str, dict[str, Any]] = {}
+            tasks: list[Task] = []
+            for path, raw in pairs:
+                try:
+                    task_id = str(raw.get("id") or path.stem)
+                    payload = doc_access.resolve_task_payload(
+                        self.root,
+                        task_id,
+                        path=path,
+                        cache=cache,
+                        raw_payload=raw,
+                        raw_by_id=raw_by_id,
+                    )
+                    tasks.append(doc_access.hydrate_task(payload))
+                except Exception as e:
+                    print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
+            return tasks
+        tasks = []
         for path in sorted(task_dir.glob("task-*.md")):
             try:
                 tasks.append(doc_access.load_task(self.root, path.stem))
@@ -158,12 +182,13 @@ class TasksService:
         """The task and the lifecycle transitions leaving its current node, each with
         whether its condition holds now (empty when the graph is missing or the task is
         complete)."""
-        try:
-            task_path, payload, effective = self._ops.task_record(task_id)
-        except FileNotFoundError:
-            return None, []
-        task = doc_access.hydrate_task(effective)
-        return task, self._lifecycle_gates(task, task_path, payload)
+        with self._ops.read_snapshot():
+            try:
+                task_path, payload, effective = self._ops.task_record(task_id)
+            except FileNotFoundError:
+                return None, []
+            task = doc_access.hydrate_task(effective)
+            return task, self._lifecycle_gates(task, task_path, payload)
 
     def _lifecycle_gates(self, task: Task, task_path: Path | None = None, payload: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         if not task.current_node or task.current_node == lifecycle.COMPLETE:
