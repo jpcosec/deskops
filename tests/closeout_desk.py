@@ -26,7 +26,7 @@ def store_repo(root: Path) -> Path:
     """``lifecycle_desk`` with a committed ``seed.txt``, ``.gitignore`` and desk."""
     (root / "seed.txt").write_text("seed\n", encoding="utf-8")
     # The store's cache and runtime stay out of git, as in a real desk.
-    (root / ".gitignore").write_text(".deskops.log\n.sldb_cache/\n.sldb/runtime/\n", encoding="utf-8")
+    (root / ".gitignore").write_text(".deskops.log\n.sldb_cache/\n.sldb/runtime/\n.sldb/core/\n", encoding="utf-8")
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "seed")
     return root

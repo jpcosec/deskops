@@ -818,9 +818,8 @@ class ClosureService:
                 # Only what this close wrote: never a .sldb file that was already untracked
                 # (or already modified and left alone) before it started.
                 after = self._sldb_snapshot()
-                tokens = [task_id, *(Path(item).stem for item in [*paths, *(extra_stage_paths or [])] if Path(item).stem)]
                 for sldb_rel, state in after.items():
-                    if sldb_before.get(sldb_rel) == state and not self._is_close_projection(sldb_rel, tokens):
+                    if sldb_before.get(sldb_rel) == state:
                         continue
                     self._git("add", "-A", "--", sldb_rel, check=False)
                     add_commit_path(sldb_rel)
@@ -832,7 +831,7 @@ class ClosureService:
                     add_commit_path(run_rel)
 
                 # The desk/reviews/<task> projection of the evidence receipts verify wrote
-                # (their ReviewDocs ride in with .sldb above) enters the same closing commit.
+                # (`.sldb/core` is ignored: the .md files are the truth) enters the same closing commit.
                 reviews_rel = self._relative(self.desk_root / "reviews" / task_id)
                 if self._git("status", "--porcelain", "--", reviews_rel, check=False):
                     self._git("add", "-A", "--", reviews_rel, check=False)
@@ -1833,33 +1832,6 @@ class ClosureService:
             f"desk/tasks/{task_id}",
             f"desk/tasks/{task_id}.md",
         }
-
-    def _is_close_projection(self, rel: str, tokens: list[str]) -> bool:
-        """A document projection the close publishes although it was written before the close started.
-
-        ReviewDocs ``closeout verify`` wrote for the task (the close commits their desk/reviews
-        projection) and the AtomDoc of an atom named by ``--paths`` qualify when their body
-        names the task or the path stem; the model file rides with them. Any other .sldb file
-        already changed before the close stays as it was.
-        """
-        for model in ("ReviewDoc", "AtomDoc"):
-            if rel == f".sldb/core/models/{model}.yaml":
-                return bool(self._projection_docs(model, tokens))
-            if rel in self._projection_docs(model, tokens):
-                return True
-        return False
-
-    def _projection_docs(self, model: str, tokens: list[str]) -> set[str]:
-        found: set[str] = set()
-        directory = self.root / ".sldb" / "core" / "documents" / model
-        for path in directory.glob("*.yaml") if directory.is_dir() else []:
-            try:
-                body = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
-                continue
-            if any(token in path.name or token in body for token in tokens):
-                found.add(path.relative_to(self.root).as_posix())
-        return found
 
     def _sldb_snapshot(self) -> dict[str, tuple[str, str | None]]:
         """Path -> (porcelain status code, content sha256) for everything under ``.sldb``.

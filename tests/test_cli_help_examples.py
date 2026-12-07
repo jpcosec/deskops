@@ -39,7 +39,8 @@ ADD_KINDS = sorted(
 
 def _env() -> dict[str, str]:
     env = dict(os.environ)
-    env["PYTHONPATH"] = str(REPO_ROOT)
+    # Keep the caller's path after the repo: the CLI must import the same sldb the test wrote with.
+    env["PYTHONPATH"] = os.pathsep.join([str(REPO_ROOT), *filter(None, [env.get("PYTHONPATH")])])
     return env
 
 

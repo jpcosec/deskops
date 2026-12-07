@@ -30,7 +30,7 @@ def _make_repo(tmp_path: Path) -> Path:
     _git(root, "config", "user.email", "test@example.com")
     _git(root, "config", "user.name", "Test")
     (root / "seed.txt").write_text("seed\n", encoding="utf-8")
-    (root / ".gitignore").write_text(".deskops.log\n", encoding="utf-8")
+    (root / ".gitignore").write_text(".deskops.log\n.sldb/core/\n", encoding="utf-8")
     _git(root, "add", "seed.txt", ".gitignore")
     _git(root, "commit", "-q", "-m", "seed")
     return root
@@ -347,7 +347,7 @@ def test_closeout_commit_keeps_an_ignored_run_index_local(
     """A project that ignores runs/subagents/index.jsonl gets the closing commit without it and
     without an error; the entry is still written to the local index."""
     root = _make_repo(tmp_path)
-    (root / ".gitignore").write_text(".deskops.log\nruns/subagents/index.jsonl\n", encoding="utf-8")
+    (root / ".gitignore").write_text(".deskops.log\nruns/subagents/index.jsonl\n.sldb/core/\n", encoding="utf-8")
     _git(root, "commit", "-q", "-am", "ignore the run index")
     (root / "feature.py").write_text("x = 1\n", encoding="utf-8")
 
@@ -1526,7 +1526,7 @@ def test_closeout_commit_leaves_a_foreign_untracked_sldb_file_untracked(
 ) -> None:
     root = _make_repo(tmp_path)
     (root / "feature.py").write_text("x = 1\n", encoding="utf-8")
-    foreign = ".sldb/core/documents/foreign.yaml"
+    foreign = ".sldb/foreign/documents/foreign.yaml"
     _write(root / foreign, "id: foreign\n")
 
     rc = _manual_close(root, "--paths", "feature.py")
@@ -1540,7 +1540,7 @@ def test_closeout_commit_leaves_a_tracked_sldb_change_made_before_unstaged(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = _make_repo(tmp_path)
-    tracked = ".sldb/core/documents/tracked.yaml"
+    tracked = ".sldb/foreign/documents/tracked.yaml"
     _write(root / tracked, "id: tracked\n")
     _git(root, "add", tracked)
     _git(root, "commit", "-q", "-m", "track")
@@ -1608,7 +1608,7 @@ def test_closeout_supersede_leaves_a_foreign_untracked_sldb_file_untracked(
     root = _make_repo(tmp_path)
     _commit_task_on_board(root)
     ref = _git(root, "rev-parse", "HEAD")
-    foreign = ".sldb/core/documents/foreign.yaml"
+    foreign = ".sldb/foreign/documents/foreign.yaml"
     _write(root / foreign, "id: foreign\n")
 
     rc = _supersede_main(root, "--reason", "gone", "--ref", ref)
@@ -1624,7 +1624,7 @@ def test_closeout_retire_leaves_a_foreign_untracked_sldb_file_untracked(
     root = _make_repo(tmp_path)
     _commit_legacy_task_on_board(root, status="resolved")
     ref = _git(root, "rev-parse", "HEAD")
-    foreign = ".sldb/core/documents/foreign.yaml"
+    foreign = ".sldb/foreign/documents/foreign.yaml"
     _write(root / foreign, "id: foreign\n")
 
     rc = _retire_main(root, "--reason", "legacy", "--ref", ref)
@@ -1653,8 +1653,8 @@ def test_closeout_commit_without_paths_leaves_foreign_sldb_and_staged_changes_ou
         }
     ).task_id
     assert main(["edit", "task", task_id, "references", '["https://example.com/e"]', "--root", str(root)]) == 0
-    tracked_model = ".sldb/core/models/UnusedDoc.yaml"
-    tracked_doc = ".sldb/core/documents/unused-other.yaml"
+    tracked_model = ".sldb/foreign/models/UnusedDoc.yaml"
+    tracked_doc = ".sldb/foreign/documents/unused-other.yaml"
     _write(root / tracked_model, "id: unused\n")
     _write(root / tracked_doc, "id: unused\n")
     _git(root, "add", "-A")
@@ -1665,8 +1665,8 @@ def test_closeout_commit_without_paths_leaves_foreign_sldb_and_staged_changes_ou
     # Foreign state left before the close: modified tracked, untracked (one naming the task), staged.
     _write(root / tracked_model, "id: unused\nedited: true\n")
     _write(root / tracked_doc, "id: unused\nedited: true\n")
-    untracked_model = ".sldb/core/models/ForeignModelDoc.yaml"
-    untracked_doc = ".sldb/core/documents/foreign-other.yaml"
+    untracked_model = ".sldb/foreign/models/ForeignModelDoc.yaml"
+    untracked_doc = ".sldb/foreign/documents/foreign-other.yaml"
     _write(root / untracked_model, "id: foreign\n")
     _write(root / untracked_doc, f"id: foreign\nnote: {task_id}\n")
     (root / "unrelated.txt").write_text("x\n", encoding="utf-8")

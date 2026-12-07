@@ -256,15 +256,21 @@ def desk_transaction(root: Path) -> Iterator[Transaction | None]:
         yield None
         return
     with transaction(store_path(root), pythonpath=package_pythonpath()) as tx:
+        # Opening the store re-indexes a document edited by hand (sldb's read absorbs it), and
+        # that does not move the signature the cached entries are kept under: take them again.
+        forget_index(root)
         yield tx
 
 
-def _index_signature(root: Path) -> tuple[int, int]:
+def _index_signature(root: Path) -> str:
+    """The store's root hash: it moves with any document hash. Since sldb keeps its index in
+    SQLite (2026-12-07) there is no `core/store_index.yaml` whose stat could say it."""
+    from sldb.store.io import load_store_index
+
     try:
-        stat = (store_path(root) / "core" / "store_index.yaml").stat()
-    except OSError:
-        return (0, 0)
-    return (stat.st_mtime_ns, stat.st_size)
+        return load_store_index(store_path(root)).store_hash
+    except (OSError, ValueError):
+        return ""
 
 
 def index_entries(root: Path) -> dict[str, IndexEntry]:

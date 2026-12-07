@@ -36,6 +36,7 @@ import yaml
 
 from deskops.paths import data_path
 from deskops.paths import package_pythonpath
+from sldb.store.layout import store_exists
 
 SPEC_PATH = data_path("spec", "workflows", "task_lifecycle.yaml")
 LIFECYCLE_DIR = Path("desk") / "lifecycle"
@@ -379,7 +380,7 @@ def task_document(root: Path, task_path: Path) -> str | None:
     """
     from deskops import doc_access
 
-    if not (_store(root) / "core").exists():
+    if not store_exists(_store(root)):
         return None
     try:
         entry = doc_access.index_entry(root, task_path)
@@ -392,7 +393,7 @@ def task_document(root: Path, task_path: Path) -> str | None:
 
 def lifecycle_transitions(root: Path, spec: LifecycleSpec | None = None) -> list[Transition]:
     """Every transition of the desk's lifecycle graph, ritual by ritual; empty without a store."""
-    if not (_store(root) / "core").exists():
+    if not store_exists(_store(root)):
         return []
     spec = spec or load_lifecycle_spec()
     return [t for node in spec.rituals for t in transitions_from(root, node)]
@@ -430,7 +431,7 @@ def advance(
     status = str(payload.get("status") or "")
     if node == COMPLETE:
         return TransitionResult(COMPLETE, status, False, False, "Task already complete.")
-    if not (_store(root) / "core").exists():
+    if not store_exists(_store(root)):
         raise LifecycleGraphMissing(
             f"No sldb store at {_store(root)}: run 'deskops init' (or 'deskops desk update --apply' on an "
             "existing store) to create the lifecycle graph that 'deskops advance' reads."

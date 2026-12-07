@@ -43,14 +43,14 @@ def _ignore_line(line: str):
 _IGNORE_VARIANTS = [
     _ignore_line(f"{prefix}.sldb/{name}{suffix}")
     for prefix in ("", "/")
-    for name in ("core", "runtime")
+    for name in ("runtime",)
     for suffix in ("", "/", "/**", "/*")
 ]
 
 
 @pytest.mark.parametrize(
     "signal",
-    [_signal_runtime, _signal_journal, _signal_ignore_core, _signal_ignore_runtime, *_IGNORE_VARIANTS],
+    [_signal_runtime, _signal_journal, _signal_ignore_runtime, *_IGNORE_VARIANTS],
 )
 def test_each_old_layout_signal_is_an_error_with_the_remedy(tmp_path: Path, capsys, signal) -> None:
     root = tmp_path / "project"
@@ -60,6 +60,15 @@ def test_each_old_layout_signal_is_an_error_with_the_remedy(tmp_path: Path, caps
     assert code == 1
     assert f"sldb stores migrate-layout --store {root / '.sldb'}" in out
     assert "Desk is healthy" not in out
+
+
+def test_ignoring_the_derived_index_is_not_an_old_layout(tmp_path: Path, capsys) -> None:
+    """`.sldb/core/` holds sldb's derived SQLite index: ignoring it is the policy now."""
+    root = tmp_path / "project"
+    _init_repo(root, capsys)
+    _signal_ignore_core(root)
+    _, out = _doctor(root, capsys)
+    assert "migrate-layout" not in out
 
 
 def test_a_migrated_repo_has_no_layout_issue(tmp_path: Path, capsys) -> None:

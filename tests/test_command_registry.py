@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from deskops.cli import model_introspection
+from deskops.cli import registry
+from deskops.cli.registry import command_for_path
 from deskops.cli.registry import command_registry
 
 
@@ -146,3 +149,55 @@ def test_mutating_commands_are_declared_explicitly() -> None:
     declared = {command.path for command in command_registry() if command.mutates}
 
     assert declared == MUTATING_COMMANDS
+
+
+def test_command_registry_and_command_for_path_are_cached(monkeypatch) -> None:
+    import pytest
+
+    assert command_registry() is command_registry()
+    monkeypatch.setattr(registry, "_commands", lambda: (_ for _ in ()).throw(AssertionError("rebuilt")))
+    cmd = command_for_path(("add", "task"))
+    assert cmd.path == ("add", "task")
+    with pytest.raises(KeyError):
+        command_for_path(("no", "such", "command"))
+
+
+def test_introspect_model_builds_json_schema_once_per_model(monkeypatch) -> None:
+    from enum import Enum
+    from typing import Annotated
+    from pydantic import BaseModel, Field
+
+    class _Color(str, Enum):
+        RED = "red"
+        BLUE = "blue"
+
+    class _SampleModel(BaseModel):
+        color: _Color = _Color.RED
+        tag: Annotated[str, Field(pattern=r"^[a-z]+$")] = "ok"
+
+    calls = 0
+    real_adapter = model_introspection.TypeAdapter
+
+    class _CountingAdapter:
+        def __init__(self, model: type[BaseModel]) -> None:
+            self._inner = real_adapter(model)
+
+        def json_schema(self) -> dict:
+            nonlocal calls
+            calls += 1
+            return self._inner.json_schema()
+
+    monkeypatch.setattr(model_introspection, "TypeAdapter", _CountingAdapter)
+    model_introspection._model_json_schema.cache_clear()
+    model_introspection._introspect_model_cached.cache_clear()
+    try:
+        first = model_introspection.introspect_model(_SampleModel)
+        second = model_introspection.introspect_model(_SampleModel)
+        assert calls == 1
+        assert [f.choices for f in first] == [("red", "blue"), None]
+        assert [f.pattern for f in first] == [None, r"^[a-z]+$"]
+        assert first == second
+        assert first is not second
+    finally:
+        model_introspection._model_json_schema.cache_clear()
+        model_introspection._introspect_model_cached.cache_clear()

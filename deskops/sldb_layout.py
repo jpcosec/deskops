@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-_IGNORED_OLD = {".sldb/core", ".sldb/runtime"}
+# `.sldb/core/` holds the derived SQLite index since sldb moved it there: ignoring it is the policy.
+_IGNORED_OLD = {".sldb/runtime"}
 
 
 def _ignore_pattern(line: str) -> str:

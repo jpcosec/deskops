@@ -322,11 +322,7 @@ def _integrate_branch(root: Path, name: str, task_id: str = "") -> tuple[int, st
     return 0, f"integrado {len(commits)} commit(s) de {branch} en {base}{where}"
 
 
-_STORE_RUN_PATHS = (
-    ".sldb/store.yaml",
-    ".sldb/core/store_index.yaml",
-    ".sldb/core/models/RunDoc.yaml",
-)
+_STORE_RUN_PATHS = (".sldb/store.yaml",)  # `.sldb/core/` holds sldb's SQLite index: ignored by git since 2026-12-07
 
 
 def _run_store_paths(root: Path, name: str) -> list[str]:
@@ -334,11 +330,8 @@ def _run_store_paths(root: Path, name: str) -> list[str]:
 
     Includes the run dir's ``run.md`` (the RunDoc's tracked file), so a committed RunDoc always has it.
     """
-    from deskops.runtime.scion import _slug
-
-    shard = f".sldb/core/documents/RunDoc/run-{_slug(name)}.yaml"
     run_docs = [f"{_run_dir_for(name, role)}/run.md" for role in ("executor", "tester")]
-    return [rel for rel in (*_STORE_RUN_PATHS, shard, *run_docs) if (root / rel).exists()]
+    return [rel for rel in (*_STORE_RUN_PATHS, *run_docs) if (root / rel).exists()]
 
 
 def _commit_run_store(root: Path, names: list[str]) -> str:

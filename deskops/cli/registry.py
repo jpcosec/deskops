@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from dataclasses import field
+import functools
 from pathlib import Path
 from typing import Any
 
@@ -2138,19 +2139,24 @@ the dir is a finding with the commit's own text and the report is not ok.
     return commands
 
 
+@functools.cache
 def command_registry() -> tuple[Command, ...]:
     """Return every command in declaration order (parents before children)."""
 
     return tuple(_commands())
 
 
+@functools.cache
+def _command_index() -> dict[tuple[str, ...], Command]:
+    """Index commands by full path for O(1) lookup."""
+
+    return {command.path: command for command in command_registry()}
+
+
 def command_for_path(path: tuple[str, ...]) -> Command:
     """Look up one command by its full path."""
 
-    for command in command_registry():
-        if command.path == path:
-            return command
-    raise KeyError(path)
+    return _command_index()[path]
 
 
 def resolve_context(args: Any) -> tuple[Path, Path | None]:

@@ -263,7 +263,9 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
             include=declaration.include,
         )
     report = scaffold_store(target_path, declaration=declaration, apply=apply)
-    if apply and report.rewritten and (target_path / ".sldb" / "core").exists():
+    from sldb.store.layout import store_exists
+
+    if apply and report.rewritten and store_exists(target_path / ".sldb"):
         from sldb.api import update_store_indexes
 
         from deskops.paths import package_pythonpath
