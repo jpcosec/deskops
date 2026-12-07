@@ -1,0 +1,19 @@
+name: 20261207-071441-suggestion-limpieza-947-referencias-de-reviews-a-tareas-que-ya-no-existen-jp-se-borran
+path: desk/inbox/20261207-071441-suggestion-limpieza-947-referencias-de-reviews-a-tareas-que-ya-no-existen-jp-se-borran.md
+source_hash: 09bd6f4b2a0c49fdf1b763fbc6730cc97dfd56c3ad9f9a2c6f2af3f80a041e5b
+content_hash: 69d926657dc08d7180a1f76d5e56bd95684d5d7e8b42b465fd804667d7c3c77d
+field_hashes:
+  kind: f4accece99081750b6b8b5089a3f24b11d5ceba70797c3eb49000d84b98344fc
+  sender_project: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  target_project: be1a918d36a26b50ff05a32144905fa0851e3a2c55c93b05726d8a3bab97b3e7
+  created_at: b7ad52244347a2b49ef5fdabc11c1f2ced741311a4a41cb1ad841fe6cceb2014
+  status: 35ff74aeea25311f4fe759a6b762c8cd41a79adb23dd5615b92cf215175a63e5
+  ack_reason: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  title: 58ac2be687673a9fde6d196c5c5dcfa1910e413455725cbf2fe22cc9c795635e
+  body: 9f221766ecfbf32fc617deab796d12eb9fbac234cf45a750369b5aa542424324
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.desk.inbox-note
+- workspace.desk.inbox
+provenance: null
