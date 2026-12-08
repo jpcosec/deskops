@@ -73,6 +73,36 @@ def _normalize_target_path(value: str) -> str:
     return text.rstrip("/")
 
 
+_TARGET_IDENTITIES: dict[str, tuple[tuple[int, int, int], str]] = {}
+
+
+def _declared_target_identity(path: Path) -> str:
+    """The normalized ``target_identity`` the document at ``path`` declares, or ``""``; parsed
+    once per file state (a board checks every task's closeout, and each check asked the same
+    materialization documents again: ~700 frontmatter parses per board on deskops' own desk)."""
+    try:
+        st = path.stat()
+    except OSError:
+        return ""
+    state = (st.st_ino, st.st_mtime_ns, st.st_size)
+    hit = _TARGET_IDENTITIES.get(str(path))
+    if hit is not None and hit[0] == state:
+        return hit[1]
+    try:
+        payload = _frontmatter(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError):
+        payload = None
+    target = ""
+    if isinstance(payload, dict):
+        nested = payload.get("materialization")
+        declared = payload.get("target_identity")
+        if not declared and isinstance(nested, dict):
+            declared = nested.get("target_identity")
+        target = _normalize_target_path(declared) if isinstance(declared, str) else ""
+    _TARGET_IDENTITIES[str(path)] = (state, target)
+    return target
+
+
 def _missing_target_path(target_id: str) -> str:
     """The path a missing declared target names, without a node-kind prefix such as ``test_file:``.
 
@@ -1661,18 +1691,7 @@ class ClosureService:
         """The normalized ``target_identity`` a materialization document declares, or ``""``."""
         if not provenance_path:
             return ""
-        path = self.root / provenance_path
-        try:
-            payload = _frontmatter(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError, yaml.YAMLError):
-            return ""
-        if not isinstance(payload, dict):
-            return ""
-        nested = payload.get("materialization")
-        target = payload.get("target_identity")
-        if not target and isinstance(nested, dict):
-            target = nested.get("target_identity")
-        return _normalize_target_path(target) if isinstance(target, str) else ""
+        return _declared_target_identity(self.root / provenance_path)
 
     def _skill_guard_test_evidence(self, relative_path: str, graph_context: "CloseoutGraph") -> list[str]:
         """Evidence for a changed skill file covered by an atom-linked guard test.

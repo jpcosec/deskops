@@ -104,7 +104,7 @@ def _frontmatter(text: str) -> dict[str, Any]:
     parts = text.split("---", 2)
     if len(parts) < 3:
         return {}
-    data = yaml.safe_load(parts[1])
+    data = yaml.load(parts[1], Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))  # safe_load, with libyaml when present
     return data if isinstance(data, dict) else {}
 
 
