@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SLDB_KIMUN_SRC = REPO_ROOT.parent / "sldb-wt-kimun" / "src"
+SLDB_KIMUN_SRC = REPO_ROOT.parent / "sldb" / "src"
 
 if str(SLDB_KIMUN_SRC) not in sys.path:
     sys.path.insert(0, str(SLDB_KIMUN_SRC))
@@ -97,9 +97,10 @@ def test_deskops_packages_pass_kimun_pkg_check_and_declare_read() -> None:
 @pytest.mark.skipif(_kimun_bin() is None, reason="kimun binary not installed")
 def test_deskops_locked_plugins_extract_desk_facts_via_resident(tmp_path: Path) -> None:
     shm = Path("/dev/shm")
-    base = shm if shm.is_dir() else tmp_path
+    use_shm = shm.is_dir() and shutil.disk_usage(shm).free > 512 * 1024 * 1024
+    base = shm if use_shm else Path("/tmp")
     proj = base / f"deskops-pkg-e2e-{os.getpid()}"
-    rdir = base / f"deskops-pkg-run-{os.getpid()}"
+    rdir = base / f"dr-{os.getpid()}"
     shutil.rmtree(proj, ignore_errors=True)
     shutil.rmtree(rdir, ignore_errors=True)
 
