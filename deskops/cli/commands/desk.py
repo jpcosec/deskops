@@ -27,6 +27,7 @@ from deskops.workspace import pending_local_task_type_models
 from deskops.workspace import pending_task_type_migration
 from deskops.workspace import pending_desk_includes
 from deskops.workspace import register_local_task_type_models
+from deskops.workspace import declare_desk_graph
 from deskops.workspace import seed_desk
 from deskops.bootstrap import SLDBBootstrap, MODEL_REFS
 from deskops.errors import DeskopsEnvironmentError
@@ -385,6 +386,8 @@ class DeskCLI:
         tag_declaration_pending = (
             desk_dir.exists() and not missing_store and sync_tag_declaration(root, apply=False)
         )
+        # The store declares the desk's graph (``project_graph``) as the package does.
+        graph_declaration_pending = desk_dir.exists() and not missing_store and declare_desk_graph(root, apply=False)
 
         pending_local_types = pending_local_task_type_models(root)
         pending_migration = pending_task_type_migration(root)
@@ -392,7 +395,7 @@ class DeskCLI:
         # below as a legacy state to migrate or as an invalid task document.
         pending_migration = [line for line in pending_migration if not line.startswith("inconsistent ")]
 
-        if not lifecycle_rewrites and not legacy_faq_pending and not missing_store and not missing_desk_files and not unregistered_models and not copied_models and not untracked_docs and not invalid_docs and not store_invalid_docs and not moved_contracts and not pending_local_types and not pending_migration and not legacy_pending and not legacy_keys_pending and not invalid_tasks and not tag_declaration_pending:
+        if not lifecycle_rewrites and not legacy_faq_pending and not missing_store and not missing_desk_files and not unregistered_models and not copied_models and not untracked_docs and not invalid_docs and not store_invalid_docs and not moved_contracts and not pending_local_types and not pending_migration and not legacy_pending and not legacy_keys_pending and not invalid_tasks and not tag_declaration_pending and not graph_declaration_pending:
             print("Desk is up to date.")
             return 0
 
@@ -417,6 +420,8 @@ class DeskCLI:
             print(f"- Untracked desk documents: {', '.join(path for _model, path in untracked_docs)}")
         if tag_declaration_pending:
             print("- Tag namespace declaration: .sldb/store.yaml differs from desk/atoms/tag-namespaces.yaml")
+        if graph_declaration_pending:
+            print("- Desk graph declaration: .sldb/store.yaml differs from the package's project_graph")
         if pending_local_types:
             print(f"- Unregistered desk-local task types: {', '.join(pending_local_types)}")
         if pending_migration:
@@ -483,6 +488,8 @@ class DeskCLI:
             return 1
         if declared_tags:
             print("Declared the tag namespaces of desk/atoms/tag-namespaces.yaml in .sldb/store.yaml.")
+        if declare_desk_graph(root):
+            print("Declared the desk graph (project_graph) in .sldb/store.yaml.")
 
         # Recomputed: the scaffold may have written declared documents (the lifecycle graph).
         untracked_docs = pending_desk_includes(root) if desk_dir.exists() and store_dir.exists() else []

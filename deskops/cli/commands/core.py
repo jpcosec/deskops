@@ -74,5 +74,9 @@ class InitCLI:
 
         if sync_tag_declaration(target_path):
             print("Declared the tag namespaces of desk/atoms/tag-namespaces.yaml in .sldb/store.yaml.")
+        from deskops.workspace import declare_desk_graph
+
+        if declare_desk_graph(target_path):
+            print("Declared the desk graph (project_graph) in .sldb/store.yaml.")
         print("Initialization complete.")
         return 0

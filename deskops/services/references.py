@@ -1,13 +1,12 @@
 """Incoming references of a desk document, read and rewritten by sldb (GD22).
 
-``sldb.api.referrers`` and ``rewrite_references`` find the project graph in the project_graph
-key of the store's ``store.yaml``. A desk declares none: its configuration holds a callable
-(``closed_document``), so the desk graph is built in process (``desk_graph``, DO8). This module
-passes that graph to the sldb functions those two are made of:
+The desk's graph is the one its ``store.yaml`` declares (``deskops.graph.desk_graph``); this
+module passes it to the sldb functions ``sldb.api.referrers`` and ``rewrite_references`` are
+made of:
 
 - ``resolve_target`` and ``find_hits`` give the referrers. Declared fields come from the
   store's edge index. Prose mentions come from the graph's ``MentionPattern`` rules
-  (``SECTION_MENTIONS`` and ``LINE_MENTIONS`` in ``deskops.graph.desk_graph``).
+  (``section_mentions`` and ``line_mentions`` of the declared graph).
 - ``rewrite_references`` rewrites the fields.
 - ``rewritten_line`` and ``replace_text`` rewrite the mentions.
 
@@ -26,7 +25,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 
 from deskops import doc_access
-from deskops.graph.desk_graph import PROVENANCE_FIELDS
+from deskops.graph.desk_graph import desk_graph_config
 from deskops.graph.desk_graph import desk_graph
 from deskops.paths import package_pythonpath
 
@@ -151,7 +150,7 @@ def dangling_referrers(root: Path, path: Path | str, *, excluded: Iterable[Path 
     Provenance fields (``from_drawer``) are left out: once the source is deleted they are
     records, not references.
     """
-    return [item for item in referrers_of(root, path, excluded=excluded) if item.referrer.field not in PROVENANCE_FIELDS]
+    return [item for item in referrers_of(root, path, excluded=excluded) if item.referrer.field not in desk_graph_config().provenance_fields]
 
 
 def alert_dangling(removed: str, inbound: Iterable[Inbound]) -> None:

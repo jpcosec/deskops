@@ -15,7 +15,6 @@ import pytest
 
 from deskops.cli.main import main
 from deskops.graph.checks import find_missing_graph_references
-from deskops.graph.desk_graph import CLOSED_ISSUE
 from deskops.graph.desk_graph import desk_graph_config
 from deskops.graph.desk_graph import extract_declared_edges
 
@@ -204,11 +203,21 @@ def test_a_closed_issue_is_history_by_its_surfaces_closed_predicate(tmp_path: Pa
     assert [(finding.target_id, finding.record) for finding in findings] == [("source_file:deskops/missing.py", record)]
 
 
-def test_the_desk_graph_config_is_data_with_no_closed_document_callable() -> None:
-    """H2 of CC33c: the closed-issue rule is a ``closed:`` predicate, so the configuration dumps as data."""
-    config = desk_graph_config()
+def test_the_declared_desk_graph_names_the_reference_fields_the_models_declare() -> None:
+    """The model-derived keys of ``project_graph`` in the desk declaration are what deskops' models declare."""
+    from deskops import models
 
-    assert config.closed_document is None
-    issue = next(surface for surface in config.surfaces if surface.kind == "issue")
-    assert issue.closed == CLOSED_ISSUE
-    assert config.to_mapping()["surfaces"]
+    def fields(model: type) -> tuple[str, ...]:
+        return (*getattr(model, "__containment__", {}).keys(), *getattr(model, "__references__", []))
+
+    def kind(model: type) -> str | None:
+        types = (getattr(model, "__semantics__", None) or {}).get("type") or []
+        return types[-1] if types else None
+
+    classes = {name: value for name, value in vars(models).items() if isinstance(value, type)}
+    config = desk_graph_config()
+    assert config.fields_by_model == {name: fields(model) for name, model in classes.items()}
+    assert config.kind_by_model == {name: "materialization" if k == "materialization_contract" else k for name, model in classes.items() if (k := kind(model))}
+    for surface_kind in {surface.kind for surface in config.surfaces}:
+        first = next((getattr(models, name) for name in models.__all__ if kind(getattr(models, name)) == surface_kind.removeprefix("drawer_")), None)
+        assert config.fields_by_kind.get(surface_kind) == (fields(first) if first is not None else None)

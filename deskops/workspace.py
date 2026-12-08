@@ -209,7 +209,7 @@ def _desk_declaration(name: str, _mtime_ns: int, _size: int) -> Any:
 
     declared = StoreDeclaration.model_validate(yaml.safe_load(DESK_DECLARATION_PATH.read_text(encoding="utf-8")))
     seeds = [Seed(path=seed.path, mode=seed.mode, text=_seed_text(seed, name)) for seed in declared.seeds]
-    return StoreDeclaration(folders=declared.folders, seeds=seeds, include=declared.include)
+    return StoreDeclaration(folders=declared.folders, seeds=seeds, include=declared.include, project_graph=declared.project_graph)
 
 
 def _seed_text(seed: Any, name: str) -> str:
@@ -260,18 +260,13 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
     reindexed (sldb's scaffold writes the file but does not rehash it).
     """
     from sldb.api import Seed
-    from sldb.api import StoreDeclaration
     from sldb.api import scaffold_store
 
     declaration = desk_declaration(target_path.name)
     if restore_managed:
         declaration = _keep_desk_hooks(target_path, declaration)
     if not restore_managed:
-        declaration = StoreDeclaration(
-            folders=declaration.folders,
-            seeds=[Seed(path=seed.path, mode="if_missing", text=seed.text) for seed in declaration.seeds],
-            include=declaration.include,
-        )
+        declaration = declaration.model_copy(update={"seeds": [Seed(path=seed.path, mode="if_missing", text=seed.text) for seed in declaration.seeds]})
     report = scaffold_store(target_path, declaration=declaration, apply=apply)
     from sldb.store.layout import store_exists
 
@@ -287,13 +282,33 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
     )
 
 
+def declare_desk_graph(root: Path, *, apply: bool = True) -> bool:
+    """Whether the store's ``project_graph`` differs from the package's (``desk_declaration.yaml``);
+    with ``apply``, rewrite it (sldb's ``save_declaration``). The package's wins, as with the
+    lifecycle seeds; a store without ``store.yaml`` is left alone (``deskops.graph.desk_graph``
+    reads the package's then). Idempotent: a second run finds nothing to do.
+    """
+    from sldb.api import DeclaredStore
+
+    from deskops.graph.desk_graph import declared_desk_graph
+
+    store = DeclaredStore.at(Path(root) / ".sldb")
+    if not store.declaration_path().is_file():
+        return False
+    current = store.load_declaration()
+    if current.project_graph == declared_desk_graph():
+        return False
+    if apply:
+        store.save_declaration(current.model_copy(update={"project_graph": declared_desk_graph()}))
+    return True
+
+
 def _keep_desk_hooks(target_path: Path, declaration: Any) -> Any:
     """The declaration with each lifecycle seed carrying the desk's own ``attributes.hooks``.
 
     The hooks of a transition belong to the desk: rewriting a managed seed copies the whole
     list, in order, from the desk's file (the package declares none, so nothing is merged)."""
     from sldb.api import Seed
-    from sldb.api import StoreDeclaration
 
     from deskops import lifecycle
 
@@ -308,7 +323,7 @@ def _keep_desk_hooks(target_path: Path, declaration: Any) -> Any:
                 text = lifecycle.with_hooks(seed.text, hooks, lifecycle.provenance_from_text(desk_text))
                 seed = Seed(path=seed.path, mode=seed.mode, text=text)
         seeds.append(seed)
-    return StoreDeclaration(folders=declaration.folders, seeds=seeds, include=declaration.include)
+    return declaration.model_copy(update={"seeds": seeds})
 
 
 def desk_seed_text(name: str, path: str) -> str:

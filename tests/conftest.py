@@ -120,6 +120,7 @@ def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     from deskops.atom_tags import sync_tag_declaration
     from deskops.bootstrap import SLDBBootstrap
     from deskops.lifecycle import write_lifecycle_graph
+    from deskops.workspace import declare_desk_graph
     from deskops.workspace import seed_desk
 
     root = tmp_path_factory.mktemp("lifecycle-desk-template") / "repo"
@@ -131,6 +132,7 @@ def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     # `deskops init` also declares the seeded tag namespaces in .sldb/store.yaml (CC35d resto);
     # without this step the template is not "as deskops init leaves it" and desk update repairs it.
     sync_tag_declaration(root)
+    declare_desk_graph(root)
     return root
 
 

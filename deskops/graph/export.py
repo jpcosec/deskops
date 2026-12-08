@@ -11,9 +11,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-from deskops.graph.desk_graph import DECLARED_EDGE_EXTRACTOR
-from deskops.graph.desk_graph import DOC_NODE_EXTRACTOR
-from deskops.graph.desk_graph import SOURCE_FILE_NODE_EXTRACTOR
 from deskops.graph.desk_graph import desk_graph
 from deskops.graph.paths import DERIVED_ROOT
 
@@ -76,7 +73,7 @@ def build_graph_snapshot(root: Path) -> dict[str, Any]:
             "schema": SNAPSHOT_SCHEMA,
             "extractor": SNAPSHOT_EXTRACTOR,
             "runtime_output_path": DEFAULT_SNAPSHOT_PATH.as_posix(),
-            "source_extractors": [DOC_NODE_EXTRACTOR, SOURCE_FILE_NODE_EXTRACTOR, DECLARED_EDGE_EXTRACTOR],
+            "source_extractors": [graph.config.document_extractor, graph.config.file_extractor, graph.config.edge_extractor],
             "node_count": len(snapshot_nodes),
             "edge_count": len(edges),
         },
