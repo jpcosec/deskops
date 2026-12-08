@@ -80,11 +80,14 @@ def _stores_check_output(root: Path) -> tuple[int, str]:
 
 
 def _tree_hashes(root: Path) -> dict[str, str]:
-    """sha256 of every file under desk/ and .sldb/core/, by path relative to root."""
+    """sha256 of every file under desk/ and .sldb/, by path relative to root: the desk and the
+    store's declaration. `.sldb/core/` is the SQLite index derived from them, out of the compared
+    state (its pages and `-wal`/`-shm` files change on any read); `stores check` compares it."""
     hashes: dict[str, str] = {}
-    for base in (root / "desk", root / ".sldb" / "core"):
+    core = root / ".sldb" / "core"
+    for base in (root / "desk", root / ".sldb"):
         for path in sorted(base.rglob("*")):
-            if path.is_file():
+            if path.is_file() and not path.is_relative_to(core):
                 hashes[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     return hashes
 
@@ -385,7 +388,7 @@ def test_delete_failure_keeps_the_file_and_the_store_entry(
 # ------------------------------------------------------------------ closeout
 def test_closeout_commit_includes_the_store_delta_it_causes(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    (root / ".gitignore").write_text(".sldb/runtime/\n", encoding="utf-8")
+    assert ".sldb/core/" in (root / ".gitignore").read_text(encoding="utf-8")  # the index is not versioned
     (root / "tests").mkdir()
     (root / "tests" / "test_evidence.py").write_text("def test_evidence():\n    assert True\n", encoding="utf-8")
     _git(root, "add", "-A")

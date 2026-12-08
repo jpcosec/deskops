@@ -196,7 +196,25 @@ def reference_points_to_atom(root: Path, reference: str) -> bool:
     atom_id = candidate.removeprefix("atom:")
     if not atom_id.startswith("atom-"):
         return False
-    return any(atom_path.stem == atom_id for atom_path in atoms_dir.rglob("*.md"))
+    return atom_id in _atom_stems(root, atoms_dir)
+
+
+_ATOM_STEMS: dict[str, tuple[object, frozenset[str]]] = {}
+
+
+def _atom_stems(root: Path, atoms_dir: Path) -> frozenset[str]:
+    """The file stems of the atom documents the store tracks under `desk/atoms/`, from the
+    store's index (one set per index generation, not a walk of the folder per reference)."""
+    if not doc_access.has_store(root):
+        return frozenset(path.stem for path in atoms_dir.rglob("*.md"))
+    entries = doc_access.index_entries(root)
+    hit = _ATOM_STEMS.get(str(atoms_dir))
+    if hit is not None and hit[0] is entries:
+        return hit[1]
+    prefix = doc_access.relative_path(root, atoms_dir).rstrip("/") + "/"
+    stems = frozenset(Path(rel).stem for rel in entries if rel.startswith(prefix) and rel.endswith(".md"))
+    _ATOM_STEMS[str(atoms_dir)] = (entries, stems)
+    return stems
 
 
 class AtomsService:
