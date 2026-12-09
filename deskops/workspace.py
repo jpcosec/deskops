@@ -347,12 +347,9 @@ def pending_desk_includes(root: Path) -> list[tuple[str, str]]:
 
     root = root.resolve()
     store_dir = root / ".sldb"
-    tracked = set(DeclaredStore.at(store_dir).tracked_rows()) if store_dir.exists() else set()
-    return [
-        (model, path)
-        for model, path, name in declared_files(root, desk_declaration(root.name))
-        if (model, path, name) not in tracked and (root / path).is_file()
-    ]
+    declaration = desk_declaration(root.name)
+    rows = DeclaredStore.at(store_dir).pending_includes(declaration) if store_dir.exists() else declared_files(root, declaration)
+    return [(model, path) for model, path, _name in rows if (root / path).is_file()]
 
 
 def apply_desk_includes(root: Path) -> list[str]:

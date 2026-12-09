@@ -107,6 +107,16 @@ def test_add_atom_atom_type_creates_the_record_and_it_is_tracked_under_its_model
     assert code == 0, out
 
 
+def test_desk_update_leaves_an_adr_tracked_under_its_model(lifecycle_desk: Path) -> None:
+    """The desk's include globs every atom as ``AtomDoc``; an ADR the store holds as ``AtomAdrDoc``
+    is tracked already, not pending to be tracked again under the broader model."""
+    from deskops.workspace import pending_desk_includes
+
+    code, out = _add_adr(lifecycle_desk, "Pron is archived")
+    assert code == 0, out
+    assert "desk/atoms/atom-pron-is-archived.md" not in [path for _model, path in pending_desk_includes(lifecycle_desk)]
+
+
 def test_an_unknown_atom_type_is_refused(lifecycle_desk: Path) -> None:
     code, _out = _run(["add", "atom", "--root", str(lifecycle_desk), "--atom-type", "atom.nope", "--title", "x"])
     assert code != 0
