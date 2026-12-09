@@ -123,7 +123,7 @@ commit with `[skip ci]` and push; tell the other sessions of the repo.
 
 - `references/deskops-cli.md` — full `deskops` subcommand reference (all `add`/`edit`/`list`/`show`
   kinds, `atoms`, `graph`, `promote`, `closeout`, `repo`, `desk`).
-- `references/spec2viz-cli.md` — remission: spec2viz is retired; points to the IR repo's
+- `references/spec2viz-cli.md` — remission: spec2viz is retired; points to the specir repo's
   `skills/use-specir/SKILL.md` and its spec2viz → specir/sldb correspondence table.
 - `references/vocabulary.md` — precise definitions of task/routine/phase/board, drawer/promotion,
   pill-vs-atom lifecycle, and the spec2viz mirror-of-sldb relationship, for when the mental model

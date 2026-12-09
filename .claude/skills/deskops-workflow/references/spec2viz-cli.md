@@ -5,7 +5,7 @@ validated and catalogued with specIR's `specir` command, and the generic parts (
 notations, palettes and catalogs into a store, generating specs from a graph or from Python,
 serving catalog annotations) with `sldb` directly.
 
-Read instead, in the IR repo (sibling checkout `../IR`):
+Read instead, in the specir repo (sibling checkout `../specir`):
 
 - `skills/use-specir/SKILL.md` — the skill: who owns what, CLI taxonomy, Python API (`specir.visual`).
 - `docs/spec2viz/correspondencia-cli.md` — every old spec2viz command and its equivalent.
