@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T22:57:21Z'
+  at: '2026-12-09T23:18:43Z'
   authority: generated
   via: save_document_payload
 id: task-e3-responsabilidades-a-sldb-deskops-deja-de-envolver-sldb-y-declara-su-workflow-como-dato-que-sldb-e
@@ -35,8 +35,10 @@ depends_on:
 - task-se-borra-la-copia-de-reglas-de-ciclo-de-vida-en-cada-desk-las-aplica-sldb-desde-el-paquete-enlazado
 - task-advance-y-el-cierre-toman-la-transicion-con-la-primitiva-de-sldb-y-se-borra-lifecycle-advance
 - task-el-estado-de-una-tarea-solo-cambia-tomando-una-arista-se-borran-los-if-de-estado-de-closure-py
+- task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de
 pills: []
 files: []
+pointers: []
 task_type: task.aggregate
 inherits_from: []
 inherit_acceptance_context: false
