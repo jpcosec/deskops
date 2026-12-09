@@ -77,12 +77,18 @@ extra con `in_lifecycle: false` y además en `errors`.
 
 - `gates` es exactamente lo que devuelve `DeskopsOperations.show_task` (transiciones que
   salen del nodo actual, con su condición sldb y si se cumple hoy).
-- `closeout` resume `verify_task_closeout`: `declared`/`found` tal cual; `evidence` trae
-  una entrada por compuerta (`tests`, `atom_or_materialization_link`, `commit`,
-  `document`, `external`) con `state`:
-  `holds` (la compuerta se cumple), `pending` (falta, y la tarea aún no está en
-  `ritual-closeout`) o `failing` (falta y la tarea está en `ritual-closeout`, o el tipo
-  declarado no existe en el vocabulario).
+- `closeout` en el board son los recibos `evidence` de la tarea, los que lee la regla de
+  cierre (`rule-closeout-*`): `declared` son los hechos que declara su tipo más los que
+  agrega la tarea; `evidence` trae una entrada por compuerta (`tests`,
+  `atom_or_materialization_link`, `commit`, `document`, `external`) con los ids de los
+  recibos aceptados e intactos y `state`: `holds` (hay recibo), `pending` (falta, y la tarea
+  aún no está en `ritual-closeout`) o `failing` (falta y la tarea está en `ritual-closeout`);
+  `found` son las compuertas con recibo. El board no corre los productores de hechos: hasta
+  `deskops closeout verify` nada se cumple (decisión de JP, 2026-12-09).
+- En la vista `task`, `closeout` es la vista previa de `verify_task_closeout` sin escribir
+  recibos: lo que los productores encuentran hoy en las referencias de la tarea, con sus
+  `findings`, `summary` y `alerts`; `failing` también cuando el tipo declarado no existe en
+  el vocabulario.
 - `pills`: `effective_pills` de la tarea (`source: task`) más las pills del Board
   (`source: board`), resueltas a `PillDoc`, igual que las fusiona `deskops next`.
 - `atoms`: `effective_atoms` más las referencias `atom-*`, resueltos a `AtomDoc`.
@@ -202,7 +208,7 @@ modelo de `ViewDoc` no lo expresa aún; cada uno se retira cuando sldb cierre su
 | `phase`, `purpose`, `in_lifecycle` de cada columna | agregado CLI, pendiente de sldb H5 (spec del ciclo de vida) |
 | `CARD.id/title/status/current_node/task_type/path` | `run_view`, filas de `tasks` / `task` |
 | `CARD.gates`, `gates_holding`, `gates_total` | agregado CLI, pendiente de sldb H1-H3 (`show_task`) |
-| `CARD.closeout` | agregado CLI, pendiente de sldb H4 (`verify_task_closeout` sin recibos) |
+| `CARD.closeout` | board: `run_view`, sección `evidence` (recibos `ReviewDoc` kind `evidence`) y los hechos declarados del tipo; task: agregado CLI (`verify_task_closeout` sin recibos) |
 | `CARD.pills`, `CARD.atoms` (títulos y detalle) | `run_view`, secciones `pills` y `atoms` |
 | lista efectiva de pills y atoms; `validation`, `done_when`, `references` | agregado CLI, pendiente de sldb H6 (`resolve_task_payload`) |
 | `counts` | suma del CLI sobre las tarjetas |
@@ -222,7 +228,7 @@ Copiado del alcance del plan deskops-ui (2026-11-04; plan retirado del drawer el
 | Elemento de Stitch | Fuente real | Campo de la vista | Si no hay fuente |
 |---|---|---|---|
 | Columnas por etapa | `current_node` de cada tarea del Board; orden del spec | `board.columns` | — |
-| Checklist de gates de la tarjeta | `show_task` → gates, más evidencia de `verify_task_closeout` | `CARD.gates`, `CARD.closeout.evidence` | — |
+| Checklist de gates de la tarjeta | `show_task` → gates, más los recibos `evidence` de la tarea | `CARD.gates`, `CARD.closeout.evidence` | — |
 | "n de m rituales" | conteo de los mismos gates | `CARD.gates_holding`/`gates_total` | — |
 | Pills de la tarjeta | `effective_pills` + pills del Board → `PillDoc` | `CARD.pills` (+ `what/when/how_not` en task) | id en `errors` |
 | Atoms | `atoms` y referencias `atom-*` → `AtomDoc` | `CARD.atoms` (+ `answer` en task) | id en `errors` |

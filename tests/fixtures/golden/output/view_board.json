@@ -29,41 +29,27 @@
             "evidence": [
               {
                 "evidence": [],
-                "findings": [
-                  {
-                    "code": "missing_tests_evidence",
-                    "message": "No resolvable test evidence reference found."
-                  }
-                ],
+                "findings": [],
                 "gate": "tests",
                 "state": "pending"
               },
               {
-                "evidence": [
-                  "atom-atom-for-the-view"
-                ],
+                "evidence": [],
                 "findings": [],
                 "gate": "atom_or_materialization_link",
-                "state": "holds"
+                "state": "pending"
               },
               {
                 "evidence": [],
-                "findings": [
-                  {
-                    "code": "missing_commit_evidence",
-                    "message": "No resolvable commit reference found."
-                  }
-                ],
+                "findings": [],
                 "gate": "commit",
                 "state": "pending"
               }
             ],
-            "found": [
-              "atom|materialization"
-            ],
+            "found": [],
             "implicit_code": false,
             "ok": false,
-            "summary": "esta tarea declar\u00f3 tests, commit, atom|materialization; encontr\u00e9 atom|materialization"
+            "summary": null
           },
           "current_node": "ritual-execution",
           "gates": [
@@ -119,41 +105,27 @@
             "evidence": [
               {
                 "evidence": [],
-                "findings": [
-                  {
-                    "code": "missing_tests_evidence",
-                    "message": "No resolvable test evidence reference found."
-                  }
-                ],
+                "findings": [],
                 "gate": "tests",
                 "state": "pending"
               },
               {
-                "evidence": [
-                  "atom-does-not-exist"
-                ],
+                "evidence": [],
                 "findings": [],
                 "gate": "atom_or_materialization_link",
-                "state": "holds"
+                "state": "pending"
               },
               {
                 "evidence": [],
-                "findings": [
-                  {
-                    "code": "missing_commit_evidence",
-                    "message": "No resolvable commit reference found."
-                  }
-                ],
+                "findings": [],
                 "gate": "commit",
                 "state": "pending"
               }
             ],
-            "found": [
-              "atom|materialization"
-            ],
+            "found": [],
             "implicit_code": false,
             "ok": false,
-            "summary": "esta tarea declar\u00f3 tests, commit, atom|materialization; encontr\u00e9 atom|materialization"
+            "summary": null
           },
           "current_node": "ritual-testing",
           "gates": [
@@ -195,34 +167,19 @@
             "evidence": [
               {
                 "evidence": [],
-                "findings": [
-                  {
-                    "code": "missing_tests_evidence",
-                    "message": "No resolvable test evidence reference found."
-                  }
-                ],
+                "findings": [],
                 "gate": "tests",
                 "state": "failing"
               },
               {
                 "evidence": [],
-                "findings": [
-                  {
-                    "code": "missing_atom_or_materialization_link",
-                    "message": "No atom reference or changed-file materialization coverage found."
-                  }
-                ],
+                "findings": [],
                 "gate": "atom_or_materialization_link",
                 "state": "failing"
               },
               {
                 "evidence": [],
-                "findings": [
-                  {
-                    "code": "missing_commit_evidence",
-                    "message": "No resolvable commit reference found."
-                  }
-                ],
+                "findings": [],
                 "gate": "commit",
                 "state": "failing"
               }
@@ -230,7 +187,7 @@
             "found": [],
             "implicit_code": false,
             "ok": false,
-            "summary": "esta tarea declar\u00f3 tests, commit, atom|materialization; encontr\u00e9 nada"
+            "summary": null
           },
           "current_node": "ritual-closeout",
           "gates": [

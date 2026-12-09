@@ -1056,11 +1056,11 @@ class ClosureService:
         task_path, _, payload = self._ops.task_record(task_selector, path=task_path)
         reference_evidence = self._closeout_reference_evidence(payload)
         changed_files = doc_access.coerce_list(payload.get("files") or [])
-        type_kinds, extras, implicit = self._declared_closeout_evidence(payload)
+        type_facts, extra_facts, unknown, implicit = self.declared_closeout_facts(payload)
+        declared = closeout_gates_module.order_evidence_kinds([*type_facts, *extra_facts])
 
         findings: list[dict[str, str]] = []
         alerts: list[dict[str, str]] = []
-        unknown = [kind for kind in extras if kind not in closeout_gates_module.CLOSEOUT_EVIDENCE_VOCABULARY]
         for kind in unknown:
             alerts.append(
                 {
@@ -1070,11 +1070,6 @@ class ClosureService:
                     + "; it is not verified and does not block closeout.",
                 }
             )
-        # The type's kinds verify can produce; `goldens` is a review receipt the closeout rule
-        # reads directly (`deskops review record --kind goldens`), not a fact verify checks.
-        type_facts = [kind for kind in type_kinds if kind in closeout_gates_module.CLOSEOUT_EVIDENCE_VOCABULARY]
-        extra_facts = [kind for kind in extras if kind not in unknown]
-        declared = closeout_gates_module.order_evidence_kinds([*type_facts, *extra_facts])
         python_changes = [path for path in changed_files if str(path).endswith(".py")]
         if python_changes and "tests" not in declared:
             alerts.append(
@@ -1459,6 +1454,18 @@ class ClosureService:
         if snapshot.graph_context is None:
             snapshot.graph_context = self._ops.closeout_gates.build_closeout_graph_context()
         return snapshot.graph_context
+
+    def declared_closeout_facts(self, payload: dict[str, Any]) -> tuple[list[str], list[str], list[str], bool]:
+        """``(type facts, facts the task adds, unknown kinds, implicit)``: the evidence facts the
+        task closes with, as ``verify`` checks them and its receipts (``fact``) record them. The
+        type's facts block; the added ones only alert; an unknown kind is outside the vocabulary.
+        ``goldens`` is a review receipt the closeout rule reads directly (``deskops review record
+        --kind goldens``), not a fact, so it is not among them."""
+        type_kinds, extras, implicit = self._declared_closeout_evidence(payload)
+        vocabulary = closeout_gates_module.CLOSEOUT_EVIDENCE_VOCABULARY
+        unknown = [kind for kind in extras if kind not in vocabulary]
+        type_facts = [kind for kind in type_kinds if kind in vocabulary]
+        return type_facts, [kind for kind in extras if kind not in unknown], unknown, implicit
 
     def _declared_closeout_evidence(self, payload: dict[str, Any]) -> tuple[list[str], list[str], bool]:
         """``(type kinds, kinds the task adds, implicit)`` of the evidence the task closes with.

@@ -7,7 +7,8 @@ its pending sldb hypothesis (CC34 H1-H8):
 
 - H1-H3 `gates`: `DeskopsOperations.show_task` (the transitions leaving the node, whether
   their condition holds, and the task's `on_transition` findings);
-- H4 `closeout`: `verify_task_closeout` without writing receipts;
+- H4 `closeout`: on the board, the task's `evidence` receipts (the ViewDoc's `evidence`
+  section) per declared fact; in the task view, `verify_task_closeout` without writing receipts;
 - H5 the lifecycle nodes' `phase`/`purpose` and `next`: the lifecycle spec and
   `next_action_report`;
 - H6 the effective (inherited) pills, atoms, validation, done_when and references:
@@ -129,6 +130,10 @@ class _Projection:
         self.board_row = boards[0]
         self.pill_rows = _rows(result, "pills")
         self.atom_rows = _rows(result, "atoms")
+        self.evidence_rows: dict[str, list[dict[str, Any]]] = {}
+        for row in _rows(result, "evidence"):
+            subject = str(row["fields"].get("subject") or "").split("@", 1)[0].removeprefix("doc:")
+            self.evidence_rows.setdefault(subject, []).append(row["fields"])
 
     # ------------------------------------------------ lookups over the rows
     @staticmethod
@@ -244,6 +249,44 @@ class _Projection:
             "evidence": evidence,
         }
 
+    def _closeout_receipts(self, export_id: str, payload: dict[str, Any], node: str) -> dict[str, Any]:
+        """The board card's closeout: per declared fact, whether an accepted, intact ``evidence``
+        receipt records it, the facts the closeout rule (``rule-closeout-*``) reads. ``atom`` and
+        ``materialization`` are one gate, either holds it. Nothing is verified here: the task
+        view shows ``closeout verify``'s preview of the facts the task's references produce."""
+        type_facts, extra_facts, _unknown, implicit = self.ops.closure.declared_closeout_facts(payload)
+        from deskops.services.closeout_gates import order_evidence_kinds
+
+        held = {
+            str(item.get("fact") or ""): str(item.get("id") or "")
+            for item in self.evidence_rows.get(export_id, [])
+            if item.get("verdict") == "accepted" and item.get("subject__anchor_state") == "intact"
+        }
+        declared = order_evidence_kinds([*type_facts, *extra_facts])
+        # The gates in the order `closeout verify` reports them, so the board and the task view agree.
+        order = ("tests", "atom", "materialization", "commit", "document", "external")
+        gates: dict[str, list[str]] = {}
+        for fact in sorted(declared, key=lambda fact: order.index(fact) if fact in order else len(order)):
+            gates.setdefault("atom_or_materialization_link" if fact in ("atom", "materialization") else fact, []).append(fact)
+        at_closeout = node == "ritual-closeout"
+        evidence, found, ok = [], [], True
+        for gate, facts in gates.items():
+            receipts = [held[fact] for fact in facts if fact in held]
+            if receipts:
+                found.append("|".join(fact for fact in facts if fact in held))
+            elif any(fact in type_facts for fact in facts):
+                ok = False
+            evidence.append({"gate": gate, "state": "holds" if receipts else ("failing" if at_closeout else "pending"), "evidence": receipts, "findings": []})
+        return {
+            "ok": ok,
+            "declared": declared,
+            "found": found,
+            "summary": None,
+            "implicit_code": implicit,
+            "alerts": [],
+            "evidence": evidence,
+        }
+
     def _receipts(self, export_id: str, task_id: str, errors: list[dict[str, str]]) -> list[dict[str, Any]]:
         """The ReviewDocs whose subject is `doc:<task model>:<task id>` (pinned or not), with the
         `anchor_state` sldb derives when it composes the index (the one the activation rule reads
@@ -309,7 +352,7 @@ class _Projection:
             "gates": gates,
             "gates_holding": sum(1 for gate in gates if gate.get("holds")),
             "gates_total": len(gates),
-            "closeout": self._closeout(stem, node, errors, row["path"]),
+            "closeout": self._closeout(stem, node, errors, row["path"]) if detail else self._closeout_receipts(row["export_id"], payload, node),
             "pills": self._pills(pill_refs, errors, detail=detail, task=task_id),
             "atoms": self._atoms(self._atom_ids(payload), errors, detail=detail, task=task_id),
         }

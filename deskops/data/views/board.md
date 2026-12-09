@@ -79,10 +79,25 @@ sections:
   group_order: []
   rules: []
   transitions: null
+- key: evidence
+  select:
+    model: ReviewDoc
+    where: kind = "evidence"
+  fields:
+  - id
+  - fact
+  - verdict
+  - subject
+  - subject__anchor_state
+  edges: []
+  group_by: ''
+  group_order: []
+  rules: []
+  transitions: null
 ---
 
 # Board del desk
 
 ## Description
 
-Tareas del Board por nodo del ciclo de vida (contrato de docs/deskops-ui.md, vista board). deskops view board la proyecta al contrato.
+Tareas del Board por nodo del ciclo de vida (contrato de docs/deskops-ui.md, vista board). deskops view board la proyecta al contrato. La evidencia de cierre de cada tarjeta son sus recibos `evidence` (los que lee la regla de cierre); la vista previa de `closeout verify` queda en la vista de tarea.

@@ -48,7 +48,7 @@ def desk(lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
 def test_the_seed_viewdocs_are_board_and_task_and_list_in_the_store(desk: dict) -> None:
     assert sorted(p.stem for p in VIEWS_DIR.glob("*.md")) == ["board", "task"]
     listed = {view["name"]: view for view in api.list_views(desk["root"] / ".sldb")}
-    assert listed["board"]["sections"] == ["board", "tasks", "pills", "atoms"]
+    assert listed["board"]["sections"] == ["board", "tasks", "pills", "atoms", "evidence"]
     assert listed["task"]["sections"] == ["board", "task", "pills", "atoms"]
     assert [param["name"] for param in listed["task"]["params"]] == ["id"]
 
@@ -65,7 +65,27 @@ def test_board_groups_by_current_node_in_spec_order_and_gates_are_show_task(desk
             _, gates = desk["ops"].show_task(card["id"])
             assert card["gates"] == gates and card["gates_total"] == len(gates)
             report = desk["ops"].verify_task_closeout(card["id"])
-            assert card["closeout"]["declared"] == report["declared"] and card["closeout"]["found"] == report["found"]
+            assert card["closeout"]["declared"] == report["declared"]
+
+
+def test_a_board_card_counts_the_evidence_receipts_the_closeout_rule_reads(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
+    """The card's closeout is the task's accepted, intact ``evidence`` receipts, not a run of the
+    fact producers: before ``closeout verify`` writes them nothing holds, afterwards each fact it
+    verified holds with its receipt; the task view keeps the producers' preview."""
+    def tests_gate() -> dict:
+        card = next(card for column in board_view(desk["root"])["columns"] for card in column["tasks"] if card["id"] == desk["closeout"])
+        return next(item for item in card["closeout"]["evidence"] if item["gate"] == "tests")
+
+    (desk["root"] / "tests").mkdir(exist_ok=True)
+    (desk["root"] / "tests" / "test_x.py").write_text("def test_x():\n    pass\n", encoding="utf-8")
+    assert tests_gate()["state"] == "failing" and tests_gate()["evidence"] == []
+    preview = task_view(desk["root"], desk["closeout"])["task"]["closeout"]
+    assert any(item["gate"] == "tests" and item["state"] == "holds" for item in preview["evidence"])
+
+    assert main(["closeout", "verify", "--root", str(desk["root"]), "--task", desk["closeout"]]) in (0, 1)
+    capsys.readouterr()
+    gate = tests_gate()
+    assert gate["state"] == "holds" and gate["evidence"] and gate["evidence"][0].startswith("review-")
 
 
 def test_a_gate_with_an_error_finding_does_not_hold(lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -238,15 +258,15 @@ def test_a_gate_read_failure_is_the_card_error(desk: dict, monkeypatch: pytest.M
 
 
 def test_a_closeout_read_failure_is_the_card_error(desk: dict, monkeypatch: pytest.MonkeyPatch) -> None:
-    """`_closeout` records a failed read-only verify instead of dropping the card."""
+    """`_closeout` records a failed read-only verify instead of dropping the task view; the board does not run it."""
     def broken(self: DeskopsOperations, task_selector: str, **kwargs: object) -> dict:
         raise RuntimeError("closeout unavailable")
 
     monkeypatch.setattr(DeskopsOperations, "verify_task_closeout", broken)
-    view = board_view(desk["root"])
-    errors = [item for item in view["errors"] if item["cause"] == "verify_task_closeout failed: closeout unavailable"]
-    assert errors
-    assert all(card["closeout"] is None for column in view["columns"] for card in column["tasks"])
+    view = task_view(desk["root"], desk["closeout"])
+    assert any(item["cause"] == "verify_task_closeout failed: closeout unavailable" for item in view["errors"])
+    assert view["task"]["closeout"] is None
+    assert all(card["closeout"] is not None for column in board_view(desk["root"])["columns"] for card in column["tasks"])
 
 
 def test_task_receipts_are_the_reviewdocs_of_the_task_with_their_anchor_state(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
