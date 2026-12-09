@@ -1,18 +1,16 @@
-"""Incoming references of a desk document, read and rewritten by sldb (GD22).
+"""Incoming references of a desk document: ``sldb.api.referrers`` and ``rewrite_references`` (GD22).
 
-The desk's graph is the one its ``store.yaml`` declares (``deskops.graph.desk_graph``); this
-module passes it to the sldb functions ``sldb.api.referrers`` and ``rewrite_references`` are
-made of:
+The desk's graph is the one its ``store.yaml`` declares (``deskops.graph.desk_graph``) and is
+passed to both. sldb finds the declared fields in the store's edge index and the prose mentions
+with the graph's ``MentionPattern`` rules; it drops a mention on a frontmatter line that repeats
+a field, rewrites fields and mentions, and leaves the excluded documents alone. This module only
+names a desk path the way sldb does (a tracked document by its path, an untracked file by its
+graph node id) and locates each reference as ``<path> (<field>)`` or ``<path>:<line>``.
 
-- ``resolve_target`` and ``find_hits`` give the referrers. Declared fields come from the
-  store's edge index. Prose mentions come from the graph's ``MentionPattern`` rules
-  (``section_mentions`` and ``line_mentions`` of the declared graph).
-- ``rewrite_references`` rewrites the fields.
-- ``rewritten_line`` and ``replace_text`` rewrite the mentions.
-
-Every write joins the caller's ``desk_transaction``, so a failure restores every file.
-A desk without a store has no fields and no transaction: its mentions come from the graph,
-and the rewritten files are written as plain files.
+Every write joins the caller's ``desk_transaction``, so a failure restores every file. A desk
+without a store yet (``desk install`` before ``init``) has no fields: its mentions come from the
+graph (``mention_hits``) and are rewritten line by line (``rewritten_line``) into plain files,
+because ``referrers`` and ``rewrite_references`` need a store.
 """
 
 from __future__ import annotations
@@ -25,18 +23,13 @@ from typing import TYPE_CHECKING
 from typing import Any
 
 from deskops import doc_access
-from deskops.graph.desk_graph import desk_graph_config
 from deskops.graph.desk_graph import desk_graph
+from deskops.graph.desk_graph import desk_graph_config
 from deskops.paths import package_pythonpath
 
 if TYPE_CHECKING:
+    from sldb.api import Referrer
     from sldb.api.documents.transaction import Transaction
-    from sldb.api.edges.project_graph import ProjectGraph
-    from sldb.api.edges.referrer import Referrer
-    from sldb.api.edges.referrers import Target
-
-# The GD22 pieces are imported where they are used, as `deskops.services.replace` does with
-# `replace_text`, so importing deskops does not depend on them.
 
 
 @dataclass(frozen=True)
@@ -48,43 +41,62 @@ class Inbound:
     referrer: Referrer
 
 
-class _Lookup:
-    """The desk's store (when it has one), its graph, and a document resolved over both."""
+class _Desk:
+    """The desk's store, its graph and its tracked paths, read once per call."""
 
     def __init__(self, root: Path) -> None:
-        from sldb.api.stores.open_store import open_store
-
         self.root = root.resolve()
-        self.location: Any = (
-            open_store(doc_access.store_path(self.root), mode="readonly") if doc_access.has_store(self.root) else None
-        )
-        self.graph: ProjectGraph = desk_graph(self.root)
+        self.store = doc_access.store_path(self.root) if doc_access.has_store(self.root) else None
+        self.graph: Any = desk_graph(self.root)
+        self.paths = {f"{entry.model}:{entry.name}": path for path, entry in doc_access.index_entries(self.root).items()} if self.store else {}
+        self.tracked = set(self.paths.values())
 
-    def target(self, path: Path | str) -> Target | None:
-        """The document at ``path``, as a tracked document or as a graph node. None when it is neither."""
-        from sldb.api.edges.referrers import Target
-        from sldb.api.edges.referrers import resolve_target
-        from sldb.core.exceptions import SLDBDocumentTargetError
+    def relative(self, path: Path | str) -> str:
+        return doc_access.relative_path(self.root, path)
 
-        relative = doc_access.relative_path(self.root, path)
-        if self.location is not None:
-            try:
-                return resolve_target(self.location, self.graph, relative)
-            except SLDBDocumentTargetError:
-                pass
+    def name(self, path: Path | str) -> str | None:
+        """What sldb resolves for ``path``: its tracked path, else its graph node id; None when it is neither."""
+        relative = self.relative(path)
+        if relative in self.tracked:
+            return relative
         node = self.graph.nodes.lookup.by_path.get(relative)
-        return Target(relative, None, None, None, node.id) if node is not None else None
+        return node.id if node is not None else None
 
-    def hits(self, target: Target) -> list[Referrer]:
-        from sldb.api.edges.referrers import find_hits
+    def mentions(self, node_id: str) -> list[Referrer]:
+        """The prose mentions of ``node_id`` the graph captures (a desk without a store)."""
         from sldb.api.edges.rewrite_mentions import mention_hits
 
-        if self.location is not None:
-            return [referrer for referrer, _ in find_hits(self.location, target, self.graph)]
-        return [referrer for referrer, _ in mention_hits(self.graph, target.node_id)] if target.node_id else []
+        return [referrer for referrer, _ in mention_hits(self.graph, node_id)]
 
-    def paths_by_export_id(self) -> dict[str, str]:
-        return {f"{entry.model}:{entry.name}": path for path, entry in doc_access.index_entries(self.root).items()}
+    def rewrite_mentions(self, path: Path | str, replacement: Path | str, skipped: set[str]) -> list[str]:
+        """Rewrite the mentions of ``path`` to name ``replacement`` in plain files (a desk without a store)."""
+        from sldb.api.edges.referrers import Target
+        from sldb.api.edges.rewrite_mentions import rewritten_line
+
+        old, new = (Target(self.relative(item), None, None, None, self.name(item)) for item in (path, replacement))
+        by_file: dict[str, list[Referrer]] = {}
+        for referrer in self.mentions(str(old.node_id)):
+            if referrer.source not in skipped:
+                by_file.setdefault(referrer.source, []).append(referrer)
+        changed: list[str] = []
+        for relative, found in by_file.items():
+            file = self.root / relative
+            text = file.read_text(encoding="utf-8")
+            lines = text.split("\n")
+            for referrer in found:
+                number = int(str(referrer.location).rsplit(":", 1)[1])
+                lines[number - 1], made, _ = rewritten_line(lines[number - 1], self.graph, old, new, referrer)
+                if made:
+                    changed.append(str(referrer.location))
+            if "\n".join(lines) != text:
+                file.write_text("\n".join(lines), encoding="utf-8")
+        return changed
+
+    def inbound(self, referrer: Referrer) -> Inbound:
+        if referrer.origin == "schema":
+            source = self.paths.get(referrer.source, referrer.source)
+            return Inbound(path=source, location=f"{source} ({referrer.field})", referrer=referrer)
+        return Inbound(path=referrer.source, location=referrer.location or referrer.source, referrer=referrer)
 
 
 def referrers_of(root: Path, path: Path | str, *, excluded: Iterable[Path | str] = ()) -> list[Inbound]:
@@ -92,11 +104,15 @@ def referrers_of(root: Path, path: Path | str, *, excluded: Iterable[Path | str]
 
     A field reference is located at ``<path> (<field>)``, a mention at ``<path>:<line>``.
     """
-    lookup = _Lookup(root)
-    target = lookup.target(path)
+    from sldb.api import referrers
+
+    desk = _Desk(root)
+    target = desk.name(path)
     if target is None:
         return []
-    return _inbound(lookup, target, _skipped(lookup.root, path, excluded))
+    skipped = {desk.relative(item) for item in (path, *excluded)}
+    found = referrers(desk.store, target, graph=desk.graph) if desk.store is not None else desk.mentions(target)
+    return [item for item in map(desk.inbound, found) if item.path not in skipped]
 
 
 def rewrite_referrers(
@@ -113,34 +129,32 @@ def rewrite_referrers(
     joins ``transaction``. Returns where each change was made: ``<path> (<field>)`` or
     ``<path>:<line>``.
     """
-    from sldb.api.edges.rewrite_references import rewrite_references
+    from sldb.api import rewrite_references
 
-    lookup = _Lookup(root)
-    target = lookup.target(path)
+    desk = _Desk(root)
+    target = desk.name(path)
     if target is None:
         return []
-    new = lookup.target(replacement) if replacement is not None else None
+    new = desk.name(replacement) if replacement is not None else None
     if replacement is not None and new is None:
-        raise ValueError(f"{doc_access.relative_path(lookup.root, replacement)} is neither a tracked document nor a desk graph node")
-    inbound = _inbound(lookup, target, _skipped(lookup.root, path, excluded))
-    changed: list[str] = []
-    fields = [item for item in inbound if item.referrer.origin == "schema"]
-    if fields and lookup.location is not None and target.export_id:
-        report = rewrite_references(
-            lookup.location.store_path,
-            target.export_id,
-            new.export_id or new.given if new is not None else None,
-            transaction=transaction,
-            pythonpath=package_pythonpath(),
-        )
-        changed.extend(
-            f"{lookup.paths_by_export_id().get(change['source'], change['source'])} ({change['field']})"
-            for change in report.changed
-            if change.get("field")
-        )
-    if new is not None:
-        changed.extend(_rewrite_mentions(lookup, target, new, [item for item in inbound if item.referrer.origin == "mention"], transaction))
-    doc_access.forget_index(lookup.root)
+        raise ValueError(f"{desk.relative(replacement)} is neither a tracked document nor a desk graph node")
+    if desk.store is None:
+        return desk.rewrite_mentions(path, replacement, {desk.relative(item) for item in (path, *excluded)}) if replacement is not None else []
+    excluded_sources = [name for name in (desk.relative(item) for item in (path, *excluded)) if name in desk.tracked]
+    report = rewrite_references(
+        desk.store,
+        target,
+        new,
+        transaction=transaction,
+        pythonpath=package_pythonpath(),
+        graph=desk.graph,
+        excluded_sources=excluded_sources,
+    )
+    changed = [
+        f"{desk.paths.get(change['source'], change['source'])} ({change['field']})" if change.get("field") else str(change.get("location") or change["source"])
+        for change in report.changed
+    ]
+    doc_access.forget_index(desk.root)
     return list(dict.fromkeys(changed))
 
 
@@ -157,68 +171,3 @@ def alert_dangling(removed: str, inbound: Iterable[Inbound]) -> None:
     """Print one ``alert:`` line to stderr for each file that still references the removed document. The exit code does not change."""
     for path in dict.fromkeys(item.path for item in inbound):
         print(f"alert: {removed} still referenced by {path}", file=sys.stderr)
-
-
-def _skipped(root: Path, path: Path | str, excluded: Iterable[Path | str]) -> set[str]:
-    return {doc_access.relative_path(root, item) for item in (path, *excluded)}
-
-
-def _inbound(lookup: _Lookup, target: Target, skipped: set[str]) -> list[Inbound]:
-    by_export_id = lookup.paths_by_export_id()
-    tracked = set(by_export_id.values())
-    found: list[Inbound] = []
-    for referrer in lookup.hits(target):
-        if referrer.origin == "schema":
-            source = by_export_id.get(referrer.source, referrer.source)
-            location = f"{source} ({referrer.field})"
-        else:
-            source, location = referrer.source, referrer.location or referrer.source
-            # A line mention (SOURCE_PATH) also reads the frontmatter. In a tracked document, the store's
-            # field index already gives those lines as fields, so they are not counted again as prose.
-            if source in tracked and _in_frontmatter(lookup.root / source, location):
-                continue
-        if source not in skipped:
-            found.append(Inbound(path=source, location=location, referrer=referrer))
-    return found
-
-
-def _in_frontmatter(path: Path, location: str) -> bool:
-    try:
-        lines = path.read_text(encoding="utf-8").split("\n")
-        number = int(location.rsplit(":", 1)[1])
-    except (OSError, UnicodeDecodeError, ValueError):
-        return False
-    if not lines or lines[0] != "---":
-        return False
-    end = next((index for index, line in enumerate(lines[1:], start=2) if line == "---"), None)
-    return end is not None and number < end
-
-
-def _rewrite_mentions(lookup: _Lookup, target: Target, new: Target, mentions: list[Inbound], transaction: Transaction | None) -> list[str]:
-    """Rewrite each mentioning file once. A file whose lines are unchanged is not written."""
-    from sldb.api.documents.replace_text import replace_text
-    from sldb.api.edges.rewrite_mentions import rewritten_line
-
-    changed: list[str] = []
-    by_path: dict[str, list[Inbound]] = {}
-    for item in mentions:
-        by_path.setdefault(item.path, []).append(item)
-    for relative, items in by_path.items():
-        file = lookup.root / relative
-        text = file.read_text(encoding="utf-8")
-        lines = text.split("\n")
-        for item in items:
-            number = int(item.location.rsplit(":", 1)[1])
-            if not 0 < number <= len(lines):
-                continue
-            lines[number - 1], made, _ = rewritten_line(lines[number - 1], lookup.graph, target, new, item.referrer)
-            if made:
-                changed.append(item.location)
-        new_text = "\n".join(lines)
-        if new_text == text:
-            continue
-        if lookup.location is not None:
-            replace_text(lookup.location.store_path, relative, text, new_text, count=1, transaction=transaction, pythonpath=package_pythonpath())
-        else:
-            file.write_text(new_text, encoding="utf-8")
-    return changed

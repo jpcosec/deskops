@@ -1268,9 +1268,8 @@ class ClosureService:
         review_dir.mkdir(parents=True, exist_ok=True)
         with doc_access.desk_transaction(self.root) as tx:
             for review_id, path, payload in pending:
+                # `create` pins `subject` with the task's contract hash (GO07).
                 tx.create("ReviewDoc", review_id, payload, doc_access.relative_path(self.root, path))
-                # The unchanged second save pins `subject` with the task's contract hash (GO07).
-                tx.update(review_id, payload)
         return [review_id for review_id, _, _ in pending]
 
     def _evidence_facts(

@@ -48,7 +48,6 @@ from sldb.store.layout import store_exists
 from sldb.api.documents.frontmatter_keys import undeclared_frontmatter_keys
 from sldb.api.documents.structural_noise import find_structural_noise
 from sldb.core.ast import AST_Handler
-from sldb.core.template_extractor import TemplateExtractor
 from sldb.runtime.validation import extract_model_data
 from sldb.runtime.validation import render_model_markdown
 
@@ -701,19 +700,9 @@ def template_placeholders(model: type[Any]) -> dict[str, str]:
     ``⸢rev•implementation_path⸥``). sldb reads it as a paragraph anchor: render always writes it
     and extract consumes it, so it is never part of the field. The template is the only source.
     """
-    nodes = AST_Handler().split_nodes(model.__template__)
-    recipes = TemplateExtractor().extract_nodes(nodes)
-    placeholders: dict[str, str] = {}
-    for anchor, recipe in zip(recipes, recipes[1:]):
-        if anchor.get("outer_type") != "paragraph" or not anchor.get("anchor") or anchor.get("props"):
-            continue
-        fields = recipe.get("props") or ([recipe["name"]] if recipe.get("name") else [])
-        if len(fields) != 1:
-            continue
-        text = _paragraph_text(nodes[anchor["outer_index"]])
-        if len(text) > 2 and text[0] in "_*" and text[-1] == text[0]:
-            placeholders[fields[0]] = text
-    return placeholders
+    from sldb.api.model_registry.template_anchors import template_anchors
+
+    return {name: text for name, text in template_anchors(model).items() if len(text) > 2 and text[0] in "_*" and text[-1] == text[0]}
 
 
 def _paragraph_text(node: Any) -> str:
