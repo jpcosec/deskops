@@ -262,3 +262,21 @@ def test_graph_build_and_missing_are_clean_with_axis_subfolders(tmp_path: Path, 
     assert main(["graph", "missing", "--root", str(tmp_path)]) == 0
     captured = capsys.readouterr()
     assert "No missing graph references found." in captured.out
+
+
+def test_reorganize_rewrites_markdown_links_to_the_moved_atom(tmp_path: Path, capsys) -> None:
+    """The move goes through sldb's `move_path`, so a Markdown link to the atom's old path
+    points at the new one (a rename plus untrack and track left it dangling)."""
+    _install_sandbox(tmp_path)
+    _init_store(tmp_path)
+    _register_object_namespace(tmp_path)
+    assert _add_atom(tmp_path, "Legacy ordenes", "object:ordenes-compra") == 0
+    note = tmp_path / "docs" / "nota.md"
+    note.parent.mkdir()
+    note.write_text("Ver [el átomo](../desk/atoms/atom-legacy-ordenes.md).\n", encoding="utf-8")
+    _set_axis(tmp_path, "object")
+    capsys.readouterr()
+
+    assert main(["atoms", "reorganize", "--root", str(tmp_path)]) == 0
+
+    assert note.read_text(encoding="utf-8") == "Ver [el átomo](../desk/atoms/ordenes-compra/atom-legacy-ordenes.md).\n"

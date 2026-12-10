@@ -313,7 +313,6 @@ class AtomsService:
             )
         moves: list[dict[str, str]] = []
         errors: list[str] = []
-        retargets: dict[str, str] = {}
         for path in self._all_atom_paths():
             try:
                 payload = self._read_doc(path, AtomDoc)
@@ -343,12 +342,21 @@ class AtomsService:
                 "to": str(target.relative_to(self.root)),
             })
             if not dry_run:
-                target.parent.mkdir(parents=True, exist_ok=True)
-                path.rename(target)
-                retargets[atom_id] = str(target.relative_to(self.root))
-        if retargets:
-            self._retarget_atom_documents(retargets)
+                self._move_atom(path, target)
         return {"axis": axis, "moves": moves, "errors": errors, "dry_run": dry_run}
+
+    def _move_atom(self, path: Path, target: Path) -> None:
+        """Move one atom file with sldb's `move_path`: `git mv` when versioned, the tracked
+        document follows under its name, and fields and Markdown links naming the old path
+        take the new one, in one transaction. A desk without a store only moves the file."""
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not (self.root / ".sldb").is_dir():
+            path.rename(target)
+            return
+        from sldb.api import move_path
+
+        move_path(self.root / ".sldb", path, target)
+        doc_access.forget_index(self.root)
 
     def validate_atoms(self, selector: str | None = None) -> list[dict[str, Any]]:
         self.ensure_workspace()
@@ -900,37 +908,6 @@ class AtomsService:
         if not path.is_absolute():
             path = self.root / path
         return path.exists()
-
-    def _retarget_atom_documents(self, retargets: dict[str, str]) -> bool:
-        """Update tracked atom document paths in the .sldb store after moves.
-
-        Retracking through SLDB's own track/untrack API keeps every derived index
-        (semantic shards, sections, hashes, journal) consistent; editing the raw
-        index files leaves the derived layers stale.
-        """
-        if not (self.root / ".sldb").is_dir():
-            return False
-
-        changed = False
-        for atom_id, new_path in retargets.items():
-            try:
-                with doc_access.desk_transaction(self.root) as transaction:
-                    doc_access.untrack_doc(self.root, atom_id)
-                    transaction.track(self.root / new_path, "AtomDoc", atom_id)
-            except Exception:
-                continue
-            doc_access.forget_index(self.root)
-            changed = True
-        return changed
-
-    def _untrack_atom_document(self, atom_id: str) -> bool:
-        if not (self.root / ".sldb").is_dir():
-            return False
-        try:
-            doc_access.untrack_doc(self.root, atom_id)
-        except Exception:
-            return False
-        return True
 
     def atom_folder_axis(self) -> str | None:
         """Return the configured folder axis namespace for atoms, or None (flat)."""
