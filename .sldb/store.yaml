@@ -3484,6 +3484,14 @@ include:
     name: review-task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph-evidence-commit-1
   - path: desk/reviews/task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph/evidence-atom-1.md
     name: review-task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph-evidence-atom-1
+  - path: desk/reviews/task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de/evidence-tests-1.md
+    name: review-task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de-evidence-tests-1
+  - path: desk/reviews/task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de/evidence-commit-1.md
+    name: review-task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de-evidence-commit-1
+  - path: desk/reviews/task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de/evidence-atom-1.md
+    name: review-task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de-evidence-atom-1
+  - path: desk/reviews/task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de/goldens-2.md
+    name: review-task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de-goldens-2
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -3584,7 +3592,6 @@ include:
   - desk/tasks/task-se-borra-la-copia-de-reglas-de-ciclo-de-vida-en-cada-desk-las-aplica-sldb-desde-el-paquete-enlazado.md
   - desk/tasks/task-advance-y-el-cierre-toman-la-transicion-con-la-primitiva-de-sldb-y-se-borra-lifecycle-advance.md
   - desk/tasks/task-el-estado-de-una-tarea-solo-cambia-tomando-una-arista-se-borran-los-if-de-estado-de-closure-py.md
-  - desk/tasks/task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de.md
 - model: TaskAggregateDoc
   paths:
   - desk/tasks/task-e1-refactor-deskops-ordenado-por-capas-con-lint-sin-codigo-muerto-ni-helpers-duplicados-y-sin-legacy.md

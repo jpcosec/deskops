@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-09T23:18:32Z'
+  at: '2026-12-10T20:26:16Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -69,7 +69,6 @@ tasks:
 - desk/tasks/task-closeout-encola-un-solo-integrate-cuando-cierra-la-ultima-tarea-de-la-fase.md
 - desk/tasks/task-deskops-declara-fases-del-board-por-cli-crear-una-fase-y-agregar-o-quitar-tareas.md
 - desk/tasks/task-deskops-view-board-muestra-las-fases-del-dag-con-sus-tareas-y-su-estado.md
-- desk/tasks/task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de.md
 # List of pill-xxx paths
 pills:
 - pill-001-task-closure-commit
@@ -171,4 +170,3 @@ _Generated from the task references above._
 - closeout encola un solo integrate cuando cierra la ultima tarea de la fase [draft] - Al cerrar una tarea que pertenece a una fase del Board: si quedan tareas abiertas en la fase no se encola nada; si era la ultima se encola un solo trabajo integrate --phase, sin duplicar uno pendiente. Una tarea sin fase encola su integrate como hoy.
 - deskops declara fases del Board por CLI: crear una fase y agregar o quitar tareas [draft] - Un comando de deskops crea una fase en el Board y agrega o quita tareas de ella, validando que la tarea exista y que no este ya en otra fase; escribe por sldb.
 - deskops view board muestra las fases del DAG con sus tareas y su estado [draft] - deskops view board (texto y json) lista cada fase con sus tareas y el estado de cada una, y si la fase esta completa.
-- El board es una ViewDoc sin código de deskops por tarjeta: gates y herencia los resuelve la vista de sldb [draft] - board.md declara transitions en la sección tasks y la vista de sldb entrega los gates de cada tarjeta evaluados sobre el payload con herencia; _gates y _effective salen del board.

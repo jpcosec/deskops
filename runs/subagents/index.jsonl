@@ -279,3 +279,4 @@
 {"task_id": "task-docs-auditoria-atomos-y-pills-md-clasifica-cada-atomo-y-cada-pill-de-los-cuatro-desks-con-las-tres-p", "run_id": "run-deskops-e-7d4dbdc213b4", "run_dir": "runs/subagents/exec-deskops-e-7d4dbdc213b4", "session_sha256": null, "commit": null}
 {"task_id": "task-atomos-pills-y-tareas-guardan-el-donde-como-punteros-a-un-documento-del-store-a-una-categoria-o-a-un", "run_id": "run-deskops-e-ca9c3f91e5cf", "run_dir": "runs/subagents/exec-deskops-e-ca9c3f91e5cf", "session_sha256": null, "commit": null}
 {"task_id": "task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-el-board-es-una-viewdoc-sin-codigo-de-deskops-por-tarjeta-gates-y-herencia-los-resuelve-la-vista-de", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
