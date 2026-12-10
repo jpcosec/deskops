@@ -35,7 +35,7 @@ from deskops import lifecycle
 from deskops.models.task_lifecycle import DRAWER_STATUSES
 from deskops.models.task_lifecycle import LEGACY_RESOLVED_STATUSES
 from deskops.models.task_lifecycle import _frontmatter
-from deskops.workspace import rewrite_task_fields
+from deskops.task_migrations import rewrite_task_fields
 from deskops.models.task_types import canonical_task_type_name
 from deskops.models.task_types import closeout_evidence_kinds
 from deskops.models.task_types import declared_evidence_list

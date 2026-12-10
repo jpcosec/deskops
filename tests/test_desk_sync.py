@@ -4,7 +4,7 @@ from pathlib import Path
 from sldb.api.stores.init_store import init_store
 from sldb.cli.commands.model import ModelCLI
 from deskops.cli.main import CLI
-from deskops.workspace import seed_desk
+from deskops.desk_seed import seed_desk
 from sldb.api.documents.track_document_file import track_document_file
 import yaml
 from types import SimpleNamespace
@@ -224,8 +224,8 @@ def test_declared_includes_treat_extra_boards_in_tasks_as_boards(tmp_path: Path)
     tasks/); tracking it as a TaskDoc fails validation (no `status`) and breaks `desk update --apply`.
     The declared includes (deskops/data/desk_declaration.yaml) name it a BoardDoc, track the seeded
     Board by its path (CC35b d1) and leave the tasks to the paths that track them."""
-    from deskops.workspace import pending_desk_includes
-    from deskops.workspace import seed_desk
+    from deskops.desk_seed import pending_desk_includes
+    from deskops.desk_seed import seed_desk
 
     seed_desk(tmp_path)
     tasks = tmp_path / "desk" / "tasks"
@@ -248,7 +248,7 @@ def test_declared_includes_cover_what_desk_update_used_to_guess(tmp_path: Path) 
     own id pattern; the scaffold's own files (pills.md) match no glob. The lifecycle graph is tracked
     by its declared paths (CC31): the RelationDocs by name, the lifecycle rituals by their ids; the
     activation rules (CC32) and the closeout rules (CC33b) by their globs, the seeded Board and phase ritual by theirs (CC35b d1)."""
-    from deskops.workspace import desk_declaration
+    from deskops.desk_seed import desk_declaration
 
     include = desk_declaration("x").include
     rules: dict[str, list[str]] = {}

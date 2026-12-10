@@ -1,0 +1,216 @@
+"""The desk the package declares: its ``StoreDeclaration`` (folders, seeds, includes, project graph)
+and the seeding that applies it through ``sldb.api.scaffold_store``."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from dataclasses import field
+import functools
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from deskops.paths import data_path
+
+
+@dataclass
+class DeskScaffoldResult:
+    created_paths: list[Path]
+    #: Managed seeds whose bytes differed from the package's and were restored (the lifecycle graph).
+    rewritten_paths: list[Path] = field(default_factory=list)
+
+    @property
+    def wrote_anything(self) -> bool:
+        return bool(self.created_paths or self.rewritten_paths)
+
+
+#: The one placeholder the desk templates use (CC36, e3): replaced with the project directory's
+#: name by ``str.replace``; the JSON and YAML templates have braces of their own.
+DESK_NAME_PLACEHOLDER = "{desk_name}"
+
+#: The declaration of the desk a repository gets; its ``file:`` seeds are relative to ``deskops/data/``
+#: (``templates/`` for the desk's own files, ``lifecycle/`` for the lifecycle graph's documents).
+DESK_DECLARATION_PATH = data_path("data", "desk_declaration.yaml")
+DESK_DATA_PATH = data_path("data")
+DESK_TEMPLATES_PATH = DESK_DATA_PATH / "templates"
+
+#: The document seed whose ``system_prompt`` is code (``deskops.services.review.SYSTEM``), not
+#: declaration data (CC36, f3).
+_REVIEW_RUNTIME_SEED = "runtime-pi-deepseek-flash"
+
+
+def desk_declaration(name: str) -> Any:
+    """The desk declaration (``deskops/data/desk_declaration.yaml``) for a desk called ``name``.
+
+    The ``folders`` and ``include`` rules are the file's; every seed comes back rendered as
+    ``text`` with its ``mode``: ``file:`` templates read from ``deskops/data/`` and ``document:``
+    payloads rendered through their deskops model, both with ``{desk_name}`` replaced. The bytes
+    are the ones ``deskops init`` always wrote, and sldb only has to write them: its own
+    ``document`` seed resolves the model from the store, which ``desk install`` and the first desk
+    operation do not have yet. The lifecycle graph's seeds are ``managed``: a desk's copy that
+    differs is rewritten.
+    """
+    st = DESK_DECLARATION_PATH.stat()
+    return _desk_declaration(name, st.st_mtime_ns, st.st_size).model_copy(deep=True)
+
+
+@functools.lru_cache(maxsize=8)
+def _desk_declaration(name: str, _mtime_ns: int, _size: int) -> Any:
+    """``desk_declaration`` once per process and state of the declaration file: its seeds are
+    package data and deskops' own models, so a long-lived process (``sldb.resident``) renders
+    them once instead of on every desk operation (``ensure_workspace``)."""
+    from sldb.api import Seed
+    from sldb.api import StoreDeclaration
+
+    declared = StoreDeclaration.model_validate(yaml.safe_load(DESK_DECLARATION_PATH.read_text(encoding="utf-8")))
+    seeds = [Seed(path=seed.path, mode=seed.mode, text=_seed_text(seed, name)) for seed in declared.seeds]
+    return StoreDeclaration(folders=declared.folders, seeds=seeds, include=declared.include, project_graph=declared.project_graph)
+
+
+def _seed_text(seed: Any, name: str) -> str:
+    if seed.text is not None:
+        return seed.text.replace(DESK_NAME_PLACEHOLDER, name)
+    if seed.file is not None:
+        template = (DESK_DATA_PATH / seed.file).read_text(encoding="utf-8")
+        return template.replace(DESK_NAME_PLACEHOLDER, name)
+    document = seed.document
+    payload = _replace_desk_name(document["payload"], name)
+    if document["name"] == _REVIEW_RUNTIME_SEED:
+        from deskops.services.review import SYSTEM
+
+        payload["system_prompt"] = SYSTEM
+    return _render_document(document["model"], payload)
+
+
+def _render_document(model_name: str, payload: dict[str, Any]) -> str:
+    """A document seed rendered by its model, as ``deskops init`` rendered the Board."""
+    from sldb.runtime.validation import render_model_markdown
+
+    import deskops.models as models
+
+    return render_model_markdown(getattr(models, model_name), payload) + "\n"
+
+
+def _replace_desk_name(value: Any, name: str) -> Any:
+    if isinstance(value, str):
+        return value.replace(DESK_NAME_PLACEHOLDER, name)
+    if isinstance(value, list):
+        return [_replace_desk_name(item, name) for item in value]
+    if isinstance(value, dict):
+        return {key: _replace_desk_name(item, name) for key, item in value.items()}
+    return value
+
+
+def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = False) -> DeskScaffoldResult:
+    """Create the declared desk folders and seed files that are missing and, with
+    ``restore_managed``, restore the managed ones that differ (``sldb.api.scaffold_store``).
+
+    A desk's own files are ``if_missing`` seeds, so a desk that exists keeps them. The lifecycle
+    graph's documents are ``managed``: ``deskops init`` and ``deskops desk update --apply`` restore
+    a desk's copy that differs (``rewritten_paths``) and report it; every other scaffold (the first
+    desk operation, ``doctor --repair``) only creates what is missing, so an edit to the desk's
+    lifecycle is never undone silently. ``created_paths`` are the absolute paths of what was
+    created, folders first and then seeds in declaration order; with ``apply=False`` nothing is
+    written and both lists are what a run would do. A rewritten document the store tracks is
+    reindexed (sldb's scaffold writes the file but does not rehash it).
+    """
+    from sldb.api import Seed
+    from sldb.api import scaffold_store
+
+    declaration = desk_declaration(target_path.name)
+    if restore_managed:
+        declaration = _keep_desk_hooks(target_path, declaration)
+    if not restore_managed:
+        declaration = declaration.model_copy(update={"seeds": [Seed(path=seed.path, mode="if_missing", text=seed.text) for seed in declaration.seeds]})
+    report = scaffold_store(target_path, declaration=declaration, apply=apply)
+    from sldb.store.layout import store_exists
+
+    if apply and report.rewritten and store_exists(target_path / ".sldb"):
+        from sldb.api import update_store_indexes
+
+        from deskops.paths import package_pythonpath
+
+        update_store_indexes(target_path / ".sldb", package_pythonpath(), wait=False)
+    return DeskScaffoldResult(
+        created_paths=[target_path / relative for relative in report.created],
+        rewritten_paths=[target_path / relative for relative in report.rewritten],
+    )
+
+
+def declare_desk_graph(root: Path, *, apply: bool = True) -> bool:
+    """Whether the store's ``project_graph`` differs from the package's (``desk_declaration.yaml``);
+    with ``apply``, rewrite it (sldb's ``save_declaration``). The package's wins, as with the
+    lifecycle seeds; a store without ``store.yaml`` is left alone (``deskops.graph.desk_graph``
+    reads the package's then). Idempotent: a second run finds nothing to do.
+    """
+    from sldb.api import DeclaredStore
+
+    from deskops.graph.desk_graph import declared_desk_graph
+
+    store = DeclaredStore.at(Path(root) / ".sldb")
+    if not store.declaration_path().is_file():
+        return False
+    current = store.load_declaration()
+    if current.project_graph == declared_desk_graph():
+        return False
+    if apply:
+        store.save_declaration(current.model_copy(update={"project_graph": declared_desk_graph()}))
+    return True
+
+
+def _keep_desk_hooks(target_path: Path, declaration: Any) -> Any:
+    """The declaration with each lifecycle seed carrying the desk's own ``attributes.hooks``.
+
+    The hooks of a transition belong to the desk: rewriting a managed seed copies the whole
+    list, in order, from the desk's file (the package declares none, so nothing is merged)."""
+    from sldb.api import Seed
+
+    from deskops import lifecycle
+
+    prefix = lifecycle.LIFECYCLE_DIR.as_posix() + "/"
+    seeds = []
+    for seed in declaration.seeds:
+        desk_file = target_path / seed.path
+        if seed.path.startswith(prefix) and seed.text is not None and desk_file.is_file():
+            desk_text = desk_file.read_text(encoding="utf-8")
+            hooks = lifecycle.hooks_from_text(desk_text)
+            if hooks is not None:
+                text = lifecycle.with_hooks(seed.text, hooks, lifecycle.provenance_from_text(desk_text))
+                seed = Seed(path=seed.path, mode=seed.mode, text=text)
+        seeds.append(seed)
+    return declaration.model_copy(update={"seeds": seeds})
+
+
+def desk_seed_text(name: str, path: str) -> str:
+    """The text the desk seed at ``path`` (project-relative) carries for a desk called ``name``."""
+    for seed in desk_declaration(name).seeds:
+        if seed.path == path:
+            return seed.text
+    raise KeyError(path)
+
+
+def default_ritual_text(ritual_id: str, name: str) -> str:
+    """The ritual `deskops init` writes for one lifecycle state."""
+    return desk_seed_text(name, f"desk/rituals/{ritual_id.removeprefix('ritual-')}.md")
+
+
+def pending_desk_includes(root: Path) -> list[tuple[str, str]]:
+    """``(model, path)`` of each desk document the declared includes name and the store does not
+    track yet: what ``apply_desk_includes`` would track (every declared file when there is no store)."""
+    from sldb.api.stores.declared_files import declared_files
+    from sldb.api import DeclaredStore
+
+    root = root.resolve()
+    store_dir = root / ".sldb"
+    declaration = desk_declaration(root.name)
+    rows = DeclaredStore.at(store_dir).pending_includes(declaration) if store_dir.exists() else declared_files(root, declaration)
+    return [(model, path) for model, path, _name in rows if (root / path).is_file()]
+
+
+def apply_desk_includes(root: Path) -> list[str]:
+    """Track every pending declared desk document under its declared model; the paths tracked."""
+    from sldb.api import DeclaredStore
+
+    root = root.resolve()
+    return DeclaredStore.at(root / ".sldb").apply_includes(desk_declaration(root.name))

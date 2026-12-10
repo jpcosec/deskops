@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from deskops.cli.main import main
-from deskops.workspace import desk_doc_is_modeled_by_sldb
+from deskops.desk_inspection import desk_doc_is_modeled_by_sldb
 
 
 def _init_repo(root: Path, capsys) -> None:

@@ -12,22 +12,22 @@ from sldb.api import untrack_document
 from sldb.api import update_store_indexes
 
 from deskops.atom_tags import sync_tag_declaration
-from deskops.workspace import ensure_target_directory
-from deskops.workspace import inspect_desk
-from deskops.workspace import legacy_task_states
-from deskops.workspace import migrate_legacy_task_states
-from deskops.workspace import legacy_frontmatter_keys
-from deskops.workspace import migrate_legacy_frontmatter_keys
+from deskops.desk_inspection import ensure_target_directory
+from deskops.desk_inspection import inspect_desk
+from deskops.task_migrations import legacy_task_states
+from deskops.task_migrations import migrate_legacy_task_states
+from deskops.task_migrations import legacy_frontmatter_keys
+from deskops.task_migrations import migrate_legacy_frontmatter_keys
 from deskops.doctor_findings import invalid_document_findings
-from deskops.workspace import migrate_desk
-from deskops.workspace import migrate_task_types
-from deskops.workspace import apply_desk_includes
-from deskops.workspace import pending_local_task_type_models
-from deskops.workspace import pending_task_type_migration
-from deskops.workspace import pending_desk_includes
-from deskops.workspace import register_local_task_type_models
-from deskops.workspace import declare_desk_graph
-from deskops.workspace import seed_desk
+from deskops.desk_inspection import migrate_desk
+from deskops.task_migrations import migrate_task_types
+from deskops.desk_seed import apply_desk_includes
+from deskops.task_migrations import pending_local_task_type_models
+from deskops.task_migrations import pending_task_type_migration
+from deskops.desk_seed import pending_desk_includes
+from deskops.task_migrations import register_local_task_type_models
+from deskops.desk_seed import declare_desk_graph
+from deskops.desk_seed import seed_desk
 from deskops.bootstrap import SLDBBootstrap, MODEL_REFS
 from deskops.errors import DeskopsEnvironmentError
 from deskops.paths import package_pythonpath

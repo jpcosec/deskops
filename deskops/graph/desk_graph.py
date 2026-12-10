@@ -3,7 +3,7 @@
 What a desk is made of (where its documents live, which files are nodes, which fields,
 sections and lines declare references) is data: ``project_graph`` in
 ``deskops/data/desk_declaration.yaml``, which ``deskops init`` and ``deskops desk update
---apply`` write to each desk's ``store.yaml`` (``deskops.workspace.declare_desk_graph``). sldb reads it and keeps the graph between commands until a file it read moves
+--apply`` write to each desk's ``store.yaml`` (``deskops.desk_seed.declare_desk_graph``). sldb reads it and keeps the graph between commands until a file it read moves
 (``sldb.api.project_graph``).
 """
 
@@ -25,7 +25,7 @@ def declared_desk_graph() -> dict[str, Any]:
     """The ``project_graph`` mapping the package declares for every desk."""
     import yaml
 
-    from deskops.workspace import DESK_DECLARATION_PATH
+    from deskops.desk_seed import DESK_DECLARATION_PATH
 
     return yaml.safe_load(DESK_DECLARATION_PATH.read_text(encoding="utf-8"))["project_graph"]
 

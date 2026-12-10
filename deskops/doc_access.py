@@ -83,7 +83,7 @@ from deskops.paths import package_pythonpath
 from deskops.runtime import Task
 from deskops.specs import compile_artifact_spec
 from deskops.specs import compile_task_spec
-from deskops.workspace import seed_desk
+from deskops.desk_seed import seed_desk
 
 
 ARTIFACT_MODELS = {

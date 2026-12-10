@@ -22,10 +22,10 @@ from deskops.sldb_layout import old_layout_message
 from deskops.identity import resolve_registered_root
 from deskops.lifecycle import hooks_from_text
 from deskops.foreign_files import open_foreign_tasks, task_warning
-from deskops.workspace import inspect_desk
-from deskops.workspace import modeled_desk_markdown_docs
-from deskops.workspace import desk_seed_text
-from deskops.workspace import seed_desk
+from deskops.desk_inspection import inspect_desk
+from deskops.desk_inspection import modeled_desk_markdown_docs
+from deskops.desk_seed import desk_seed_text
+from deskops.desk_seed import seed_desk
 
 
 _IGNORED_MODELED_NAMES = {

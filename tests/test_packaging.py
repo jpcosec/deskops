@@ -27,9 +27,9 @@ def test_desk_declaration_and_templates_ship_inside_the_package() -> None:
     import yaml
 
     from deskops.constants import CURRENT_DESK_FORMAT
-    from deskops.workspace import DESK_DATA_PATH
-    from deskops.workspace import DESK_DECLARATION_PATH
-    from deskops.workspace import DESK_TEMPLATES_PATH
+    from deskops.desk_seed import DESK_DATA_PATH
+    from deskops.desk_seed import DESK_DECLARATION_PATH
+    from deskops.desk_seed import DESK_TEMPLATES_PATH
 
     assert DESK_DECLARATION_PATH == paths.data_path("data", "desk_declaration.yaml")
     assert DESK_DECLARATION_PATH.is_file()

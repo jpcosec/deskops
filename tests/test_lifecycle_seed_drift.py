@@ -28,7 +28,7 @@ from deskops.lifecycle import LifecycleSeedOutOfDate
 from deskops.lifecycle import Transition
 from deskops.lifecycle import _check_against_package
 from deskops.operations import DeskopsOperations
-from deskops.workspace import desk_seed_text
+from deskops.desk_seed import desk_seed_text
 from sldb.cli import main as sldb_main
 
 GOLDEN_DIR = Path(__file__).resolve().parent / "fixtures" / "golden" / "output"

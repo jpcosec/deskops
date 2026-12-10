@@ -10,7 +10,7 @@ from sldb.store.io import load_store_index
 
 from deskops.bootstrap import MODEL_REFS
 from deskops.cli.main import main
-from deskops.workspace import seed_desk
+from deskops.desk_seed import seed_desk
 
 ROOT = Path(__file__).resolve().parents[1]
 

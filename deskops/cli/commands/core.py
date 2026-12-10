@@ -4,11 +4,11 @@ from pathlib import Path
 from typing import Any
 
 from deskops.bootstrap import SLDBBootstrap
-from deskops.workspace import ensure_target_directory
-from deskops.workspace import IDENTITY_SLUG
-from deskops.workspace import read_project_identity
-from deskops.workspace import seed_desk
-from deskops.workspace import set_project_identity
+from deskops.desk_inspection import ensure_target_directory
+from deskops.project_identity import IDENTITY_SLUG
+from deskops.project_identity import read_project_identity
+from deskops.desk_seed import seed_desk
+from deskops.project_identity import set_project_identity
 
 
 class AboutCLI:
@@ -74,7 +74,7 @@ class InitCLI:
 
         if sync_tag_declaration(target_path):
             print("Declared the tag namespaces of desk/atoms/tag-namespaces.yaml in .sldb/store.yaml.")
-        from deskops.workspace import declare_desk_graph
+        from deskops.desk_seed import declare_desk_graph
 
         if declare_desk_graph(target_path):
             print("Declared the desk graph (project_graph) in .sldb/store.yaml.")

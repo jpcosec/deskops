@@ -18,7 +18,7 @@ from deskops.cli.main import main
 from deskops.constants import CURRENT_DESK_FORMAT
 from deskops.models import InboxNoteDoc
 from deskops.models import RepositoryDoc
-from deskops.workspace import classify_desk
+from deskops.desk_inspection import classify_desk
 from sldb.runtime.validation import render_model_markdown
 
 

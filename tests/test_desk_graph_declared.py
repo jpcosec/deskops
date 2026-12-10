@@ -13,7 +13,7 @@ from sldb.api import DeclaredStore
 
 from deskops.graph.desk_graph import declared_desk_graph
 from deskops.graph.desk_graph import desk_graph
-from deskops.workspace import declare_desk_graph
+from deskops.desk_seed import declare_desk_graph
 
 
 def _declared(root: Path) -> dict | None:

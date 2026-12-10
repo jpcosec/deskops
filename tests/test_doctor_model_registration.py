@@ -10,7 +10,7 @@ import sys
 from deskops.bootstrap import MODEL_REFS
 from deskops.cli.main import main
 from deskops.paths import package_pythonpath
-from deskops.workspace import seed_desk
+from deskops.desk_seed import seed_desk
 
 
 def _init_repo(root: Path, capsys) -> None:

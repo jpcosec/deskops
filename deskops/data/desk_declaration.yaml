@@ -3,7 +3,7 @@
 #
 # This is an sldb StoreDeclaration (`sldb.api.StoreDeclaration`) restricted to `folders`,
 # `seeds`, `include` and `project_graph`; deskops reads it, renders every seed for the desk at hand and passes
-# the result in process to `sldb.api.scaffold_store` (`deskops.workspace.seed_desk`):
+# the result in process to `sldb.api.scaffold_store` (`deskops.desk_seed.seed_desk`):
 #
 # - `{desk_name}` in a `file:` template or in a `document:` payload is replaced with the
 #   project directory's name (`str.replace`, no other placeholder exists);
@@ -261,7 +261,7 @@ include:
   glob: desk/faq/*.md
 # The desk's graph (`sldb.api.project_graph`): which documents and files are nodes and which
 # fields, sections and lines declare references. deskops writes it to the desk's `store.yaml`
-# (`deskops.workspace.seed_desk`): when it is missing on every scaffold, and when it differs on
+# (`deskops.desk_seed.seed_desk`): when it is missing on every scaffold, and when it differs on
 # `deskops init` and `deskops desk update --apply`. `fields_by_kind`, `fields_by_model` and
 # `kind_by_model` are what deskops' models declare (`__containment__`, `__references__`,
 # `__semantics__`); a test keeps them equal. `runs/` is evidence: the walk skips it, and a file

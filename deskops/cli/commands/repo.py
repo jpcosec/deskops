@@ -128,7 +128,7 @@ class RepoCLI:
             tx.track(output_path, "RepositoryDoc", f"repo-{repo_id}")
         print(f"Tracked 'repo-{repo_id}'")
 
-        from deskops.workspace import read_project_identity
+        from deskops.project_identity import read_project_identity
 
         desk_identity = read_project_identity(resolved_repo_root)
         if desk_identity is not None and desk_identity != repo_id:
@@ -172,7 +172,7 @@ class RepoCLI:
     def whoami(self, args: Any) -> int:
         if getattr(args, "set_identity", None) is not None:
             from deskops.errors import UsageError
-            from deskops.workspace import set_project_identity
+            from deskops.project_identity import set_project_identity
 
             try:
                 previous = set_project_identity(Path(args.root).resolve(), args.set_identity)

@@ -312,7 +312,7 @@ def invalid_document_findings(payload: dict[str, Any]) -> list[tuple[str, str]]:
 
 def invalid_task_paths(root: Path) -> set[str]:
     """The task files the frontmatter listing reports, so a store finding does not repeat them."""
-    from deskops.workspace import legacy_task_states
+    from deskops.task_migrations import legacy_task_states
 
     migratable, unmigratable = legacy_task_states(root)
     return {state.rel for state in [*migratable, *unmigratable]}
@@ -326,7 +326,7 @@ def invalid_task_findings(root: Path) -> list[str]:
     `deskops desk update --apply` when the migration table decides its state, or the owner's
     decision otherwise (b1).
     """
-    from deskops.workspace import legacy_task_states
+    from deskops.task_migrations import legacy_task_states
 
     migratable, unmigratable = legacy_task_states(root)
     lines = [
