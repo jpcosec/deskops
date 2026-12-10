@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-10T21:52:57Z'
+  at: '2026-12-10T23:05:39Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -32,7 +32,6 @@ tasks:
 - desk/tasks/task-deskops-lee-las-aristas-del-ciclo-de-vida-desde-el-store-enlazado-y-deja-de-copiarlas-donde-sldb-ya.md
 - desk/tasks/task-identity-resuelve-repos-y-stores-con-catalog-store-y-store-links-de-sldb.md
 - desk/tasks/task-bootstrap-workspace-y-desk-update-usan-apply-declaration-y-la-api-de-stores-de-sldb-sin-subprocess.md
-- desk/tasks/task-los-tags-usan-tag-namespaces-y-tag-tree-de-sldb.md
 - desk/tasks/task-message-usa-sldb-inbox-y-transacciones.md
 - desk/tasks/task-el-frontmatter-se-lee-solo-por-sldb-y-se-eliminan-los-helpers-duplicados.md
 - desk/tasks/task-se-borra-el-codigo-muerto-y-cada-modulo-publico-dice-su-proposito.md
@@ -131,7 +130,6 @@ _Generated from the task references above._
 - deskops lee las aristas del ciclo de vida desde el store enlazado y deja de copiarlas donde sldb ya lo permite [draft] - lifecycle.py deja de pasar include_linked=False y lee las aristas del paquete enlazado; la siembra de copias se reduce a lo que sldb todavía no aplica (las reglas, pedido C1).
 - identity resuelve repos y stores con catalog_store y store_links de sldb [draft] - deskops/identity.py deja su registro propio y resuelve por el catálogo de sldb (catalog_store, store_links, get_store_context).
 - bootstrap, workspace y desk update usan apply_declaration y la API de stores de sldb, sin subprocess [draft] - La instalación y actualización del desk se declaran con sldb.api.StoreDeclaration (links, models con origin) y se aplican con sldb.api.build_store (apply_declaration es un módulo interno de sldb, no una API pública); desk update no llama a sldb por subprocess; workspace.py se parte por responsabilidad.
-- Los tags usan tag_namespaces y tag_tree de sldb [draft] - atom_tags.py, domain_tree.py, tag_migration.py y tag_vocabulary.py dejan de duplicar namespaces y árbol: usan tag_namespaces de store.yaml, tag_tree y el on_write de sldb.
 - message usa sldb inbox y transacciones [draft] - send, list, read y ack de message se apoyan en sldb inbox y transaction; deskops conserva solo --to, ack y wake.
 - El frontmatter se lee solo por sldb y se eliminan los helpers duplicados [draft] - Los siete parseos a mano de frontmatter leen con sldb.api.extract_document_payload (o load_runtime_documents cuando leen el store entero), y _git queda una sola vez en runtime/git.py y _yaml_scalar, _coerce_list, _now y _under una sola vez en core/util.py.
 - Se borra el código muerto y cada módulo público dice su propósito [draft] - ClosureService.close_auto (services/closure.py:720), graph/atom_trace.py y las funciones sin llamadores se borran antes de la mudanza por capas; cada módulo de deskops/ tiene un docstring de módulo que dice qué hace y quién lo usa.
