@@ -192,6 +192,8 @@ def test_a_new_note_and_a_new_drawer_item_show_in_their_views_without_desk_updat
     assert "Fresh note" not in [note["title"] for note in inbox_view(root)["notes"]]
     [entry] = [entry for entry in drawer_view(root)["tasks"] if entry["title"] == "Fresh note"]
     assert api.select_documents(root / ".sldb", {"path_glob": entry["path"]})[0]["name"] == "drawer-" + Path(entry["path"]).stem
+    # The glob covers it: store.yaml does not grow a path per candidate.
+    assert entry["path"] not in (root / ".sldb" / "store.yaml").read_text(encoding="utf-8")
 
 
 def test_agents_without_herdr_reports_the_cause(desk: dict) -> None:

@@ -209,8 +209,29 @@ def pending_desk_includes(root: Path) -> list[tuple[str, str]]:
 
 
 def apply_desk_includes(root: Path) -> list[str]:
-    """Track every pending declared desk document under its declared model; the paths tracked."""
+    """Track every pending declared desk document under its declared model; the paths tracked.
+
+    The package's glob rules that rename what they match (``name_prefix``, the drawer's
+    ``drawer-<stem>``) are first written to the store's ``store.yaml``: sldb itself must name
+    those files that way (``sldb stores build``), and the glob then covers each new one instead
+    of a path list that grows with every candidate."""
     from sldb.api import DeclaredStore
 
     root = root.resolve()
-    return DeclaredStore.at(root / ".sldb").apply_includes(desk_declaration(root.name))
+    store = DeclaredStore.at(root / ".sldb")
+    declaration = desk_declaration(root.name)
+    _declare_renaming_globs(store, declaration)
+    return store.apply_includes(declaration)
+
+
+def _declare_renaming_globs(store: Any, declaration: Any) -> bool:
+    """Add to ``store.yaml`` the package's ``name_prefix`` glob rules it lacks; whether it changed."""
+    wanted = [rule for rule in declaration.include if "glob" in rule and rule.get("name_prefix")]
+    if not wanted or not store.declaration_path().is_file():
+        return False
+    current = store.load_declaration()
+    have = {(rule.get("model"), rule.get("glob")) for rule in current.include}
+    missing = [dict(rule) for rule in wanted if (rule["model"], rule["glob"]) not in have]
+    if missing:
+        store.save_declaration(current.model_copy(update={"include": [*current.include, *missing]}))
+    return bool(missing)
