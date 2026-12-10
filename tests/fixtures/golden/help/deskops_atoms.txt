@@ -6,8 +6,8 @@ Atom model and namespace management.
 
 positional arguments:
   {add-namespace,list,reorganize,show,validate,create,delete,split,merge,crossroad,proto,type,tree,citations}
-    add-namespace       Add an extensible atom tag namespace to
-                        desk/atoms/tag-namespaces.yaml.
+    add-namespace       Declare an atom tag namespace, with its meaning and
+                        use, in .sldb/store.yaml.
     list                Deprecated alias for `deskops list atoms`; list all
                         atoms.
     reorganize          Move atoms into folders derived from the configured

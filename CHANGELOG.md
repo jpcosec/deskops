@@ -9,6 +9,10 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ### Changed
 
+- Tag namespaces live only in `.sldb/store.yaml` (`tag_namespaces`), each with its SKOS notes (`definition`, `scope_note`, `examples`; sldb 272163849). `desk/atoms/tag-namespaces.yaml` is gone: `deskops init` declares the package's namespaces, `deskops atoms add-namespace` writes to the store, and `deskops desk update --apply` moves an old registry into the declaration and deletes it.
+
+### Changed
+
 - Requires structuredLanguageDB>=0.1.14: the desk's `store.yaml` declares `project_graph` and `unwalked_prefixes`, which 0.1.13 does not read, and the store index lives in SQLite (`.sldb/core` out of git).
 
 ### Added

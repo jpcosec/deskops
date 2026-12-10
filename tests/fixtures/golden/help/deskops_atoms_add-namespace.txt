@@ -4,7 +4,7 @@ usage: deskops atoms add-namespace [-h] [--root ROOT] --meaning MEANING
                                    [--example EXAMPLE [EXAMPLE ...]]
                                    namespace
 
-Add an extensible atom tag namespace to desk/atoms/tag-namespaces.yaml.
+Declare an atom tag namespace, with its meaning and use, in .sldb/store.yaml.
 
 positional arguments:
   namespace             Namespace name, such as pattern.

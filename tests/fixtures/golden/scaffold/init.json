@@ -1,7 +1,6 @@
 {
   "desk_name": "golden-desk",
   "files": {
-    "desk/atoms/tag-namespaces.yaml": "e0ce95fd0a0c8faf71f9455540a49ea1237f8e2c45756d11e03e0e01c64ea490",
     "desk/config.json": "f14803cf45789d2c46a629df0ebbf5d76ce48b62b4b9e9b45b8ff5edf2ff843b",
     "desk/contexts/pills.md": "ff7cdb31decb77575df573c860b17cf320e08942c6b9e2c91dfdeeb507b161d9",
     "desk/drawer/README.md": "bedd04b7bf954932f544a44742246a36f73bcf94af25998608ac4dfa65a5b6f8",
@@ -14,6 +13,8 @@
     "desk/lifecycle/rule-activation-task-docs.md": "5091bbb884692532a950d0b910b4aa97bb5a632e41261062dc68adbd856d7cba",
     "desk/lifecycle/rule-activation-task-external.md": "41864d8366de65b23e0e078f4d12e5ab0a5cd454d6352ee7d55a620535e720d9",
     "desk/lifecycle/rule-activation-task-refactor.md": "5e544ad793bb5443f326931e4114079d4a12ed2b793e7fb3e6dea1fadca15aa3",
+    "desk/lifecycle/rule-adr-owner-receipt.md": "e4dc0f99bbf77895e45232aba0a3c7efaa7578f39206509e991a0ef78b3bf3b1",
+    "desk/lifecycle/rule-adr-supersedes.md": "7932bfaa59ca9327b85339047ce4cfbf919eb743524d4ada43a11779c2d7f3a5",
     "desk/lifecycle/rule-closeout-alert-implicit-code.md": "ef70e3a73b70df77017af2caf1214f95c2c6965d27570dc583034b1898cfeee0",
     "desk/lifecycle/rule-closeout-alert-pill-graduation.md": "1ff56c432a5b54ae33747191e1e20d128f183cb46fb141a38ebd22b99708c4aa",
     "desk/lifecycle/rule-closeout-task-aggregate.md": "73b4ae10c61941861c1445feea728ae182979ad87a9a18a96b7aefd73e1ae7e6",
@@ -34,6 +35,6 @@
     "desk/rituals/phase.md": "73516554d6d88d0655830a605594edcbb6a89e5e045f0fe08d84a1fdad1f9998",
     "desk/rituals/testing.md": "695fbe52f9a78559d9d51708f15da9bd91182ef8cf05ee723a2bf9455baf5824",
     "desk/runtimes/runtime-pi-deepseek-flash.md": "d505ab97e1f3ed07fe01b72c1995abd4f450490ebc281fa4fa78ecc5347a6f54",
-    "desk/tasks/Board.md": "e426cfaaf67c47a6a9a553e2e60a5901b5ba32427d661caf3fd21914130f4c78"
+    "desk/tasks/Board.md": "ee45c9f578a7990b0c9cacc7cb0883ca08fe8a971d8464315b21998de399bd84"
   }
 }

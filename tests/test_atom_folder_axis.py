@@ -35,6 +35,8 @@ def _init_store(root: Path) -> None:
 
 
 def _register_object_namespace(root: Path) -> None:
+    if not (root / ".sldb").exists():  # the namespaces live in the store
+        _init_store(root)
     assert main(
         [
             "atoms",
@@ -145,6 +147,8 @@ def test_add_atom_with_multiple_axis_values_is_rejected(tmp_path: Path, capsys) 
 
 def test_add_atom_with_unregistered_axis_namespace_errors(tmp_path: Path, capsys) -> None:
     _install_sandbox(tmp_path)
+    _init_store(tmp_path)
+    assert main(["desk", "update", "--apply", "--root", str(tmp_path)]) in (0, 1)  # declares the namespaces
     _set_axis(tmp_path, "object")
     capsys.readouterr()
 

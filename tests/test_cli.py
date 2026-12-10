@@ -138,7 +138,6 @@ def test_desk_install_scaffolds_expected_surface(tmp_path: Path, capsys) -> None
         tmp_path / "desk" / "inbox",
         tmp_path / "desk" / "drawer" / "README.md",
         tmp_path / "desk" / "atoms",
-        tmp_path / "desk" / "atoms" / "tag-namespaces.yaml",
         tmp_path / "desk" / "roles",
     ]
     for path in expected_paths:
@@ -381,7 +380,8 @@ def test_bootstrap_command_runs_machine_setup(monkeypatch) -> None:
     assert called["count"] == 1
 
 
-def test_atoms_add_namespace_updates_registry(tmp_path: Path, capsys) -> None:
+def test_atoms_add_namespace_declares_it_in_store_yaml(tmp_path: Path, capsys) -> None:
+    assert main(["init", str(tmp_path)]) == 0
     result = main(
         [
             "atoms",
@@ -401,11 +401,10 @@ def test_atoms_add_namespace_updates_registry(tmp_path: Path, capsys) -> None:
     )
 
     captured = capsys.readouterr()
-    registry = tmp_path / "desk" / "atoms" / "tag-namespaces.yaml"
     assert result == 0
     assert "Added atom tag namespace pattern" in captured.out
-    assert registry.exists()
-    assert "pattern:" in registry.read_text(encoding="utf-8")
+    assert "- name: pattern" in (tmp_path / ".sldb" / "store.yaml").read_text(encoding="utf-8")
+    assert not (tmp_path / "desk" / "atoms" / "tag-namespaces.yaml").exists()
 
 
 def test_add_atom_does_not_create_orphan_field_instances(tmp_path: Path, capsys) -> None:

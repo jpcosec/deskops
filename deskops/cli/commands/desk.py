@@ -345,8 +345,8 @@ class DeskCLI:
         # track yet, each with its declared model (deskops/data/desk_declaration.yaml).
         untracked_docs = pending_desk_includes(root) if desk_dir.exists() else []
 
-        # The store declares the namespaces of desk/atoms/tag-namespaces.yaml for sldb's tag
-        # family; the file wins (deskops.atom_tags.sync_tag_declaration).
+        # The store declares the desk's tag namespaces for sldb's tag family; a legacy
+        # desk/atoms/tag-namespaces.yaml moves into it (deskops.atom_tags.sync_tag_declaration).
         tag_declaration_pending = (
             desk_dir.exists() and not missing_store and sync_tag_declaration(root, apply=False)
         )
@@ -383,7 +383,7 @@ class DeskCLI:
         if untracked_docs:
             print(f"- Untracked desk documents: {', '.join(path for _model, path in untracked_docs)}")
         if tag_declaration_pending:
-            print("- Tag namespace declaration: .sldb/store.yaml differs from desk/atoms/tag-namespaces.yaml")
+            print("- Tag namespace declaration: .sldb/store.yaml is not up to date (or desk/atoms/tag-namespaces.yaml is still there)")
         if graph_declaration_pending:
             print("- Desk graph declaration: .sldb/store.yaml differs from the package's project_graph")
         if pending_local_types:
@@ -451,7 +451,7 @@ class DeskCLI:
             print(f"Error: could not declare the tag namespaces: {exc}")
             return 1
         if declared_tags:
-            print("Declared the tag namespaces of desk/atoms/tag-namespaces.yaml in .sldb/store.yaml.")
+            print("Declared the tag namespaces in .sldb/store.yaml.")
         if declare_desk_graph(root):
             print("Declared the desk graph (project_graph) in .sldb/store.yaml.")
 

@@ -52,7 +52,6 @@ from sldb.runtime.validation import extract_model_data
 from sldb.runtime.validation import render_model_markdown
 
 from deskops.atom_tags import axis_folder
-from deskops.atom_tags import default_registry_path
 from deskops.atom_tags import folder_axis_value
 from deskops.atom_tags import load_namespaces
 from deskops.config import DeskConfig
@@ -759,8 +758,9 @@ def atom_folder_axis(root: Path) -> str | None:
     axis = str(axis).strip()
     if not axis:
         return None
-    namespaces = load_namespaces(default_registry_path(root))
-    if axis not in namespaces:
+    # The namespaces live in the store; without one nothing is checked (as every tag check).
+    namespaces = load_namespaces(root)
+    if namespaces and axis not in namespaces:
         raise ValueError(
             f"Configured atom_folder_axis '{axis}' is not a registered atom tag namespace. "
             "Register it with 'deskops atoms add-namespace' or fix desk/config.json."

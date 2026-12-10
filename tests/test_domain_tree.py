@@ -282,10 +282,10 @@ def test_desk_update_apply_writes_the_tag_declaration_once(lifecycle_desk: Path,
         "tag_models": fields["tag_models"].get_default(call_default_factory=True),
     }))
     assert main(["desk", "update", "--root", str(root)]) == 1
-    assert "- Tag namespace declaration: .sldb/store.yaml differs from desk/atoms/tag-namespaces.yaml" in capsys.readouterr().out
+    assert "- Tag namespace declaration: .sldb/store.yaml is not up to date" in capsys.readouterr().out
 
     assert main(["desk", "update", "--apply", "--root", str(root)]) == 0
-    assert "Declared the tag namespaces of desk/atoms/tag-namespaces.yaml in .sldb/store.yaml." in capsys.readouterr().out
+    assert "Declared the tag namespaces in .sldb/store.yaml." in capsys.readouterr().out
     declared = {item["name"]: item for item in tag_namespaces(root / ".sldb")}
     assert declared["domain"]["anchored_by"] == {"model": "CrossroadDoc", "field": "path", "value": "bare"}
     assert store.load_declaration().tag_models == ["AtomDoc", "ProtoAtomDoc", "TaskDoc"]

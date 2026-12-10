@@ -1327,7 +1327,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
         ),
         Command(
             path=("atoms", "add-namespace"),
-            help="Add an extensible atom tag namespace to desk/atoms/tag-namespaces.yaml.",
+            help="Declare an atom tag namespace, with its meaning and use, in .sldb/store.yaml.",
             args=(
                 A("namespace", help="Namespace name, such as pattern."),
                 ROOT_ARG,

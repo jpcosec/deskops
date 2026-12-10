@@ -23,6 +23,7 @@ ATOM_SAMPLE = {
     "answer": "Deskops persists workflow artifacts as sldb StructuredNLDoc models.",
     "tags": ["system:deskops", "system:sldb", "topic:document-model"],
     "provenance": "",
+    "pointers": [],
 }
 
 
@@ -81,46 +82,58 @@ def test_axis_folder_is_sldb_tag_folder() -> None:
         axis_folder("a..b")
 
 
-def test_add_namespace_rejects_duplicate_namespace(tmp_path: Path) -> None:
-    registry = tmp_path / "desk" / "atoms" / "tag-namespaces.yaml"
+def test_add_namespace_declares_it_with_its_notes_and_rejects_a_duplicate(tmp_path: Path) -> None:
+    from deskops.cli.main import CLI
+    from sldb.api import tag_namespaces
+
+    assert CLI().run(["init", str(tmp_path)]) == 0
     add_namespace(
-        registry,
+        tmp_path,
         "pattern",
         meaning="Reusable solution shape.",
         use_when="The atom describes a repeatable solution.",
         do_not_use_when="The atom only mentions a topic.",
         examples=["pattern:roundtrip-validation"],
     )
+    declared = {item["name"]: item for item in tag_namespaces(tmp_path / ".sldb")}
+    assert declared["pattern"]["definition"] == "Reusable solution shape."
+    assert declared["pattern"]["scope_note"] == "Use when: The atom describes a repeatable solution. Not when: The atom only mentions a topic."
+    assert declared["pattern"]["examples"] == ["pattern:roundtrip-validation"]
 
     with pytest.raises(ValueError, match="already exists"):
-        add_namespace(
-            registry,
-            "pattern",
-            meaning="Duplicate.",
-            use_when="Duplicate.",
-            do_not_use_when="Duplicate.",
-            examples=[],
-        )
+        add_namespace(tmp_path, "pattern", meaning="Duplicate.", use_when="Duplicate.", do_not_use_when="Duplicate.", examples=[])
 
 
-def test_store_declares_flat_host_namespace_and_task_doc_model(tmp_path: Path) -> None:
-    from deskops.atom_tags import DEFAULT_ATOM_TAG_NAMESPACES
-    from deskops.atom_tags import wanted_tag_declaration
+def test_a_new_desk_declares_the_package_namespaces_with_their_notes(tmp_path: Path) -> None:
+    from deskops.cli.main import CLI
+    from sldb.api import tag_namespaces
 
-    host = DEFAULT_ATOM_TAG_NAMESPACES["host"]
-    assert host["meaning"] == "maquina donde se ejecuta y valida la tarea"
-    assert host["do_not_use_when"] == "atoms y pills"
+    assert CLI().run(["init", str(tmp_path)]) == 0
+    declared = {item["name"]: item for item in tag_namespaces(tmp_path / ".sldb")}
+    assert declared["host"]["hierarchical"] is False
+    assert declared["host"]["definition"] == "maquina donde se ejecuta y valida la tarea"
+    assert declared["topic"]["hierarchical"] is True
+    assert not (tmp_path / "desk" / "atoms" / "tag-namespaces.yaml").exists()
+
+
+def test_desk_update_moves_a_legacy_registry_into_store_yaml(tmp_path: Path, capsys) -> None:
+    """A desk with the old registry file: its entries become SKOS notes in the declaration
+    (the file's notes win) and the file goes; a second run finds nothing to do."""
+    from deskops.atom_tags import sync_tag_declaration
+    from deskops.cli.main import CLI
+    from sldb.api import tag_namespaces
+
+    assert CLI().run(["init", str(tmp_path)]) == 0
     registry = tmp_path / "desk" / "atoms" / "tag-namespaces.yaml"
-    registry.parent.mkdir(parents=True)
-    registry.write_text("namespaces:\n  topic:\n    meaning: m\n", encoding="utf-8")
+    registry.write_text("namespaces:\n  topic:\n    meaning: Local meaning.\n    examples: [topic:x]\n  recipe:\n    meaning: A recipe.\n", encoding="utf-8")
 
-    namespaces, models = wanted_tag_declaration(tmp_path)
-
-    by_name = {item.name: item for item in namespaces}
-    assert "TaskDoc" in models
-    for name in ("host", "workspace", "artifact", "source"):
-        assert by_name[name].hierarchical is False
-    assert by_name["topic"].hierarchical is True
+    assert sync_tag_declaration(tmp_path, apply=False) is True
+    assert sync_tag_declaration(tmp_path) is True
+    declared = {item["name"]: item for item in tag_namespaces(tmp_path / ".sldb")}
+    assert declared["topic"]["definition"] == "Local meaning." and declared["topic"]["examples"] == ["topic:x"]
+    assert declared["recipe"]["definition"] == "A recipe."
+    assert not registry.exists()
+    assert sync_tag_declaration(tmp_path, apply=False) is False
 
 
 def test_desk_update_reports_no_divergence_after_declaring_host(tmp_path: Path, capsys) -> None:

@@ -5,9 +5,6 @@ from pathlib import Path
 from typing import Any
 
 from deskops.atom_tags import add_namespace
-from deskops.atom_tags import default_registry_path
-from deskops.atom_tags import ensure_default_namespaces
-from deskops.atom_tags import sync_tag_declaration
 from deskops.cli.render import render
 from deskops.cli.render import render_error
 from deskops.domain_tree import DomainTree
@@ -17,14 +14,12 @@ from deskops.operations import DeskopsOperations
 class AtomsCLI:
     def run(self, args: Any) -> int:
         root = Path(getattr(args, "root", ".")).resolve()
-        registry_path = default_registry_path(root)
         operations = DeskopsOperations(root)
 
         if args.atoms_command == "add-namespace":
-            ensure_default_namespaces(registry_path)
             try:
-                add_namespace(
-                    registry_path,
+                declared = add_namespace(
+                    root,
                     args.namespace,
                     meaning=args.meaning,
                     use_when=args.use_when,
@@ -35,9 +30,7 @@ class AtomsCLI:
                 print(f"Error: {exc}")
                 return 1
             print(f"Added atom tag namespace {args.namespace}")
-            print(f"Path: {registry_path}")
-            # The store declares the registry's namespaces (sldb checks them): keep it in step.
-            sync_tag_declaration(root)
+            print(f"Path: {declared}")
             return 0
 
         if args.atoms_command == "validate":

@@ -14,53 +14,32 @@ NAMESPACE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 # The tag form is the model's (AtomDoc.tags); this is the same pattern with the namespace named.
 TAG_PATTERN = re.compile(ATOM_TAG_PATTERN.replace("^[a-z][a-z0-9_]*:", "^(?P<namespace>[a-z][a-z0-9_]*):"))
 
-DEFAULT_ATOM_TAG_NAMESPACES: dict[str, dict[str, Any]] = {
-    "system": {
-        "meaning": "System, project, or tool the atom belongs to.",
-        "use_when": "The atom is about a specific system.",
-        "do_not_use_when": "The tag is only a general topic.",
-        "examples": ["system:deskops", "system:sldb"],
-    },
-    "topic": {
-        "meaning": "Subject area discussed by the atom.",
-        "use_when": "The atom is about a conceptual topic.",
-        "do_not_use_when": "The atom describes a reusable implementation shape.",
-        "examples": ["topic:atoms", "topic:composition"],
-    },
-    "layer": {
-        "meaning": "Architectural layer where the atom applies.",
-        "use_when": "The atom is scoped to a layer of the system.",
-        "do_not_use_when": "The tag names only a broad topic or system.",
-        "examples": ["layer:document-model", "layer:runtime", "layer:cli"],
-    },
-    "domain": {
-        "meaning": "Problem domain or durable area of concern.",
-        "use_when": "The atom belongs to a reusable problem domain.",
-        "do_not_use_when": "A more specific system, topic, layer, or pattern tag applies.",
-        "examples": ["domain:knowledge-management", "domain:task-execution"],
-    },
-    "host": {
-        "meaning": "maquina donde se ejecuta y valida la tarea",
-        "use_when": "tareas con UI o verificacion en navegador -> host:local; backend, suites, migraciones, scion y revisiones -> host:robocop2",
-        "do_not_use_when": "atoms y pills",
-        "examples": ["host:local", "host:robocop2"],
-    },
-}
+#: The registry file a desk kept before its namespaces lived in ``store.yaml``; ``desk update
+#: --apply`` moves its entries into the declaration (as SKOS notes) and deletes it.
+LEGACY_REGISTRY = Path("desk") / "atoms" / "tag-namespaces.yaml"
 
 
-def default_registry_path(root: Path) -> Path:
-    return root / "desk" / "atoms" / "tag-namespaces.yaml"
+def package_namespaces() -> list[Any]:
+    """The namespaces every desk declares (``tag_namespaces`` of the package declaration)."""
+    from sldb.api import StoreDeclaration
+
+    from deskops.desk_seed import DESK_DECLARATION_PATH
+
+    declared = yaml.safe_load(DESK_DECLARATION_PATH.read_text(encoding="utf-8"))
+    return list(StoreDeclaration.model_validate({"tag_namespaces": declared.get("tag_namespaces") or []}).tag_namespaces)
 
 
-def ensure_default_namespaces(path: Path) -> None:
-    if path.exists():
-        return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    _write_registry(path, {"namespaces": DEFAULT_ATOM_TAG_NAMESPACES})
+def load_namespaces(root: Path) -> dict[str, dict[str, Any]]:
+    """The namespaces the desk's store declares, by name (``sldb.api.tag_namespaces``)."""
+    from sldb.api import tag_namespaces
+
+    store = tag_store(root)
+    return {item["name"]: item for item in tag_namespaces(store)} if store is not None else {}
 
 
-def load_namespaces(path: Path) -> dict[str, dict[str, Any]]:
-    if not path.exists():
+def _legacy_entries(root: Path) -> dict[str, dict[str, Any]]:
+    path = Path(root) / LEGACY_REGISTRY
+    if not path.is_file():
         return {}
     loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     namespaces = loaded.get("namespaces") or {}
@@ -69,36 +48,47 @@ def load_namespaces(path: Path) -> dict[str, dict[str, Any]]:
     return dict(namespaces)
 
 
+def _notes(entry: dict[str, Any]) -> dict[str, Any]:
+    """A registry entry as SKOS notes: its meaning is the definition, when to use it and when
+    not the scope note."""
+    use, avoid = str(entry.get("use_when") or "").strip(), str(entry.get("do_not_use_when") or "").strip()
+    scope = " ".join(part for part in (f"Use when: {use}" if use else "", f"Not when: {avoid}" if avoid else "") if part)
+    notes = {"definition": str(entry.get("meaning") or "").strip() or None, "scope_note": scope or None, "examples": list(entry.get("examples") or [])}
+    return {key: value for key, value in notes.items() if value}
+
+
 def add_namespace(
-    path: Path,
+    root: Path,
     namespace: str,
     *,
     meaning: str,
     use_when: str,
     do_not_use_when: str,
     examples: list[str],
-) -> None:
+) -> Path:
+    """Declare a new namespace, with its SKOS notes, in the desk's ``store.yaml``; returns that file."""
+    from sldb.api import DeclaredStore
+    from sldb.api import TagNamespace
+
     namespace = namespace.strip()
     if not NAMESPACE_PATTERN.fullmatch(namespace):
         raise ValueError("Namespace must match ^[a-z][a-z0-9_]*$.")
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    registry = {"namespaces": load_namespaces(path)}
-    if namespace in registry["namespaces"]:
-        raise ValueError(f"Atom tag namespace '{namespace}' already exists.")
-
     for example in examples:
         match = TAG_PATTERN.fullmatch(example)
         if match is None or match.group("namespace") != namespace:
             raise ValueError(f"Example '{example}' must use namespace '{namespace}'.")
-
-    registry["namespaces"][namespace] = {
-        "meaning": meaning,
-        "use_when": use_when,
-        "do_not_use_when": do_not_use_when,
-        "examples": examples,
-    }
-    _write_registry(path, registry)
+    store_dir = tag_store(root)
+    if store_dir is None:
+        raise ValueError("The desk has no .sldb store to declare the namespace in; run 'deskops init'.")
+    sync_tag_declaration(root)
+    store = DeclaredStore.at(store_dir)
+    current = store.load_declaration() if store.declaration_path().is_file() else store.declare()
+    if any(item.name == namespace for item in current.tag_namespaces):
+        raise ValueError(f"Atom tag namespace '{namespace}' already exists.")
+    entry = {"meaning": meaning, "use_when": use_when, "do_not_use_when": do_not_use_when, "examples": examples}
+    added = TagNamespace(name=namespace, hierarchical=namespace not in FLAT_NAMESPACES, **_notes(entry))
+    store.save_declaration(current.model_copy(update={"tag_namespaces": sorted([*current.tag_namespaces, added], key=lambda item: item.name), "tag_models": list(TAG_MODELS)}))
+    return store.declaration_path()
 
 
 def axis_values(tags: list[str], axis: str) -> list[str]:
@@ -140,13 +130,13 @@ def axis_folder(value: str) -> Path:
 
 # --- The tag declaration of the store (CC35d resto, e1) ------------------------------------
 #
-# ``desk/atoms/tag-namespaces.yaml`` is the desk's registry; the store declares the same
-# namespaces in ``.sldb/store.yaml`` (``tag_namespaces``), and sldb checks them as the rule
-# family ``builtin:tag_namespace:<name>`` (docs/architecture/tags.md in sldb). The file wins:
-# ``sync_tag_declaration`` rewrites the declaration only when it differs.
+# The desk's namespaces live in ``.sldb/store.yaml`` (``tag_namespaces``, with SKOS notes for
+# who tags), and sldb checks them as the rule family ``builtin:tag_namespace:<name>``
+# (docs/architecture/tags.md in sldb). ``sync_tag_declaration`` rewrites the declaration only
+# when it differs, and moves a legacy ``desk/atoms/tag-namespaces.yaml`` into it.
 
 #: The models whose tags the family checks: atoms and protoatoms (the protoatom exists to hang
-#: from a domain). Tasks, pills and the rest carry namespaces the registry does not declare.
+#: from a domain). Tasks, pills and the rest carry namespaces the store does not declare.
 TAG_MODELS = ["AtomDoc", "ProtoAtomDoc", "TaskDoc"]
 #: Flat namespaces (no hierarchy) the store always declares: ``host`` marks the machine that runs a
 #: task, and ``workspace``, ``artifact`` and ``source`` are what tasks already carry now that
@@ -164,40 +154,47 @@ def tag_store(root: Path) -> Path | None:
     return store if store_exists(store) else None
 
 
-def wanted_tag_declaration(root: Path) -> tuple[list[Any], list[str]]:
-    """``(tag_namespaces, tag_models)`` the store must declare for the registry file.
+def wanted_tag_declaration(root: Path, current: list[Any] | None = None) -> tuple[list[Any], list[str]]:
+    """``(tag_namespaces, tag_models)`` the store must declare.
 
-    ``folder_axis`` is not declared: the atom folder axis is ``desk/config.json``'s
-    ``atom_folder_axis``, which ``config.local.json`` may override per machine, and the
-    committed ``store.yaml`` must not depend on the machine.
+    The store's own namespaces stay as declared; a legacy ``tag-namespaces.yaml`` adds its
+    entries (its notes win, as the file did); the flat namespaces are always there. A store that
+    declares none and has no registry gets the package's namespaces. ``folder_axis`` is not
+    declared: the atom folder axis is ``desk/config.json``'s ``atom_folder_axis``, which
+    ``config.local.json`` may override per machine.
     """
     from sldb.api import TagNamespace
 
     from deskops.models.atom import DOMAIN_NAMESPACE
 
-    root = Path(root)
-    names = set(load_namespaces(default_registry_path(root)))
+    current = list(current or [])
+    legacy = _legacy_entries(root)
+    package = {item.name: item for item in package_namespaces()}
+    by_name = {item.name: item for item in current}
+    names = list(by_name) + [name for name in legacy if name not in by_name]
     if not names:
-        return [], []
-    names.update(FLAT_NAMESPACES)
-    namespaces = [
-        TagNamespace(
-            name=name,
-            hierarchical=name not in FLAT_NAMESPACES,
-            anchored_by=dict(DOMAIN_ANCHOR) if name == DOMAIN_NAMESPACE else None,
+        names = list(package)
+    names += [name for name in FLAT_NAMESPACES if name not in names]
+    namespaces = []
+    for name in sorted(names):
+        base = by_name.get(name) or package.get(name)
+        notes = {k: v for k, v in (base.model_dump(include={"definition", "scope_note", "examples"}) if base is not None else {}).items() if v}
+        notes.update(_notes(legacy[name]) if name in legacy else {})
+        namespaces.append(
+            TagNamespace(
+                name=name,
+                hierarchical=name not in FLAT_NAMESPACES,
+                anchored_by=dict(DOMAIN_ANCHOR) if name == DOMAIN_NAMESPACE else None,
+                **notes,
+            )
         )
-        for name in sorted(names)
-    ]
     return namespaces, list(TAG_MODELS)
 
 
 def sync_tag_declaration(root: Path, *, apply: bool = True) -> bool:
-    """Whether the store's tag declaration differs from ``tag-namespaces.yaml``; with ``apply``,
-    rewrite it (sldb's ``save_declaration``). Idempotent: a second run finds nothing to do.
-
-    A store without ``store.yaml`` (``deskops init`` creates none) starts from the declaration its
-    index implies (sldb's ``declare_store``) once there is a namespace to declare.
-    """
+    """Whether the store's tag declaration is pending (it differs from what it must declare, or a
+    legacy ``tag-namespaces.yaml`` is still there); with ``apply``, write it (sldb's
+    ``save_declaration``) and delete the legacy file. Idempotent."""
     from sldb.api import DeclaredStore
 
     root = Path(root)
@@ -205,18 +202,15 @@ def sync_tag_declaration(root: Path, *, apply: bool = True) -> bool:
     if store_dir is None:
         return False
     store = DeclaredStore.at(store_dir)
-    namespaces, models = wanted_tag_declaration(root)
-    if store.declaration_path().is_file():
-        current = store.load_declaration()
-    elif namespaces:
-        current = None
-    else:
-        return False
-    if current is not None and current.tag_namespaces == namespaces and current.tag_models == models:
+    current = store.load_declaration() if store.declaration_path().is_file() else None
+    namespaces, models = wanted_tag_declaration(root, current.tag_namespaces if current is not None else None)
+    legacy = root / LEGACY_REGISTRY
+    if current is not None and current.tag_namespaces == namespaces and current.tag_models == models and not legacy.is_file():
         return False
     if apply:
         base = current if current is not None else store.declare()
         store.save_declaration(base.model_copy(update={"tag_namespaces": namespaces, "tag_models": models}))
+        legacy.unlink(missing_ok=True)
     return True
 
 
@@ -301,7 +295,3 @@ def tag_findings(root: Path) -> dict[str, dict[str, list[str]]]:
                 f"Unknown atom tag namespace '{seen['namespace']}' for tag '{tag}'." for tag in seen["tags"][:1]
             ]
     return found
-
-
-def _write_registry(path: Path, registry: dict[str, Any]) -> None:
-    path.write_text(yaml.safe_dump(registry, sort_keys=True), encoding="utf-8")

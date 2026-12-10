@@ -66,7 +66,7 @@ Identifier stability follows the identity source. Nodes backed by explicit ids r
 | `cli_command` | `cli_command:<space-separated-command-token-path>` using the user-facing command path. | `cli_command:deskops atoms check-tags` |
 | `source_file` | `source_file:<project-relative-path>` for implementation source files that are not primarily tests or config. | `source_file:deskops/operations.py` |
 | `test_file` | `test_file:<project-relative-path>` for test source files. | `test_file:tests/test_atom_materialization.py` |
-| `config_file` | `config_file:<project-relative-path>` for configuration, registry, or policy files. | `config_file:desk/atoms/tag-namespaces.yaml` |
+| `config_file` | `config_file:<project-relative-path>` for configuration, registry, or policy files. | `config_file:desk/config.json` |
 
 Symbol-level ids are out of scope: no node kind allows a `#` suffix, and ids do not authorize general function, class, method, or variable nodes.
 
