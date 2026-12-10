@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- Requires `structuredLanguageDB>=0.1.15`: the drawer glob uses `name_prefix`, `atoms tree` reads `tag_tree`'s `used_by`, the tag namespaces carry SKOS notes and `init` builds with `build_store`, which before 0.1.15 dropped a store's predicates.
+
 ### Changed
 
 - The drawer and the inbox are tracked in the desk's store (package includes: `desk/inbox/*.md` as InboxNoteDoc, `desk/drawer/tasks/task-*.md` as TaskDoc under `drawer-<stem>` with sldb's `name_prefix`, 1015f0500); `promote inbox-to-drawer-task` tracks the candidate it writes, and `deskops view drawer|inbox` list from the ViewDocs `drawer` and `inbox`, so a new note or candidate shows without `desk update` (H10 of CC34).
