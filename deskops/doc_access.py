@@ -700,7 +700,7 @@ def template_placeholders(model: type[Any]) -> dict[str, str]:
     ``⸢rev•implementation_path⸥``). sldb reads it as a paragraph anchor: render always writes it
     and extract consumes it, so it is never part of the field. The template is the only source.
     """
-    from sldb.api.model_registry.template_anchors import template_anchors
+    from sldb.api import template_anchors
 
     return {name: text for name, text in template_anchors(model).items() if len(text) > 2 and text[0] in "_*" and text[-1] == text[0]}
 

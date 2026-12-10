@@ -7,10 +7,10 @@ a field, rewrites fields and mentions, and leaves the excluded documents alone. 
 names a desk path the way sldb does (a tracked document by its path, an untracked file by its
 graph node id) and locates each reference as ``<path> (<field>)`` or ``<path>:<line>``.
 
-Every write joins the caller's ``desk_transaction``, so a failure restores every file. A desk
-without a store yet (``desk install`` before ``init``) has no fields: its mentions come from the
-graph (``mention_hits``) and are rewritten line by line (``rewritten_line``) into plain files,
-because ``referrers`` and ``rewrite_references`` need a store.
+Every write joins the caller's ``desk_transaction``, so a failure restores every file. The store
+is passed as None when the desk has none yet (``desk install`` before ``init``): sldb then reads
+only the graph's mentions and rewrites them in the plain files, and it never takes a store from a
+directory above the desk.
 """
 
 from __future__ import annotations
@@ -62,36 +62,6 @@ class _Desk:
         node = self.graph.nodes.lookup.by_path.get(relative)
         return node.id if node is not None else None
 
-    def mentions(self, node_id: str) -> list[Referrer]:
-        """The prose mentions of ``node_id`` the graph captures (a desk without a store)."""
-        from sldb.api.edges.rewrite_mentions import mention_hits
-
-        return [referrer for referrer, _ in mention_hits(self.graph, node_id)]
-
-    def rewrite_mentions(self, path: Path | str, replacement: Path | str, skipped: set[str]) -> list[str]:
-        """Rewrite the mentions of ``path`` to name ``replacement`` in plain files (a desk without a store)."""
-        from sldb.api.edges.referrers import Target
-        from sldb.api.edges.rewrite_mentions import rewritten_line
-
-        old, new = (Target(self.relative(item), None, None, None, self.name(item)) for item in (path, replacement))
-        by_file: dict[str, list[Referrer]] = {}
-        for referrer in self.mentions(str(old.node_id)):
-            if referrer.source not in skipped:
-                by_file.setdefault(referrer.source, []).append(referrer)
-        changed: list[str] = []
-        for relative, found in by_file.items():
-            file = self.root / relative
-            text = file.read_text(encoding="utf-8")
-            lines = text.split("\n")
-            for referrer in found:
-                number = int(str(referrer.location).rsplit(":", 1)[1])
-                lines[number - 1], made, _ = rewritten_line(lines[number - 1], self.graph, old, new, referrer)
-                if made:
-                    changed.append(str(referrer.location))
-            if "\n".join(lines) != text:
-                file.write_text("\n".join(lines), encoding="utf-8")
-        return changed
-
     def inbound(self, referrer: Referrer) -> Inbound:
         if referrer.origin == "schema":
             source = self.paths.get(referrer.source, referrer.source)
@@ -111,7 +81,7 @@ def referrers_of(root: Path, path: Path | str, *, excluded: Iterable[Path | str]
     if target is None:
         return []
     skipped = {desk.relative(item) for item in (path, *excluded)}
-    found = referrers(desk.store, target, graph=desk.graph) if desk.store is not None else desk.mentions(target)
+    found = referrers(desk.store, target, graph=desk.graph)
     return [item for item in map(desk.inbound, found) if item.path not in skipped]
 
 
@@ -138,14 +108,13 @@ def rewrite_referrers(
     new = desk.name(replacement) if replacement is not None else None
     if replacement is not None and new is None:
         raise ValueError(f"{desk.relative(replacement)} is neither a tracked document nor a desk graph node")
-    if desk.store is None:
-        return desk.rewrite_mentions(path, replacement, {desk.relative(item) for item in (path, *excluded)}) if replacement is not None else []
-    excluded_sources = [name for name in (desk.relative(item) for item in (path, *excluded)) if name in desk.tracked]
+    skipped = [desk.relative(item) for item in (path, *excluded)]
+    excluded_sources = [name for name in skipped if name in desk.tracked] if desk.store is not None else skipped
     report = rewrite_references(
         desk.store,
         target,
         new,
-        transaction=transaction,
+        transaction=transaction if desk.store is not None else None,
         pythonpath=package_pythonpath(),
         graph=desk.graph,
         excluded_sources=excluded_sources,
