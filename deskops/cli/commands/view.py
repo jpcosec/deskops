@@ -332,14 +332,62 @@ class _Projection:
         nodes += [{"node": node, "phase": "", "purpose": ""} for node in spec.rituals if node not in known]
         return nodes
 
+    def _row_payload(self, row: dict[str, Any]) -> dict[str, Any]:
+        """The board row as the payload a card reads: its fields, with the inherited lists that sldb
+        composes (`<field>__effective`, TaskDoc's `__inherits__`) under the `effective_*` names."""
+        fields = dict(row["fields"])
+        for name in ("pills", "atoms", "references"):
+            fields[f"effective_{name}"] = list(fields.pop(f"{name}__effective", None) or [])
+        return fields
+
+    def _row_gates(self, row: dict[str, Any], task_id: str, node: str, errors: list[dict[str, str]]) -> list[dict[str, Any]]:
+        """H1-H3 from the section's `transitions`: the edges sldb found holding, blocked by an error
+        finding, or waiting on their condition, in the order the lifecycle declares them."""
+        from types import SimpleNamespace
+
+        from deskops import lifecycle
+
+        if not node or node == lifecycle.COMPLETE:
+            return []
+        try:
+            declared = [(t.relation_type, t.target) for t in lifecycle.transitions_from(self.root, node, snapshot=self.ops.snapshot)]
+        except Exception as exc:
+            _error(errors, task_id, f"Lifecycle gates unavailable: {exc}")
+            return []
+        if not declared:
+            _error(errors, task_id, f"The desk lifecycle graph declares no transition leaving {node}.")
+            return []
+        found: dict[tuple[str, str], dict[str, Any]] = {}
+        for key, holds in (("holding", True), ("blocked", False), ("waiting", False)):
+            for edge in row.get(key) or []:
+                if not lifecycle.is_lifecycle_edge(SimpleNamespace(**edge)):
+                    continue
+                t = lifecycle.transition_of(node, SimpleNamespace(**edge))
+                if not t.manual:
+                    found.setdefault((t.relation_type, t.target), self._gate(t, holds))
+        return [found[key] for key in declared if key in found]
+
+    @staticmethod
+    def _gate(t: Any, holds: bool) -> dict[str, Any]:
+        from deskops import lifecycle
+
+        return {
+            "relation_type": t.relation_type,
+            "target": lifecycle.COMPLETE if t.terminal else t.target,
+            "condition": t.condition,
+            "holds": holds,
+            **({"hooks": t.hooks_listing()} if t.raw_hooks else {}),
+            **({"findings": list(t.findings)} if t.findings else {}),
+        }
+
     # ------------------------------------------------ the card
     def _card(self, row: dict[str, Any], errors: list[dict[str, str]], *, detail: bool = False) -> tuple[dict[str, Any], dict[str, Any]]:
         fields = row["fields"]
         stem = Path(row["path"]).stem
-        payload = self._effective(stem, row["path"])
+        payload = self._effective(stem, row["path"]) if detail else self._row_payload(row)
         task_id = str(fields.get("id") or stem)
         node = str(fields.get("current_node") or "")
-        gates = self._gates(stem, task_id, node, errors)
+        gates = self._gates(stem, task_id, node, errors) if detail else self._row_gates(row, task_id, node, errors)
         pill_refs = [(str(p), "task") for p in payload.get("effective_pills") or payload.get("pills") or []]
         pill_refs += [(p, "board") for p in self._board_pills() if p not in {ref for ref, _ in pill_refs}]
         card = {

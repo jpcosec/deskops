@@ -306,3 +306,27 @@ def test_task_receipts_are_the_reviewdocs_of_the_task_with_their_anchor_state(de
     moved = task_view(root, desk["execution"])["task"]["receipts"]
     assert [item["id"] for item in moved] == [item["id"] for item in receipts]
     assert {item["anchor_state"] for item in moved} == {"changed"}
+
+
+def test_a_card_shows_the_pills_and_atoms_its_task_inherits_as_sldb_composes_them(desk: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    """H6 as data: TaskDoc's `__inherits__` makes sldb compose `pills__effective` and
+    `atoms__effective`; the board card of a child shows its parent's pill and atom without
+    deskops reading any task, and its gates match `show_task` as for every card."""
+    from deskops.operations import DeskopsOperations
+    from tests.view_desk import _task
+
+    child = _task(desk["ops"], "View golden child", inherits_from=[desk["execution"]])
+
+    def no_task_reads(*args: object, **kwargs: object) -> None:
+        raise AssertionError("the board read a task in Python")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(DeskopsOperations, "task_record", no_task_reads)
+        patched.setattr(DeskopsOperations, "show_task", no_task_reads)
+        view = board_view(desk["root"])
+    assert not any("read a task" in e["cause"] for e in view["errors"])
+    cards = {card["id"]: card for column in view["columns"] for card in column["tasks"]}
+    assert [p["id"] for p in cards[child]["pills"]] == [desk["pill"]]
+    assert [a["id"] for a in cards[child]["atoms"]] == [desk["atom"]]
+    _, gates = desk["ops"].show_task(child)
+    assert cards[child]["gates"] == gates

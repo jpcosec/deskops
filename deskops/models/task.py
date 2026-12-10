@@ -40,6 +40,19 @@ class TaskDoc(OperationalArtifactDoc):
     # GO02 (e)) leaves receipts `changed`; editing references/pills/status/history/tags does not.
     __contract__ = ["title", "goal", "scope", "implementation_path", "files", "validation", "done_when"]
     __references__ = ["references", "depends_on", "inherits_from", "current_node", "pills", "atoms"]
+    # H6 as sldb data: what a task inherits from the tasks in `inherits_from`, composed by sldb into
+    # the index as `<field>__effective` (validation and done_when only with inherit_acceptance_context).
+    __inherits__ = {
+        "from": "inherits_from",
+        "fields": {
+            "references": "union",
+            "pills": "union",
+            "tags": "union",
+            "atoms": "union",
+            "validation": {"mode": "union", "when": "inherit_acceptance_context"},
+            "done_when": {"mode": "first", "when": "inherit_acceptance_context"},
+        },
+    }
     __reference_models__ = {
         "depends_on": ["TaskDoc"],
         "inherits_from": ["TaskDoc"],

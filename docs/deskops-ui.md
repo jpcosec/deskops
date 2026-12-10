@@ -76,7 +76,12 @@ extra con `in_lifecycle: false` y además en `errors`.
 ```
 
 - `gates` es exactamente lo que devuelve `DeskopsOperations.show_task` (transiciones que
-  salen del nodo actual, con su condición sldb y si se cumple hoy).
+  salen del nodo actual, con su condición sldb y si se cumple hoy). En el board los calcula
+  sldb en la vista (`transitions` de la sección `tasks`: `holding`, `blocked`, `waiting`) y
+  deskops solo los ordena como el ciclo de vida los declara; los `findings` de las reglas
+  `on_transition` van en los gates cuya condición se cumple (2026-12-10). Las pills y átomos
+  heredados (`inherits_from`) salen de `pills__effective` y `atoms__effective`, que sldb
+  compone por el `__inherits__` de TaskDoc: el board no lee ninguna tarea en Python.
 - `closeout` en el board son los recibos `evidence` de la tarea, los que lee la regla de
   cierre (`rule-closeout-*`): `declared` son los hechos que declara su tipo más los que
   agrega la tarea; `evidence` trae una entrada por compuerta (`tests`,
@@ -207,9 +212,9 @@ modelo de `ViewDoc` no lo expresa aún; cada uno se retira cuando sldb cierre su
 | columnas (`node`, agrupación) | `run_view`, sección `tasks` (`group_by: current_node`) |
 | `phase`, `purpose`, `in_lifecycle` de cada columna | agregado CLI, pendiente de sldb H5 (spec del ciclo de vida) |
 | `CARD.id/title/status/current_node/task_type/path` | `run_view`, filas de `tasks` / `task` |
-| `CARD.gates`, `gates_holding`, `gates_total` | agregado CLI, pendiente de sldb H1-H3 (`show_task`) |
+| `CARD.gates`, `gates_holding`, `gates_total` | board: `run_view`, `transitions` de la sección `tasks`; task: agregado CLI (`show_task`) |
 | `CARD.closeout` | board: `run_view`, sección `evidence` (recibos `ReviewDoc` kind `evidence`) y los hechos declarados del tipo; task: agregado CLI (`verify_task_closeout` sin recibos) |
-| `CARD.pills`, `CARD.atoms` (títulos y detalle) | `run_view`, secciones `pills` y `atoms` |
+| `CARD.pills`, `CARD.atoms` (títulos y detalle) | `run_view`, secciones `pills` y `atoms`; los heredados, `pills__effective`/`atoms__effective` de la fila (board) |
 | lista efectiva de pills y atoms; `validation`, `done_when`, `references` | agregado CLI, pendiente de sldb H6 (`resolve_task_payload`) |
 | `counts` | suma del CLI sobre las tarjetas |
 | `task.on_board` | `run_view`, arista `tasks` del Board |

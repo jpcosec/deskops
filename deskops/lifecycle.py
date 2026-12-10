@@ -264,7 +264,9 @@ def ritual_export_id(ritual_id: str) -> str:
 
 
 def finding_dict(finding: Any) -> dict[str, Any]:
-    """An sldb ``Finding`` as the plain mapping ``show --format json`` prints."""
+    """An sldb ``Finding`` (or its dump) as the plain mapping ``show --format json`` prints."""
+    if isinstance(finding, dict):  # already dumped (a view row's edge)
+        return {key: finding.get(key) for key in ("level", "code", "subject", "what")}
     return {"level": finding.level, "code": finding.code, "subject": finding.subject, "what": finding.what}
 
 
@@ -273,7 +275,7 @@ def finding_line(finding: dict[str, Any]) -> str:
     return f"{finding['level']}: [{finding['code']}] {finding['subject']}: {finding['what']}"
 
 
-def _transition(node: str, edge: Any) -> Transition:
+def transition_of(node: str, edge: Any) -> Transition:
     """The edge as a transition; ``effects`` (filled by ``edges_holding``) else the declared attributes."""
     attributes = edge.metadata.get("attributes") or {}
     effects = edge.effects or {"sets": attributes.get("sets") or {}, "terminal": attributes.get("terminal")}
@@ -291,7 +293,7 @@ def _transition(node: str, edge: Any) -> Transition:
     )
 
 
-def _is_lifecycle_edge(edge: Any) -> bool:
+def is_lifecycle_edge(edge: Any) -> bool:
     """An authored edge (a RelationDoc) whose target is a ritual (`sldb://document/RitualDoc:<id>`)."""
     return edge.metadata.get("origin") == "relation_doc" and edge.target.rsplit("/", 1)[-1].startswith(f"{RITUAL_MODEL}:")
 
@@ -299,7 +301,7 @@ def _is_lifecycle_edge(edge: Any) -> bool:
 def _lifecycle_edges(node: str, edges: list[Any], *, manual: bool = False) -> list[Transition]:
     """The authored edges between rituals, in the order sldb returns them: the manual ones
     (``attributes.manual``) when ``manual``, else the ones the normal advance may take."""
-    found = [_transition(node, e) for e in edges if _is_lifecycle_edge(e)]
+    found = [transition_of(node, e) for e in edges if is_lifecycle_edge(e)]
     return [t for t in found if t.manual is manual]
 
 
