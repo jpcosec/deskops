@@ -172,8 +172,8 @@ class DrawerService:
             if transaction is not None:
                 transaction.record(source)
             source.unlink(missing_ok=True)
-        if untrack_message:
-            messages.append(untrack_message)
+            track_message = self._track_drawer_task(target)
+        messages.extend(message for message in (untrack_message, track_message) if message)
         messages.append(f"Deleted source file {source}")
         messages.append(f"Path: {target}")
         return DrawerPromotion(0, messages)
@@ -337,6 +337,23 @@ class DrawerService:
         return "".join(
             line for line in text.splitlines(keepends=True) if not line.startswith(prefix)
         )
+
+    #: The name a drawer candidate is tracked under: the package's include names them
+    #: ``drawer-<stem>`` (``name_prefix``), apart from the task authored from them.
+    DRAWER_NAME_PREFIX = "drawer-"
+
+    def _track_drawer_task(self, target: Path) -> str | None:
+        """Track the new drawer candidate as TaskDoc ``drawer-<stem>``, best effort (as the
+        untracking of its note): the drawer view reads the store, with no ``desk update``."""
+        if not (self.root / ".sldb").exists():
+            return None
+        try:
+            from deskops.models import TaskDoc
+
+            doc_access.track_created_document(self.root, TaskDoc, target, self.DRAWER_NAME_PREFIX + target.stem)
+            return None
+        except Exception as exc:  # noqa: BLE001 - store problems must not abort the promotion
+            return f"Warning: could not track '{target.stem}' in the store: {exc}"
 
     def _untrack_note(self, source: Path) -> str | None:
         """Drop the promoted note from the sldb store, best effort.

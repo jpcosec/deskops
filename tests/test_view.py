@@ -46,11 +46,12 @@ def desk(lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
 
 
 def test_the_seed_viewdocs_are_board_and_task_and_list_in_the_store(desk: dict) -> None:
-    assert sorted(p.stem for p in VIEWS_DIR.glob("*.md")) == ["board", "task"]
+    assert sorted(p.stem for p in VIEWS_DIR.glob("*.md")) == ["board", "drawer", "inbox", "task"]
     listed = {view["name"]: view for view in api.list_views(desk["root"] / ".sldb")}
     assert listed["board"]["sections"] == ["board", "tasks", "pills", "atoms", "evidence"]
     assert listed["task"]["sections"] == ["board", "task", "pills", "atoms"]
     assert [param["name"] for param in listed["task"]["params"]] == ["id"]
+    assert listed["drawer"]["sections"] == ["tasks"] and listed["inbox"]["sections"] == ["notes"]
 
 
 def test_board_groups_by_current_node_in_spec_order_and_gates_are_show_task(desk: dict) -> None:
@@ -178,6 +179,19 @@ def test_drawer_inbox_and_agents_read_what_is_on_disk(desk: dict, capsys: pytest
     assert agents["live_workers"] == 1 and agents["workers"][0]["pane"] == "w1:p1"
     assert [run["task_id"] for run in agents["runs"]] == ["task-gone", desk["execution"]]
     assert [run["on_board"] for run in agents["runs"]] == [False, True]
+
+
+def test_a_new_note_and_a_new_drawer_item_show_in_their_views_without_desk_update(desk: dict) -> None:
+    """The writes track what they write (message send, promote), so the store-listed views see
+    them at once; the drawer candidate is tracked as ``drawer-<stem>``, apart from any task."""
+    root = desk["root"]
+    assert main(["message", "send", "--root", str(root), "--title", "Fresh note", "--kind", "unclear", "Fresh body"]) == 0
+    assert "Fresh note" in [note["title"] for note in inbox_view(root)["notes"]]
+    fresh = next((root / "desk" / "inbox").glob("*-fresh-note.md"))
+    assert main(["promote", "inbox-to-drawer-task", fresh.stem, "--root", str(root)]) == 0
+    assert "Fresh note" not in [note["title"] for note in inbox_view(root)["notes"]]
+    [entry] = [entry for entry in drawer_view(root)["tasks"] if entry["title"] == "Fresh note"]
+    assert api.select_documents(root / ".sldb", {"path_glob": entry["path"]})[0]["name"] == "drawer-" + Path(entry["path"]).stem
 
 
 def test_agents_without_herdr_reports_the_cause(desk: dict) -> None:

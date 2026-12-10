@@ -3553,6 +3553,8 @@ include:
   paths:
   - deskops/data/views/board.md
   - deskops/data/views/task.md
+  - deskops/data/views/drawer.md
+  - deskops/data/views/inbox.md
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34.md

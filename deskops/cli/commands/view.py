@@ -17,8 +17,9 @@ its pending sldb hypothesis (CC34 H1-H8):
   index (`sldb.api.load_edge_index`), where sldb derives each receipt's
   `subject__anchor_state`, the `anchor_state` the activation rules read on `^subject`.
 
-`drawer` and `inbox` read the desk's files (H7, H8, H10: those folders are not tracked in a
-desk's store yet), and `agents` is what is not a document (`deskops.runtime.desk_agents`).
+`drawer` and `inbox` are listed by their ViewDocs (the package includes track both folders,
+the drawer under `drawer-<stem>`, H10) and each file is read for its markdown, excerpt and
+revision; `agents` is what is not a document (`deskops.runtime.desk_agents`).
 graph_ui reads `GET /views/<view>` from `sldb serve` and calls `project` in process.
 """
 
@@ -486,7 +487,17 @@ class _Projection:
         }
 
 
-# ---------------------------------------------------------------- drawer and inbox (H10: read from disk)
+# ---------------------------------------------------------------- drawer and inbox (H10: listed by the store)
+def _view_paths(root: Path, view: str, section: str) -> list[Path]:
+    """The files the ViewDoc ``view`` lists in ``section`` (``run_view`` on the desk's store), in
+    path order; each one is then read for what only its bytes give (markdown, excerpt, revision)."""
+    result = run_view(root, view)
+    found = result["sections"][section]
+    rows = found["rows"] if "rows" in found else [row for group in found["groups"] for row in group["rows"]]
+    return [root / row["path"] for row in sorted(rows, key=lambda row: row["path"]) if (root / row["path"]).is_file()]
+
+
+
 def _rel(root: Path, path: Path) -> str:
     try:
         return path.resolve().relative_to(root).as_posix()
@@ -503,11 +514,8 @@ def drawer_view(root: Path) -> dict[str, Any]:
     _require_board(root)
     ops = DeskopsOperations(root)
     errors: list[dict[str, str]] = []
-    drawer_dir = root / "desk" / "drawer" / "tasks"
-    index_files = ops.drawer.DRAWER_INDEX_FILES
     entries = []
-    files = sorted(p for p in drawer_dir.glob("*.md") if p.name not in index_files) if drawer_dir.is_dir() else []
-    for path in files:
+    for path in _view_paths(root, "drawer", "tasks"):
         rel = _rel(root, path)
         try:
             text = ops.drawer._read_markdown(path)
@@ -548,7 +556,7 @@ def inbox_view(root: Path) -> dict[str, Any]:
     errors: list[dict[str, str]] = []
     reader = MessageCLI()
     notes = []
-    for path in reader._iter_notes(root / "desk"):
+    for path in _view_paths(root, "inbox", "notes"):
         rel = _rel(root, path)
         try:
             detail = reader._note_detail(path)

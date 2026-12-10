@@ -222,8 +222,8 @@ modelo de `ViewDoc` no lo expresa aún; cada uno se retira cuando sldb cierre su
 | `next` | agregado CLI, pendiente de sldb H5 (`next_action_report`) |
 | `task.receipts` | agregado CLI: nodos `ReviewDoc` del índice compuesto (`sldb.api.load_edge_index`) con su `subject__anchor_state` |
 | `revision` (task) | `run_view` (ETag de GD25) |
-| `drawer.*` (`markdown`, `excerpt`, `command`...) | agregado CLI, lectura del archivo, pendiente de H7 y H10 |
-| `inbox.*`, `notes[].revision` | agregado CLI, lectura del archivo, pendiente de H8 y H10 |
+| `drawer.*` (`markdown`, `excerpt`, `command`...) | la lista sale de la ViewDoc `drawer` (H10 resuelto 2026-12-10: los candidatos se trackean como TaskDoc `drawer-<stem>`); cada archivo se lee para `markdown`, `excerpt` y `command`, pendiente de H7 |
+| `inbox.*`, `notes[].revision` | la lista sale de la ViewDoc `inbox` (H10 resuelto 2026-12-10); cada nota se lee para su cuerpo y `revision`, pendiente de H8 |
 | `agents.*` | CLI (`deskops/runtime/desk_agents.py`): no son documentos |
 
 ## Mapeo de la pantalla de Stitch a fuentes reales

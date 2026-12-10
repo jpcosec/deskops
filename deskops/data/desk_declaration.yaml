@@ -211,6 +211,13 @@ seeds:
   mode: managed
   file: rules/rule-adr-supersedes.md
 include:
+- model: InboxNoteDoc
+  glob: desk/inbox/*.md
+# The drawer's candidates are TaskDoc under `drawer-<stem>`: the task authored from one keeps its
+# file and usually its stem (`add task --from-drawer`), so the prefix keeps the two names apart.
+- model: TaskDoc
+  glob: desk/drawer/tasks/task-*.md
+  name_prefix: drawer-
 - model: RelationTypeDoc
   glob: desk/lifecycle/type-*.md
 - model: RelationDoc

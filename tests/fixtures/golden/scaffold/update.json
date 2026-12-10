@@ -48,7 +48,7 @@
     "- Missing store: .sldb",
     "- Pending task type migration: 2 task(s)",
     "- Unregistered models: AtomAdrDoc, CrossroadDoc, AtomDoc, BoardDoc, DeskFAQDoc, InboxNoteDoc, MaterializationContractDoc, PillDoc, ProtoAtomDoc, RepositoryDoc, ReviewDoc, RitualDoc, RoleDoc, RunDoc, RuntimeProfileDoc, StepDoc, TaskAggregateDoc, TaskCodeDoc, TaskDebugDoc, TaskDecisionDoc, TaskDoc, TaskDocsDoc, TaskExternalDoc, TaskRefactorDoc",
-    "- Untracked desk documents: desk/atoms/atom-golden-one.md, desk/atoms/atom-golden-two.md, desk/contexts/pill-golden-rule.md",
+    "- Untracked desk documents: desk/atoms/atom-golden-one.md, desk/atoms/atom-golden-two.md, desk/contexts/pill-golden-rule.md, desk/drawer/tasks/task-golden-drawer.md",
     "- migrated desk/tasks/task-golden-alpha.md: task_type 'implementation' -> 'task.code' (tracked as TaskCodeDoc)",
     "- migrated desk/tasks/task-golden-beta.md: task_type 'implementation' -> 'task.code' (tracked as TaskCodeDoc)",
     "Applying repairs...",
@@ -141,6 +141,7 @@
     "Tracked desk/atoms/atom-golden-one.md as AtomDoc.",
     "Tracked desk/atoms/atom-golden-two.md as AtomDoc.",
     "Tracked desk/contexts/pill-golden-rule.md as PillDoc.",
+    "Tracked desk/drawer/tasks/task-golden-drawer.md as TaskDoc.",
     "Tracked desk/rituals/phase.md as RitualDoc.",
     "Tracked desk/tasks/Board.md as BoardDoc."
   ]
