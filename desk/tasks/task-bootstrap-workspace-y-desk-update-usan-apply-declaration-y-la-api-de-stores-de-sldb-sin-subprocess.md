@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-26T02:57:01Z'
+  at: '2026-12-10T22:21:21Z'
   authority: generated
   via: save_document_payload
 id: task-bootstrap-workspace-y-desk-update-usan-apply-declaration-y-la-api-de-stores-de-sldb-sin-subprocess
@@ -11,11 +11,16 @@ tags: []
 current_node: ritual-execution
 history: []
 references:
-- desk/drawer/plans/deskops-plugin-de-sldb/diagnostico.md
+- 9d4ca0be2
+- 710076c74
+- 546d01ba3
+- tests/test_doctor_model_registration.py
+- atom-deskops-es-un-plugin-sobre-sldb-no-una-reimplementacion
 depends_on:
 - task-deskops-se-ordena-en-paquetes-por-capa-core-ops-runtime-operations-surfaces-con-contratos-de-imports
 pills: []
 files: []
+pointers: []
 task_type: task.refactor
 inherits_from: []
 inherit_acceptance_context: false
