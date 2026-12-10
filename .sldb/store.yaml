@@ -636,6 +636,15 @@ include:
   - desk/materializations/materialization-pointers-donde-tests-fixtures-model-contract-hashes-json.md
   - desk/materializations/materialization-pointers-donde-tests-test-atom-materialization-py.md
   - desk/materializations/materialization-pointers-donde-tests-test-where-pointers-py.md
+  - desk/materializations/materialization-cc34-deskops-data-desk-declaration-yaml.md
+  - desk/materializations/materialization-cc34-deskops-data-views-drawer-md.md
+  - desk/materializations/materialization-cc34-deskops-data-views-inbox-md.md
+  - desk/materializations/materialization-cc34-deskops-cli-commands-view-py.md
+  - desk/materializations/materialization-cc34-deskops-services-drawer-py.md
+  - desk/materializations/materialization-cc34-deskops-desk-seed-py.md
+  - desk/materializations/materialization-cc34-deskops-cli-commands-desk-py.md
+  - desk/materializations/materialization-cc34-tests-test-view-py.md
+  - desk/materializations/materialization-cc34-tests-fixtures-golden-scaffold-update-json.md
 - model: RunDoc
   paths:
   - path: runs/subagents/20261029-152259-task-closeout-la-evidencia-exigida-depende-de-lo-que-la-tarea-toca-no-es-la-misma-para-todo/run.md
@@ -3526,6 +3535,22 @@ include:
     name: review-task-bootstrap-workspace-y-desk-update-usan-apply-declaration-y-la-api-de-stores-de-sldb-sin-subprocess-evidence-atom-1
   - path: desk/reviews/task-bootstrap-workspace-y-desk-update-usan-apply-declaration-y-la-api-de-stores-de-sldb-sin-subprocess/goldens-1.md
     name: review-task-bootstrap-workspace-y-desk-update-usan-apply-declaration-y-la-api-de-stores-de-sldb-sin-subprocess-goldens-1
+  - path: desk/reviews/task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34/evidence-tests-1.md
+    name: review-task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34-evidence-tests-1
+  - path: desk/reviews/task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34/evidence-commit-1.md
+    name: review-task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34-evidence-commit-1
+  - path: desk/reviews/task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34/evidence-atom-1.md
+    name: review-task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34-evidence-atom-1
+  - path: desk/reviews/task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34/evidence-materialization-1.md
+    name: review-task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34-evidence-materialization-1
+  - path: desk/reviews/task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34/evidence-tests-2.md
+    name: review-task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34-evidence-tests-2
+  - path: desk/reviews/task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34/evidence-commit-2.md
+    name: review-task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34-evidence-commit-2
+  - path: desk/reviews/task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34/evidence-atom-2.md
+    name: review-task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34-evidence-atom-2
+  - path: desk/reviews/task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34/evidence-materialization-2.md
+    name: review-task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34-evidence-materialization-2
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -3557,7 +3582,6 @@ include:
   - deskops/data/views/inbox.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-inbox-y-drawer-quedan-trackeados-en-el-store-del-desk-y-las-vistas-los-leen-del-store-h10-de-cc34.md
   - desk/tasks/task-borrar-la-migracion-de-task-type-viejo-legacy-task-type-keys-y-migrate-task-types-y-sus-tests.md
   - desk/tasks/task-integrate-por-lote-una-sola-integracion-por-desk-con-todo-lo-cerrado-pendiente-un-tip-una-suite-un-g.md
   - desk/tasks/task-el-board-declara-las-fases-del-dag-que-tareas-forman-cada-fase-y-que-su-integracion-es-de-la-fase.md
