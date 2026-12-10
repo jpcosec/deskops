@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.0",
     "PyYAML>=6.0",
-    "structuredLanguageDB>=0.1.13",
+    "structuredLanguageDB>=0.1.14",
 ]
 
 [project.scripts]

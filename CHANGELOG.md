@@ -7,6 +7,10 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires structuredLanguageDB>=0.1.14: the desk's `store.yaml` declares `project_graph` and `unwalked_prefixes`, which 0.1.13 does not read, and the store index lives in SQLite (`.sldb/core` out of git).
+
 ### Added
 
 - `dispatch.runtime: paseo` in `desk/config.json`: `deskops dispatch start` launches the executor and the tester with `paseo run --no-wait --json` on the local [paseo](https://paseo.sh) daemon instead of `scion start` (no template, no container: `prompt.md` opens with the role, its run_dir and evidence; the executor runs in its worktree, the tester in the main checkout), and `dispatch reap` reads `paseo ls --global --all --json` (`idle` and `closed` are finished) and deletes with `paseo delete <id>`. Each role names a `provider` (`pi`, `claude`, `codex`...) and optionally `model` and `mode`; the scion fields are required only with `runtime: scion`, still the default (`deskops/runtime/paseo.py`, `tests/test_dispatch_paseo.py`, operator manual).
