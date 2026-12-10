@@ -515,21 +515,16 @@ def test_desk_update_apply_exits_1_while_a_non_task_document_is_invalid(lifecycl
         assert "Invalid documents (not written): 1 document(s)" in capsys.readouterr().out
 
 
-def test_desk_update_still_fails_when_stores_check_gives_no_json_and_exits_nonzero(lifecycle_desk: Path, capsys, monkeypatch) -> None:
-    """The kept branch: a store check with no JSON and a failing exit code is an environment error."""
-    import deskops.cli.commands.desk as desk_module
-    real_run = subprocess.run
+def test_desk_update_still_fails_when_the_store_check_fails(lifecycle_desk: Path, capsys, monkeypatch) -> None:
+    """The kept branch: a store check that cannot run is an environment error."""
+    def broken_check(*args, **kwargs):
+        raise RuntimeError("boom")
 
-    def fake_run(argv, *args, **kwargs):
-        if isinstance(argv, list) and "stores" in argv and "check" in argv:
-            return subprocess.CompletedProcess(argv, 2, stdout="", stderr="boom")
-        return real_run(argv, *args, **kwargs)
-
-    monkeypatch.setattr(desk_module.subprocess, "run", fake_run)
+    monkeypatch.setattr("deskops.cli.commands.desk.check_store", broken_check)
     # main turns the DeskopsEnvironmentError into its message and a failing exit code.
     capsys.readouterr()
     assert main(["desk", "update", "--root", str(lifecycle_desk)]) != 0
-    assert "'sldb stores check' failed for" in capsys.readouterr().err
+    assert "Could not check the store" in capsys.readouterr().err
 
 
 # ------------------------------------------------------------------ closeout supersede of an undecided task

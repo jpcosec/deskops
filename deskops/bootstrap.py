@@ -1,11 +1,6 @@
 from __future__ import annotations
 
-import importlib
-import importlib.util
-import json
-import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 from typing import Any
@@ -38,52 +33,7 @@ MODEL_REFS = {
 
 
 class SLDBBootstrap:
-    def ensure_sldb_available(self, *, allow_install: bool = False) -> int:
-        """Check that sldb is importable.
-
-        Only ``deskops bootstrap`` and ``deskops init`` may install it; every other
-        command fails with the install hint instead of running pip behind the user's back.
-        """
-        if self._sldb_importable():
-            if shutil.which("sldb") is None:
-                print("sldb is importable but no shell entrypoint was found; using python -m sldb.")
-            return 0
-
-        if not allow_install:
-            print(
-                "Error: sldb is not installed. Run 'deskops bootstrap' or 'deskops init' to install it."
-            )
-            return 1
-
-        install_path = self._resolve_sldb_checkout()
-        if install_path is None:
-            print("Error: sldb is not installed and no sibling checkout was found.")
-            print(
-                "Set DESKOPS_SLDB_PATH or keep the sibling checkout at ../sldb before running deskops init."
-            )
-            return 1
-        print(f"Installing sldb from {install_path}...")
-        try:
-            self._run([
-                sys.executable,
-                "-m",
-                "pip",
-                "install",
-                "-e",
-                str(install_path),
-            ])
-        except RuntimeError as exc:
-            print(f"Error: {exc}")
-            return 1
-        importlib.invalidate_caches()
-
-        return 0
-
     def ensure_machine_ready(self) -> int:
-        ready = self.ensure_sldb_available(allow_install=True)
-        if ready != 0:
-            return ready
-
         return self.ensure_global_store_and_models()
 
     def default_pythonpath(self) -> str:
@@ -254,21 +204,10 @@ class SLDBBootstrap:
             self._register_model(model_ref, store_path)
 
     def _register_model(self, model_ref: str, store_path: Path) -> None:
-        if self._sldb_importable():
-            try:
-                add_model(store_path, model_ref, pythonpath=package_pythonpath())
-            except Exception as exc:
-                raise RuntimeError(str(exc))
-        else:
-            self.run_sldb([
-                "models",
-                "add",
-                model_ref,
-                "--store",
-                str(store_path),
-                "--pythonpath",
-                package_pythonpath(),
-            ])
+        try:
+            add_model(store_path, model_ref, pythonpath=package_pythonpath())
+        except Exception as exc:
+            raise RuntimeError(str(exc))
 
     def _deskops_owner_store(self) -> Path | None:
         owner = Path(package_pythonpath()) / ".sldb"
@@ -281,192 +220,83 @@ class SLDBBootstrap:
         `owner`, and None when the name is linked to a healthy different store (or the
         installed sldb cannot replace a link).
         """
-        if self._sldb_importable():
-            from sldb.api import store_links
+        from sldb.api import store_links
 
-            try:
-                existing = next(
-                    (link for link in store_links(store_path) if link["name"] == DESKOPS_STORE_LINK),
-                    None,
-                )
-                if existing is not None:
-                    target = Path(existing["resolved"])
-                    if target == owner.resolve():
-                        return False
-                    if existing["status"] != "ok" and self._link_store_supports_replace():
-                        link_store(store_path, owner, DESKOPS_STORE_LINK, replace=True)
-                        print(
-                            f"Replaced broken '{DESKOPS_STORE_LINK}' link to {target} with {owner}."
-                        )
-                        return True
+        try:
+            existing = next(
+                (link for link in store_links(store_path) if link["name"] == DESKOPS_STORE_LINK),
+                None,
+            )
+            if existing is not None:
+                target = Path(existing["resolved"])
+                if target == owner.resolve():
+                    return False
+                if existing["status"] != "ok":
+                    link_store(store_path, owner, DESKOPS_STORE_LINK, replace=True)
                     print(
-                        f"Warning: {store_path} already links '{DESKOPS_STORE_LINK}' to {target}, "
-                        f"not to {owner}."
+                        f"Replaced broken '{DESKOPS_STORE_LINK}' link to {target} with {owner}."
                     )
-                    return None
-                link_store(store_path, owner, DESKOPS_STORE_LINK)
-            except Exception as exc:
-                raise RuntimeError(str(exc))
-        else:
-            existing = self._store_link_names(store_path)
-            if DESKOPS_STORE_LINK in existing:
-                return False
-            self.run_sldb([
-                "stores",
-                "add",
-                str(owner),
-                "--name",
-                DESKOPS_STORE_LINK,
-                "--store",
-                str(store_path),
-            ])
+                    return True
+                print(
+                    f"Warning: {store_path} already links '{DESKOPS_STORE_LINK}' to {target}, "
+                    f"not to {owner}."
+                )
+                return None
+            link_store(store_path, owner, DESKOPS_STORE_LINK)
+        except Exception as exc:
+            raise RuntimeError(str(exc))
+
         return True
 
     def _inherit_model(self, model_name: str, store_path: Path) -> None:
         ref = f"{DESKOPS_STORE_LINK}:{model_name}"
-        if self._sldb_importable():
-            try:
-                inherit_model(store_path, ref, pythonpath=self.default_pythonpath())
-            except Exception as exc:
-                raise RuntimeError(str(exc))
-        else:
-            self.run_sldb([
-                "models",
-                "inherit",
-                ref,
-                "--store",
-                str(store_path),
-                "--pythonpath",
-                self.default_pythonpath(),
-            ])
+        try:
+            inherit_model(store_path, ref, pythonpath=self.default_pythonpath())
+        except Exception as exc:
+            raise RuntimeError(str(exc))
 
     def _init_relations(self, store_path: Path) -> None:
-        if self._sldb_importable():
-            try:
-                init_relations(store_path, pythonpath=self.default_pythonpath())
-            except Exception as exc:
-                raise RuntimeError(str(exc))
-        else:
-            self.run_sldb([
-                "edges",
-                "init",
-                "--store",
-                str(store_path),
-                "--pythonpath",
-                self.default_pythonpath(),
-            ])
+        try:
+            init_relations(store_path, pythonpath=self.default_pythonpath())
+        except Exception as exc:
+            raise RuntimeError(str(exc))
 
     def _update_store_indexes(self, store_path: Path) -> None:
-        if self._sldb_importable():
-            try:
-                update_store_indexes(store_path, self.default_pythonpath())
-            except Exception as exc:
-                raise RuntimeError(str(exc))
-        else:
-            self.run_sldb(["stores", "update", "--store", str(store_path)])
-
-    def run_sldb(self, args: list[str], *, capture_output: bool = False) -> subprocess.CompletedProcess[str]:
-        return self._run([sys.executable, "-m", "sldb", *args], capture_output=capture_output)
+        try:
+            update_store_indexes(store_path, self.default_pythonpath())
+        except Exception as exc:
+            raise RuntimeError(str(exc))
 
     def _init_store(self, target_path: Path) -> None:
-        if self._sldb_importable():
-            try:
-                init_store(path=target_path)
-            except Exception as exc:
-                raise RuntimeError(str(exc))
-        else:
-            self.run_sldb(["stores", "init", "--path", str(target_path)])
+        try:
+            init_store(path=target_path)
+        except Exception as exc:
+            raise RuntimeError(str(exc))
 
     def _registered_model_entries(self, store_path: Path) -> dict[str, Any]:
-        if self._sldb_importable():
-            from sldb.store.io import load_store_index
+        from sldb.store.io import load_store_index
 
-            try:
-                idx = load_store_index(store_path)
-                return {m.name: m for m in idx.models}
-            except Exception as exc:
-                raise RuntimeError(str(exc))
+        try:
+            idx = load_store_index(store_path)
+            return {m.name: m for m in idx.models}
+        except Exception as exc:
+            raise RuntimeError(str(exc))
 
-        result = self.run_sldb(
-            ["models", "list", "--store", str(store_path), "--format", "json"],
-            capture_output=True,
-        )
-        payload = json.loads(result.stdout or "{}")
-        return {entry["name"]: entry for entry in payload.get("models", [])}
 
     def _store_link_names(self, store_path: Path) -> set[str]:
-        if self._sldb_importable():
-            from sldb.store.io import load_store_index
+        from sldb.store.io import load_store_index
 
-            try:
-                idx = load_store_index(store_path)
-                return {link.name for link in idx.stores}
-            except Exception as exc:
-                raise RuntimeError(str(exc))
+        try:
+            idx = load_store_index(store_path)
+            return {link.name for link in idx.stores}
+        except Exception as exc:
+            raise RuntimeError(str(exc))
 
-        result = self.run_sldb(
-            ["stores", "list", "--store", str(store_path), "--format", "json"],
-            capture_output=True,
-        )
-        payload = json.loads(result.stdout or "{}")
-        return {entry["name"] for entry in payload.get("stores", [])}
 
     def _registered_model_names(self, store_path: Path) -> set[str]:
-        if self._sldb_importable():
-            from sldb.store.io import load_store_index
-            try:
-                idx = load_store_index(store_path)
-                return {m.name for m in idx.models}
-            except Exception as exc:
-                raise RuntimeError(str(exc))
-
-        result = self.run_sldb(
-            ["models", "list", "--store", str(store_path), "--format", "json"],
-            capture_output=True,
-        )
-        payload = json.loads(result.stdout or "{}")
-        return {entry["name"] for entry in payload.get("models", [])}
-
-    def _link_store_supports_replace(self) -> bool:
-        """Whether the installed sldb's `link_store` can re-point an existing link."""
-        from inspect import signature
-
-        from sldb.api import link_store
-
-        return "replace" in signature(link_store).parameters
-
-    def _sldb_importable(self) -> bool:
-        return importlib.util.find_spec("sldb") is not None
-
-    def _resolve_sldb_checkout(self) -> Path | None:
-        candidates: list[Path] = []
-        env_path = (os.environ.get("DESKOPS_SLDB_PATH") or "").strip()
-        if env_path:
-            candidates.append(Path(env_path).expanduser())
-
-        package_root = Path(package_pythonpath())
-        repo_root = package_root.parent
-        candidates.append(repo_root.parent / "sldb")
-        candidates.append(Path.cwd().resolve().parent / "sldb")
-
-        seen: set[Path] = set()
-        for candidate in candidates:
-            resolved = candidate.resolve()
-            if resolved in seen:
-                continue
-            seen.add(resolved)
-            if (resolved / "pyproject.toml").exists() and (resolved / "src" / "sldb").exists():
-                return resolved
-        return None
-
-    def _run(self, command: list[str], *, capture_output: bool = False) -> subprocess.CompletedProcess[str]:
-        result = subprocess.run(
-            command,
-            check=False,
-            text=True,
-            capture_output=capture_output,
-        )
-        if result.returncode != 0:
-            detail = (result.stderr or result.stdout or "command failed").strip()
-            raise RuntimeError(detail)
-        return result
+        from sldb.store.io import load_store_index
+        try:
+            idx = load_store_index(store_path)
+            return {m.name for m in idx.models}
+        except Exception as exc:
+            raise RuntimeError(str(exc))

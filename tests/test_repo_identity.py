@@ -79,7 +79,6 @@ def test_repo_whoami_prints_canonical_identity(tmp_path: Path, monkeypatch: pyte
     _write_repo_doc(registry_dir, repo_id="deskops-child", repo_path=".")
 
     store_path = repo_root / ".sldb"
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_sldb_available", lambda self, **kw: 0)
     monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, repo_root))
 
     result = main(["repo", "whoami", "--root", str(repo_root), "--store", str(store_path)])
@@ -172,7 +171,6 @@ def test_nested_sandbox_uses_its_own_store_when_it_has_one(
 
 
 def _init_desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, *extra: str) -> Path:
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_sldb_available", lambda self, **kw: 0)
     root = tmp_path / name
     root.mkdir()
     assert main(["init", str(root), *extra]) == 0

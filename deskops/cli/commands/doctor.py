@@ -1,10 +1,7 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
-import subprocess
-import sys
 
 from deskops import absolute_paths
 from deskops import doc_access
@@ -173,21 +170,12 @@ class DoctorCLI:
             )
 
     def _store_check(self, root: Path, findings: Findings) -> dict | None:
-        result = subprocess.run(
-            [sys.executable, "-m", "sldb", "stores", "check", "--store", str(root / ".sldb"), "--format", "json"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if not result.stdout:
-            if result.returncode != 0:
-                first = result.stderr.strip().split("\n")[0]
-                findings.errors.append(f"SLDB store check crashed (likely malformed documents): {first}")
-            return None
+        from sldb.api import check_store
+
         try:
-            return json.loads(result.stdout)
-        except json.JSONDecodeError:
-            findings.errors.append("Failed to parse SLDB store check output.")
+            return check_store(root / ".sldb", root)
+        except Exception as exc:
+            findings.errors.append(f"SLDB store check crashed (likely malformed documents): {exc}")
             return None
 
     def _unreadable(self, root: Path, by_model: list[tuple[str | None, Path]]) -> list[str]:

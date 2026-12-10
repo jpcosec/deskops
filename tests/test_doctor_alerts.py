@@ -8,7 +8,6 @@ only. See `deskops.doctor_findings`.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from deskops.cli.main import main
@@ -20,11 +19,7 @@ def _store_check_says(monkeypatch, documents: list[dict], **store: object) -> No
     # A model deskops does not own, so the placeholder Markdown is not read as a TaskDoc.
     payload = {"models": [{"name": "NoteDoc", "documents": documents}], **store}
 
-    class _Result:
-        stdout, stderr, returncode = json.dumps(payload), "", 0
-
-    monkeypatch.setattr("deskops.workspace.subprocess.run", lambda *a, **k: _Result())
-    monkeypatch.setattr("deskops.cli.commands.doctor.subprocess.run", lambda *a, **k: _Result())
+    monkeypatch.setattr("sldb.api.check_store", lambda *a, **k: payload)
 
 
 def _desk(tmp_path: Path, capsys) -> tuple[Path, list[dict]]:

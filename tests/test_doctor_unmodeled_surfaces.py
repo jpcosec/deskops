@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -41,17 +40,7 @@ def _mock_store_check(monkeypatch, tracked_docs: list[str]) -> None:
         ]
     }
 
-    class _Result:
-        def __init__(self) -> None:
-            self.stdout = json.dumps(payload)
-            self.stderr = ""
-            self.returncode = 0
-
-    def _fake_run(*args, **kwargs):  # type: ignore[no-untyped-def]
-        return _Result()
-
-    monkeypatch.setattr("deskops.workspace.subprocess.run", _fake_run)
-    monkeypatch.setattr("deskops.cli.commands.doctor.subprocess.run", _fake_run)
+    monkeypatch.setattr("sldb.api.check_store", lambda *a, **k: payload)
 
 
 def _prepare_current_modeled_surfaces(root: Path) -> list[str]:

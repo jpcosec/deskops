@@ -6,9 +6,7 @@ import shutil
 import subprocess
 import sys
 
-import yaml
 
-from deskops import models as deskops_models
 from deskops.bootstrap import MODEL_REFS
 from deskops.cli.main import main
 from deskops.paths import package_pythonpath
@@ -95,36 +93,13 @@ def test_init_registers_every_deskops_model(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stderr or result.stdout
 
-    store_index = root / ".sldb" / "core" / "store_index.yaml"
-    assert store_index.exists()
-    names = {
-        entry["name"]
-        for entry in (yaml.safe_load(store_index.read_text(encoding="utf-8")) or {}).get("models") or []
-    }
-    expected = (
-        set(deskops_models.__all__) - {"PrimitiveDoc", "OperationalArtifactDoc"}
-    ) | {"RelationTypeDoc", "RelationDoc", "RuleDoc"}  # sldb models: lifecycle graph (CC31), activation rules (CC32)
+    from sldb.api import registered_models
+
+    names = {entry.name for entry in registered_models(root / ".sldb")}
+    from deskops.bootstrap import MODEL_REFS
+
+    expected = set(MODEL_REFS) | {"RelationTypeDoc", "RelationDoc", "RuleDoc"}  # sldb models: lifecycle graph (CC31), activation rules (CC32)
     assert names == expected
-
-
-def test_non_bootstrap_command_does_not_install_sldb(tmp_path: Path, monkeypatch, capsys) -> None:
-    monkeypatch.setattr("deskops.bootstrap.SLDBBootstrap._sldb_importable", lambda self: False)
-    monkeypatch.setattr(
-        "deskops.bootstrap.SLDBBootstrap._resolve_sldb_checkout",
-        lambda self: tmp_path / "sldb",
-    )
-    install_calls: list[list[str]] = []
-
-    def spy(self, command, *, capture_output=False):  # type: ignore[no-untyped-def]
-        install_calls.append(command)
-        raise AssertionError(f"unexpected command: {command}")
-
-    monkeypatch.setattr("deskops.bootstrap.SLDBBootstrap._run", spy)
-
-    assert main(["list", "tasks", "--root", str(tmp_path)]) == 1
-    out, _ = capsys.readouterr()
-    assert "Error: sldb is not installed" in out
-    assert install_calls == []
 
 
 def test_doctor_repair_registers_missing_models_idempotently(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -141,22 +116,16 @@ def test_doctor_repair_registers_missing_models_idempotently(tmp_path: Path, mon
     assert "Registered missing models: StepDoc" in out
 
 
-def _store_index(root: Path) -> dict:
-    path = root / ".sldb" / "core" / "store_index.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-
-
 def _deskops_link(root: Path) -> dict:
-    return next(entry for entry in _store_index(root)["stores"] if entry["name"] == "deskops")
+    from sldb.api import store_links
+
+    return next(link for link in store_links(root / ".sldb") if link["name"] == "deskops")
 
 
 def _point_deskops_link_at(root: Path, target: Path) -> None:
-    path = root / ".sldb" / "core" / "store_index.yaml"
-    index = _store_index(root)
-    for entry in index["stores"]:
-        if entry["name"] == "deskops":
-            entry["path"] = os.path.relpath(target, root)
-    path.write_text(yaml.safe_dump(index, sort_keys=False), encoding="utf-8")
+    from sldb.api import link_store
+
+    link_store(root / ".sldb", target, "deskops", replace=True)
 
 
 def _sldb_stores_check(store: Path) -> subprocess.CompletedProcess[str]:
@@ -169,8 +138,11 @@ def _sldb_stores_check(store: Path) -> subprocess.CompletedProcess[str]:
 
 
 def _delete_deskops_link_target(root: Path, tmp_path: Path) -> Path:
+    from sldb.api import init_store
+
     deleted = tmp_path / "deleted" / ".sldb"
-    deleted.mkdir(parents=True)
+    (tmp_path / "deleted").mkdir()
+    init_store(tmp_path / "deleted")
     _point_deskops_link_at(root, deleted)
     shutil.rmtree(tmp_path / "deleted")
     return deleted

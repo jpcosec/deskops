@@ -5,18 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 import subprocess
 
-from test_doctor_alerts import _desk, _doctor, _store_check_says as _fake_store_check
+from test_doctor_alerts import _desk, _doctor, _store_check_says
 
 _real_run = subprocess.run
-
-
-def _store_check_says(monkeypatch, docs, **store) -> None:
-    """The store check is faked; git is real (the fake patches ``subprocess.run`` globally)."""
-    _fake_store_check(monkeypatch, docs, **store)
-    fake = subprocess.run
-    monkeypatch.setattr(
-        "subprocess.run", lambda argv, *a, **k: _real_run(argv, *a, **k) if argv and argv[0] == "git" else fake(argv, *a, **k)
-    )
 
 
 def _git(root: Path, *argv: str) -> None:

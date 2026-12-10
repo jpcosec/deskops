@@ -70,7 +70,6 @@ def test_repo_remove_then_register_same_path_under_correct_id(
     """A mis-registered id is removable so the same root can be registered again."""
     root = tmp_path / "ecosystem"
     store_path = _init_ecosystem(root)
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_sldb_available", lambda self: 0)
 
     register_wrong = main([
         "repo", "register", "graph-ui", str(root), "--store", str(store_path),
@@ -124,7 +123,6 @@ def test_repo_remove_missing_id_lists_existing_ids(
     registry_dir.mkdir(parents=True)
     _write_repo_doc(registry_dir, repo_id="graph-ui", repo_path="graph-ui")
     store_path = tmp_path / ".sldb"
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_sldb_available", lambda self: 0)
     monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, tmp_path))
 
     result = main(["repo", "remove", "ghost", "--store", str(store_path)])
@@ -187,7 +185,6 @@ def test_repo_register_accepts_optional_path_flag_and_does_not_crash_on_registry
 
     _write_repo_doc(registry_dir, repo_id="existing-repo", repo_path="tools/existing-repo")
 
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_sldb_available", lambda self: 0)
     monkeypatch.setattr("deskops.cli.commands.repo.get_store_context", lambda _arg: (store_path, root))
     monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, root))
     monkeypatch.setattr("deskops.cli.commands.repo.find_local_store", lambda: store_path)
@@ -234,7 +231,6 @@ def test_repo_register_stores_the_path_relative_to_the_registry_repo_root(
     that holds desk/registry (here the ecosystem root), and resolve back to the same root."""
     root = tmp_path / "ecosystem"
     store_path = _init_ecosystem(root)
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_sldb_available", lambda self: 0)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     sibling = (tmp_path / "sibling").resolve()
     nested = (root / "tools" / "nested").resolve()
@@ -295,7 +291,6 @@ def test_doctor_names_registry_entries_that_do_not_resolve_on_this_machine(
     root.mkdir()
     assert main(["init", str(root)]) == 0
     capsys.readouterr()
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_sldb_available", lambda self: 0)
     store_path = root / ".sldb"
     baseline_code = main(["doctor", "--root", str(root)])
     capsys.readouterr()

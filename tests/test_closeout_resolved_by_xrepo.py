@@ -124,7 +124,6 @@ Closed.
 @pytest.fixture
 def ecosystem(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     """A desk repo (governance) and the repo its task's code entered (infra), registered with the CLI."""
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_sldb_available", lambda self: 0)
 
     other = tmp_path / "infra"
     _init_git(other)

@@ -7,7 +7,6 @@ import importlib
 import json
 from pathlib import Path
 import re
-import subprocess
 import sys
 from typing import Any
 from typing import Literal
@@ -515,35 +514,15 @@ def _inspect_surface_store_health(root: Path, surface_docs: list[Path]) -> tuple
     if not store_path.exists():
         return set(), [], None
 
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "sldb",
-            "stores",
-            "check",
-            "--store",
-            str(store_path),
-            "--format",
-            "json",
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    from sldb.api import check_store
 
     tracked: set[Path] = set()
     invalid: list[str] = []
     tracked_surface_set = {path.resolve() for path in surface_docs}
-
-    payload: dict[str, object] | None = None
-    if result.stdout.strip():
-        try:
-            loaded = json.loads(result.stdout)
-        except json.JSONDecodeError:
-            return tracked, invalid, "sldb stores check returned unreadable JSON"
-        if isinstance(loaded, dict):
-            payload = loaded
+    try:
+        payload: dict[str, object] | None = check_store(store_path, root)
+    except Exception as exc:
+        return tracked, invalid, f"sldb stores check failed: {exc}"
 
     if payload is not None:
         for model in payload.get("models", []):
@@ -564,14 +543,6 @@ def _inspect_surface_store_health(root: Path, surface_docs: list[Path]) -> tuple
                 note = doc.get("note")
                 if note not in _NOT_MALFORMED_NOTES:
                     invalid.append(f"{doc_path} ({note})")
-
-    # `stores check` exits 1 on a store that only moved; its JSON is the verdict, the exit
-    # code only matters when there is no JSON to read.
-    if result.returncode != 0 and payload is None:
-        stderr = result.stderr.strip().splitlines()
-        if stderr:
-            return tracked, invalid, f"sldb stores check failed: {stderr[0]}"
-        return tracked, invalid, "sldb stores check failed"
 
     return tracked, invalid, None
 

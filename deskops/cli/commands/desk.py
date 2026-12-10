@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
-import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
 from sldb.api import add_model
+from sldb.api import check_store
+from sldb.api import reindex_model
 from sldb.api import remove_model
 from sldb.api import track_document_file
 from sldb.api import untrack_document
@@ -287,26 +286,10 @@ class DeskCLI:
             pythonpath = package_pythonpath()
             for model_name in moved_contracts:
                 print(f"Updating the {model_name} contract...")
-                result = subprocess.run(
-                    [
-                        sys.executable,
-                        "-m",
-                        "sldb",
-                        "models",
-                        "update",
-                        model_name,
-                        "--store",
-                        str(store_dir),
-                        "--pythonpath",
-                        pythonpath,
-                    ],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                if result.returncode != 0:
-                    detail = result.stderr.strip() or result.stdout.strip()
-                    print(f"Error: could not update the {model_name} contract: {detail}")
+                try:
+                    reindex_model(store_dir, model_name, pythonpath)
+                except Exception as exc:
+                    print(f"Error: could not update the {model_name} contract: {exc}")
                     return 1
                 print(f"Updated {model_name} contract.")
             registered_entries = bootstrap._registered_model_entries(store_dir)
@@ -339,29 +322,10 @@ class DeskCLI:
         all_store_invalid_docs: list[tuple[str, str]] = []
         missing_store = not store_dir.exists()
         if not missing_store:
-            result = subprocess.run(
-                [sys.executable, "-m", "sldb", "stores", "check", "--store", str(store_dir), "--format", "json"],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            payload = None
-            if result.stdout and result.stdout.strip():
-                try:
-                    payload = json.loads(result.stdout)
-                except json.JSONDecodeError as exc:
-                    raise DeskopsEnvironmentError(
-                        f"Could not parse 'sldb stores check' output for {store_dir}: {exc}"
-                    ) from exc
-            if payload is None and result.returncode != 0:
-                reason = f": {result.stderr.strip()}" if result.stderr and result.stderr.strip() else ""
-                raise DeskopsEnvironmentError(
-                    f"'sldb stores check' failed for {store_dir} with exit code {result.returncode}{reason}"
-                )
-            if payload is None:
-                raise DeskopsEnvironmentError(
-                    f"'sldb stores check' produced no JSON output for {store_dir}"
-                )
+            try:
+                payload = check_store(store_dir, root)
+            except Exception as exc:
+                raise DeskopsEnvironmentError(f"Could not check the store {store_dir}: {exc}") from exc
             for model in (payload or {}).get("models", []):
                 for doc in model.get("documents", []):
                     doc_path = doc.get("path")

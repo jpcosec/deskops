@@ -432,29 +432,23 @@ def test_add_atom_does_not_create_orphan_field_instances(tmp_path: Path, capsys)
 
 
 def test_message_uses_local_pythonpath_without_global_bootstrap(monkeypatch) -> None:
-    called = {"sldb": 0, "machine": 0}
+    called = {"message": 0, "machine": 0}
 
     class FakeMessageCLI:
         def run(self, args: SimpleNamespace) -> int:
             assert args.pythonpath == str(ROOT)
-            called["sldb"] += 1
+            called["message"] += 1
             return 0
-
-    def fake_sldb_available(self) -> int:
-        called["sldb"] += 1
-        return 0
 
     def fake_machine_ready(self) -> int:
         called["machine"] += 1
         return 0
 
     monkeypatch.setattr("deskops.cli.commands.message.MessageCLI", FakeMessageCLI)
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_sldb_available", fake_sldb_available)
     monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
 
     assert CLI().run(["message", "list"]) == 0
-    assert called["machine"] == 0
-    assert called["sldb"] == 2
+    assert called == {"message": 1, "machine": 0}
 
 
 def _write_repo_doc(registry_dir: Path, *, repo_id: str, repo_path: str, name: str | None = None) -> None:
@@ -502,7 +496,6 @@ def _setup_inbox_identity_env(tmp_path: Path, monkeypatch) -> tuple[Path, Path, 
 
     store_path = tmp_path / ".sldb"
 
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_sldb_available", lambda self: 0)
     monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, tmp_path))
     monkeypatch.setattr("deskops.cli.commands.message.get_store_context", lambda _arg: (store_path, tmp_path))
     return sender_repo, target_repo, store_path
@@ -3027,27 +3020,16 @@ def test_unexpected_error_with_debug_prints_traceback_then_the_line(capsys, monk
     )
 
 
-@pytest.mark.parametrize(
-    ("stdout", "returncode"),
-    [
-        ("", 127),  # sldb missing
-        ("this is not json", 1),  # unparseable output
-    ],
-)
-def test_desk_update_exits_three_when_stores_check_has_no_json(
-    tmp_path: Path, capsys, monkeypatch, stdout: str, returncode: int
-) -> None:
-    import deskops.cli.commands.desk as desk_module
-
+def test_desk_update_exits_three_when_the_store_check_fails(tmp_path: Path, capsys, monkeypatch) -> None:
     (tmp_path / ".sldb").mkdir()
 
-    def fake_run(*args, **kwargs):
-        return SimpleNamespace(stdout=stdout, stderr="", returncode=returncode)
+    def broken_check(*args, **kwargs):
+        raise RuntimeError("store unreadable")
 
-    monkeypatch.setattr(desk_module.subprocess, "run", fake_run)
+    monkeypatch.setattr("deskops.cli.commands.desk.check_store", broken_check)
 
     assert main(["desk", "update", "--root", str(tmp_path)]) == 3
-    assert "sldb stores check" in capsys.readouterr().err
+    assert "Could not check the store" in capsys.readouterr().err
 
 
 def test_desk_update_without_store_reports_divergence_and_apply_repairs(

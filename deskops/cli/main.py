@@ -29,22 +29,6 @@ from deskops.errors import DeskopsError
 from deskops.errors import UsageError
 
 
-_SLDB_BEFORE_DISPATCH = frozenset(
-    {
-        "add",
-        "edit",
-        "bind",
-        "next",
-        "list",
-        "show",
-        "advance",
-        "materialize",
-        "drift",
-        "message",
-        "inbox",
-        "repo",
-    }
-)
 _DEFAULT_PYTHONPATH_COMMANDS = frozenset({"message", "inbox", "repo"})
 
 
@@ -157,11 +141,6 @@ class CLI:
                     return render_error(message, "json", type_name="DomainError")
                 print(f"Error: {message}", file=sys.stderr)
                 return 1
-
-        if command.path[0] in _SLDB_BEFORE_DISPATCH:
-            ready = bootstrap.ensure_sldb_available()
-            if ready != 0:
-                return ready
 
         if command.path[0] in _DEFAULT_PYTHONPATH_COMMANDS:
             self._apply_default_pythonpath(args, bootstrap)
