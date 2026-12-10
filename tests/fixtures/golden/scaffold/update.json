@@ -53,6 +53,7 @@
     "- migrated desk/tasks/task-golden-beta.md: task_type 'implementation' -> 'task.code' (tracked as TaskCodeDoc)",
     "Applying repairs...",
     "Declared the desk graph (project_graph) in .sldb/store.yaml.",
+    "Declared the package's renaming globs in .sldb/store.yaml.",
     "Declared the tag namespaces in .sldb/store.yaml.",
     "Desk divergence report:",
     "Inheriting AtomAdrDoc in <root>/.sldb...",
