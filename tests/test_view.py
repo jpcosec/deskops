@@ -196,6 +196,21 @@ def test_a_new_note_and_a_new_drawer_item_show_in_their_views_without_desk_updat
     assert entry["path"] not in (root / ".sldb" / "store.yaml").read_text(encoding="utf-8")
 
 
+def test_desk_update_writes_the_drawer_glob_on_a_desk_that_tracked_its_candidates_by_path(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
+    from sldb.api import DeclaredStore
+
+    root = desk["root"]
+    store = DeclaredStore.at(root / ".sldb")
+    current = store.load_declaration()
+    store.save_declaration(current.model_copy(update={"include": [rule for rule in current.include if not rule.get("name_prefix")]}))
+    assert main(["desk", "update", "--root", str(root)]) == 1
+    assert "lacks the package's renaming globs" in capsys.readouterr().out
+    assert main(["desk", "update", "--apply", "--root", str(root)]) == 0
+    assert any(rule.get("name_prefix") == "drawer-" for rule in store.load_declaration().include)
+    capsys.readouterr()
+    assert main(["desk", "update", "--root", str(root)]) == 0
+
+
 def test_agents_without_herdr_reports_the_cause(desk: dict) -> None:
     def broken() -> list:
         raise RuntimeError("herdr not running")

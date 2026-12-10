@@ -220,18 +220,23 @@ def apply_desk_includes(root: Path) -> list[str]:
     root = root.resolve()
     store = DeclaredStore.at(root / ".sldb")
     declaration = desk_declaration(root.name)
-    _declare_renaming_globs(store, declaration)
+    declare_renaming_globs(root)
     return store.apply_includes(declaration)
 
 
-def _declare_renaming_globs(store: Any, declaration: Any) -> bool:
-    """Add to ``store.yaml`` the package's ``name_prefix`` glob rules it lacks; whether it changed."""
-    wanted = [rule for rule in declaration.include if "glob" in rule and rule.get("name_prefix")]
+def declare_renaming_globs(root: Path, *, apply: bool = True) -> bool:
+    """Whether ``store.yaml`` lacks a package glob rule that renames what it matches
+    (``name_prefix``); with ``apply``, add those rules. Idempotent."""
+    from sldb.api import DeclaredStore
+
+    root = root.resolve()
+    store = DeclaredStore.at(root / ".sldb")
+    wanted = [rule for rule in desk_declaration(root.name).include if "glob" in rule and rule.get("name_prefix")]
     if not wanted or not store.declaration_path().is_file():
         return False
     current = store.load_declaration()
     have = {(rule.get("model"), rule.get("glob")) for rule in current.include}
     missing = [dict(rule) for rule in wanted if (rule["model"], rule["glob"]) not in have]
-    if missing:
+    if missing and apply:
         store.save_declaration(current.model_copy(update={"include": [*current.include, *missing]}))
     return bool(missing)

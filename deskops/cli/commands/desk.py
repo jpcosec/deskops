@@ -22,6 +22,7 @@ from deskops.doctor_findings import invalid_document_findings
 from deskops.desk_inspection import migrate_desk
 from deskops.task_migrations import migrate_task_types
 from deskops.desk_seed import apply_desk_includes
+from deskops.desk_seed import declare_renaming_globs
 from deskops.task_migrations import pending_local_task_type_models
 from deskops.task_migrations import pending_task_type_migration
 from deskops.desk_seed import pending_desk_includes
@@ -352,6 +353,8 @@ class DeskCLI:
         )
         # The store declares the desk's graph (``project_graph``) as the package does.
         graph_declaration_pending = desk_dir.exists() and not missing_store and declare_desk_graph(root, apply=False)
+        # The package's renaming globs (the drawer's drawer-<stem>) live in store.yaml too.
+        renaming_globs_pending = desk_dir.exists() and not missing_store and declare_renaming_globs(root, apply=False)
 
         pending_local_types = pending_local_task_type_models(root)
         pending_migration = pending_task_type_migration(root)
@@ -359,7 +362,7 @@ class DeskCLI:
         # below as a legacy state to migrate or as an invalid task document.
         pending_migration = [line for line in pending_migration if not line.startswith("inconsistent ")]
 
-        if not lifecycle_rewrites and not legacy_faq_pending and not missing_store and not missing_desk_files and not unregistered_models and not copied_models and not untracked_docs and not invalid_docs and not store_invalid_docs and not moved_contracts and not pending_local_types and not pending_migration and not legacy_pending and not legacy_keys_pending and not invalid_tasks and not tag_declaration_pending and not graph_declaration_pending:
+        if not lifecycle_rewrites and not legacy_faq_pending and not missing_store and not missing_desk_files and not unregistered_models and not copied_models and not untracked_docs and not invalid_docs and not store_invalid_docs and not moved_contracts and not pending_local_types and not pending_migration and not legacy_pending and not legacy_keys_pending and not invalid_tasks and not tag_declaration_pending and not graph_declaration_pending and not renaming_globs_pending:
             print("Desk is up to date.")
             return 0
 
@@ -386,6 +389,8 @@ class DeskCLI:
             print("- Tag namespace declaration: .sldb/store.yaml is not up to date (or desk/atoms/tag-namespaces.yaml is still there)")
         if graph_declaration_pending:
             print("- Desk graph declaration: .sldb/store.yaml differs from the package's project_graph")
+        if renaming_globs_pending:
+            print("- Include declaration: .sldb/store.yaml lacks the package's renaming globs (drawer-<stem>)")
         if pending_local_types:
             print(f"- Unregistered desk-local task types: {', '.join(pending_local_types)}")
         if pending_migration:
@@ -454,6 +459,8 @@ class DeskCLI:
             print("Declared the tag namespaces in .sldb/store.yaml.")
         if declare_desk_graph(root):
             print("Declared the desk graph (project_graph) in .sldb/store.yaml.")
+        if declare_renaming_globs(root):
+            print("Declared the package's renaming globs in .sldb/store.yaml.")
 
         # Recomputed: the scaffold may have written declared documents (the lifecycle graph).
         untracked_docs = pending_desk_includes(root) if desk_dir.exists() and store_dir.exists() else []
