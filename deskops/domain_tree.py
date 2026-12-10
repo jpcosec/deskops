@@ -26,7 +26,6 @@ from sldb.runtime.validation import render_model_markdown
 from deskops import doc_access
 from deskops.atom_tags import declared_namespaces
 from deskops.atom_tags import refuse_unanchored_domains
-from deskops.atom_tags import refuse_unplaced_tags
 from deskops.atom_tags import tag_findings
 from deskops.atom_tags import tag_store
 from deskops.bootstrap import MODEL_REFS
@@ -100,7 +99,6 @@ class DomainTree:
         payload = validated(ProtoAtomDoc, {"id": doc_id, "title": title, "content": content, "tags": tags}).model_dump(
             mode="json"
         )
-        refuse_unplaced_tags(self.root, tags)
         return self._create(ProtoAtomDoc, payload, tags)
 
     def type_protoatom(

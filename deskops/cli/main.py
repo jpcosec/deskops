@@ -199,6 +199,7 @@ def _error_parts(exc: BaseException) -> tuple[int, str, str, str, Any]:
     """One (code, type, message, display text, stream) tuple for every failure."""
 
     from pydantic import ValidationError
+    from sldb.core.exceptions import SLDBRuleViolationError
     from sldb.core.exceptions import SLDBStoreError
 
     if isinstance(exc, DeskopsError):
@@ -210,6 +211,8 @@ def _error_parts(exc: BaseException) -> tuple[int, str, str, str, Any]:
         return 1, type(exc).__name__, str(exc), f"Missing required field: {exc}", sys.stderr
     if isinstance(exc, ValidationError):
         return 1, type(exc).__name__, str(exc), f"Validation error:\n{exc}", sys.stderr
+    if isinstance(exc, SLDBRuleViolationError):
+        return 1, type(exc).__name__, str(exc), "Refused by the store's rules:\n" + _violations(exc), sys.stderr
     if isinstance(exc, ValueError):
         return 1, type(exc).__name__, str(exc), f"Invalid value: {exc}", sys.stderr
     if isinstance(exc, SLDBStoreError):
@@ -219,6 +222,16 @@ def _error_parts(exc: BaseException) -> tuple[int, str, str, str, Any]:
         "(rerun with --debug for the traceback)"
     )
     return 3, type(exc).__name__, str(exc), display, sys.stderr
+
+
+def _violations(exc: Any) -> str:
+    """Each `on_write` finding sldb refused the write with, and its fix when it has one."""
+    lines = []
+    for finding in exc.findings:
+        lines.append(f"- {finding.code}: {finding.what}")
+        if getattr(finding, "fix", ""):
+            lines.append(f"  fix: {finding.fix}")
+    return "\n".join(lines)
 
 
 def main(argv: Any = None) -> int:

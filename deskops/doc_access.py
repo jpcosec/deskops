@@ -55,7 +55,6 @@ from deskops.atom_tags import axis_folder
 from deskops.atom_tags import default_registry_path
 from deskops.atom_tags import folder_axis_value
 from deskops.atom_tags import load_namespaces
-from deskops.atom_tags import refuse_unplaced_tags
 from deskops.config import DeskConfig
 # CC35b-a3: untracked surface, resolved on disk
 from deskops.desk_paths import not_found_message
@@ -1080,7 +1079,6 @@ def create_artifact(root: Path, artifact_id: str, raw_payload: dict[str, Any]) -
     doc_id = compiled.artifact_payload["id"]
     if artifact_id == "artifact.atom":
         tags = list(compiled.artifact_payload.get("tags") or [])
-        refuse_unplaced_tags(root, tags)
         path = atom_doc_path(root, doc_id, tags)
     else:
         path = artifact_path(root, artifact_id, doc_id)

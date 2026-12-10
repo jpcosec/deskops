@@ -22,7 +22,6 @@ from deskops import doc_access
 from deskops.atom_tags import axis_folder
 from deskops.atom_tags import axis_values
 from deskops.atom_tags import folder_axis_value
-from deskops.atom_tags import refuse_unplaced_tags
 from deskops.atom_tags import tag_findings
 from deskops.doc_access import DocumentRecord
 from deskops.models import AtomDoc
@@ -401,7 +400,6 @@ class AtomsService:
         graph_path: str | None = None,
     ) -> AtomCreateResult:
         self.ensure_workspace()
-        refuse_unplaced_tags(self.root, list(tags or []))
         source_flags = [flag for flag in (from_pill, from_graph, from_diagram) if flag]
         if len(source_flags) != 1:
             raise ValueError("Atom create requires exactly one source: --from-pill, --from-graph, or --from-diagram.")

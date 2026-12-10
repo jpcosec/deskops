@@ -76,7 +76,8 @@ def test_parents_must_be_written_before_their_children(desk: Path, capsys) -> No
     atoms_dir = tmp_path / "desk" / "atoms"
 
     assert _atoms(tmp_path, "proto", "proto-masa-madre", "--title", "Masa madre", "--tag", "domain:pizzeria.carta") == 1
-    assert "Write the parent first: no written crossroad for pizzeria, pizzeria.carta" in capsys.readouterr().out
+    err = capsys.readouterr().err
+    assert "rules/builtin:tag_namespace:domain" in err and "domain:pizzeria" in err
     assert _atoms(tmp_path, "crossroad", "pizzeria.carta", "--title", "Carta", "--content", "Menu.") == 1
     assert "no written crossroad for pizzeria" in capsys.readouterr().out
     assert _atoms(tmp_path, "crossroad", "pizzeria", "--title", "Pizzería", "--content", "   ") == 1
@@ -103,7 +104,8 @@ def test_atom_creation_refuses_an_unwritten_domain(desk: Path, capsys) -> None:
     except (SystemExit, ValueError):
         code = 1
     assert code != 0
-    assert "Invalid value: Write the parent first: no written crossroad for pizzeria." in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "Refused by the store's rules:" in err and "domain:pizzeria" in err
     assert not list((tmp_path / "desk" / "atoms").rglob("atom-oven-temperature.md"))
 
 
@@ -244,7 +246,7 @@ def test_an_atom_with_an_undeclared_namespace_is_an_sldb_finding(desk: Path, cap
     assert _atoms(desk, "validate", "--all") == 1
     assert "Unknown atom tag namespace 'topic' for tag 'topic:value'." in capsys.readouterr().out
     assert _atoms(desk, "proto", "proto-libre", "--title", "Libre", "--tag", "topic:x") == 1
-    assert "Unknown atom tag namespace 'topic' for tag 'topic:x'." in capsys.readouterr().out
+    assert "rules/builtin:tag_namespace:topic" in capsys.readouterr().err
 
 
 def test_tasks_and_pills_with_undeclared_namespaces_are_not_findings(desk: Path) -> None:

@@ -154,7 +154,6 @@ TAG_MODELS = ["AtomDoc", "ProtoAtomDoc", "TaskDoc"]
 FLAT_NAMESPACES = ("host", "workspace", "artifact", "source")
 #: A ``domain:a.b`` tag is anchored by the CrossroadDoc whose ``path`` is ``a.b``.
 DOMAIN_ANCHOR = {"model": "CrossroadDoc", "field": "path", "value": "bare"}
-_SEEN = "(seen: "
 
 
 def tag_store(root: Path) -> Path | None:
@@ -221,14 +220,7 @@ def sync_tag_declaration(root: Path, *, apply: bool = True) -> bool:
     return True
 
 
-# --- Bridge until sldb H4 ---------------------------------------------------------------
-#
-# Puente hasta sldb H4 (q18: create/track evalúan on_write). sldb's ``create_document`` and
-# ``track_document_file`` do not evaluate ``on_write``, so the family cannot refuse a document
-# deskops is about to create, and a CrossroadDoc carries no tag for it to check. Until they do,
-# deskops refuses before writing from sldb's data only: the declared namespaces
-# (``tag_namespaces``), the anchors (``tag_tree``) and what each tag requires
-# (``TagNamespace.required``). Without a store or a declaration nothing is checked.
+_SEEN = "(seen: "
 
 
 def declared_namespaces(store: Path) -> dict[str, Any]:
@@ -252,21 +244,9 @@ def _anchored(store: Path, namespace: str) -> set[str]:
     return found
 
 
-def refuse_undeclared_namespaces(root: Path, tags: list[str]) -> None:
-    """Refuse a tag whose namespace the store does not declare (bridge until sldb H4)."""
-    store = tag_store(root)
-    declared = declared_namespaces(store) if store is not None else {}
-    if not declared:
-        return
-    for tag in tags:
-        namespace = str(tag).split(":", 1)[0]
-        if ":" in str(tag) and namespace not in declared:
-            raise ValueError(f"Unknown atom tag namespace '{namespace}' for tag '{tag}'.")
-
-
 def unanchored_tags(root: Path, tags: list[str]) -> list[str]:
     """The tags ``tags`` require (``TagNamespace.required``) that no document anchors, top-down
-    and once each; empty without a store or without anchored namespaces (bridge until sldb H4)."""
+    and once each; empty without a store or without anchored namespaces."""
     store = tag_store(root)
     declared = declared_namespaces(store) if store is not None else {}
     missing: list[str] = []
@@ -281,8 +261,10 @@ def unanchored_tags(root: Path, tags: list[str]) -> list[str]:
 
 
 def refuse_unanchored_domains(root: Path, tags: list[str]) -> None:
-    """Refuse domain tags whose path lacks a written crossroad for some prefix (bridge until
-    sldb H4); the message names the crossroads to write, top-down."""
+    """Refuse domain tags whose path lacks a written crossroad for some prefix; the message names
+    the crossroads to write, top-down. Only a new crossroad needs it: a CrossroadDoc carries no
+    tag, so sldb's tag rule (`on_write`) cannot see its parent; tagged documents are refused by
+    that rule."""
     missing = [tag.split(":", 1)[1] for tag in unanchored_tags(root, tags)]
     if missing:
         commands = "; ".join(f"deskops atoms crossroad {path} --title ... --content ..." for path in missing)
@@ -290,15 +272,6 @@ def refuse_unanchored_domains(root: Path, tags: list[str]) -> None:
             f"Write the parent first: no written crossroad for {', '.join(missing)}. Every domain path "
             f"needs a crossroad that describes its children; create them top-down: {commands}"
         )
-
-
-def refuse_unplaced_tags(root: Path, tags: list[str]) -> None:
-    """The bridge for a document about to be created: declared namespaces, then anchored domains."""
-    refuse_undeclared_namespaces(root, tags)
-    refuse_unanchored_domains(root, tags)
-
-
-# --- The family's findings, in deskops' words ----------------------------------------------
 
 
 def tag_findings(root: Path) -> dict[str, dict[str, list[str]]]:
