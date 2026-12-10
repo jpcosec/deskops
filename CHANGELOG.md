@@ -9,6 +9,7 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ### Changed
 
+- `deskops init` declares the deskops models in the store's `store.yaml` (`origin: deskops`, or by `model_ref` without an owner store) and applies them with `sldb.api.build_store`, instead of inheriting or adding each one itself. Needs sldb 0fa8c2af1: before it, a build dropped the predicates of a store that declares none.
 - Tag namespaces live only in `.sldb/store.yaml` (`tag_namespaces`), each with its SKOS notes (`definition`, `scope_note`, `examples`; sldb 272163849). `desk/atoms/tag-namespaces.yaml` is gone: `deskops init` declares the package's namespaces, `deskops atoms add-namespace` writes to the store, and `deskops desk update --apply` moves an old registry into the declaration and deletes it.
 - `deskops atoms tree` is sldb's `tag_tree` of `domain` (each node's `used_by`, sldb ee1568494) with the titles from the index; deskops no longer nests the crossroads itself. Same output on the deskops desk.
 

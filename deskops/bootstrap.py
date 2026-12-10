@@ -6,12 +6,10 @@ import sys
 from typing import Any
 
 from sldb import StructuredNLDoc
-from sldb.api import add_model
 from sldb.api import inherit_model
 from sldb.api import init_relations
 from sldb.api import init_store
 from sldb.api import link_store
-from sldb.api import update_store_indexes
 
 from deskops import models as deskops_models
 from deskops.paths import package_pythonpath
@@ -124,17 +122,22 @@ class SLDBBootstrap:
         return [*result.get("attributes", []), *result.get("config", [])]
 
     def _register_models(self, store_path: Path) -> int:
-        """Link the deskops owner store and inherit the model set from it.
+        """Declare the deskops models in the store's ``store.yaml`` and build it (``sldb.api.build_store``).
 
-        A model registered here as a copy of the deskops class is converted in place by
-        `inherit_model`, keeping its documents and signed contract. A regular (non-editable)
-        install ships no owner store, so the models are registered directly from the
-        installed package instead.
+        With the deskops owner store installed (an editable checkout), the store links it as
+        ``deskops`` and declares each model with ``origin: deskops``, so sldb inherits it; a
+        regular install ships no owner store, so each model is declared by its ``model_ref``
+        and sldb registers it from the installed package. A model the store already declares
+        or registers stays as it is (the owner store's own, with their source path). A model
+        registered earlier as a copy of the deskops class is converted in place (legacy).
         """
+        from sldb.api import build_store
+
         try:
             owner = self._deskops_owner_store()
             if owner is None:
-                self._register_models_directly(store_path)
+                print(f"No deskops owner store at {Path(package_pythonpath()) / '.sldb'}; declaring the models from the installed package.")
+                wanted = [{"name": name, "model_ref": ref} for name, ref in MODEL_REFS.items()]
             else:
                 link_state = self._ensure_owner_link(store_path, owner)
                 if link_state is None:
@@ -146,34 +149,48 @@ class SLDBBootstrap:
                     return 0
                 if link_state:
                     print(f"Linked {owner} as {DESKOPS_STORE_LINK} in {store_path}.")
-
-                entries = self._registered_model_entries(store_path)
-                for model_name, model_ref in MODEL_REFS.items():
-                    entry = entries.get(model_name)
-                    if entry is not None:
-                        origin = getattr(entry, "origin", None)
-                        if origin == DESKOPS_STORE_LINK:
-                            continue
-                        if origin or getattr(entry, "model_ref", None) != model_ref:
-                            continue
-                        if self.is_local_model_entry(entry, store_path):
-                            # The store declares this model with a path to its own source.
-                            # Inheriting would blank that path, so it stays as declared.
-                            continue
-                    print(f"Inheriting {model_name} in {store_path}...")
-                    self._inherit_model(model_name, store_path)
+                self._convert_copies(store_path)
+                wanted = [{"name": name, "model_ref": ref, "origin": DESKOPS_STORE_LINK} for name, ref in MODEL_REFS.items()]
+            for name in self._declare_models(store_path, wanted):
+                print(f"Inheriting {name} in {store_path}..." if owner is not None else f"Registering {name} in {store_path}...")
 
             # The builtin relation types come from sldb, not from deskops: a store that
             # already has the relation models keeps its relation types as they are.
             registered = self._registered_model_entries(store_path)
             if not {"RelationTypeDoc", "RelationDoc"} <= set(registered):
                 self._init_relations(store_path)
-            self._update_store_indexes(store_path)
-        except RuntimeError as exc:
+            build_store(store_path)
+        except Exception as exc:
             print(f"Error: {exc}")
             return 1
 
         return 0
+
+    def _declare_models(self, store_path: Path, wanted: list[dict[str, str]]) -> list[str]:
+        """Add to ``store.yaml`` the models of ``wanted`` it neither declares nor registers; their names."""
+        from sldb.api import DeclaredStore
+
+        store = DeclaredStore.at(store_path)
+        current = store.load_declaration() if store.declaration_path().is_file() else store.declare()
+        known = {model["name"] for model in current.models} | set(self._registered_model_entries(store_path))
+        added = [model for model in wanted if model["name"] not in known]
+        if added:
+            store.save_declaration(current.model_copy(update={"models": [*current.models, *added]}))
+        return [model["name"] for model in added]
+
+    def _convert_copies(self, store_path: Path) -> None:
+        """A model registered as a copy of the deskops class becomes inherited from the owner,
+        keeping its documents and signed contract (``inherit_model``)."""
+        entries = self._registered_model_entries(store_path)
+        for model_name, model_ref in MODEL_REFS.items():
+            entry = entries.get(model_name)
+            if entry is None or getattr(entry, "origin", None) or getattr(entry, "model_ref", None) != model_ref:
+                continue
+            if self.is_local_model_entry(entry, store_path):
+                # The store declares this model with a path to its own source.
+                continue
+            print(f"Inheriting {model_name} in {store_path}...")
+            self._inherit_model(model_name, store_path)
 
     @staticmethod
     def is_local_model_entry(entry: Any, store_path: Path) -> bool:
@@ -189,25 +206,6 @@ class SLDBBootstrap:
         # A copy registered from another checkout or the installed package points
         # outside this repo; only a source inside the repo makes the model local.
         return path.is_file() and path.is_relative_to(project)
-
-    def _register_models_directly(self, store_path: Path) -> None:
-        """Register the deskops models as copies when no owner store is installed."""
-        owner = Path(package_pythonpath()) / ".sldb"
-        print(
-            f"No deskops owner store at {owner}; registering the models directly from the installed package."
-        )
-        entries = self._registered_model_entries(store_path)
-        for model_name, model_ref in MODEL_REFS.items():
-            if model_name in entries:
-                continue
-            print(f"Registering {model_name} in {store_path}...")
-            self._register_model(model_ref, store_path)
-
-    def _register_model(self, model_ref: str, store_path: Path) -> None:
-        try:
-            add_model(store_path, model_ref, pythonpath=package_pythonpath())
-        except Exception as exc:
-            raise RuntimeError(str(exc))
 
     def _deskops_owner_store(self) -> Path | None:
         owner = Path(package_pythonpath()) / ".sldb"
@@ -258,12 +256,6 @@ class SLDBBootstrap:
     def _init_relations(self, store_path: Path) -> None:
         try:
             init_relations(store_path, pythonpath=self.default_pythonpath())
-        except Exception as exc:
-            raise RuntimeError(str(exc))
-
-    def _update_store_indexes(self, store_path: Path) -> None:
-        try:
-            update_store_indexes(store_path, self.default_pythonpath())
         except Exception as exc:
             raise RuntimeError(str(exc))
 
