@@ -48,8 +48,8 @@ def _domain_axis(root: Path) -> None:
 
 @pytest.fixture
 def desk(lifecycle_desk: Path) -> Path:
-    """A desk as ``deskops init`` leaves it: a store declaring the namespaces of
-    ``tag-namespaces.yaml`` (``domain`` anchored by ``CrossroadDoc.path``, value bare)."""
+    """A desk as ``deskops init`` leaves it: a store declaring the package's namespaces
+    (``domain`` anchored by ``CrossroadDoc.path``, value bare)."""
     _domain_axis(lifecycle_desk)
     # lifecycle_desk is built as `deskops init` leaves it, declaration included: nothing to sync.
     assert sync_tag_declaration(lifecycle_desk, apply=False) is False
@@ -122,6 +122,25 @@ def _undeclare_namespace(root: Path, name: str) -> None:
 
 def _tracked_atoms(root: Path) -> set[str]:
     return _tracked(root / ".sldb", "AtomDoc")
+
+
+def test_the_tree_is_sldbs_tag_tree_with_titles_and_the_documents_hanging_from_each_crossroad(desk: Path) -> None:
+    """``atoms tree`` nests the crossroads as sldb's ``tag_tree`` of ``domain`` does and hangs
+    each atom from the crossroad its tag names; an atom without a domain tag is unplaced."""
+    from deskops.domain_tree import DomainTree
+
+    _write_pizzeria_tree(desk)
+    assert _atoms(desk, "proto", "proto-masa-madre", "--title", "Masa madre", "--tag", "domain:pizzeria.carta") == 0
+    assert _atoms(desk, "proto", "proto-suelta", "--title", "Suelta", "--tag", "topic:otra") == 0
+
+    tree = DomainTree(desk).tree()
+    (root,) = tree["roots"]
+    assert (root["path"], root["id"], root["title"], root["items"]) == ("pizzeria", "crossroad-pizzeria", "Pizzería", [])
+    (carta,) = root["children"]
+    assert (carta["path"], carta["title"]) == ("pizzeria.carta", "Carta")
+    assert [(item["id"], item["title"], item["domain"]) for item in carta["items"]] == [("proto-masa-madre", "Masa madre", "pizzeria.carta")]
+    assert tree["orphans"] == []
+    assert [item["id"] for item in tree["unplaced"]] == ["proto-suelta"]
 
 
 def test_validate_all_reports_atoms_hanging_from_unwritten_paths(desk: Path, capsys) -> None:

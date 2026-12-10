@@ -276,7 +276,7 @@ def _format_tree(report: dict[str, Any]) -> str:
 
     def walk(node: dict[str, Any], depth: int) -> None:
         pad = "  " * depth
-        lines.append(f"{pad}{node['path']} — {node['title']}")
+        lines.append(f"{pad}{node['path']} — {node['title'] if node['id'] else '(no crossroad)'}")
         for item in node["items"]:
             target = f" -> {item['typed_as']}" if item.get("typed_as") else ""
             lines.append(f"{pad}  · {item['id']}  {item['title']}{target}")

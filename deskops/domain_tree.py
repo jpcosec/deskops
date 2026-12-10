@@ -174,19 +174,54 @@ class DomainTree:
         return found
 
     def tree(self) -> dict[str, Any]:
-        """Crossroads nested by path, with the documents hanging from each one."""
-        crossroads = read_crossroads(self.atoms_dir)
-        nodes = {
-            path: {"path": path, "id": item["id"], "title": item["title"], "children": [], "items": []}
-            for path, item in crossroads.items()
-        }
-        roots: list[dict[str, Any]] = []
-        for path in sorted(nodes):
-            parent = path.rpartition(".")[0]
-            (nodes[parent]["children"] if parent in nodes else roots).append(nodes[path])
-        orphans: list[dict[str, Any]] = []
-        unplaced: list[dict[str, Any]] = []
-        for file in sorted(self.atoms_dir.rglob("*.md")):
+        """Crossroads nested by path, with the atoms and protoatoms hanging from each one.
+
+        The tree, its nodes without a crossroad and the tags no crossroad anchors are sldb's
+        ``tag_tree`` of ``domain`` (each node's ``used_by``); deskops only adds the titles, read
+        from the index (``indexed_payloads``), and the documents without a domain tag. A store
+        that does not declare ``domain`` has no tree: its domain tags are all orphans; a desk without
+a store (``deskops desk install``) reads its atoms from their files to say so.
+        """
+        from sldb.api import indexed_payloads
+        from sldb.api import tag_tree
+
+        store = tag_store(self.root)
+        docs = (
+            {f"{row['model']}:{row['name']}": row for base in ("CrossroadDoc", "AtomDoc", "ProtoAtomDoc") for row in indexed_payloads(store, base)}
+            if store is not None
+            else self._documents_without_store()
+        )
+        hanging = [ref for ref in docs if not ref.startswith("CrossroadDoc:")]
+
+        def item(ref: str, domain: str | None = None) -> dict[str, Any]:
+            row = docs[ref]
+            payload = row.get("payload") or {}
+            found = {"id": payload.get("id") or row["name"], "title": payload.get("title"), "model": row["model"], "typed_as": payload.get("typed_as")}
+            return {**found, "domain": domain} if domain is not None else found
+
+        def node(entry: dict[str, Any]) -> dict[str, Any]:
+            path = entry["tag"].removeprefix(f"{DOMAIN}:")
+            anchor = (docs.get(entry["document"] or "") or {}).get("payload") or {}
+            return {
+                "path": path,
+                "id": anchor.get("id"),
+                "title": anchor.get("title"),
+                "children": [node(child) for child in entry["children"]],
+                "items": [item(ref, path) for ref in entry["used_by"] if ref in hanging],
+            }
+
+        # Without a declared ``domain`` nothing anchors a tag: every domain tag is an orphan.
+        declared = store is not None and DOMAIN in declared_namespaces(store)
+        report = tag_tree(store, DOMAIN) if declared else {"roots": [], "orphans": [
+            {"tag": f"{DOMAIN}:{path}", "used_by": [ref]} for ref in hanging for path in domain_paths(list((docs[ref].get("payload") or {}).get("tags") or []))]}
+        orphans = [item(ref, orphan["tag"].removeprefix(f"{DOMAIN}:")) for orphan in report["orphans"] for ref in orphan["used_by"] if ref in hanging]
+        unplaced = [item(ref) for ref in sorted(hanging, key=lambda ref: docs[ref]["path"]) if not domain_paths(list((docs[ref].get("payload") or {}).get("tags") or []))]
+        return {"roots": [node(entry) for entry in report["roots"]], "orphans": orphans, "unplaced": unplaced}
+
+    def _documents_without_store(self) -> dict[str, dict[str, Any]]:
+        """The atoms and protoatoms of a desk without a store, as ``indexed_payloads`` rows."""
+        found: dict[str, dict[str, Any]] = {}
+        for file in sorted(self.atoms_dir.rglob("*.md")) if self.atoms_dir.is_dir() else []:
             if file.name.startswith(CROSSROAD_PREFIX):
                 continue
             model = ProtoAtomDoc if file.name.startswith(PROTO_PREFIX) else AtomDoc
@@ -194,14 +229,8 @@ class DomainTree:
                 payload = doc_access.read_doc(file, model)
             except Exception:
                 continue
-            item = {"id": payload.get("id") or file.stem, "title": payload.get("title"),
-                    "model": model.__name__, "typed_as": payload.get("typed_as")}
-            places = domain_paths(list(payload.get("tags") or []))
-            if not places:
-                unplaced.append(item)
-            for place in places:
-                (nodes[place]["items"] if place in nodes else orphans).append({**item, "domain": place})
-        return {"roots": roots, "orphans": orphans, "unplaced": unplaced}
+            found[f"{model.__name__}:{file.stem}"] = {"model": model.__name__, "name": file.stem, "path": str(file.relative_to(self.root)), "payload": payload}
+        return found
 
     def _create(self, model: type[Any], payload: dict[str, Any], tags: list[str]) -> Created:
         doc_id = str(payload["id"])
