@@ -171,10 +171,12 @@ class SLDBBootstrap:
         from sldb.api import DeclaredStore
 
         store = DeclaredStore.at(store_path)
-        current = store.load_declaration() if store.declaration_path().is_file() else store.declare()
+        exists = store.declaration_path().is_file()
+        current = store.load_declaration() if exists else store.declare()
         known = {model["name"] for model in current.models} | set(self._registered_model_entries(store_path))
         added = [model for model in wanted if model["name"] not in known]
-        if added:
+        if added or not exists:
+            # build_store needs the store.yaml: a store without one gets the one its index implies.
             store.save_declaration(current.model_copy(update={"models": [*current.models, *added]}))
         return [model["name"] for model in added]
 
