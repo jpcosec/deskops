@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-10T23:44:38Z'
+  at: '2026-12-11T02:31:30Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -43,7 +43,6 @@ tasks:
 - desk/tasks/task-antes-del-ci-se-corren-solo-los-tests-que-corresponden-a-lo-que-muto.md
 - desk/tasks/task-se-retira-deskops-atoms-split.md
 - desk/tasks/task-cada-capacidad-del-cli-de-deskops-tiene-un-test-de-aceptacion-de-caja-negra-antes-de-mover-codigo.md
-- desk/tasks/task-sldb-aplica-las-ruledoc-de-un-store-enlazado-parte-de-reglas-del-pedido-c1.md
 - desk/tasks/task-sldb-ofrece-la-primitiva-tomar-transicion-en-su-cli-y-su-api-pedido-c2.md
 - desk/tasks/task-el-lenguaje-de-reglas-de-sldb-lee-el-ultimo-elemento-de-una-lista-pedido-c3.md
 - desk/tasks/task-sldb-hace-respetar-una-maquina-de-estados-el-campo-de-estado-solo-cambia-tomando-una-arista.md
@@ -139,7 +138,6 @@ _Generated from the task references above._
 - Antes del CI se corren solo los tests que corresponden a lo que mutó [draft] - Una operación que, a partir de lo que cambió (git diff contra la base y git status), elige los tests que lo cubren y los corre, y deja el resultado como recibo de evidencia de la tarea; el CI y la integración de la fase corren la suite completa.
 - Se retira deskops atoms split [draft] - deskops atoms split no existe: se borran el comando, split_atom de services/atoms.py, sus tests y sus menciones en docs y skill.
 - Cada capacidad del CLI de deskops tiene un test de aceptación de caja negra antes de mover código [draft] - tests/acceptance/ tiene un test por capacidad del CLI que corre deskops como subproceso contra un desk temporal con git y comprueba el efecto (documentos en el store, archivos, commits), no el texto de salida; esta tarea crea desk/drawer/plans/deskops-plugin-de-sldb/capacidades.md con una fila por capacidad: verbo, efecto observable y test.
-- sldb aplica las RuleDoc de un store enlazado (parte de reglas del pedido C1) [draft] - sldb integra en su main que rules_of y RuleGraph.domain dejan de filtrar por store local, como ya pasa con las aristas.
 - sldb ofrece la primitiva tomar transición en su CLI y su API (pedido C2) [draft] - sldb integra en su main que una llamada evalúa la arista, mueve el nodo, anota la historia y corre los hooks.
 - El lenguaje de reglas de sldb lee el último elemento de una lista (pedido C3) [draft] - sldb integra en su main que una regla puede comparar current_node con el último elemento de history.
 - sldb hace respetar una máquina de estados: el campo de estado solo cambia tomando una arista [draft] - sldb integra en su main que una escritura que cambia el campo de estado sin tomar una arista se rechaza, y el CI lo comprueba sobre la historia de git.
