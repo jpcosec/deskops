@@ -292,3 +292,4 @@
 {"task_id": "task-deskops-add-adr-crea-un-registro-de-decision-con-estado-contexto-decision-consecuencias-y-a-cual-ree", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-el-board-declara-las-fases-del-dag-que-tareas-forman-cada-fase-y-que-su-integracion-es-de-la-fase", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-la-coherencia-de-status-current-node-e-history-es-una-regla-on-write-que-lee-el-grafo-del-desk", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
+{"task_id": "task-deskops-declara-fases-del-board-por-cli-crear-una-fase-y-agregar-o-quitar-tareas", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
