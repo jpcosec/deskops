@@ -604,7 +604,14 @@ class ReviewService:
         argv = command["argv"]
         start = _now()
         try:
-            result = subprocess.run(argv, input=command["stdin"], capture_output=True, text=True, timeout=timeout)
+            if command["stdin"] is None:
+                result = subprocess.run(
+                    argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout
+                )
+            else:
+                result = subprocess.run(
+                    argv, input=command["stdin"], capture_output=True, text=True, timeout=timeout
+                )
             stdout, stderr, returncode = result.stdout, result.stderr, result.returncode
         except subprocess.TimeoutExpired as exc:
             detail = ""

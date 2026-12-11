@@ -703,6 +703,58 @@ def test_pi_profile_argv_is_unchanged(tmp_path: Path) -> None:
     assert command["stdin"] is None and command["input_delivery"] == "file"
 
 
+FAKE_PI_STDIN_PROBE = """#!/usr/bin/env python3
+import os
+import sys
+
+log = os.environ.get("FAKE_STDIN_LOG")
+if log:
+    with open(log, "a", encoding="utf-8") as handle:
+        handle.write(os.readlink("/proc/self/fd/0") + "\\n")
+print(
+    "REFORMULACION\\n"
+    "Propósito: revisar el encargo.\\n"
+    "AMBIGUEDADES: ninguna.\\n"
+    "DRY-RUN: leer, proponer, validar, sin ejecutar.\\n"
+    "FUTURO: otro nodo o un humano."
+)
+sys.exit(0)
+"""
+
+
+def test_file_delivery_runs_reviewer_with_stdin_devnull(
+    lifecycle_desk: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # File delivery (pi engine): command["stdin"] is None, so the reviewer must not inherit
+    # this process's stdin (a pipe kept open on purpose); it has to run with stdin=DEVNULL.
+    root = lifecycle_desk
+    bin_dir = tmp_path / "stdin-bin"
+    bin_dir.mkdir()
+    pi = bin_dir / "pi"
+    pi.write_text(FAKE_PI_STDIN_PROBE, encoding="utf-8")
+    pi.chmod(0o755)
+    log = tmp_path / "stdin.log"
+    monkeypatch.setenv("FAKE_STDIN_LOG", str(log))
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}")
+    _add_task(root, title="X")
+
+    saved_stdin = os.dup(0)
+    read_fd, write_fd = os.pipe()
+    os.dup2(read_fd, 0)
+    try:
+        result = _deskops(root, "review", "preflight", "task-x", "--run", "stdin-run")
+    finally:
+        os.dup2(saved_stdin, 0)
+        os.close(saved_stdin)
+        os.close(read_fd)
+        os.close(write_fd)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert log.read_text(encoding="utf-8").splitlines() == ["/dev/null"]
+    attempt = _attempt_dirs(root, "task-x/preflight")[0]
+    assert _json(attempt / "manifest.json")["input_delivery"] == "file"
+
+
 def test_preflight_with_claude_engine_sends_input_on_stdin_and_records_it(
     lifecycle_desk: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
