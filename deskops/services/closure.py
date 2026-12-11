@@ -1946,28 +1946,42 @@ class ClosureService:
     def _unknown_registered_run_docs(self) -> list[str]:
         """run.md paths .sldb/store.yaml registers as RunDocs that exist on disk but
         git knows neither in the index nor in HEAD. A registered path without a file
-        on disk is not the close's concern and is skipped."""
+        on disk is not the close's concern and is skipped.
+
+        Git is asked three times in all, not per path: what the index and HEAD list, and
+        which of the candidates the ignore rules exclude (``check-ignore --stdin``)."""
         manifest_path = self.root / ".sldb" / "store.yaml"
         try:
             manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
         except (OSError, yaml.YAMLError):
             return []
-        found: list[str] = []
+        candidates: list[str] = []
         includes = manifest.get("include") if isinstance(manifest, dict) else None
         for item in includes or []:
             if not isinstance(item, dict) or item.get("model") != "RunDoc":
                 continue
             for entry in item.get("paths") or []:
                 rel = entry.get("path") if isinstance(entry, dict) else entry
-                if not isinstance(rel, str) or not rel or rel in found:
+                if not isinstance(rel, str) or not rel or rel in candidates:
                     continue
                 path = self.root / rel
-                if not path.is_file() or not self._is_under(path.resolve(), self.root):
-                    continue
-                if self._git_ignores(rel) or self._git_knows(rel):
-                    continue
-                found.append(rel)
-        return found
+                if path.is_file() and self._is_under(path.resolve(), self.root):
+                    candidates.append(rel)
+        if not candidates:
+            return []
+        known = set(self._git("ls-files", "-z", check=False).split("\0"))
+        known |= set(self._git("ls-tree", "-r", "--name-only", "-z", "HEAD", check=False).split("\0"))
+        unknown = [rel for rel in candidates if rel not in known]
+        ignored = self._git_ignored(unknown)
+        return [rel for rel in unknown if rel not in ignored]
+
+    def _git_ignored(self, paths: list[str]) -> set[str]:
+        """Which of ``paths`` the project's ignore rules exclude, in one ``git check-ignore``."""
+        if not paths:
+            return set()
+        result = subprocess.run(["git", "check-ignore", "--stdin", "-z"], cwd=self.root, input="\0".join(paths) + "\0",
+                                capture_output=True, text=True)
+        return {path for path in result.stdout.split("\0") if path}
 
     def _git_knows(self, path: str) -> bool:
         """Whether `path` matches anything in the index or in HEAD."""
