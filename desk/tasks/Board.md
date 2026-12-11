@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-11T20:01:47Z'
+  at: '2026-12-11T20:01:51Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -53,7 +53,6 @@ tasks:
 - desk/tasks/task-el-despacho-no-lanza-un-intento-2-de-ejecutor-si-el-intento-1-ya-dejo-result-summary-md-lo-manda-al.md
 - desk/tasks/task-una-parada-pedida-por-el-despacho-sigterm-exit-255-queda-como-detenida-y-no-como-falla.md
 - desk/tasks/task-el-reap-registra-si-limits-exceeded-fue-por-turnos-o-por-duracion.md
-- desk/tasks/task-el-board-declara-las-fases-del-dag-que-tareas-forman-cada-fase-y-que-su-integracion-es-de-la-fase.md
 - desk/tasks/task-integrate-por-lote-una-sola-integracion-por-desk-con-todo-lo-cerrado-pendiente-un-tip-una-suite-un-g.md
 - desk/tasks/task-el-reap-integra-la-rama-de-un-ejecutor-de-la-tarea-aunque-scion-ya-no-liste-al-agente.md
 - desk/tasks/task-closeout-encola-un-solo-integrate-cuando-cierra-la-ultima-tarea-de-la-fase.md
@@ -144,7 +143,6 @@ _Generated from the task references above._
 - El despacho no lanza un intento 2 de ejecutor si el intento 1 ya dejó result-summary.md: lo manda al reap [draft] - deskops dispatch start de un ejecutor, cuando el run_dir del intento anterior tiene result-summary.md, no crea el intento 2: imprime que la entrega está hecha, encola el reap de la tarea y sale con un código propio que la cola no reintenta.
 - Una parada pedida por el despacho (SIGTERM, exit 255) queda como detenida y no como falla [draft] - Cuando el despacho o la cola detienen un agente y scion informa exit 255 con crash=false, el job y el RunDoc quedan como stopped, no failed, y no cuentan como intento fallido.
 - El reap registra si limits_exceeded fue por turnos o por duración [draft] - Cuando reap encuentra un agente en limits_exceeded, imprime y guarda en el RunDoc el motivo (max_turns o max_duration) leído del log del agente.
-- El Board declara las fases del DAG: que tareas forman cada fase y que su integracion es de la fase [ready_for_testing] - BoardDoc tiene un campo de fases: cada fase con id, lista de tareas e integracion de la fase (validacion combinada y commit de cierre de fase). El modelo valida que una tarea este en una sola fase. Solo modelo y template; CLI y vista son tareas aparte.
 - integrate por fase: la unidad de integracion es la fase del Board (una suite, un grafo, un store y un push por fase) [draft] - deskops integrate --phase <fase> integra de una vez todas las tareas cerradas de esa fase del Board: un tip, una suite completa, una comprobacion de grafo y de store, un push y el commit de cierre de fase de ritual-phase. Una tarea sin fase se integra como fase de una sola tarea (--task sigue andando).
 - El reap integra la rama de un ejecutor de la tarea aunque scion ya no liste al agente [draft] - Que reap integre toda rama deskops/<ejecutor> de la tarea con commits fuera de la base aunque el agente ya no exista, y encole el tester como hoy.
 - closeout encola un solo integrate cuando cierra la ultima tarea de la fase [draft] - Al cerrar una tarea que pertenece a una fase del Board: si quedan tareas abiertas en la fase no se encola nada; si era la ultima se encola un solo trabajo integrate --phase, sin duplicar uno pendiente. Una tarea sin fase encola su integrate como hoy.
