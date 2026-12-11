@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-11T20:01:51Z'
+  at: '2026-12-11T20:01:53Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -26,7 +26,6 @@ tasks:
 - desk/tasks/task-supersede-resolved-by-y-retire-son-aristas-declaradas-del-ciclo-de-vida.md
 - desk/tasks/task-toda-compuerta-de-cierre-y-de-activacion-es-una-clausula-de-ruledoc-con-severidad-que-declara-el-wor.md
 - desk/tasks/task-un-solo-texto-por-rito-next-actions-y-nombres-de-nodo-salen-del-ritualdoc-y-se-borra-task-lifecycle.md
-- desk/tasks/task-la-coherencia-de-status-current-node-e-history-es-una-regla-on-write-que-lee-el-grafo-del-desk.md
 - desk/tasks/task-el-board-es-una-vista-calculada-sobre-las-tareas-y-deja-de-ser-un-documento-que-reescriben-todas-las.md
 - desk/tasks/task-deskops-lee-las-aristas-del-ciclo-de-vida-desde-el-store-enlazado-y-deja-de-copiarlas-donde-sldb-ya.md
 - desk/tasks/task-identity-resuelve-repos-y-stores-con-catalog-store-y-store-links-de-sldb.md
@@ -116,7 +115,6 @@ _Generated from the task references above._
 - supersede, resolved-by y retire son aristas declaradas del ciclo de vida [draft] - Los cierres alternativos son RelationDoc con su condición y efectos y se toman como cualquier arista; ninguno escribe status directo, y resolved-by queda en el rito de cierre.
 - Toda compuerta de cierre y de activación es una cláusula de RuleDoc con severidad que declara el workflow [draft] - Cada compuerta (incluidas _closeout_link_gate, _changed_file_link_evidence, _skill_guard_test_evidence y _generated_artifact_source_finding) es una cláusula de una RuleDoc y el workflow del desk decide si es error, alerta o apagada; el sistema permite exigirla o no.
 - Un solo texto por rito: next_actions y nombres de nodo salen del RitualDoc y se borra task_lifecycle.yaml [draft] - deskops next y los prompts dicen lo que dice el rito; los nombres de nodo y los estados que escriben las aristas coinciden con los ritos; deskops/spec/workflows/task_lifecycle.yaml no existe.
-- La coherencia de status, current_node e history es una regla on_write que lee el grafo del desk [draft] - El validador de models/task_lifecycle.py pasa a una RuleDoc on_write y lee el grafo del desk, no el del paquete; _check_against_package deja de rechazar aristas propias del desk.
 - El Board es un documento generado desde las tareas y sus operaciones quedan mapeadas [draft] - El Board se genera desde las tareas (no se edita a mano ni lo reescribe cada sesión al crear o cerrar una tarea) y cada operación que se hace sobre él (rutear una tarea, sacarla, ordenar, declarar fases, cambiar pills de board) está mapeada a una operación de deskops que modifica la fuente y regenera el Board.
 - deskops lee las aristas del ciclo de vida desde el store enlazado y deja de copiarlas donde sldb ya lo permite [draft] - lifecycle.py deja de pasar include_linked=False y lee las aristas del paquete enlazado; la siembra de copias se reduce a lo que sldb todavía no aplica (las reglas, pedido C1).
 - identity resuelve repos y stores con catalog_store y store_links de sldb [draft] - deskops/identity.py deja su registro propio y resuelve por el catálogo de sldb (catalog_store, store_links, get_store_context).
