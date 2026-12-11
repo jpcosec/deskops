@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-11T23:01:35Z'
+  at: '2026-12-11T23:05:18Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -56,6 +56,25 @@ tasks:
 - desk/tasks/task-el-reap-integra-la-rama-de-un-ejecutor-de-la-tarea-aunque-scion-ya-no-liste-al-agente.md
 - desk/tasks/task-closeout-encola-un-solo-integrate-cuando-cierra-la-ultima-tarea-de-la-fase.md
 - desk/tasks/task-deskops-view-board-muestra-las-fases-del-dag-con-sus-tareas-y-su-estado.md
+- desk/tasks/task-deskops-list-tasks-y-deskops-next-filtran-por-maquina-con-host-y-la-salida-muestra-el-host.md
+- desk/tasks/task-el-inbox-admite-avisos-kind-alert-ademas-de-unclear-y-suggestion-d5-de-governance.md
+- desk/tasks/task-el-runner-de-revisiones-lanza-al-revisor-con-stdin-devnull-cuando-la-entrada-va-por-archivo.md
+- desk/tasks/task-las-rutas-y-credenciales-de-maquina-de-dispatch-e-integrate-salen-de-desk-config-json-a-config-local.md
+- desk/tasks/task-about-faq-y-doctor-documentan-cada-carpeta-del-desk-incluida-hitl-y-doctor-avisa-si-hitl-tiene-archi.md
+- desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
+- desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md
+- desk/tasks/task-deskops-edit-task-solo-toca-el-campo-pedido-no-vacia-tags-ni-deja-archivos-de-lifecycle-sin-commitea.md
+- desk/tasks/task-el-indice-de-corridas-se-puede-consultar-entre-maquinas-y-una-corrida-lanzada-fuera-de-dispatch-se-p.md
+- desk/tasks/task-deskops-next-nombra-las-dependencias-abiertas-y-deskops-list-tasks-muestra-titulo-y-depends-on.md
+- desk/tasks/task-queue-job-set-puede-crear-un-kind-nuevo-y-el-tope-de-intentos-de-review-avisa-en-vez-de-salir-en-sil.md
+- desk/tasks/task-la-compuerta-de-evidencia-de-closeout-acepta-los-tests-del-toolchain-del-repo-no-solo-py-bajo-tests.md
+- desk/tasks/task-una-task-docs-ya-integrada-se-puede-cerrar-sin-preflight-previo.md
+- desk/tasks/task-deskops-desk-update-apply-tambien-recorre-desk-drawer-tasks.md
+- desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
+- desk/tasks/task-limpieza-masiva-de-desks-retire-sin-revalidar-tags-ajenos-cierre-por-lotes-skip-ci-namespaces-con-gu.md
+- desk/tasks/task-deskops-doctor-no-marca-layout-viejo-por-sldb-runtime-ni-falla-al-importar-las-clases-del-desk-en-un.md
+- desk/tasks/task-dispatch-reap-integrate-y-la-busqueda-del-store-funcionan-con-sldb-fuera-de-git-y-desde-cualquier-ch.md
+- desk/tasks/task-deskops-tiene-un-verbo-para-diferir-una-tarea-al-drawer-en-un-solo-commit-defer.md
 # List of pill-xxx paths
 pills:
 - pill-001-task-closure-commit
@@ -144,3 +163,22 @@ _Generated from the task references above._
 - El reap integra la rama de un ejecutor de la tarea aunque scion ya no liste al agente [draft] - Que reap integre toda rama deskops/<ejecutor> de la tarea con commits fuera de la base aunque el agente ya no exista, y encole el tester como hoy.
 - closeout encola un solo integrate cuando cierra la ultima tarea de la fase [draft] - Al cerrar una tarea que pertenece a una fase del Board: si quedan tareas abiertas en la fase no se encola nada; si era la ultima se encola un solo trabajo integrate --phase, sin duplicar uno pendiente. Una tarea sin fase encola su integrate como hoy.
 - deskops view board muestra las fases del DAG con sus tareas y su estado [draft] - deskops view board (texto y json) lista cada fase con sus tareas y el estado de cada una, y si la fase esta completa.
+- deskops list tasks y deskops next filtran por máquina con --host y la salida muestra el host [draft] - `deskops list tasks --host <valor>` lista solo las tareas con tag host:<valor> (--host none, las que no tienen), la salida de texto agrega el host de cada tarea (o «-») y la json un campo host; `deskops next` sin task_id acepta --host y elige solo entre tareas de ese host. Sin --host, lo mismo que hoy más la columna.
+- El inbox admite avisos (kind alert) además de unclear y suggestion (D5 de Governance) [draft] - Una nota de inbox puede ser de kind alert: `deskops message send --kind alert` la acepta y la vista del inbox la distingue como aviso.
+- El runner de revisiones lanza al revisor con stdin DEVNULL cuando la entrada va por archivo [draft] - Cuando command["stdin"] es None, subprocess.run recibe stdin=subprocess.DEVNULL (y no input); cuando hay entrada por stdin, se sigue pasando por input como hoy.
+- Las rutas y credenciales de máquina de dispatch e integrate salen de desk/config.json a config.local.json [draft] - Un comando de deskops escribe una clave en config.local.json validando con DeskConfig (p. ej. `deskops config set --local <ruta.de.clave> <valor> --root .`); en deskops (y sldb por su coordinador) las claves de máquina de dispatch e integrate pasan a config.local.json y config.json queda con lo versionable (branch, mode, remote_url sin credenciales, timeouts, retry_exit_codes); doctor avisa si el config.json versionado contiene rutas absolutas o un credential.helper.
+- about, faq y doctor documentan cada carpeta del desk, incluida hitl/, y doctor avisa si hitl/ tiene archivos de agentes [draft] - `deskops about` y `deskops faq` describen cada carpeta de desk/ (incluida hitl/), con el criterio de «para el humano» declarado como dato, y doctor emite una alerta cuando desk/hitl/ contiene archivos que no son para el humano.
+- Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
+- Borrar las referencias de ReviewDoc a tareas que ya no existen en el desk de deskops [draft] - Las aristas subject y references rotas salen de desk/reviews/ y de las tareas que las citan, usando la CLI de deskops, y `sldb edges unresolved` deja de listarlas en este checkout.
+- deskops edit task solo toca el campo pedido: no vacía tags ni deja archivos de lifecycle sin commitear [draft] - Editar un campo de una tarea cambia solo ese campo (tags intactos, y reponer tags funciona), y un edit no deja archivos de lifecycle sin commitear ni reescribe modelos sin decirlo.
+- El índice de corridas se puede consultar entre máquinas y una corrida lanzada fuera de dispatch se puede registrar [draft] - El índice de corridas (qué corrió, para qué tarea, en qué máquina/estado) es consultable desde otra máquina o está versionado, y hay un comando para registrar una corrida externa asociándola a una tarea.
+- deskops next nombra las dependencias abiertas y deskops list tasks muestra título y depends_on [draft] - next lista las dependencias abiertas por id y título cuando frenan una tarea, y list tasks agrega columna de título (y una vista en árbol macro→microtareas o --format con depends_on).
+- queue job set puede crear un kind nuevo y el tope de intentos de review avisa en vez de salir en silencio [draft] - `deskops queue job set <kind-nuevo> …` crea la entrada validándola como QueueJob, el manual lo dice, y agotar --max-attempts en review termina con un mensaje que nombra el tope y cómo seguir (--force o subir el tope).
+- La compuerta de evidencia de closeout acepta los tests del toolchain del repo, no solo .py bajo tests/ [draft] - La compuerta acepta tests de otros toolchains declarados por el desk (p. ej. *_test.clj[cs] bajo test/, patrón en config) y resolved-by acepta la evidencia de Validation de una task.docs además de un --test.
+- Una task.docs ya integrada se puede cerrar sin preflight previo [draft] - Existe una vía declarada para cerrar una task.docs integrada sin preflight (dispose aceptado con motivo, o resolved-by con la evidencia de Validation), sin pasar por supersede.
+- deskops desk update --apply también recorre desk/drawer/tasks [draft] - `deskops desk update --apply` incluye desk/drawer/tasks/*.md en la migración y deja esas tareas con current_node vacío y status deferred.
+- Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
+- Limpieza masiva de desks: retire sin revalidar tags ajenos, cierre por lotes, skip ci, namespaces con guion, razón en atoms delete y recibos con la tarea [draft] - Al quitar una referencia solo se valida el campo editado; supersede acepta varias tareas con un solo commit con los trailers de cada una; el commit de solo-desk lleva [skip ci] por regla u opción; add-namespace acepta guiones o existe `tags rename`; atoms delete acepta --reason/--ref y retire deja registro; cerrar una tarea retira sus recibos o los nombra.
+- deskops doctor no marca layout viejo por .sldb/runtime ni falla al importar las clases del desk en un worktree limpio [draft] - doctor --root . en un worktree limpio de dev termina sin error: .sldb/runtime/ no es señal de layout viejo, las clases del desk se importan desde el checkout correcto y un cambio de contrato de modelo no se reporta como documento editado en masa.
+- dispatch reap/integrate y la búsqueda del store funcionan con .sldb fuera de git y desde cualquier checkout [draft] - reap commitea los RunDoc con pathspec aunque .sldb esté ignorado (o no necesita commitearlos), y promote/message resuelven el store del desk actual en cualquier checkout o worktree.
+- deskops tiene un verbo para diferir una tarea al drawer en un solo commit (defer) [draft] - `deskops defer task <id>` (o closeout defer) mueve la tarea a desk/drawer/tasks/<id>.md con estado deferred en un solo commit con [skip ci] y reason/ref, y saca o marca sus depends_on en las macros que la citan.

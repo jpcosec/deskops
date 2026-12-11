@@ -8,11 +8,13 @@ target_project: deskops
 # ISO 8601 timestamp
 created_at: '2026-12-09T16:20:41'
 # open | closed
-status: open
+status: closed
 # project identity that acknowledged the note
+acknowledged_by: deskops
 # ISO 8601 timestamp, set when acknowledged
+acknowledged_at: '2026-12-11T20:05:21'
 # why the note was acknowledged; empty when no reason was given
-ack_reason: ''
+ack_reason: Pasa a la tarea task-deskops-next-nombra-las-dependencias-abiertas-y-deskops-list-tasks-muestra-titulo-y-depends-on
 # conversation thread/message the note came from, e.g. #hilo/1234
 ---
 
