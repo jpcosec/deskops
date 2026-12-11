@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T19:56:36Z'
+  at: '2026-12-11T23:01:36Z'
   authority: generated
   via: save_document_payload
 id: task-el-board-es-una-vista-calculada-sobre-las-tareas-y-deja-de-ser-un-documento-que-reescriben-todas-las
@@ -16,10 +16,12 @@ depends_on:
 - task-escenarios-del-workflow-escritos-para-fallar-hoy-cerrar-desde-ejecucion-con-tests-rojos-fuera-del-bo
 pills: []
 files: []
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-decisiones-de-jp-del-2026-12-11-sobre-el-orden-de-e1-e3-el-board-e2-y-traderbot
 ---
 
 # El Board es un documento generado desde las tareas y sus operaciones quedan mapeadas
@@ -34,7 +36,7 @@ Sale del diagnóstico de deskops del 25-11 (desk/drawer/plans/deskops-plugin-de-
 
 _Describe the concrete result this task must produce._
 
-El Board se genera desde las tareas (no se edita a mano ni lo reescribe cada sesión al crear o cerrar una tarea) y cada operación que se hace sobre él (rutear una tarea, sacarla, ordenar, declarar fases, cambiar pills de board) está mapeada a una operación de deskops que modifica la fuente y regenera el Board.
+La lista de tareas del board sale del store y ningún verbo (add task, cierres) reescribe Board.md. Board.md queda solo con la definición de las fases (decisión de JP del 2026-12-11). La fase de cada tarea es un campo de la tarea que se edita con deskops edit task; no hay comando de fases.
 
 ## Scope
 
