@@ -3557,6 +3557,8 @@ include:
     name: review-task-sldb-aplica-las-ruledoc-de-un-store-enlazado-parte-de-reglas-del-pedido-c1-evidence-external-1
   - path: desk/reviews/task-sldb-hace-respetar-una-maquina-de-estados-el-campo-de-estado-solo-cambia-tomando-una-arista/evidence-external-1.md
     name: review-task-sldb-hace-respetar-una-maquina-de-estados-el-campo-de-estado-solo-cambia-tomando-una-arista-evidence-external-1
+  - path: desk/reviews/task-sldb-ofrece-la-primitiva-tomar-transicion-en-su-cli-y-su-api-pedido-c2/evidence-external-1.md
+    name: review-task-sldb-ofrece-la-primitiva-tomar-transicion-en-su-cli-y-su-api-pedido-c2-evidence-external-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -3629,7 +3631,6 @@ include:
 - model: TaskExternalDoc
   paths:
   - desk/tasks/task-traderbot-y-sldb-migran-sus-task-type-viejos-con-deskops-desk-update-apply.md
-  - desk/tasks/task-sldb-ofrece-la-primitiva-tomar-transicion-en-su-cli-y-su-api-pedido-c2.md
 - model: AtomAdrDoc
   paths:
   - desk/atoms/atom-sldb-absorbe-kgdb-un-sustrato-con-dos-capas-internas.md

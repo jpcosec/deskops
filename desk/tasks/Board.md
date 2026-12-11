@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-11T02:31:42Z'
+  at: '2026-12-11T02:31:49Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -43,7 +43,6 @@ tasks:
 - desk/tasks/task-antes-del-ci-se-corren-solo-los-tests-que-corresponden-a-lo-que-muto.md
 - desk/tasks/task-se-retira-deskops-atoms-split.md
 - desk/tasks/task-cada-capacidad-del-cli-de-deskops-tiene-un-test-de-aceptacion-de-caja-negra-antes-de-mover-codigo.md
-- desk/tasks/task-sldb-ofrece-la-primitiva-tomar-transicion-en-su-cli-y-su-api-pedido-c2.md
 - desk/tasks/task-se-borra-la-copia-de-reglas-de-ciclo-de-vida-en-cada-desk-las-aplica-sldb-desde-el-paquete-enlazado.md
 - desk/tasks/task-advance-y-el-cierre-toman-la-transicion-con-la-primitiva-de-sldb-y-se-borra-lifecycle-advance.md
 - desk/tasks/task-el-estado-de-una-tarea-solo-cambia-tomando-una-arista-se-borran-los-if-de-estado-de-closure-py.md
@@ -136,7 +135,6 @@ _Generated from the task references above._
 - Antes del CI se corren solo los tests que corresponden a lo que mutó [draft] - Una operación que, a partir de lo que cambió (git diff contra la base y git status), elige los tests que lo cubren y los corre, y deja el resultado como recibo de evidencia de la tarea; el CI y la integración de la fase corren la suite completa.
 - Se retira deskops atoms split [draft] - deskops atoms split no existe: se borran el comando, split_atom de services/atoms.py, sus tests y sus menciones en docs y skill.
 - Cada capacidad del CLI de deskops tiene un test de aceptación de caja negra antes de mover código [draft] - tests/acceptance/ tiene un test por capacidad del CLI que corre deskops como subproceso contra un desk temporal con git y comprueba el efecto (documentos en el store, archivos, commits), no el texto de salida; esta tarea crea desk/drawer/plans/deskops-plugin-de-sldb/capacidades.md con una fila por capacidad: verbo, efecto observable y test.
-- sldb ofrece la primitiva tomar transición en su CLI y su API (pedido C2) [draft] - sldb integra en su main que una llamada evalúa la arista, mueve el nodo, anota la historia y corre los hooks.
 - Se borra la copia de reglas de ciclo de vida en cada desk: las aplica sldb desde el paquete enlazado [draft] - desk update e init dejan de sembrar RuleDoc de ciclo de vida y un desk sin copias locales aplica las reglas del paquete.
 - advance y el cierre toman la transición con la primitiva de sldb y se borra lifecycle.advance [draft] - deskops advance y closeout llaman a la primitiva de sldb para tomar una arista y lifecycle.advance no existe.
 - El estado de una tarea solo cambia tomando una arista: se borran los if de estado de closure.py [draft] - El campo status y current_node de TaskDoc está declarado como estado de la máquina en sldb y closure.py no tiene comprobaciones de estado propias.
