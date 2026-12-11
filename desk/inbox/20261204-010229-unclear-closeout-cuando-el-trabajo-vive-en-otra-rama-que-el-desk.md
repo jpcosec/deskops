@@ -8,11 +8,14 @@ target_project: deskops
 # ISO 8601 timestamp
 created_at: '2026-12-04T01:02:29'
 # open | closed
-status: open
+status: closed
 # project identity that acknowledged the note
+acknowledged_by: deskops
 # ISO 8601 timestamp, set when acknowledged
+acknowledged_at: '2026-12-11T17:02:09'
 # why the note was acknowledged; empty when no reason was given
-ack_reason: ''
+ack_reason: Duplicada de los ítems del drawer task-governance-el-cierre-de-la-tarea-ocurre-dentro-del-pr
+  y task-taskdoc-declara-el-pr-o-la-rama
 # conversation thread/message the note came from, e.g. #hilo/1234
 ---
 

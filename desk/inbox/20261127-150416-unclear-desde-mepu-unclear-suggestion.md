@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-27T18:06:27Z'
+  at: '2026-12-11T20:02:05Z'
   authority: generated
   via: save_document_payload
 # unclear | suggestion
@@ -13,11 +13,14 @@ target_project: deskops
 # ISO 8601 timestamp
 created_at: '2026-11-27T15:04:16'
 # open | closed
-status: open
+status: closed
 # project identity that acknowledged the note
+acknowledged_by: deskops
 # ISO 8601 timestamp, set when acknowledged
+acknowledged_at: '2026-12-11T17:02:05'
 # why the note was acknowledged; empty when no reason was given
-ack_reason: ''
+ack_reason: 'Resuelta: modo pr en worktree propio y el gate de átomos acepta un átomo
+  que cita cualquier ruta (3c08efc0b)'
 # conversation thread/message the note came from, e.g. #hilo/1234
 ---
 
