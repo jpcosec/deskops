@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T04:27:57Z'
+  at: '2026-12-12T05:07:52Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -57,7 +57,6 @@ tasks:
 - desk/tasks/task-deskops-view-board-muestra-las-fases-del-dag-con-sus-tareas-y-su-estado.md
 - desk/tasks/task-deskops-list-tasks-y-deskops-next-filtran-por-maquina-con-host-y-la-salida-muestra-el-host.md
 - desk/tasks/task-las-rutas-y-credenciales-de-maquina-de-dispatch-e-integrate-salen-de-desk-config-json-a-config-local.md
-- desk/tasks/task-about-faq-y-doctor-documentan-cada-carpeta-del-desk-incluida-hitl-y-doctor-avisa-si-hitl-tiene-archi.md
 - desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
 - desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md
 - desk/tasks/task-el-indice-de-corridas-se-puede-consultar-entre-maquinas-y-una-corrida-lanzada-fuera-de-dispatch-se-p.md
@@ -155,7 +154,6 @@ _Generated from the task references above._
 - deskops view board muestra las fases del DAG con sus tareas y su estado [draft] - deskops view board (texto y json) lista cada fase con sus tareas y el estado de cada una, y si la fase esta completa.
 - deskops list tasks y deskops next filtran por máquina con --host y la salida muestra el host [draft] - `deskops list tasks --host <valor>` lista solo las tareas con tag host:<valor> (--host none, las que no tienen), la salida de texto agrega el host de cada tarea (o «-») y la json un campo host; `deskops next` sin task_id acepta --host y elige solo entre tareas de ese host. Sin --host, lo mismo que hoy más la columna.
 - Las rutas y credenciales de máquina de dispatch e integrate salen de desk/config.json a config.local.json [draft] - Un comando de deskops escribe una clave en config.local.json validando con DeskConfig (p. ej. `deskops config set --local <ruta.de.clave> <valor> --root .`); en deskops (y sldb por su coordinador) las claves de máquina de dispatch e integrate pasan a config.local.json y config.json queda con lo versionable (branch, mode, remote_url sin credenciales, timeouts, retry_exit_codes); doctor avisa si el config.json versionado contiene rutas absolutas o un credential.helper.
-- about, faq y doctor documentan cada carpeta del desk, incluida hitl/, y doctor avisa si hitl/ tiene archivos de agentes [draft] - `deskops about` y `deskops faq` describen cada carpeta de desk/ (incluida hitl/), con el criterio de «para el humano» declarado como dato, y doctor emite una alerta cuando desk/hitl/ contiene archivos que no son para el humano.
 - Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
 - Borrar las referencias de ReviewDoc a tareas que ya no existen en el desk de deskops [draft] - Las aristas subject y references rotas salen de desk/reviews/ y de las tareas que las citan, usando la CLI de deskops, y `sldb edges unresolved` deja de listarlas en este checkout.
 - El índice de corridas se puede consultar entre máquinas y una corrida lanzada fuera de dispatch se puede registrar [draft] - El índice de corridas (qué corrió, para qué tarea, en qué máquina/estado) es consultable desde otra máquina o está versionado, y hay un comando para registrar una corrida externa asociándola a una tarea.
