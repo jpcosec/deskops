@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T19:51:11Z'
+  at: '2026-12-12T19:53:57Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -48,6 +48,7 @@ tasks:
 - desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
 - desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md
 - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
+- desk/tasks/task-closeout-resolved-by-no-exige-test-a-una-tarea-sin-tests-y-el-aviso-de-cierre-nombra-el-commit-real.md
 # List of pill-xxx paths
 pills:
 - pill-001-task-closure-commit
@@ -128,3 +129,4 @@ _Generated from the task references above._
 - Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
 - Borrar las referencias de ReviewDoc a tareas que ya no existen en el desk de deskops [draft] - Las aristas subject y references rotas salen de desk/reviews/ y de las tareas que las citan, usando la CLI de deskops, y `sldb edges unresolved` deja de listarlas en este checkout.
 - Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
+- closeout resolved-by no exige --test a una tarea sin tests y el aviso de cierre nombra el commit real [draft] - resolved-by pide --test solo cuando el tipo de la tarea declara evidencia de tests (closeout_evidence); y resolved-by, supersede y retire imprimen el sha del commit que queda en HEAD al terminar.
