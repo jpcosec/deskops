@@ -7,6 +7,7 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `feat(board)`: `deskops view board` (texto y json) lista las fases del DAG que el Board declara (`phases` de `desk/tasks/Board.md`): cada fase con sus tareas y el estado de cada una (`status` y `current_node`) y si la fase esta completa (todas sus tareas cerradas: nodo `complete` o `status closed`); una tarea de fase que no resuelve queda listada sin estado y suma un error; las fases se leen del documento Board porque la proyeccion del indice tras una fila de vista no lleva listas de modelos anidados (`deskops/cli/commands/view.py`, `docs/deskops-ui.md`; `tests/test_view_board_phases.py`, golden de salida de `view board`).
 - `fix(ci)`: el workflow `tests` vuelve a verde y baja de tiempo: la normalización de goldens de ayuda (`tests/test_output_goldens.py`) cubre también los alias largo+largo (`--conversation-ref X, --conv X` en 3.12 vs `--conversation-ref, --conv X` en 3.13), no solo los cortos; el CI instala `.[dev]` (trae `pytest-xdist`), corre `pytest -n 2` y cancela la corrida anterior del mismo ref (`concurrency`, `group: tests-${{ github.ref }}`).
 
 - `fix(workspace)`: un documento retirado con `deskops retire` ya no se resiembra: `seed_desk` excluye las semillas cuyo path registra `desk/retirements.jsonl`, así el siguiente `add task` o `drawer remove` (que siembran el desk vía `ensure_workspace`) no vuelve a escribirlo (`deskops/desk_seed.py`; `tests/test_retire_cli.py`).

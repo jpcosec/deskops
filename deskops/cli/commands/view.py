@@ -13,6 +13,9 @@ its pending sldb hypothesis (CC34 H1-H8):
   `next_action_report`;
 - H6 the effective (inherited) pills, atoms, validation, done_when and references:
   `doc_access.resolve_task_payload`;
+- the board's `phases`: `phases` is a list of nested models, which the index projection
+  behind a view row does not carry (scalars and lists of scalars only), so the projection reads
+  them from the Board document and joins each phase task to its row of the tasks section;
 - `receipts` (task view only): the task's ReviewDocs read from the store's composed edge
   index (`sldb.api.load_edge_index`), where sldb derives each receipt's
   `subject__anchor_state`, the `anchor_state` the activation rules read on `^subject`.
@@ -407,6 +410,75 @@ class _Projection:
         }
         return card, payload
 
+    def _board_phases(self, errors: list[dict[str, str]]) -> list[dict[str, Any]]:
+        """The Board's declared DAG phases: each phase's tasks with their state (status and
+        current node from the tasks section) and whether every task is complete (closed: the
+        terminal `complete` node, as `task_lifecycle` declares). A phase task may name its task
+        by id or by `desk/tasks/<id>.md` path (`integrate._task_ref_id` reads both); one that
+        does not resolve stays listed, with empty state, and goes to `errors`.
+
+        The phases themselves do not come from the ViewDoc row: `phases` is a list of nested
+        models and the index projection sldb builds for a view row holds only scalar fields
+        and lists of scalars, so this projection reads them from the Board document (the file
+        `run_view` selected), like the other aggregates of this module."""
+        from deskops import doc_access
+        from deskops import lifecycle
+        from deskops.models import BoardDoc
+
+        try:
+            declared = doc_access.read_doc(self.root / BOARD_REF, BoardDoc).get("phases") or []
+        except Exception as exc:
+            _error(errors, str(BOARD_REF), f"Board phases unavailable: {exc}")
+            return []
+
+        def ref_id(ref: Any) -> str:
+            if isinstance(ref, dict):
+                ref = ref.get("id") or ref.get("path") or ""
+            text = str(ref).strip()
+            if text.endswith(".md"):
+                text = text[: -len(".md")]
+            return text.rsplit("/", 1)[-1]
+
+        by_ref: dict[str, dict[str, Any]] = {}
+        for row in _rows(self.result, "tasks"):
+            for key in (str(row["fields"].get("id") or ""), Path(row["path"]).stem, row["name"], row["path"]):
+                if key:
+                    by_ref.setdefault(key, row)
+        phases = []
+        for phase in declared:
+            if not isinstance(phase, dict):
+                continue
+            phase_id = str(phase.get("id") or "")
+            integration = phase.get("integration") if isinstance(phase.get("integration"), dict) else {}
+            tasks = []
+            for ref in phase.get("tasks") or []:
+                task_id = ref_id(ref)
+                row = by_ref.get(str(ref)) or by_ref.get(task_id)
+                if row is None:
+                    _error(errors, task_id, f"Task of phase {phase_id} does not resolve to a task of the desk.")
+                    tasks.append({"id": task_id, "title": "", "status": "", "current_node": "", "complete": False})
+                    continue
+                fields = row["fields"]
+                node = str(fields.get("current_node") or "")
+                status = str(fields.get("status") or "")
+                tasks.append({
+                    "id": str(fields.get("id") or task_id),
+                    "title": str(fields.get("title") or ""),
+                    "status": status,
+                    "current_node": node,
+                    "complete": node == lifecycle.COMPLETE or status == "closed",
+                })
+            phases.append({
+                "id": phase_id,
+                "tasks": tasks,
+                "complete": bool(tasks) and all(task["complete"] for task in tasks),
+                "integration": {
+                    "validation": [str(command) for command in integration.get("validation") or []],
+                    "closing_commit": (str(integration["closing_commit"]) if integration.get("closing_commit") else None),
+                },
+            })
+        return phases
+
     # ------------------------------------------------ views
     def board(self) -> dict[str, Any]:
         errors: list[dict[str, str]] = []
@@ -430,6 +502,7 @@ class _Projection:
             "root": str(self.root),
             "board": {"path": self.board_row["path"], "pills": self._pills([(p, "board") for p in self._board_pills()], errors, detail=False)},
             "columns": list(columns.values()),
+            "phases": self._board_phases(errors),
             "counts": {
                 "tasks": len(cards),
                 "by_node": {node: column["count"] for node, column in columns.items()},
@@ -615,6 +688,10 @@ def render_text(view: dict[str, Any]) -> str:
             lines.append(f"{column['node']} ({column['count']})")
             for card in column["tasks"]:
                 lines.append(f"  {card['id']} [{card['status']}] gates {card['gates_holding']}/{card['gates_total']} - {card['title']}")
+        for phase in view.get("phases") or []:
+            lines.append(f"phase {phase['id']} {'complete' if phase['complete'] else 'incomplete'}")
+            for task in phase["tasks"]:
+                lines.append(f"  {task['id']} [{task['status']}] {task['current_node']} - {task['title']}")
     elif kind == "task":
         task = view["task"]
         lines += [f"{task['id']} [{task['status']}] {task['current_node']}", task["title"], f"revision {view['revision']}"]

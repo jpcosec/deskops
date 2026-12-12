@@ -245,6 +245,7 @@
       "task": "task-view-golden-testing"
     }
   ],
+  "phases": [],
   "root": "<root>",
   "view": "board"
 }

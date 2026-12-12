@@ -50,9 +50,20 @@ Una columna por nodo del ciclo de vida, en el orden de
   ],
   "counts": {"tasks": 1, "by_node": {"ritual-execution": 1, "ritual-testing": 0, "ritual-closeout": 0},
              "gates_holding": 1, "gates_total": 1},
+  "phases": [
+    {"id": "…", "complete": false,
+     "tasks": [{"id": "task-…", "title": "…", "status": "draft", "current_node": "ritual-execution", "complete": false}],
+     "integration": {"validation": ["…"], "closing_commit": null}}
+  ],
   "errors": []
 }
 ```
+
+`phases` son las fases del DAG que el Board declara (`phases` de `desk/tasks/Board.md`): cada una
+con sus tareas y el estado de cada una (`status`, `current_node`), si la tarea está completa
+(cerrada: nodo `complete` o `status: closed`) y si la fase está completa (todas sus tareas completas);
+una tarea de fase que no resuelve queda listada sin estado y suma un error. En texto sale tras las
+columnas como `phase <id> complete|incomplete` seguida de una línea por tarea.
 
 Una tarea cuyo `current_node` no es un nodo del ciclo de vida aparece en una columna
 extra con `in_lifecycle: false` y además en `errors`.
