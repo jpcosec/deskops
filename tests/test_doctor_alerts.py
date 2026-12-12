@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from deskops.cli.main import main
+from deskops.paths import package_pythonpath
 
 from test_doctor_unmodeled_surfaces import _init_repo, _prepare_current_modeled_surfaces, _write
 
@@ -95,6 +96,49 @@ def test_repair_leaves_alerts_to_desk_update(tmp_path: Path, monkeypatch, capsys
     assert code == 0
     assert "Repairs applied" not in out
     assert "Edited: desk/tasks/task-a.md" in out
+
+
+def test_a_model_contract_change_is_one_alert_not_an_edit_per_document(tmp_path: Path, monkeypatch, capsys) -> None:
+    """Every document of a model whose contract changed carries `contract_mutation`: doctor
+    reports the model once, not `Edited:` for each document, and stays healthy (alert)."""
+    root, docs = _desk(tmp_path, capsys)
+    for name in ("task-a", "task-b", "task-c"):
+        _write(root / "desk" / "tasks" / f"{name}.md")
+    changed = [{"path": f"desk/tasks/{name}.md", "note": "contract_mutation"} for name in ("task-a", "task-b", "task-c")]
+    models = [{"name": "NoteDoc", "documents": docs}, {"name": "TaskDoc", "documents": changed}]
+    payload = {"models": models, "moved_contracts": ["TaskDoc"], "alerts": []}
+    monkeypatch.setattr("sldb.api.check_store", lambda *a, **k: payload)
+    code, out = _doctor(root, capsys)
+    assert code == 0
+    assert out.count("model contract changed: TaskDoc") == 1
+    assert "Edited:" not in out
+    assert "contract changed since it was indexed" not in out
+
+    # Without the summary's `moved_contracts` (older sldb), the per-document notes still
+    # yield the same single per-model alert.
+    payload = {"models": models}
+    monkeypatch.setattr("sldb.api.check_store", lambda *a, **k: payload)
+    code, out = _doctor(root, capsys)
+    assert code == 0
+    assert out.count("model contract changed: TaskDoc") == 1
+    assert "Edited:" not in out
+
+
+def test_doctor_passes_the_package_pythonpath_to_the_store_check(tmp_path: Path, monkeypatch, capsys) -> None:
+    """The model classes import from the running deskops package, not from the caller's cwd:
+    every `check_store` doctor makes (its inspection and its own) names that pythonpath."""
+    root, docs = _desk(tmp_path, capsys)
+    seen: list[dict] = []
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs)
+        return {"models": [{"name": "NoteDoc", "documents": docs}]}
+
+    monkeypatch.setattr("sldb.api.check_store", spy)
+    code, out = _doctor(root, capsys)
+    assert code == 0
+    assert seen, "doctor never consulted the store"
+    assert all(call.get("pythonpath") == package_pythonpath() for call in seen)
 
 
 def test_store_level_moves_are_alerts_in_old_and_new_sldb_output(tmp_path: Path, monkeypatch, capsys) -> None:

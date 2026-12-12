@@ -29,10 +29,12 @@ INVALID_DOCUMENT_CODE = "store/doc-invalid"
 
 # Per-document notes of `sldb stores check`: the document is fine, or it moved under an
 # expected change. Any other note (`missing`, or one this deskops does not know) is an error.
-CLEAN_NOTES = frozenset({"ok", "benign_mutation"})
+# A `contract_mutation` is not a per-document edit: every document of the model carries the
+# note when the model's contract changed, so it is reported once per model (see
+# `read_store_check`), never as a mass of `Edited:` lines.
+CLEAN_NOTES = frozenset({"ok", "benign_mutation", "contract_mutation"})
 ALERT_NOTES = {
     "data_mutation": "edited since the store indexed it",
-    "contract_mutation": "its model's contract changed since it was indexed",
 }
 
 
@@ -58,6 +60,8 @@ class StoreDocs:
     store_alerts: list[str] = field(default_factory=list)
     lost_receipts: list[str] = field(default_factory=list)
     store_errors: list[str] = field(default_factory=list)
+    #: Models whose contract changed under their documents, once per model (see `read_store_check`).
+    contract_models: list[str] = field(default_factory=list)
 
 
 def read_store_check(root: Path, payload: dict[str, Any]) -> StoreDocs:
@@ -71,7 +75,7 @@ def read_store_check(root: Path, payload: dict[str, Any]) -> StoreDocs:
     for model in payload.get("models", []):
         for doc in model.get("documents", []):
             _read_doc(root, model.get("name"), doc, docs)
-    alerts = _store_level_alerts(payload)
+    alerts = _store_level_alerts(payload) + _contract_alerts(payload, docs.contract_models)
     closed: set[str] | None = None
     for text, entry in alerts:
         target = _lost_receipt_task(entry)
@@ -100,6 +104,8 @@ def _read_doc(root: Path, model_name: str | None, doc: dict[str, Any], docs: Sto
         return
     docs.by_model.append((model_name, path))
     note = doc.get("note")
+    if note == "contract_mutation" and model_name and model_name not in docs.contract_models:
+        docs.contract_models.append(model_name)
     if note in ALERT_NOTES:
         docs.changed.append(f"{rel} ({ALERT_NOTES[note]})")
     elif note == "missing":
@@ -121,6 +127,21 @@ def _store_level_alerts(payload: dict[str, Any]) -> list[tuple[str, Any]]:
 
 
 _LOST_TARGET = re.compile(r"->\s+[A-Za-z0-9_]+:(\S+?): lost\b")
+
+
+def _contract_alerts(payload: dict[str, Any], contract_models: list[str]) -> list[tuple[str, Any]]:
+    """One alert per model whose contract changed: the summary's `moved_contracts` plus the
+    models its documents carry a `contract_mutation` note for, deduplicated against the
+    store-level alerts already read (``_store_level_alerts`` repeats `moved_contracts` only
+    for payloads without an `alerts` list, so a current payload would otherwise lose it)."""
+    names = list(dict.fromkeys([*(payload.get("moved_contracts") or []), *contract_models]))
+    existing = {text for text, _entry in _store_level_alerts(payload)}
+    return [
+        (text, None)
+        for name in names
+        for text in [f"model contract changed: {name}"]
+        if text not in existing
+    ]
 
 
 def _lost_receipt_task(entry: Any) -> str | None:

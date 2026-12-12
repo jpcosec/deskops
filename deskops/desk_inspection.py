@@ -11,6 +11,7 @@ from typing import Literal
 
 from deskops.constants import CURRENT_DESK_FORMAT
 from deskops.desk_seed import seed_desk
+from deskops.paths import package_pythonpath
 from deskops.project_identity import write_or_patch_config
 
 
@@ -245,7 +246,7 @@ def _inspect_surface_store_health(root: Path, surface_docs: list[Path]) -> tuple
     invalid: list[str] = []
     tracked_surface_set = {path.resolve() for path in surface_docs}
     try:
-        payload: dict[str, object] | None = check_store(store_path, root)
+        payload: dict[str, object] | None = check_store(store_path, root, pythonpath=package_pythonpath())
     except Exception as exc:
         return tracked, invalid, f"sldb stores check failed: {exc}"
 

@@ -27,6 +27,7 @@ from deskops.desk_inspection import inspect_desk
 from deskops.desk_inspection import modeled_desk_markdown_docs
 from deskops.desk_seed import desk_seed_text
 from deskops.desk_seed import seed_desk
+from deskops.paths import package_pythonpath
 
 
 _IGNORED_MODELED_NAMES = {
@@ -191,7 +192,11 @@ class DoctorCLI:
         from sldb.api import check_store
 
         try:
-            return check_store(root / ".sldb", root)
+            # The desk's model classes import from the running deskops package, wherever the
+            # caller happens to stand: without this, sldb only puts the cwd on the path, so a
+            # doctor run from another checkout (a clean worktree) cannot import ReviewDoc,
+            # the Task*Doc models or AtomAdrDoc and reports them unresolved.
+            return check_store(root / ".sldb", root, pythonpath=package_pythonpath())
         except Exception as exc:
             findings.errors.append(f"SLDB store check crashed (likely malformed documents): {exc}")
             return None
