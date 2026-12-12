@@ -3617,7 +3617,6 @@ include:
   - desk/tasks/task-una-parada-pedida-por-el-despacho-sigterm-exit-255-queda-como-detenida-y-no-como-falla.md
   - desk/tasks/task-el-reap-registra-si-limits-exceeded-fue-por-turnos-o-por-duracion.md
   - desk/tasks/task-deskops-list-tasks-y-deskops-next-filtran-por-maquina-con-host-y-la-salida-muestra-el-host.md
-  - desk/tasks/task-el-inbox-admite-avisos-kind-alert-ademas-de-unclear-y-suggestion-d5-de-governance.md
   - desk/tasks/task-las-rutas-y-credenciales-de-maquina-de-dispatch-e-integrate-salen-de-desk-config-json-a-config-local.md
   - desk/tasks/task-about-faq-y-doctor-documentan-cada-carpeta-del-desk-incluida-hitl-y-doctor-avisa-si-hitl-tiene-archi.md
   - desk/tasks/task-deskops-edit-task-solo-toca-el-campo-pedido-no-vacia-tags-ni-deja-archivos-de-lifecycle-sin-commitea.md
