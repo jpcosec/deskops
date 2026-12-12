@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:28:53Z'
+  at: '2026-12-12T16:35:38Z'
   authority: generated
   via: save_document_payload
 id: task-huecos-de-atomos-de-la-auditoria-de-chatbot-infra-renombrar-id-retire-de-atomos-validate-all-y-edita
@@ -11,8 +11,7 @@ tags:
 - host:robocop2
 current_node: ''
 history: []
-references:
-- desk/drawer/tasks/task-chatbot-infra-indexar-las-citas-c-digo-atom-de-los-docstrings-en-el-grafo-y-huecos-de-atoms-vistos-en-la-auditor-a.md
+references: []
 depends_on: []
 pills:
 - desk/contexts/pill-atom-lifecycle-preserves-provenance-and-materialization-links.md
@@ -21,6 +20,7 @@ files:
 - deskops/cli/registry.py
 - deskops/cli/commands/doctor.py
 - tests/test_atom_materialization.py
+pointers: []
 task_type: task.debug
 inherits_from: []
 inherit_acceptance_context: false

@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T23:12:07Z'
+  at: '2026-12-12T16:35:38Z'
   authority: generated
   via: save_document_payload
 id: task-el-ci-de-deskops-vuelve-a-verde-y-baja-de-1h30-a-menos-de-20-minutos
@@ -12,7 +12,6 @@ current_node: ritual-execution
 history: []
 references:
 - .github/workflows/tests.yml
-- desk/tasks/task-la-suite-de-deskops-baja-su-ram-por-worker-y-declara-en-que-maquina-y-con-cuantos-workers-corre.md
 depends_on: []
 pills: []
 files:
@@ -20,6 +19,7 @@ files:
 - .sldb/store.yaml
 - .github/workflows/tests.yml
 - pyproject.toml
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
