@@ -1,4 +1,5 @@
-usage: deskops next [-h] [--root ROOT] [--diagram] [--why] [task_id]
+usage: deskops next [-h] [--root ROOT] [--diagram] [--why] [--host HOST]
+                    [task_id]
 
 Show the next valid workflow action for a task without mutating it.
 
@@ -12,7 +13,10 @@ options:
   --diagram    Render the workflow state machine as Mermaid from its source
                spec.
   --why        Explain why this task and these actions were selected.
+  --host HOST  Without a task selector, only consider board tasks tagged
+               host:<value> (--host none: tasks without a host tag).
 
 Examples:
   deskops next task-fix-thing --root .
   deskops next --diagram
+  deskops next --host robocop2 --root .

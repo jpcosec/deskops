@@ -134,7 +134,7 @@ class OperationsCLI:
                 if getattr(args, "diagram", False):
                     print(operations.render_next_action_diagram())
                     return 0
-                report = operations.next_action_report(getattr(args, "task_id", None))
+                report = operations.next_action_report(getattr(args, "task_id", None), host=getattr(args, "host", None))
             except (FileNotFoundError, ValueError) as exc:
                 print(f"Error: {exc}")
                 return 1
@@ -142,9 +142,12 @@ class OperationsCLI:
             return 0
 
         if args.command == "list" and args.subject == "tasks":
-            tasks = operations.list_tasks()
+            tasks = operations.list_tasks(host=getattr(args, "host", None))
             repo_routes = operations.list_repo_task_routes() if getattr(args, "include_repos", False) else []
-            payload: dict[str, Any] = {"tasks": tasks}
+            # `host` is derived from the task's tags, so it is not a Task field: add it to the
+            # machine-readable payload here (None when the task carries no host tag).
+            payload_tasks = [{**normalize(task), "host": task.host} for task in tasks]
+            payload: dict[str, Any] = {"tasks": payload_tasks}
             if getattr(args, "include_repos", False):
                 payload["repo_routes"] = repo_routes
             return render(payload, args.format, lambda _data: self._format_task_list(tasks, repo_routes))
@@ -256,7 +259,7 @@ class OperationsCLI:
             print(f"Multiple active tasks are routed by {report['board']}; pass a task selector.")
             print("Routed tasks:")
             for task in report["tasks"]:
-                print(f"- {task['id']} | {task['status']} | {task['title']}")
+                print(f"- {task['id']} | {task['status']} | {task['title']} | host: {task.get('host') or '-'}")
             print("Suggested commands:")
             for command in report["suggested_commands"]:
                 print(command)
@@ -267,6 +270,8 @@ class OperationsCLI:
         print(f"Current node: {report['task']['current_node']}")
         if report['task'].get('task_type'):
             print(f"Task type: {report['task']['task_type']}")
+        if report['task'].get('host'):
+            print(f"Host: {report['task']['host']}")
         if report['task'].get('inherits_from'):
             print("Inherits from:")
             for item in report['task']['inherits_from']:
@@ -315,6 +320,7 @@ class OperationsCLI:
     def _format_task_list(tasks: Any, repo_routes: Any) -> str:
         lines = [
             f"{task.id} | {task.status} | {task.current_node} | {task.title} "
+            f"| host: {task.host or '-'} "
             f"| depends_on: {','.join(task.depends_on) if task.depends_on else '-'}"
             for task in tasks
         ]

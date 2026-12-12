@@ -25,12 +25,23 @@ from deskops.models.validation import validated
 from deskops.models.task_types import TASK_TYPE_MODELS
 from deskops.models.task_types import canonical_task_type_name
 from deskops.runtime import Task
+from deskops.runtime.task import host_of
+from deskops.runtime.task import host_values
 from deskops.specs import compile_task_spec
 from deskops.workflow.next_actions import match_workflow_state
 from deskops.workflow.next_actions import render_workflow_mermaid
 
 if TYPE_CHECKING:
     from deskops.operations import DeskopsOperations
+
+
+def _matches_host(tags: Any, host: str | None) -> bool:
+    """Whether tags satisfy a ``--host`` filter: ``host:<value>``, or ``none`` for no host tag."""
+    if host is None:
+        return True
+    wanted = host.strip()
+    values = host_values(tags)
+    return not values if wanted.lower() == "none" else wanted in values
 
 
 @dataclass(slots=True)
@@ -139,7 +150,8 @@ class TasksService:
         return record, pill_ref, True
 
     # ---------------------------------------------------------------- read
-    def list_tasks(self) -> list[Task]:
+    def list_tasks(self, host: str | None = None) -> list[Task]:
+        """Every task, optionally only those tagged ``host:<host>`` (``host="none"``: no host tag)."""
         task_dir = self.desk_root / "tasks"
         if not task_dir.exists():
             if not self.desk_root.exists():
@@ -168,14 +180,14 @@ class TasksService:
                     tasks.append(doc_access.hydrate_task(payload))
                 except Exception as e:
                     print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
-            return tasks
+            return [task for task in tasks if _matches_host(task.effective_tags or task.tags, host)]
         tasks = []
         for path in sorted(task_dir.glob("task-*.md")):
             try:
                 tasks.append(doc_access.load_task(self.root, path.stem))
             except Exception as e:
                 print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
-        return tasks
+        return [task for task in tasks if _matches_host(task.effective_tags or task.tags, host)]
 
     def show_task(self, task_id: str) -> tuple[Task | None, list[dict[str, Any]]]:
         """The task and the lifecycle transitions leaving its current node, each with
@@ -239,11 +251,20 @@ class TasksService:
         spec = lifecycle.load_lifecycle_spec()
         return render_workflow_mermaid(spec, lifecycle.lifecycle_transitions(self.root, spec))
 
-    def next_action_report(self, task_selector: str | None = None) -> dict[str, Any]:
+    def next_action_report(self, task_selector: str | None = None, host: str | None = None) -> dict[str, Any]:
+        """The next action report; without a selector, ``host`` restricts the board routes to
+        the tasks tagged ``host:<host>`` (``host="none"``: tasks without a host tag)."""
         board_path = self.desk_root / "tasks" / "Board.md"
         board_ref = str(board_path.relative_to(self.root))
+        explicit_selector = task_selector
         if not task_selector:
             task_refs = list(doc_access.read_doc(board_path, BoardDoc).get("tasks") or [])
+            if host is not None:
+                task_refs = [
+                    task_ref
+                    for task_ref in task_refs
+                    if _matches_host(doc_access.read_doc(self.root / str(task_ref), TaskDoc).get("tags"), host)
+                ]
             if not task_refs:
                 return {
                     "kind": "no_board_task",
@@ -264,6 +285,7 @@ class TasksService:
                             "id": str(payload.get("id") or path.stem),
                             "status": str(payload.get("status") or ""),
                             "title": str(payload.get("title") or ""),
+                            "host": host_of(payload.get("effective_tags") or payload.get("tags") or []),
                         }
                     )
                 return {
@@ -275,6 +297,10 @@ class TasksService:
                         "deskops list tasks --root .",
                     ],
                 }
+            if host is not None:
+                # The single route left by the host filter is selected by its own ref; the
+                # board as a whole may route more tasks than that one.
+                task_selector = Path(str(task_refs[0])).stem
         task_path = self._next_task_path(task_selector, board_path)
         payload = doc_access.resolve_task_payload(self.root, task_path.stem)
         spec = lifecycle.load_lifecycle_spec()
@@ -290,8 +316,12 @@ class TasksService:
         }
         why = [
             "task selected by explicit selector"
-            if task_selector
-            else "task selected from the single board route",
+            if explicit_selector
+            else (
+                f"task selected from the board tasks for host {host}"
+                if host is not None
+                else "task selected from the single board route"
+            ),
             f"current_node {payload.get('current_node', '')} matched workflow state {state['id']} in {sources['workflow']}",
             "pills merged from desk/tasks/Board.md and the task",
             f"source task: {sources['task']}",
@@ -305,6 +335,7 @@ class TasksService:
                 "status": payload["status"],
                 "current_node": payload.get("current_node", ""),
                 "task_type": payload.get("task_type", ""),
+                "host": host_of(payload.get("effective_tags") or payload.get("tags") or []),
                 "inherits_from": list(payload.get("inherits_from") or []),
                 "depends_on": [str(dep) for dep in payload.get("depends_on") or []],
             },

@@ -1,4 +1,4 @@
-usage: deskops list tasks [-h] [--root ROOT] [--include-repos]
+usage: deskops list tasks [-h] [--root ROOT] [--include-repos] [--host HOST]
                           [--format {text,json}]
 
 List actionable tasks.
@@ -8,4 +8,6 @@ options:
   --root ROOT           Target repository root.
   --include-repos       Also list tasks routed by registered sibling
                         repositories' desk/tasks/Board.md files.
+  --host HOST           Only list tasks tagged host:<value> (--host none:
+                        tasks without a host tag).
   --format {text,json}  Output format.

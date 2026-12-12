@@ -1051,8 +1051,8 @@ def test_list_tasks_shows_title_and_depends_on(tmp_path: Path, capsys) -> None:
     output = capsys.readouterr()
 
     assert result == 0
-    assert f"{macro_id} | draft | ritual-execution | Macro plan umbrella | depends_on: -" in output.out
-    assert f"{micro_id} | draft | ritual-execution | Micro step one | depends_on: {macro_id}" in output.out
+    assert f"{macro_id} | draft | ritual-execution | Macro plan umbrella | host: - | depends_on: -" in output.out
+    assert f"{micro_id} | draft | ritual-execution | Micro step one | host: - | depends_on: {macro_id}" in output.out
 
     listed = main(["list", "tasks", "--root", str(tmp_path), "--format", "json"])
     payload = json.loads(capsys.readouterr().out)
@@ -1060,6 +1060,95 @@ def test_list_tasks_shows_title_and_depends_on(tmp_path: Path, capsys) -> None:
     by_id = {task["id"]: task for task in payload["tasks"]}
     assert by_id[micro_id]["title"] == "Micro step one"
     assert by_id[micro_id]["depends_on"] == [macro_id]
+
+
+def _create_host_tasks(tmp_path: Path, capsys) -> dict[str, str | None]:
+    """Three board tasks: one for robocop2, one for local, one without a host tag."""
+    specs = (
+        ("Robo task", "host:robocop2", "task-robo-task"),
+        ("Local task", "host:local", "task-local-task"),
+        ("Plain task", None, "task-plain-task"),
+    )
+    for title, tag, task_id in specs:
+        created = main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(tmp_path),
+                "--title",
+                title,
+                "--task-type",
+                "task.code",
+                "--goal",
+                "Exercise host filtering.",
+                "--scope",
+                "Read-only host filtering.",
+                "--implementation-path",
+                "No implementation.",
+                "--done-when",
+                "Host filtering works.",
+                "--validation",
+                "pytest",
+            ]
+        )
+        assert created == 0
+        if tag:
+            path = tmp_path / "desk" / "tasks" / f"{task_id}.md"
+            path.write_text(path.read_text(encoding="utf-8").replace("tags: []", f"tags:\n- {tag}", 1), encoding="utf-8")
+    capsys.readouterr()
+    return {task_id: (tag.split(":", 1)[1] if tag else None) for _title, tag, task_id in specs}
+
+
+def test_list_tasks_filters_by_host(tmp_path: Path, capsys) -> None:
+    hosts = _create_host_tasks(tmp_path, capsys)
+
+    result = main(["list", "tasks", "--root", str(tmp_path), "--host", "robocop2"])
+    output = capsys.readouterr()
+
+    assert result == 0
+    assert "task-robo-task" in output.out
+    assert "host: robocop2" in output.out
+    assert "task-local-task" not in output.out
+    assert "task-plain-task" not in output.out
+    assert hosts["task-robo-task"] == "robocop2"
+
+
+def test_list_tasks_host_none(tmp_path: Path, capsys) -> None:
+    _create_host_tasks(tmp_path, capsys)
+
+    result = main(["list", "tasks", "--root", str(tmp_path), "--host", "none"])
+    output = capsys.readouterr()
+
+    assert result == 0
+    assert "task-plain-task" in output.out
+    assert "host: -" in output.out
+    assert "task-robo-task" not in output.out
+    assert "task-local-task" not in output.out
+
+
+def test_list_tasks_json_has_host(tmp_path: Path, capsys) -> None:
+    hosts = _create_host_tasks(tmp_path, capsys)
+
+    result = main(["list", "tasks", "--root", str(tmp_path), "--format", "json"])
+    payload = json.loads(capsys.readouterr().out)
+
+    assert result == 0
+    by_id = {task["id"]: task for task in payload["tasks"]}
+    assert {task_id: task["host"] for task_id, task in by_id.items()} == hosts
+
+
+def test_next_filters_by_host(tmp_path: Path, capsys) -> None:
+    _create_host_tasks(tmp_path, capsys)
+
+    result = main(["next", "--root", str(tmp_path), "--host", "robocop2"])
+    output = capsys.readouterr()
+
+    assert result == 0
+    assert "Task: task-robo-task" in output.out
+    assert "Host: robocop2" in output.out
+    assert "task-local-task" not in output.out
+    assert "task-plain-task" not in output.out
 
 
 def test_list_tasks_warns_on_malformed_artifact(tmp_path: Path, capsys) -> None:

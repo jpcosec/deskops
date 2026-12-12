@@ -1,2 +1,2 @@
-task-golden-alpha | draft | ritual-execution | Golden alpha task | depends_on: -
-task-golden-beta | draft | ritual-execution | Golden beta task | depends_on: task-golden-alpha
+task-golden-alpha | draft | ritual-execution | Golden alpha task | host: - | depends_on: -
+task-golden-beta | draft | ritual-execution | Golden beta task | host: - | depends_on: task-golden-alpha

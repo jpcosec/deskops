@@ -496,6 +496,11 @@ Example:
                     action="store_true",
                     help="Explain why this task and these actions were selected.",
                 ),
+                A(
+                    "--host",
+                    help="Without a task selector, only consider board tasks tagged host:<value> "
+                    "(--host none: tasks without a host tag).",
+                ),
             ),
             handler="deskops.cli.commands.operations:OperationsCLI",
             mutates=False,
@@ -503,6 +508,7 @@ Example:
 Examples:
   deskops next task-fix-thing --root .
   deskops next --diagram
+  deskops next --host robocop2 --root .
 """.strip(),
             raw_text=True,
         ),
@@ -530,6 +536,10 @@ Examples:
                     "--include-repos",
                     action="store_true",
                     help="Also list tasks routed by registered sibling repositories' desk/tasks/Board.md files.",
+                ),
+                A(
+                    "--host",
+                    help="Only list tasks tagged host:<value> (--host none: tasks without a host tag).",
                 ),
                 OUTPUT_FORMAT_ARG,
             ),
