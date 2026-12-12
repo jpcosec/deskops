@@ -11,7 +11,7 @@ from typing import get_origin
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field
 
 from deskops.constants import CURRENT_DESK_FORMAT
 
@@ -52,7 +52,10 @@ class IdentityConfig(BaseModel):
 class IntegrateConfig(BaseModel):
     remote_url: str = Field(min_length=1, description="URL or path of the remote that receives the push")
     branch: str = Field(min_length=1, description="Remote branch that receives the code commit and the tip")
-    suite: list[str] = Field(min_length=1, description="argv of the full suite, run in the clean copy")
+    suite: list[str] | None = Field(
+        default=None,
+        description="argv of the full suite, run in the clean copy (machine-local: usually in config.local.json; required by `deskops integrate`)",
+    )
     suite_timeout: int = Field(default=5400, gt=0, description="Seconds before the suite is killed")
     tests_lock: str | None = Field(default=None, description="Lock file taken exclusively around the suite")
     tools_checkout: str | None = Field(default=None, description="Tools checkout updated after the push")
@@ -97,17 +100,18 @@ class DispatchConfig(BaseModel):
         description="Optional argv of the fast gates the executor and the tester must run (rc 0) before the commit and the verdict.",
     )
 
-    @model_validator(mode="after")
-    def _runtime_fields(self) -> "DispatchConfig":
+    def missing_runtime_fields(self) -> list[str]:
+        """The fields the runtime needs to launch an agent and this config lacks.
+
+        Checked when dispatching, not when loading: the machine-local ones (workspace,
+        templates_dir, context_file) live in the unversioned config.local.json, so a checkout
+        on a machine that never dispatches must still load its desk config.
+        """
         roles = {"executor": self.roles.executor, "tester": self.roles.tester}
         if self.runtime == "scion":
             missing = [f for f in ("project", "workspace", "templates_dir", "context_file") if not getattr(self, f)]
-            missing += [f"roles.{n}.{f}" for n, r in roles.items() for f in ("harness", "model_alias") if not getattr(r, f)]
-        else:
-            missing = [f"roles.{n}.provider" for n, r in roles.items() if not r.provider]
-        if missing:
-            raise ValueError(f"dispatch con runtime {self.runtime}: faltan {', '.join(missing)}")
-        return self
+            return missing + [f"roles.{n}.{f}" for n, r in roles.items() for f in ("harness", "model_alias") if not getattr(r, f)]
+        return [f"roles.{n}.provider" for n, r in roles.items() if not r.provider]
 
 
 class DeskConfig(BaseModel):

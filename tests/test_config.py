@@ -155,3 +155,25 @@ def test_unowned_target_comes_from_config_local_json(tmp_path: Path) -> None:
     (tmp_path / "config.local.json").write_text('{"unowned_target": "governance"}', encoding="utf-8")
 
     assert DeskConfig.load(tmp_path).unowned_target == "governance"
+
+
+def test_a_checkout_without_config_local_still_loads_and_dispatch_names_what_is_missing(tmp_path: Path) -> None:
+    """The machine-local dispatch and integrate keys live in the unversioned config.local.json:
+    a checkout on a machine without it loads its desk config (every command needs that), and
+    only dispatch and integrate refuse, naming the missing keys."""
+    from deskops.errors import UsageError
+    from deskops.dispatch import _dispatch_config
+
+    desk = tmp_path / "desk"
+    desk.mkdir()
+    role = {"role": "r", "harness": "pi", "model_alias": "m"}
+    (desk / "config.json").write_text(json.dumps({
+        "dispatch": {"runtime": "scion", "project": "p", "roles": {"executor": role, "tester": role}},
+        "integrate": {"remote_url": "origin", "branch": "main"},
+    }), encoding="utf-8")
+
+    config = DeskConfig.load(desk)
+    assert config.dispatch.missing_runtime_fields() == ["workspace", "templates_dir", "context_file"]
+    assert config.integrate.suite is None
+    with pytest.raises(UsageError, match="workspace, templates_dir, context_file"):
+        _dispatch_config(tmp_path)

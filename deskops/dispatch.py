@@ -52,6 +52,9 @@ def _dispatch_config(root: Path) -> DispatchConfig:
     config = DeskConfig.load(root / "desk")
     if config.dispatch is None:
         raise UsageError("falta el campo dispatch en desk/config.json")
+    missing = config.dispatch.missing_runtime_fields()
+    if missing:
+        raise UsageError(f"dispatch con runtime {config.dispatch.runtime}: faltan {', '.join(missing)} (las de máquina van en desk/config.local.json: deskops config set)")
     return config.dispatch
 
 

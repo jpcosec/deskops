@@ -302,6 +302,8 @@ def integrate(root: Path, task_id: str, dry_run: bool) -> int:
     cfg = config.integrate
     if cfg is None:
         raise UsageError("falta el campo integrate en desk/config.json")
+    if not cfg.suite:
+        raise UsageError("falta integrate.suite (es de máquina: deskops config set integrate.suite '[...]' en desk/config.local.json)")
     repo = root
     if cfg.mode == "pr":
         from deskops.dispatch import pr_task_root
