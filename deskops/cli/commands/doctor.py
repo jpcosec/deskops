@@ -5,6 +5,7 @@ from pathlib import Path
 
 from deskops import absolute_paths
 from deskops import doc_access
+from deskops.about import hitl_alerts
 from deskops.bootstrap import MODEL_REFS, SLDBBootstrap
 from deskops.doc_readability import is_unreadable_by_model
 from deskops.doctor_findings import (
@@ -64,6 +65,7 @@ class DoctorCLI:
             self._check_documents(root, desk_dir, repair, findings)
             self._check_managed_seeds(root, findings)
             self._check_foreign_files(root, findings)
+            self._check_hitl(desk_dir, findings)
             self._check_absolute_paths(root, repair, findings)
             self._check_registry_paths(root, findings)
             self._check_models(root, repair, findings)
@@ -137,6 +139,13 @@ class DoctorCLI:
         except Exception:
             return
         findings.alerts += [task_warning(task_id, repo_id) for task_id, repo_id in found]
+
+    def _check_hitl(self, desk_dir: Path, findings: Findings) -> None:
+        """An alert per entry of ``desk/hitl/`` that is not for the human (criterion declared
+        as data in ``deskops.about``): the folder holds only top-level Markdown notes for the
+        human, so an agent work tray or a machine artifact there is misplaced work. An alert,
+        never an error: doctor reports it and moves nothing (drafts go to ``desk/drawer/``)."""
+        findings.alerts += hitl_alerts(desk_dir)
 
     def _check_absolute_paths(self, root: Path, repair: bool, findings: Findings) -> None:
         """An alert per absolute path in a desk document; ``--repair`` rewrites those the store's

@@ -111,6 +111,21 @@ def test_about_prints_first_use_summary(capsys) -> None:
     assert "deskops init ." in captured.out
 
 
+def test_about_and_faq_name_every_desk_folder(capsys) -> None:
+    from deskops.about import ABOUT_TEXT, DESK_FOLDERS
+    from deskops.desk_seed import desk_declaration
+
+    declared = {path.removeprefix("desk/") for path in desk_declaration("demo").folders}
+    data = {name for name, _purpose in DESK_FOLDERS}
+    # Every folder a fresh desk gets, plus the managed lifecycle graph and the
+    # optional human tray (hitl/ is not scaffolded) — no folder goes unnamed.
+    assert data == declared | {"lifecycle", "hitl"}
+    faq_text = (Path(__file__).resolve().parents[1] / "deskops" / "data" / "faq.md").read_text(encoding="utf-8")
+    for name in data:
+        assert f"desk/{name}/" in ABOUT_TEXT
+        assert f"desk/{name}/" in faq_text
+
+
 def test_faq_lists_deskops_questions(capsys) -> None:
     result = main(["faq"])
 

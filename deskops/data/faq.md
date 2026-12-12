@@ -212,6 +212,24 @@ It holds active execution surfaces such as task docs, context pills, rituals, in
 
 Durable knowledge should eventually land in code, tests, docs, or git history rather than staying only in `desk/`.
 
+Each `desk/<folder>/` has one job (`deskops about` names them too; this list and `DESK_FOLDERS` in `deskops/about.py` are kept equal by a test):
+
+- `desk/tasks/` — active task documents and the Board that routes them
+- `desk/contexts/` — pills: reusable context documents
+- `desk/rituals/` — the lifecycle rituals (phase, execution, testing, closeout) and ritual documents
+- `desk/atoms/` — durable knowledge atoms (and protoatoms)
+- `desk/roles/` — role documents that agents run under
+- `desk/inbox/` — incoming cross-desk notes
+- `desk/reviews/` — review receipts (preflight, bundle, evidence, owner)
+- `desk/drawer/` — deferred, loosely shaped material — draft tasks, issues, questions — that is not active work yet
+- `desk/runtimes/` — runtime profiles agents and reviewers launch with
+- `desk/materializations/` — atom projections into a code, test, doc, or board target
+- `desk/steps/` — procedure steps of the rituals
+- `desk/registry/` — the registered repositories other desks reach this desk through
+- `desk/faq/` — this desk's own FAQ documents
+- `desk/lifecycle/` — the managed lifecycle graph: transition relations and activation/closeout rules
+- `desk/hitl/` — ONLY material for the human (human-in-the-loop): notes addressed to the human to read or decide. It is the one folder no scaffold creates: a desk makes it when it has something for its human. The criterion is declared as data (`HITL_FOR_HUMAN_SUFFIXES` in `deskops/about.py`): only a top-level Markdown note is for the human. `deskops doctor` alerts — without moving or deleting anything — on any other entry there (a subdirectory used as an agent work tray, a `.json`/`.log` artifact); draft tasks belong in `desk/drawer/` and agent work evidence in `runs/`.
+
 ## How do I log an unclear point or suggestion?
 
 Use `deskops message send`.

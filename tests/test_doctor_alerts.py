@@ -33,6 +33,29 @@ def _doctor(root: Path, capsys, *extra: str) -> tuple[int, str]:
     return code, capsys.readouterr().out
 
 
+def test_hitl_with_only_a_note_for_the_human_does_not_alert(tmp_path: Path, monkeypatch, capsys) -> None:
+    root, docs = _desk(tmp_path, capsys)
+    _write(root / "desk" / "hitl" / "nota-para-el-humano.md")
+    _store_check_says(monkeypatch, docs)
+    code, out = _doctor(root, capsys)
+    assert code == 0
+    assert "desk/hitl/" not in out
+
+
+def test_hitl_with_agent_files_alerts(tmp_path: Path, monkeypatch, capsys) -> None:
+    root, docs = _desk(tmp_path, capsys)
+    _write(root / "desk" / "hitl" / "nota-para-el-humano.md")
+    _write(root / "desk" / "hitl" / "agent-report.json", "{}")
+    _write(root / "desk" / "hitl" / "ui-8-impl" / "brief.md")
+    _store_check_says(monkeypatch, docs)
+    code, out = _doctor(root, capsys)
+    assert code == 0
+    assert "desk/hitl/agent-report.json is not for the human" in out
+    assert "desk/hitl/ui-8-impl is not for the human" in out
+    assert "desk/hitl/nota-para-el-humano.md" not in out
+    assert "Errors" not in out
+
+
 def test_an_edited_document_is_an_alert_and_the_desk_stays_healthy(tmp_path: Path, monkeypatch, capsys) -> None:
     root, docs = _desk(tmp_path, capsys)
     _write(root / "desk" / "tasks" / "task-a.md")
