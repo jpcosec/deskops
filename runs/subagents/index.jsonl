@@ -324,3 +324,4 @@
 {"task_id": "task-agents-md-sin-contradicciones", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-ruff-configurado-un-commit-solo-de-formato-errores-arreglados-pre-commit-y-paso-de-ruff-en-el-ci", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-closeout-resolved-by-no-exige-test-a-una-tarea-sin-tests-y-el-aviso-de-cierre-nombra-el-commit-real", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-borrar-la-migracion-de-task-type-viejo-legacy-task-type-keys-y-migrate-task-types-y-sus-tests", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
