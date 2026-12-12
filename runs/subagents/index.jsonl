@@ -310,3 +310,4 @@
 {"task_id": "task-antes-del-ci-se-corren-solo-los-tests-que-corresponden-a-lo-que-muto", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-una-parada-pedida-por-el-despacho-sigterm-exit-255-queda-como-detenida-y-no-como-falla", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-una-task-docs-ya-integrada-se-puede-cerrar-sin-preflight-previo", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-las-rutas-y-credenciales-de-maquina-de-dispatch-e-integrate-salen-de-desk-config-json-a-config-local", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
