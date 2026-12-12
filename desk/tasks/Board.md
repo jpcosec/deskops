@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T03:07:39Z'
+  at: '2026-12-12T03:31:44Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -69,7 +69,6 @@ tasks:
 - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
 - desk/tasks/task-limpieza-masiva-de-desks-retire-sin-revalidar-tags-ajenos-cierre-por-lotes-skip-ci-namespaces-con-gu.md
 - desk/tasks/task-deskops-doctor-no-marca-layout-viejo-por-sldb-runtime-ni-falla-al-importar-las-clases-del-desk-en-un.md
-- desk/tasks/task-dispatch-reap-integrate-y-la-busqueda-del-store-funcionan-con-sldb-fuera-de-git-y-desde-cualquier-ch.md
 # List of pill-xxx paths
 pills:
 - pill-001-task-closure-commit
@@ -171,4 +170,3 @@ _Generated from the task references above._
 - Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
 - Limpieza masiva de desks: retire sin revalidar tags ajenos, cierre por lotes, skip ci, namespaces con guion, razón en atoms delete y recibos con la tarea [draft] - Al quitar una referencia solo se valida el campo editado; supersede acepta varias tareas con un solo commit con los trailers de cada una; el commit de solo-desk lleva [skip ci] por regla u opción; add-namespace acepta guiones o existe `tags rename`; atoms delete acepta --reason/--ref y retire deja registro; cerrar una tarea retira sus recibos o los nombra.
 - deskops doctor no marca layout viejo por .sldb/runtime ni falla al importar las clases del desk en un worktree limpio [draft] - doctor --root . en un worktree limpio de dev termina sin error: .sldb/runtime/ no es señal de layout viejo, las clases del desk se importan desde el checkout correcto y un cambio de contrato de modelo no se reporta como documento editado en masa.
-- dispatch reap/integrate y la búsqueda del store funcionan con .sldb fuera de git y desde cualquier checkout [draft] - reap commitea los RunDoc con pathspec aunque .sldb esté ignorado (o no necesita commitearlos), y promote/message resuelven el store del desk actual en cualquier checkout o worktree.
