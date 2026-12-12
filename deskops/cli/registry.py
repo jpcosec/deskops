@@ -1825,6 +1825,38 @@ the run index entry is marked superseded.
             raw_text=True,
         ),
         Command(
+            path=("closeout", "defer"),
+            help="Defer a task to the drawer in one commit, naming a reason and any refs.",
+            args=(
+                ROOT_ARG,
+                A("--task", required=True, help="Task id being deferred."),
+                A("--reason", required=True, help="Why the task is deferred instead of closed."),
+                A(
+                    "--ref",
+                    action="append",
+                    help="Ancestor commit id or existing path; repeat for more refs.",
+                ),
+                A(("-m", "--message"), help="Commit message subject."),
+                A("--paths", nargs="*", default=None, help="Extra paths to stage into the deferring commit."),
+            ),
+            handler="deskops.cli.commands.closeout:CloseoutCLI",
+            mutates=True,
+            epilog="""
+Example:
+  deskops closeout defer --root . --task task-fix-thing \\
+    --reason "Postergada hasta que se resuelva la API upstream" \\
+    --ref 9f64f0f
+
+Defer skips the evidence gates, because a deferred task never ran: it makes
+exactly one commit (subject carries '[skip ci]'; trailers Closeout-Mode:
+deferred, Closeout-Reason, one Closeout-Ref per ref and Drawer-Path). The task
+moves to desk/drawer/tasks/<id>.md with status `deferred` and leaves the
+Board, and every other task whose depends_on named it loses that entry in the
+same commit. Promoting it back is `deskops add task --from-drawer`.
+""".strip(),
+            raw_text=True,
+        ),
+        Command(
             path=("closeout", "retire"),
             help="Remove a task that was already resolved before the ritual lifecycle.",
             args=(

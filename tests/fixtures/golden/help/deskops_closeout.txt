@@ -1,14 +1,16 @@
-usage: deskops closeout [-h] {commit,supersede,retire,resolved-by,verify} ...
+usage: deskops closeout [-h] {commit,supersede,defer,retire,resolved-by,verify} ...
 
 Workflow closeout operations.
 
 positional arguments:
-  {commit,supersede,retire,resolved-by,verify}
+  {commit,supersede,defer,retire,resolved-by,verify}
     commit              Verify the task's declared closeout evidence, then
                         create the tool-made closing commit, linked to a run
                         evidence directory or marked manual.
     supersede           Close a task whose subject no longer exists, naming a
                         reason and a resolvable ref.
+    defer               Defer a task to the drawer in one commit, naming a
+                        reason and any refs.
     retire              Remove a task that was already resolved before the
                         ritual lifecycle.
     resolved-by         Close a task whose work already entered the history,

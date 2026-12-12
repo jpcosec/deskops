@@ -1,0 +1,27 @@
+usage: deskops closeout defer [-h] [--root ROOT] --task TASK --reason REASON
+                              [--ref REF] [-m MESSAGE] [--paths [PATHS ...]]
+
+Defer a task to the drawer in one commit, naming a reason and any refs.
+
+options:
+  -h, --help            show this help message and exit
+  --root ROOT           Target repository root.
+  --task TASK           Task id being deferred.
+  --reason REASON       Why the task is deferred instead of closed.
+  --ref REF             Ancestor commit id or existing path; repeat for more
+                        refs.
+  -m, --message MESSAGE
+                        Commit message subject.
+  --paths [PATHS ...]   Extra paths to stage into the deferring commit.
+
+Example:
+  deskops closeout defer --root . --task task-fix-thing \
+    --reason "Postergada hasta que se resuelva la API upstream" \
+    --ref 9f64f0f
+
+Defer skips the evidence gates, because a deferred task never ran: it makes
+exactly one commit (subject carries '[skip ci]'; trailers Closeout-Mode:
+deferred, Closeout-Reason, one Closeout-Ref per ref and Drawer-Path). The task
+moves to desk/drawer/tasks/<id>.md with status `deferred` and leaves the
+Board, and every other task whose depends_on named it loses that entry in the
+same commit. Promoting it back is `deskops add task --from-drawer`.

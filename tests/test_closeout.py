@@ -915,6 +915,150 @@ def test_closeout_supersede_requires_the_reason_flag(
     assert _git(root, "rev-parse", "HEAD") == head
 
 
+def _add_task_via_cli(root: Path, title: str, *extra: str) -> None:
+    rc = main(
+        [
+            "add", "task", "--root", str(root), "--title", title, "--task-type", "task.code",
+            "--goal", "Exercise defer.", "--scope", "Read-only dependency output.",
+            "--implementation-path", "No implementation.", "--done-when", "Deferred.",
+            "--validation", "pytest", *extra,
+        ]
+    )
+    assert rc == 0
+
+
+def _frontmatter_of(path: Path) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8").split("---", 2)[1]) or {}
+
+
+def test_closeout_defer_moves_a_task_to_the_drawer_and_cleans_its_macro(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Done when: deferring a task a macro depends on leaves it committed in the drawer
+    with status deferred, the macro no longer references it as open, and the single
+    commit carries '[skip ci]' and the reason."""
+    root = _make_repo(tmp_path)
+    assert main(["init", str(root)]) == 0
+    capsys.readouterr()
+    _add_task_via_cli(root, "Micro step one")
+    _add_task_via_cli(root, "Macro plan umbrella", "--depends-on", "task-micro-step-one")
+    capsys.readouterr()
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "seed tasks")
+    before = _git(root, "rev-parse", "HEAD")
+    ref = before
+
+    rc = main(
+        [
+            "closeout", "defer", "--root", str(root), "--task", "task-micro-step-one",
+            "--reason", "Postergada hasta la fase 2", "--ref", ref,
+        ]
+    )
+    captured = capsys.readouterr()
+
+    assert rc == 0, captured.out
+    assert "still referenced by" not in captured.err
+    assert _git(root, "rev-list", "--count", f"{before}..HEAD") == "1"
+    message = _git(root, "log", "-1", "--format=%B")
+    assert "[skip ci]" in message.splitlines()[0]
+    assert "Task-Id: task-micro-step-one" in message
+    assert "Closeout-Mode: deferred" in message
+    assert "Closeout-Reason: Postergada hasta la fase 2" in message
+    assert f"Closeout-Ref: {ref}" in message
+    assert "Drawer-Path: desk/drawer/tasks/task-micro-step-one.md" in message
+
+    drawer_file = root / "desk" / "drawer" / "tasks" / "task-micro-step-one.md"
+    assert drawer_file.is_file()
+    payload = _frontmatter_of(drawer_file)
+    assert payload["status"] == "deferred"
+    assert payload["current_node"] == ""
+    assert payload["history"] == []
+    assert not (root / "desk" / "tasks" / "task-micro-step-one.md").exists()
+    assert "task-micro-step-one" not in _frontmatter_of(root / "desk" / "tasks" / "task-macro-plan-umbrella.md")["depends_on"]
+    assert "desk/tasks/task-micro-step-one.md" not in (root / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
+    assert "desk/drawer/tasks/task-micro-step-one.md" in _git(root, "ls-files")
+    assert _git(root, "status", "--porcelain") == ""
+    entry = json.loads((root / "runs" / "subagents" / "index.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert entry["mode"] == "deferred" and entry["task_id"] == "task-micro-step-one"
+
+
+def test_closeout_defer_without_a_store_cleans_depends_on_by_hand(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """On a desk with no sldb store the graph rewrite finds nothing, so defer removes the
+    depends_on entry itself; the drawer copy and the macro are in the same commit."""
+    root = _make_repo(tmp_path)
+    _write_lifecycle_task(root, "task-x")
+    _write_board(root, "task-x")
+    _write(
+        root / "desk" / "tasks" / "task-macro.md",
+        """---
+id: task-macro
+status: draft
+current_node: ritual-execution
+history: []
+depends_on:
+- task-x
+---
+
+# Macro
+""",
+    )
+    _git(root, "add", "desk/tasks")
+    _git(root, "commit", "-q", "-m", "add task, macro and board")
+    before = _git(root, "rev-parse", "HEAD")
+
+    rc = main(
+        [
+            "closeout", "defer", "--root", str(root), "--task", "task-x",
+            "--reason", "Postergada", "--ref", before,
+        ]
+    )
+
+    assert rc == 0, capsys.readouterr().out
+    assert _git(root, "rev-list", "--count", f"{before}..HEAD") == "1"
+    drawer_file = root / "desk" / "drawer" / "tasks" / "task-x.md"
+    assert drawer_file.is_file()
+    assert _frontmatter_of(drawer_file)["status"] == "deferred"
+    macro = _frontmatter_of(root / "desk" / "tasks" / "task-macro.md")
+    assert macro["depends_on"] in ([], None)
+    assert "Closeout-Reason: Postergada" in _git(root, "log", "-1", "--format=%B")
+    assert _git(root, "status", "--porcelain") == ""
+
+
+@pytest.mark.parametrize("reason", ["", "   "])
+def test_closeout_defer_requires_a_reason(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], reason: str
+) -> None:
+    root = _make_repo(tmp_path)
+    _commit_task_on_board(root)
+    head = _git(root, "rev-parse", "HEAD")
+
+    rc = main(["closeout", "defer", "--root", str(root), "--task", "task-x", "--reason", reason])
+
+    assert rc == 1
+    assert "Defer needs a non-empty --reason" in capsys.readouterr().out
+    assert _git(root, "rev-parse", "HEAD") == head
+    assert _git(root, "status", "--porcelain") == ""
+    assert (root / "desk" / "tasks" / "task-x.md").exists()
+
+
+def test_closeout_defer_refuses_when_the_drawer_task_already_exists(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _make_repo(tmp_path)
+    _commit_task_on_board(root)
+    _write(root / "desk" / "drawer" / "tasks" / "task-x.md", "---\nid: task-x\nstatus: deferred\n---\n")
+    head = _git(root, "rev-parse", "HEAD")
+
+    rc = main(["closeout", "defer", "--root", str(root), "--task", "task-x", "--reason", "again"])
+
+    assert rc == 1
+    assert "Drawer task already exists" in capsys.readouterr().out
+    assert _git(root, "rev-parse", "HEAD") == head
+    assert (root / "desk" / "tasks" / "task-x.md").exists()
+
+
 def _write_legacy_task(
     root: Path,
     task_id: str = "task-x",

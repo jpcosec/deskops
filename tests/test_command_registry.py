@@ -134,6 +134,7 @@ MUTATING_COMMANDS: set[tuple[str, ...]] = {
     ("closeout",),
     ("closeout", "commit"),
     ("closeout", "supersede"),
+    ("closeout", "defer"),
     ("closeout", "retire"),
     ("closeout", "resolved-by"),
     ("closeout", "verify"),

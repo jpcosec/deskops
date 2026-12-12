@@ -50,6 +50,15 @@ class DrawerService:
         self.root = root.resolve()
         self.desk_root = self.root / "desk"
 
+    def drawer_task_path(self, task_id: str) -> Path:
+        """Where a deferred task lives in the drawer: ``desk/drawer/tasks/<id>.md``."""
+        return self.desk_root / "drawer" / "tasks" / f"{task_id}.md"
+
+    @staticmethod
+    def drawer_task_name(task_id: str) -> str:
+        """The name the drawer task is tracked under (``drawer-<stem>``, the package's ``name_prefix``)."""
+        return DrawerService.DRAWER_NAME_PREFIX + task_id
+
     def resolve_drawer_source(self, selector: str) -> Path:
         """The desk/drawer/ file a task is being authored from.
 

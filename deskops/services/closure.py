@@ -40,8 +40,10 @@ from deskops.models.task_types import closeout_evidence_kinds
 from deskops.models.task_types import declared_evidence_list
 from deskops.services import closeout_gates as closeout_gates_module
 from deskops.services.atoms import reference_points_to_atom
+from deskops.services.drawer import DrawerService
 from deskops.services.references import alert_dangling
 from deskops.services.references import dangling_referrers
+from deskops.services.references import rewrite_referrers
 from deskops.config import DeskConfig
 from deskops.identity import load_ecosystem_registry
 from deskops.identity import load_repository_registry
@@ -199,6 +201,7 @@ class ClosureService:
         self.root = operations.root
         self.desk_root = operations.desk_root
         self._gate_notes: list[str] = []
+        self._deferred_cleaned: list[str] = []
 
     # ---------------------------------------------------------------- routes
     def close_manual(
@@ -299,6 +302,107 @@ class ClosureService:
                     "mode": "superseded",
                 },
                 success_line=f"Closing commit {{commit}} made in superseded mode: {reason}",
+            )
+        except Exception:
+            task_path.write_bytes(original)
+            raise
+        if outcome.exit_code != 0:
+            task_path.write_bytes(original)
+        return outcome
+
+    def defer_task(
+        self,
+        task_id: str,
+        *,
+        reason: str,
+        refs: list[str] | None = None,
+        paths: list[str] | None = None,
+        message: str | None = None,
+    ) -> ClosureOutcome:
+        """Move a task to the drawer as ``deferred`` in one commit, instead of closing it.
+
+        No evidence gates run: a deferred task has no run, tests or commits to show.
+        The evidence is a reason and any refs naming an ancestor commit or an existing
+        path. The task file moves to ``desk/drawer/tasks/<id>.md`` with status
+        ``deferred`` (outside the lifecycle: no ``current_node``, no ``history``), it
+        leaves the Board, and every other task whose ``depends_on`` named it (a macro
+        citing it) loses that entry in the same commit. The commit carries
+        ``Closeout-Mode: deferred`` with ``Closeout-Reason``, one ``Closeout-Ref`` per
+        ref and ``[skip ci]`` in the subject.
+        """
+        reason = " ".join((reason or "").split())
+        if not reason:
+            return ClosureOutcome(
+                1,
+                ["Defer needs a non-empty --reason saying why the task is deferred."],
+            )
+        cleaned_refs = [str(ref).strip() for ref in refs or [] if str(ref).strip()]
+        unresolved = [ref for ref in cleaned_refs if not self._ref_resolves(ref)]
+        if unresolved:
+            return ClosureOutcome(
+                1,
+                [f"Unresolvable --ref: {', '.join(unresolved)} (need an ancestor commit or an existing path)."],
+            )
+
+        task_path = self._task_path(task_id)
+        if not task_path.is_file():
+            return ClosureOutcome(1, [f"Task not found: {task_id}"])
+        drawer = DrawerService(self.root)
+        task_id = task_path.stem
+        target = drawer.drawer_task_path(task_id)
+        if target.exists():
+            return ClosureOutcome(1, [f"Drawer task already exists: {self._relative(target)}"])
+
+        # The drawer copy is a new document, so its deferred state never rewrites the
+        # lifecycle of the tracked task (which the state machine would refuse): extract
+        # the fields, reset the lifecycle fields, and let the model check the result.
+        from sldb.runtime.validation import extract_model_data
+        from sldb.runtime.validation import render_model_markdown
+
+        try:
+            payload = extract_model_data(TaskDoc, task_path.read_text(encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001 - an unreadable task cannot become a drawer task
+            return ClosureOutcome(1, [f"Task {task_id} cannot be deferred: its document does not extract as a task ({exc})."])
+        payload["id"] = str(payload.get("id") or task_path.stem)
+        payload["status"] = "deferred"
+        payload["current_node"] = ""
+        payload["history"] = []
+        payload["from_drawer"] = ""
+        try:
+            TaskDoc(**payload)
+            render_model_markdown(TaskDoc, payload)
+        except Exception as exc:  # noqa: BLE001 - refuse before writing anything
+            return ClosureOutcome(1, [f"Task {task_id} cannot be deferred as a drawer task: {exc}"])
+
+        target_rel = self._relative(target)
+        trailers = [
+            f"Task-Id: {task_id}",
+            "Closeout-Mode: deferred",
+            f"Closeout-Reason: {reason}",
+            *[f"Closeout-Ref: {ref}" for ref in cleaned_refs],
+            f"Drawer-Path: {target_rel}",
+        ]
+        subject = message or f"desk(drawer): defer {task_path.stem} [skip ci]"
+        original = task_path.read_bytes()
+        try:
+            outcome = self._close(
+                task_id,
+                route="deferred",
+                subject=subject,
+                trailers=trailers,
+                paths=list(paths or []),
+                explicit_paths=True,
+                run_gates=False,
+                deferred_to=target,
+                deferred_payload=payload,
+                index_entry={
+                    "task_id": task_id,
+                    "run_id": None,
+                    "run_dir": None,
+                    "session_sha256": None,
+                    "mode": "deferred",
+                },
+                success_line=f"Deferring commit {{commit}} made: {reason}; task deferred to {target_rel}",
             )
         except Exception:
             task_path.write_bytes(original)
@@ -743,8 +847,11 @@ class ClosureService:
         task_path: Path | None = None,
         extra_stage_paths: list[str] | None = None,
         run_gates: bool = True,
+        deferred_to: Path | None = None,
+        deferred_payload: dict[str, Any] | None = None,
     ) -> ClosureOutcome:
         self._gate_notes = []
+        self._deferred_cleaned = []
         sldb_before = self._sldb_snapshot()
         task_path = task_path or self._task_path(task_id)
         task_rel = self._relative(task_path)
@@ -780,6 +887,12 @@ class ClosureService:
         paths_to_remove: list[Path] = []
         # The close deletes the task and unroutes it from the Board; what else names it is left as it is and reported.
         dangling = dangling_referrers(self.root, task_path, excluded=(board_path,) if routed else ()) if task_bytes is not None else []
+        # A deferral also takes the task out of every other task's depends_on (the macros
+        # citing it): snapshot those files now, so a failure restores them byte for byte.
+        defer_candidates: list[Path] = (
+            self._depends_on_referrers(task_id, task_path) if deferred_to is not None and task_bytes is not None else []
+        )
+        defer_backups = {path: path.read_bytes() for path in defer_candidates}
 
         try:
             if task_bytes is not None:
@@ -787,7 +900,7 @@ class ClosureService:
                 # Record its body first so the closing commit does not erase it.
                 self._record_uncommitted_task(task_id, task_path, task_rel)
 
-            with doc_access.desk_transaction(self.root):
+            with doc_access.desk_transaction(self.root) as tx:
                 if routed and board_before is not None:
                     board_payload = doc_access.read_doc(board_path, BoardDoc)
                     references = [
@@ -800,8 +913,50 @@ class ClosureService:
                     self._git("add", "--", "desk/tasks/Board.md", check=False)
                     add_commit_path("desk/tasks/Board.md")
 
+                if deferred_to is not None and task_bytes is not None:
+                    # Before untracking: drop the depends_on field references to the moved
+                    # task. rewrite_referrers joins this transaction (and finds nothing on a
+                    # store-less desk), so any candidate it did not clean is edited by hand.
+                    cleaned = rewrite_referrers(
+                        self.root, task_path, None, transaction=tx, excluded=(board_path,) if routed else ()
+                    )
+                    cleaned_paths = {location.split(" (", 1)[0] for location in cleaned}
+                    for location in cleaned:
+                        rel = location.split(" (", 1)[0]
+                        self._git("add", "-A", "--", rel, check=False)
+                        add_commit_path(rel)
+                    for candidate in defer_candidates:
+                        rel = self._relative(candidate)
+                        if rel in cleaned_paths:
+                            continue
+                        text = candidate.read_text(encoding="utf-8")
+                        updated = self._without_depends_on(text, task_id)
+                        if updated == text:
+                            continue
+                        if tx is not None:
+                            tx.record(rel)
+                        candidate.write_text(updated, encoding="utf-8")
+                        cleaned.append(f"{rel} (depends_on)")
+                        cleaned_paths.add(rel)
+                        self._git("add", "-A", "--", rel, check=False)
+                        add_commit_path(rel)
+                    self._deferred_cleaned = cleaned
+
                 if task_bytes is not None:
                     doc_access.untrack_doc(self.root, task_path)
+
+                if deferred_to is not None and deferred_payload is not None and task_bytes is not None:
+                    deferred_to.parent.mkdir(parents=True, exist_ok=True)
+                    doc_access.create_doc(
+                        self.root,
+                        deferred_to,
+                        TaskDoc,
+                        deferred_payload,
+                        DrawerService.drawer_task_name(task_id),
+                    )
+                    drawer_rel = self._relative(deferred_to)
+                    self._git("add", "-A", "--", drawer_rel, check=False)
+                    add_commit_path(drawer_rel)
 
                 # Only what this close wrote: never a .sldb file that was already untracked
                 # (or already modified and left alone) before it started.
@@ -899,10 +1054,23 @@ class ClosureService:
                 task_path.write_bytes(task_bytes)
             if board_before is not None:
                 board_path.write_text(board_before, encoding="utf-8")
+            if deferred_to is not None:
+                if deferred_to.exists():
+                    deferred_to.unlink()
+                for candidate, saved in defer_backups.items():
+                    candidate.write_bytes(saved)
             if isinstance(sys.exc_info()[1], _NothingStaged):
                 return ClosureOutcome(1, [str(sys.exc_info()[1])])
             raise
 
+        if deferred_to is not None:
+            # The depends_on references this deferral removed are not dangling any more.
+            cleaned_paths = {location.split(" (", 1)[0] for location in self._deferred_cleaned}
+            dangling = [
+                item
+                for item in dangling
+                if not (item.referrer.field == "depends_on" and item.path in cleaned_paths)
+            ]
         alert_dangling(task_rel, dangling)
         commit = self._git("rev-parse", "HEAD")
         messages: list[str] = []
@@ -1785,6 +1953,64 @@ class ClosureService:
             return True
         except ValueError:
             return False
+
+    def _depends_on_referrers(self, task_id: str, task_path: Path) -> list[Path]:
+        """Every other task in ``desk/tasks/`` whose ``depends_on`` names ``task_id`` (a macro citing it)."""
+        tasks_dir = self.desk_root / "tasks"
+        found: list[Path] = []
+        if not tasks_dir.is_dir():
+            return found
+        for path in sorted(tasks_dir.glob("task-*.md")):
+            if path.resolve() == task_path.resolve():
+                continue
+            try:
+                payload = _frontmatter(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError, yaml.YAMLError):
+                continue
+            if task_id in doc_access.coerce_list(payload.get("depends_on") or []):
+                found.append(path)
+        return found
+
+    @staticmethod
+    def _without_depends_on(text: str, task_id: str) -> str:
+        """``text`` without ``task_id`` in the frontmatter ``depends_on`` block list.
+
+        Only the block form (``- <id>`` lines under the key) is edited; an inline list is
+        left to ``rewrite_referrers``, which handles the store-backed desks.
+        """
+        lines = text.splitlines(keepends=True)
+        if not lines or lines[0].strip() != "---":
+            return text
+        in_depends = False
+        changed = False
+        kept: list[str] = [lines[0]]
+        for line in lines[1:]:
+            if line.strip() == "---":
+                in_depends = False
+                kept.append(line)
+                continue
+            if line.startswith("depends_on:"):
+                in_depends = True
+                kept.append(line)
+                continue
+            if in_depends and line[:1] not in ("-", " ", "\t") and line.strip():
+                in_depends = False
+            if in_depends and line.strip().lstrip("-").strip().strip("'\"") == task_id and line.lstrip().startswith("-"):
+                changed = True
+                continue
+            kept.append(line)
+        if not changed:
+            return text
+        # A block list with no entries left becomes an explicit empty list.
+        result: list[str] = []
+        for index, line in enumerate(kept):
+            if line.startswith("depends_on:") and line.rstrip("\n").rstrip() == "depends_on:":
+                following = kept[index + 1].strip() if index + 1 < len(kept) else ""
+                if not (following.startswith("- ") or following == "-"):
+                    result.append("depends_on: []\n")
+                    continue
+            result.append(line)
+        return "".join(result)
 
     def _task_path(self, task_id: str) -> Path:
         try:

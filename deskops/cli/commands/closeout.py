@@ -60,13 +60,15 @@ test instead of an atom per file. Either way an append-only
             return self._commit(args)
         if command == "supersede":
             return self._supersede(args)
+        if command == "defer":
+            return self._defer(args)
         if command == "retire":
             return self._retire(args)
         if command == "resolved-by":
             return self._resolved_by(args)
         if command == "verify":
             return self._verify(args)
-        print("Usage: deskops closeout {commit|supersede|retire|resolved-by|verify} ...")
+        print("Usage: deskops closeout {commit|supersede|defer|retire|resolved-by|verify} ...")
         return 1
 
     def _retire(self, args: Any) -> int:
@@ -103,6 +105,20 @@ test instead of an atom per file. Either way an append-only
             args.task,
             reason=getattr(args, "reason", "") or "",
             refs=getattr(args, "ref", None),
+        )
+        for message in outcome.messages:
+            print(message)
+        return outcome.exit_code
+
+    def _defer(self, args: Any) -> int:
+        root = _task_root(args)
+        service = ClosureService(root, DeskopsOperations(root))
+        outcome = service.defer_task(
+            args.task,
+            reason=getattr(args, "reason", "") or "",
+            refs=getattr(args, "ref", None),
+            paths=getattr(args, "paths", None),
+            message=getattr(args, "message", None),
         )
         for message in outcome.messages:
             print(message)
