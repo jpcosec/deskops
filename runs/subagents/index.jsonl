@@ -301,3 +301,4 @@
 {"task_id": "task-dispatch-reap-integrate-y-la-busqueda-del-store-funcionan-con-sldb-fuera-de-git-y-desde-cualquier-ch", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-el-reap-registra-si-limits-exceeded-fue-por-turnos-o-por-duracion", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-deskops-desk-update-apply-tambien-recorre-desk-drawer-tasks", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-la-compuerta-de-evidencia-de-closeout-acepta-los-tests-del-toolchain-del-repo-no-solo-py-bajo-tests", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
