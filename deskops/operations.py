@@ -29,7 +29,6 @@ from deskops.paths import data_path
 from deskops.runtime import Task
 from deskops.services.atoms import AtomCreateResult
 from deskops.services.atoms import AtomMergeResult
-from deskops.services.atoms import AtomSplitResult
 from deskops.services.atoms import AtomValidationRecord
 from deskops.services.closure import CloseoutGateReport
 from deskops.services.tasks import TaskBundle
@@ -47,7 +46,6 @@ __all__ = [
     "ARTIFACT_SUBJECTS",
     "AtomCreateResult",
     "AtomMergeResult",
-    "AtomSplitResult",
     "AtomValidationRecord",
     "CloseoutGateReport",
     "DeskopsOperations",
@@ -287,21 +285,6 @@ class DeskopsOperations:
             from_graph=from_graph,
             from_diagram=from_diagram,
             graph_path=graph_path,
-        )
-
-    def split_atom(
-        self,
-        selector: str,
-        *,
-        into_ids: list[str],
-        section_flags: list[str] | None = None,
-        force: bool = False,
-    ) -> AtomSplitResult:
-        return self.atoms.split_atom(
-            selector,
-            into_ids=into_ids,
-            section_flags=section_flags,
-            force=force,
         )
 
     def merge_atom(

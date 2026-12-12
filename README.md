@@ -240,7 +240,7 @@ Current commands (`deskops --help` is authoritative; `docs/operator-manual.md` d
 - `deskops closeout commit/supersede/retire/verify`
 - `deskops repo register/whoami/remove`
 - `deskops desk install/migrate/replace/update`
-- `deskops atoms ...` (namespaces, crossroads, protoatoms, create/split/merge/delete/validate/reorganize/tree)
+- `deskops atoms ...` (namespaces, crossroads, protoatoms, create/merge/delete/validate/reorganize/tree)
 - `deskops graph build/neighbors/missing/reflect`
 - `deskops materialize`, `deskops drift check`
 - `deskops runtime init/status/attach/stop/workers/supervise/template`

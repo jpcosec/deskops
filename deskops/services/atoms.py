@@ -1,7 +1,7 @@
-"""Atom domain service: create, validate, reorganize, split, merge, retarget, delete.
+"""Atom domain service: create, validate, reorganize, merge, retarget, delete.
 
 Every atom write goes through ``deskops.doc_access`` and the desk's
-``sldb.api.transaction``; split and merge each run inside one ``desk_transaction``
+``sldb.api.transaction``; merge runs inside one ``desk_transaction``
 block so a failure restores the original files and store entries.
 """
 
@@ -40,15 +40,6 @@ class AtomValidationRecord:
     doc_id: str
     path: Path
     errors: list[str]
-
-
-@dataclass(slots=True)
-class AtomSplitResult:
-    original_id: str
-    original_path: Path
-    created: list[DocumentRecord]
-    redirect_kept: bool
-    inbound_references: list[str]
 
 
 @dataclass(slots=True)
@@ -447,69 +438,6 @@ class AtomsService:
             provenance=provenance,
         )
 
-    def split_atom(
-        self,
-        selector: str,
-        *,
-        into_ids: list[str],
-        section_flags: list[str] | None = None,
-        force: bool = False,
-    ) -> AtomSplitResult:
-        self.ensure_workspace()
-        path = self._resolve_artifact_selector("artifact.atom", self.desk_root / "atoms", selector)
-        payload = self._read_doc(path, AtomDoc)
-        atom_id = str(payload.get("id") or path.stem)
-        inbound_references = [item.location for item in referrers_of(self.root, path)]
-        if inbound_references and not force:
-            refs = "; ".join(inbound_references)
-            raise ValueError(
-                f"Refusing to split {atom_id}; inbound references found: {refs}. "
-                "Re-run with --force to keep the original as a redirect stub without rewriting referrers."
-            )
-
-        normalized_ids = [str(item).strip() for item in into_ids if str(item).strip()]
-        if len(normalized_ids) < 2:
-            raise ValueError("Atom split requires at least two target ids via --into.")
-        if len(set(normalized_ids)) != len(normalized_ids):
-            raise ValueError("Atom split target ids must be unique.")
-        if atom_id in normalized_ids:
-            raise ValueError(f"Atom split target ids must not include the source atom id {atom_id}.")
-
-        sections = self._split_atom_answer_sections(str(payload.get("answer") or ""))
-        assignments = self._resolve_atom_split_assignments(normalized_ids, sections, section_flags or [])
-        new_payloads: dict[str, dict[str, Any]] = {}
-        for target_id in normalized_ids:
-            heading, content = assignments[target_id]
-            new_payloads[target_id] = {
-                "id": target_id,
-                "title": f"{payload['title']} — {heading}",
-                "five_wh_one_plus": payload["five_wh_one_plus"],
-                "answer": content,
-                "tags": list(payload.get("tags") or []),
-                "provenance": payload.get("provenance"),
-            }
-            validated(AtomDoc, new_payloads[target_id])
-
-        created: list[DocumentRecord] = []
-
-        with doc_access.desk_transaction(self.root):
-            for target_id in normalized_ids:
-                new_payload = new_payloads[target_id]
-                new_path = self._atom_doc_path(target_id, list(new_payload.get("tags") or []))
-                doc_access.create_doc(self.root, new_path, AtomDoc, new_payload, target_id)
-                created.append(DocumentRecord(kind="atom", doc_id=target_id, path=new_path))
-
-            payload["answer"] = self._render_atom_split_redirect_answer(atom_id, normalized_ids)
-            self._write_doc(path, AtomDoc, payload)
-
-        return AtomSplitResult(
-            original_id=atom_id,
-            original_path=path,
-            created=created,
-            redirect_kept=True,
-            inbound_references=inbound_references,
-        )
-
     def merge_atom(
         self,
         selector: str,
@@ -726,92 +654,6 @@ class AtomsService:
             return None
         locator_text = str(provenance_locator or "").strip()
         return f"{path_text}::{locator_text}" if locator_text else path_text
-
-    def _split_atom_answer_sections(self, answer: str) -> list[tuple[str, str]]:
-        trimmed = answer.strip()
-        if not trimmed:
-            raise ValueError("Source atom answer is empty; nothing to split.")
-        matches = list(re.finditer(r"^(#{2,6})\s+(.+?)\s*$", answer, flags=re.MULTILINE))
-        if not matches:
-            raise ValueError(
-                "Source atom answer does not contain markdown subsections. Add heading-based sections under ## Answer or pass a differently structured atom."
-            )
-        leading = answer[:matches[0].start()].strip()
-        if leading:
-            raise ValueError(
-                "Source atom answer contains content before the first subsection heading; split only supports heading-based sections that start immediately in the answer body."
-            )
-        sections: list[tuple[str, str]] = []
-        for index, match in enumerate(matches):
-            heading = match.group(2).strip()
-            end = matches[index + 1].start() if index + 1 < len(matches) else len(answer)
-            content = answer[match.end():end].strip()
-            if not content:
-                raise ValueError(f"Source atom subsection '{heading}' is empty.")
-            sections.append((heading, content))
-        return sections
-
-    def _resolve_atom_split_assignments(
-        self,
-        into_ids: list[str],
-        sections: list[tuple[str, str]],
-        section_flags: list[str],
-    ) -> dict[str, tuple[str, str]]:
-        by_heading = {heading: content for heading, content in sections}
-        if len(by_heading) != len(sections):
-            raise ValueError("Source atom answer subsection headings must be unique to support atom splitting.")
-
-        if not section_flags:
-            if len(sections) != len(into_ids):
-                raise ValueError(
-                    f"Source atom answer exposes {len(sections)} subsection(s) but --into lists {len(into_ids)} target ids. "
-                    "Provide --section NEW_ATOM_ID:SECTION_HEADING for each target or align the counts."
-                )
-            return {
-                target_id: (heading, content)
-                for target_id, (heading, content) in zip(into_ids, sections, strict=True)
-            }
-
-        assignments: dict[str, tuple[str, str]] = {}
-        for raw_flag in section_flags:
-            target_id, separator, heading = str(raw_flag).partition(":")
-            target_id = target_id.strip()
-            heading = heading.strip()
-            if not separator or not target_id or not heading:
-                raise ValueError(
-                    f"Invalid --section value '{raw_flag}'. Expected NEW_ATOM_ID:SECTION_HEADING."
-                )
-            if target_id not in into_ids:
-                raise ValueError(
-                    f"Section assignment references unknown target id '{target_id}'. Known ids: {', '.join(into_ids)}"
-                )
-            if target_id in assignments:
-                raise ValueError(f"Section assignment for {target_id} was provided more than once.")
-            if heading not in by_heading:
-                available = ", ".join(heading_name for heading_name, _ in sections)
-                raise ValueError(
-                    f"Section heading '{heading}' was not found in the source atom answer. Available headings: {available}"
-                )
-            content = by_heading[heading]
-            if any(existing_heading == heading for existing_heading, _ in assignments.values()):
-                raise ValueError(f"Section heading '{heading}' was assigned more than once.")
-            assignments[target_id] = (heading, content)
-
-        missing = [target_id for target_id in into_ids if target_id not in assignments]
-        if missing:
-            raise ValueError(
-                f"Missing --section assignment for target ids: {', '.join(missing)}"
-            )
-        return assignments
-
-    def _render_atom_split_redirect_answer(self, atom_id: str, target_ids: list[str]) -> str:
-        bullets = "\n".join(f"- atom:{target_id}" for target_id in target_ids)
-        return (
-            f"This atom has been split. Use the child atoms below instead of expanding atom:{atom_id} further.\n\n"
-            "Redirect targets:\n"
-            f"{bullets}\n\n"
-            "The original atom is intentionally kept as a redirect stub so existing inbound references continue to resolve until callers are rerouted."
-        )
 
     def _detect_atom_merge_ambiguities(
         self,

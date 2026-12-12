@@ -1,11 +1,11 @@
 usage: deskops atoms [-h]
-                     {add-namespace,list,reorganize,show,validate,create,delete,split,merge,crossroad,proto,type,tree,citations}
+                     {add-namespace,list,reorganize,show,validate,create,delete,merge,crossroad,proto,type,tree,citations}
                      ...
 
 Atom model and namespace management.
 
 positional arguments:
-  {add-namespace,list,reorganize,show,validate,create,delete,split,merge,crossroad,proto,type,tree,citations}
+  {add-namespace,list,reorganize,show,validate,create,delete,merge,crossroad,proto,type,tree,citations}
     add-namespace       Declare an atom tag namespace, with its meaning and
                         use, in .sldb/store.yaml.
     list                Deprecated alias for `deskops list atoms`; list all
@@ -19,8 +19,6 @@ positional arguments:
     create              Create one atom from a pill, graph finding, or diagram
                         source while preserving exact provenance.
     delete              Delete one atom after checking inbound references.
-    split               Split one atom into new atoms while keeping the
-                        original as a redirect stub.
     merge               Merge one source atom into an existing target atom
                         while rewriting inbound references.
     crossroad           Write the crossroad of a domain path: the mandatory

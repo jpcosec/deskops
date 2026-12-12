@@ -1603,41 +1603,6 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
             mutates=True,
         ),
         Command(
-            path=("atoms", "split"),
-            help="Split one atom into new atoms while keeping the original as a redirect stub.",
-            args=(
-                A("doc_id", help=f"Atom selector. {SELECTOR_HELP}"),
-                A(
-                    "--into",
-                    nargs="+",
-                    required=True,
-                    metavar="NEW_ATOM_ID",
-                    help="New atom ids to create from the source atom. Provide at least two.",
-                ),
-                A(
-                    "--section",
-                    action="append",
-                    default=[],
-                    metavar="NEW_ATOM_ID:SECTION_HEADING",
-                    help=(
-                        "Assign a created atom id to a specific markdown heading inside the source atom answer. "
-                        "Repeat once per target. When omitted, sections are assigned to --into ids in order."
-                    ),
-                ),
-                ROOT_ARG,
-                A(
-                    "--force",
-                    action="store_true",
-                    help=(
-                        "Proceed even when inbound atom:<id> references exist. The original atom is kept as a redirect stub; "
-                        "referrers are not rewritten automatically."
-                    ),
-                ),
-            ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
-            mutates=True,
-        ),
-        Command(
             path=("atoms", "merge"),
             help="Merge one source atom into an existing target atom while rewriting inbound references.",
             args=(

@@ -86,28 +86,6 @@ class AtomsCLI:
             print(f"Store untracked: {'yes' if record.kind == 'atom-untracked' else 'no'}")
             return 0
 
-        if args.atoms_command == "split":
-            try:
-                result = operations.split_atom(
-                    args.doc_id,
-                    into_ids=list(args.into or []),
-                    section_flags=list(args.section or []),
-                    force=bool(getattr(args, "force", False)),
-                )
-            except (FileNotFoundError, ValueError, FileExistsError, RuntimeError) as exc:
-                print(f"Error: {exc}")
-                return 1
-            print(f"Split atom {result.original_id}")
-            print(f"Original path: {result.original_path}")
-            for record in result.created:
-                print(f"Created atom {record.doc_id} at {record.path}")
-            print(f"Original kept as redirect stub: {'yes' if result.redirect_kept else 'no'}")
-            if result.inbound_references:
-                print("Inbound references acknowledged:")
-                for item in result.inbound_references:
-                    print(f"- {item}")
-            return 0
-
         if args.atoms_command == "merge":
             try:
                 result = operations.merge_atom(

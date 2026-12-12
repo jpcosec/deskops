@@ -580,7 +580,7 @@ def write_doc(root: Path, path: Path, model: type[Any], payload: dict[str, Any])
         # Headings and frontmatter keys the template never declares are dropped by
         # extraction; refuse when the rewrite would erase one. A heading counts only
         # if re-rendering the file's own payload loses it, so replacing a field that
-        # carries a heading (atoms split/merge) is not refused.
+        # carries a heading (atoms merge) is not refused.
         kept = set((render_model_markdown(model, extract_model_data(model, existing)) + "\n").splitlines())
         erased = [line for line in find_structural_noise(model, existing, path.name).undeclared if line not in kept]
         erased += [f"frontmatter key '{key}'" for key in undeclared_frontmatter_keys(model, existing)]

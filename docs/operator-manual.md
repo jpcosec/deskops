@@ -1301,10 +1301,7 @@ Merge rewrites every reference to the source atom so that it names the target,
 in the same transaction as the merge. It covers fields such as a task's
 `atoms`, `atom:atom-<source>` anywhere in a task or issue, and a bare
 `atom-<source>` under a Related Atoms heading. The source stays as a redirect
-stub. `atoms delete` and `atoms split` find the same references. `atoms split` is not shown here: since CC35a sldb
-refuses headings inside a field, so a sectioned atom cannot be written through
-the CLI (see the drawer entry
-task-atoms-split-no-se-puede-alimentar-por-el-cli-desde-cc35a-sldb-rechaza-encabezados-en-el-field).
+stub. `atoms delete` finds the same references.
 
 ```bash runnable
 deskops add atom --root . \
@@ -1701,7 +1698,7 @@ This table maps every CLI verb to the section that documents it.
 | `repo register/whoami/remove` | Repository identity and the ecosystem registry |
 | `desk install/migrate/update` | Desk scaffold, migration, and repair |
 | `desk replace` | Replace text in an unmodeled desk file |
-| `atoms add-namespace/list/reorganize/show/validate/create/delete/split/merge/crossroad/proto/type/tree` | Atoms |
+| `atoms add-namespace/list/reorganize/show/validate/create/delete/merge/crossroad/proto/type/tree` | Atoms |
 | `graph build/neighbors/missing/reflect` | Graph |
 | `materialize` | Roles, materialization, and drift |
 | `drift check` | Roles, materialization, and drift |

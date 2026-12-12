@@ -5,7 +5,7 @@
   byte for byte as they were, and ``sldb stores check`` says the same.
 - An update whose ``expected_source_hash`` is stale fails with the deskops conflict message.
 - A document edited by hand and not reindexed still takes ``deskops edit``.
-- A failure inside sldb during split or merge rolls the created and rewritten files back.
+- A failure inside sldb during merge rolls the created and rewritten files back.
 - The closeout commit carries the store delta it causes.
 """
 
@@ -312,56 +312,6 @@ def test_merge_restores_referrers_and_atoms_when_the_target_update_fails(
     for path, original in originals.items():
         assert path.read_bytes() == original, f"{path} was not restored"
     assert "atom:atom-source-guidance" in referrer_path.read_text(encoding="utf-8")
-    assert _store_check(root) == before_check
-
-
-def test_split_restores_source_and_store_when_the_second_atom_create_fails(
-    lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from sldb.api import track_document_file
-    from sldb.runtime.validation import render_model_markdown
-
-    root = lifecycle_desk
-    operations = DeskopsOperations(root)
-    # An atom whose answer carries section headings is what split works on. sldb refuses
-    # such headings on `create` (structural noise under the default policy), so the atom
-    # is written and tracked the way `desk update --apply` tracks a hand-written one.
-    source_path = root / "desk" / "atoms" / "atom-splittable-guidance.md"
-    source_path.write_text(
-        render_model_markdown(
-            AtomDoc,
-            {
-                "id": "atom-splittable-guidance",
-                "title": "Splittable Guidance",
-                "five_wh_one_plus": "how",
-                "answer": (
-                    "### Rerouting\n\n"
-                    "Preserve downstream resolution by keeping a redirect stub.\n\n"
-                    "### Validation\n\n"
-                    "Block mutation when inbound references are still present.\n"
-                ),
-                "tags": [],
-            },
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    track_document_file(root / ".sldb", "AtomDoc", source_path, name="atom-splittable-guidance", pythonpath=str(ROOT), force=True)
-    created_paths = [
-        root / "desk" / "atoms" / "atom-rerouting-guidance.md",
-        root / "desk" / "atoms" / "atom-validation-guidance.md",
-    ]
-    original_source = source_path.read_bytes()
-    before_check = _store_check(root)
-    calls = _fail_sldb_call(monkeypatch, "create_document", 2)
-
-    with pytest.raises(RuntimeError, match="injected create_document failure"):
-        operations.split_atom("atom-splittable-guidance", into_ids=["atom-rerouting-guidance", "atom-validation-guidance"])
-
-    assert calls["count"] == 2
-    assert source_path.read_bytes() == original_source
-    for path in created_paths:
-        assert not path.exists(), f"{path} survived the failed split"
     assert _store_check(root) == before_check
 
 

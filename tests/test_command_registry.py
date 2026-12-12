@@ -127,7 +127,6 @@ MUTATING_COMMANDS: set[tuple[str, ...]] = {
     ("atoms", "reorganize"),
     ("atoms", "create"),
     ("atoms", "delete"),
-    ("atoms", "split"),
     ("atoms", "merge"),
     ("atoms", "crossroad"),
     ("atoms", "proto"),

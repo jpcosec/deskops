@@ -352,7 +352,7 @@ El real difiere del de la propuesta (647 átomos, 59 pills): hoy hay **657 átom
 | `atom-atom-candidates-come-from-durable-answers` | `decision` | define de donde salen los candidatos a atomo (respuestas durables, residuo de closeout); criterio de proceso permanente |
 | `atom-atom-folder-axis-is-one-configurable-tag-namespace` | `codigo` | deskops/deskops/config.py:95 atom_folder_axis y doc_access.py:612-631 (eje, error si no es namespace registrado); tests/ cubre object:licitaciones |
 | `atom-atom-lifecycle-includes-validate-and-delete-with-inbound-reference-guard` | `codigo` | deskops/deskops/services/atoms.py:315,330 validate_atoms/delete_atom(force) y cli/registry.py:1351 atoms validate |
-| `atom-atom-lifecycle-is-complete-create-from-source-split-merge` | `codigo` | deskops/deskops/operations.py:265-275 (from_pill), 281 split_atom, 296 merge_atom |
+| `atom-atom-lifecycle-is-complete-create-from-source-split-merge` | `codigo` | deskops/deskops/operations.py:265-275 (from_pill), 296 merge_atom |
 | `atom-atom-references-carry-roles` | `codigo` | deskops/deskops/atom_references.py:17 ALLOWED_ROLES = (references, documents, specifies, constrains, validates) |
 | `atom-atomdoc-e-inboxnotedoc-ganan-conversation-ref-add-atom-message-send-y-list-atoms-aceptan-conv` | `codigo` | deskops/deskops/models/atom.py:103,147 conversation_ref y cli/registry.py:161,219,675 flag --conv |
 | `atom-atoms-answer-one-question` | `invariante` | cada atomo responde exactamente una pregunta 5WH1+ y no lleva relaciones salientes; regla entre atomo y materializaciones (ver deskops/deskops/models/atom.py) |
