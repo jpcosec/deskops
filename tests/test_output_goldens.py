@@ -118,20 +118,40 @@ def _check_golden(relative_path: str, actual: str, request: pytest.FixtureReques
     assert actual == expected, f"golden mismatch: {relative_path}"
 
 
-_SHORT_OPTION_METAVAR_RE = re.compile(r"(?m)^(\s+-\w) (\S+), (--[\w-]+) \2$")
+_REPEATED_METAVAR_RE = re.compile(r"(?m)^(\s+(?:-\w|--[\w-]+)) (\S+), (--[\w-]+) \2$")
 
 
 def _unwrap_usage(text: str) -> str:
     """Collapse the leading `usage:` block into one line and use 3.13 option spelling.
 
-    3.12 lists a short option with its metavar (`-m MESSAGE, --message MESSAGE`);
-    3.13 lists it once (`-m, --message MESSAGE`).
+    3.12 lists an option with its metavar on every alias (`-m MESSAGE, --message MESSAGE`,
+    `--conversation-ref CONVERSATION_REF, --conv CONVERSATION_REF`); 3.13 lists it once,
+    on the last alias (`-m, --message MESSAGE`, `--conversation-ref, --conv CONVERSATION_REF`).
     """
-    text = _SHORT_OPTION_METAVAR_RE.sub(r"\1, \3 \2", text)
+    text = _REPEATED_METAVAR_RE.sub(r"\1, \3 \2", text)
     if not text.startswith("usage:"):
         return text
     usage, sep, rest = text.partition("\n\n")
     return " ".join(usage.split()) + sep + rest
+
+
+@pytest.mark.parametrize(
+    "spelling_312, spelling_313",
+    [
+        ("  -m MESSAGE, --message MESSAGE\n", "  -m, --message MESSAGE\n"),
+        (
+            "  --conversation-ref CONVERSATION_REF, --conv CONVERSATION_REF\n",
+            "  --conversation-ref, --conv CONVERSATION_REF\n",
+        ),
+    ],
+)
+def test_unwrap_usage_normalizes_repeated_metavar_across_python_versions(
+    spelling_312: str, spelling_313: str
+) -> None:
+    # 3.12 repeats the metavar on every alias; 3.13 prints it only on the last one.
+    # Both spellings must normalize to the 3.13 form so the goldens compare equal.
+    assert _unwrap_usage(spelling_312) == spelling_313
+    assert _unwrap_usage(spelling_313) == spelling_313
 
 
 def _make_fixture_repo(destination: Path) -> Path:

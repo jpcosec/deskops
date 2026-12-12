@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pytest:
     runs-on: ubuntu-latest
@@ -26,7 +30,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install "git+https://github.com/jpcosec/sldb.git@main"
-          python -m pip install -e . pytest pytest-asyncio
+          python -m pip install -e ".[dev]" pytest-asyncio
 
       - name: Configure git identity for tests that create commits
         run: |
@@ -40,7 +44,9 @@ jobs:
         run: sldb stores build --store .sldb
 
       - name: Run tests
-        run: python -m pytest tests -q
+        # -n 2: two xdist workers on the standard 16 GB GitHub runner (pyproject
+        # caps the full suite at 4 workers); the serial run took over an hour.
+        run: python -m pytest tests -q -n 2
 
       - name: Check the store rebuilds from the versioned sources
         run: sldb stores build --check --store .sldb

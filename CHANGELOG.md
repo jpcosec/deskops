@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `fix(ci)`: el workflow `tests` vuelve a verde y baja de tiempo: la normalización de goldens de ayuda (`tests/test_output_goldens.py`) cubre también los alias largo+largo (`--conversation-ref X, --conv X` en 3.12 vs `--conversation-ref, --conv X` en 3.13), no solo los cortos; el CI instala `.[dev]` (trae `pytest-xdist`), corre `pytest -n 2` y cancela la corrida anterior del mismo ref (`concurrency`, `group: tests-${{ github.ref }}`).
+
 - `fix(workspace)`: un documento retirado con `deskops retire` ya no se resiembra: `seed_desk` excluye las semillas cuyo path registra `desk/retirements.jsonl`, así el siguiente `add task` o `drawer remove` (que siembran el desk vía `ensure_workspace`) no vuelve a escribirlo (`deskops/desk_seed.py`; `tests/test_retire_cli.py`).
 - `fix(migrate)`: `deskops desk migrate` retira del store los modelos `deskops.models:` ya retirados del paquete (p. ej. `RoutineDoc`) que un desk viejo siga declarando: los desregistra con sus documentos des-trackeados (los archivos Markdown quedan intactos) y el desk vuelve a ser usable (antes todo comando fallaba al importar la clase inexistente, incluido el propio `migrate` que `doctor` proponía); `deskops doctor` nombra esos modelos y propone `deskops desk migrate --root <repo>` (`deskops/desk_inspection.py`, `deskops/cli/commands/doctor.py`; `tests/test_desk_migrate.py`).
 
