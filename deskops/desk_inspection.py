@@ -382,9 +382,7 @@ def _dedupe(items: list[str]) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# Desk-local task type registration and legacy task_type migration (GC01).
+# Desk-local task type registration (GC01).
 #
 # A desk adds its own task types as `desk/models/*.py` subclasses (DC7); `desk update
-# --apply` registers them with `sldb add_model` and `pythonpath` = the desk root. Legacy
-# `task_type` strings are then re-tracked under the model their canonical type names
-# (TaskDoc precisión 4).
+# --apply` registers them with `sldb add_model` and `pythonpath` = the desk root.

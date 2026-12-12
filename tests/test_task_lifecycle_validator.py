@@ -331,15 +331,15 @@ ACTIVE_ERROR = "status: 'ready_for_testing' does not follow history 'task_activa
 
 
 def test_desk_update_reports_an_inconsistent_task_and_does_not_write_it(lifecycle_desk: Path, capsys) -> None:
-    """An untracked task with a legacy task_type (a pending migration) and a status no transition
-    wrote nor the legacy table decides: desk update lists it and --apply neither migrates nor
-    tracks it, and exits 1 while it waits for its owner."""
+    """An untracked task with a status no transition wrote nor the legacy table decides:
+    desk update lists it and --apply neither writes nor tracks it, and exits 1 while it waits
+    for its owner."""
     from deskops.models.task_lifecycle import UNMIGRATABLE_SUGGESTION
 
     root = lifecycle_desk
     text = (
         "---\nid: task-legacy\nstatus: ready_for_testing\ncurrent_node: ritual-testing\nhistory:\n- "
-        "task_activates\ntask_type: code\n---\n\n"
+        "task_activates\ntask_type: task.code\n---\n\n"
         "# Legacy\n\n## Goal\n\ng\n"
     )
     task = root / "desk" / "tasks" / "task-legacy.md"
@@ -350,7 +350,6 @@ def test_desk_update_reports_an_inconsistent_task_and_does_not_write_it(lifecycl
     out = capsys.readouterr().out
     assert "- Invalid task documents (not written): 1 task(s)" in out
     assert line in out
-    assert "Pending task type migration" not in out
 
     assert main(["desk", "update", "--root", str(root), "--apply"]) == 1
     assert line in capsys.readouterr().out

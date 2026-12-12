@@ -4,8 +4,8 @@ Covers each Done When line of task-gc01: the seven factory subclasses and their 
 evidence (the activation receipts are the RuleDoc seeds of CC32), `add task --task-type` (registered-only +
 default + envelope note), the
 store family ``model <= TaskCodeDoc``, closeout reading evidence from the type, `--evidence`
-as a floor, the desk-local type registration (DC7), the legacy ``task_type`` migration, and
-the removal of ``TASK_TYPE_EVIDENCE``.
+as a floor, the desk-local type registration (DC7), the absence of a legacy ``task_type``
+migration in ``desk update``, and the removal of ``TASK_TYPE_EVIDENCE``.
 """
 
 from __future__ import annotations
@@ -436,47 +436,18 @@ class TaskCliDoc(TaskCodeDoc):
     assert check.returncode == 0, check.stdout + check.stderr
 
 
-# ------------------------------------------------------------------ migration
-def test_legacy_task_type_migrates_idempotently(tmp_path: Path) -> None:
+# ------------------------------------------------------------------ no legacy task_type migration
+def test_legacy_task_type_is_not_migrated_by_desk_update(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     _init(root)
     path = _write_legacy_task(root, "task-legacy", "implementation")
-
-    _cli(root, "desk", "update", "--apply")
-    assert _frontmatter(path)["task_type"] == "task.code"
-
-    found = _sldb(
-        root,
-        "find",
-        "task-legacy",
-        "--in",
-        "physical",
-        "--type",
-        "doc",
-        "--where",
-        "model <= TaskCodeDoc",
-        "--store",
-        ".sldb",
-        "--format",
-        "json",
-    )
-    assert [r["model"] for r in json.loads(found.stdout)["results"]] == ["TaskCodeDoc"]
-
     before = path.read_bytes()
-    second = _cli(root, "desk", "update", "--apply")
-    assert "Desk is up to date." in second.stdout
-    assert path.read_bytes() == before
-
-
-def test_unknown_legacy_task_type_migrates_to_code_with_a_report(tmp_path: Path) -> None:
-    root = tmp_path / "repo"
-    _init(root)
-    path = _write_legacy_task(root, "task-weird", "reflection")
 
     result = _cli(root, "desk", "update", "--apply")
-    assert _frontmatter(path)["task_type"] == "task.code"
-    assert "unknown legacy task_type 'reflection'" in result.stdout
-    assert "migrated to task.code" in result.stdout
+    assert _frontmatter(path)["task_type"] == "implementation"
+    assert path.read_bytes() == before
+    assert "migrated" not in result.stdout
+    assert "Pending task type migration" not in result.stdout
 
 
 # ------------------------------------------------------------------ no flat mapping left

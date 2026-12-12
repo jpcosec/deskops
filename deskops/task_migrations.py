@@ -1,5 +1,5 @@
-"""Migrations of old task documents: old task_type keys, local task-type models, legacy states
-and frontmatter keys. Kept until the migrations are retired (their own task)."""
+"""Migrations of old task documents: local task-type models, legacy states and frontmatter keys.
+Kept until the migrations are retired (their own task)."""
 
 from __future__ import annotations
 
@@ -15,10 +15,6 @@ import yaml
 
 _FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
-#: The legacy ``task_type`` values that map onto a known type (the same map the migration
-#: uses). Anything else is an unknown legacy value and migrates to ``task.code``.
-LEGACY_TASK_TYPE_KEYS = frozenset({"code", "implementation", "test", "docs", "spec", "design", "external", ""})
-
 
 def _task_frontmatter(path: Path) -> tuple[dict, str] | None:
     text = path.read_text(encoding="utf-8")
@@ -27,13 +23,6 @@ def _task_frontmatter(path: Path) -> tuple[dict, str] | None:
         return None
     data = yaml.safe_load(match.group(1)) or {}
     return (data if isinstance(data, dict) else {}), text
-
-
-def _frontmatter_task_type(path: Path) -> str:
-    parsed = _task_frontmatter(path)
-    if parsed is None:
-        return ""
-    return str(parsed[0].get("task_type") or "").strip()
 
 
 def discover_local_task_type_models(desk_dir: Path) -> list[tuple[str, str]]:
@@ -110,147 +99,6 @@ def register_local_task_type_models(root: Path) -> list[str]:
         except Exception as exc:
             raise RuntimeError(f"could not register desk-local task type {class_name}: {exc}") from exc
         changes.append(f"registered {class_name} from {module_ref}")
-    return changes
-
-
-def _task_type_migration_plan(root: Path) -> list[dict]:
-    """Per-task migration plan for ``desk/tasks``, including the canonical type and target model."""
-    from deskops.models.task_types import LEGACY_TASK_TYPE_MAP, canonical_task_type_name
-    from deskops.operations import DeskopsOperations
-
-    tasks_dir = root / "desk" / "tasks"
-    if not tasks_dir.is_dir():
-        return []
-    operations = DeskopsOperations(root)
-    registry = operations.registered_task_types()
-    fallback = registry.get("task.code")
-    plan: list[dict] = []
-    for path in sorted(tasks_dir.glob("*.md")):
-        if path.name == "Board.md" or path.name.startswith("board-"):
-            continue
-        try:
-            raw = _frontmatter_task_type(path)
-        except (yaml.YAMLError, UnicodeDecodeError):
-            continue  # legacy_task_states reports it as an invalid task; nothing here writes it
-        canonical = raw if raw in registry else canonical_task_type_name(raw)
-        target = registry.get(canonical) or fallback
-        plan.append(
-            {
-                "path": path,
-                "raw": raw,
-                "canonical": canonical,
-                "target_cls": target,
-                "target_name": target.__name__ if target is not None else "TaskDoc",
-                "unknown": bool(raw) and raw not in registry and raw not in LEGACY_TASK_TYPE_MAP,
-                "lifecycle_errors": _task_lifecycle_errors(path),
-            }
-        )
-    return plan
-
-
-def _task_lifecycle_errors(path: Path) -> list[str]:
-    """Why the task's lifecycle is inconsistent (``TaskDoc``'s validator); such a task is not written (CC37)."""
-    from deskops.models.task_lifecycle import lifecycle_errors
-
-    data = (_task_frontmatter(path) or ({}, ""))[0]
-    history = data.get("history") or []
-    return lifecycle_errors(
-        str(data.get("status") or ""),
-        str(data.get("current_node") or ""),
-        [str(h) for h in history] if isinstance(history, list) else [str(history)],
-    )
-
-
-def _inconsistent_task_line(item: dict, rel: str) -> str:
-    return f"inconsistent task lifecycle in {rel}, not written: {'; '.join(item['lifecycle_errors'])}"
-
-
-def pending_task_type_migration(root: Path) -> list[str]:
-    """The change lines ``migrate_task_types`` would apply, so the dry run can list them."""
-    from sldb.api.stores.doc_status import doc_status
-
-    store_dir = root / ".sldb"
-    lines: list[str] = []
-    for item in _task_type_migration_plan(root):
-        path = item["path"]
-        rel = path.relative_to(root).as_posix()
-        if item["lifecycle_errors"]:
-            lines.append(_inconsistent_task_line(item, rel))
-            continue
-        tracked_model = None
-        if store_dir.exists():
-            status = doc_status(store_dir, rel)
-            if status.exists:
-                tracked_model = status.model
-        needs_rewrite = item["raw"] != item["canonical"]
-        needs_retrack = store_dir.exists() and tracked_model != item["target_name"]
-        if not needs_rewrite and not needs_retrack:
-            continue
-        lines.append(_task_type_migration_line(item, rel))
-    return lines
-
-
-def _task_type_migration_line(item: dict, rel: str) -> str:
-    if item["unknown"]:
-        return (
-            f"unknown legacy task_type {item['raw']!r} in {rel}: migrated to {item['canonical']} "
-            f"(tracked as {item['target_name']})"
-        )
-    return f"migrated {rel}: task_type {item['raw']!r} -> {item['canonical']!r} (tracked as {item['target_name']})"
-
-
-def _rewrite_task_type(path: Path, canonical: str) -> None:
-    parsed = _task_frontmatter(path)
-    if parsed is None:
-        return
-    data, text = parsed
-    data["task_type"] = canonical
-    body = text[_FRONTMATTER_RE.match(text).end() :]
-    path.write_text(
-        "---\n" + yaml.safe_dump(data, sort_keys=False, allow_unicode=True) + "---\n" + body,
-        encoding="utf-8",
-    )
-
-
-def migrate_task_types(root: Path) -> list[str]:
-    """Rewrite legacy ``task_type`` values and re-track each task under its type's model.
-
-    Idempotent: a second run changes nothing. ``closeout_evidence`` is preserved because the
-    frontmatter rewrite only touches ``task_type``.
-    """
-    from sldb.api import track_document_file, untrack_document
-    from sldb.api.stores.doc_status import doc_status
-
-    store_dir = root / ".sldb"
-    pythonpath = str((root / "desk").resolve())
-    changes: list[str] = []
-    for item in _task_type_migration_plan(root):
-        path = item["path"]
-        rel = path.relative_to(root).as_posix()
-        if item["lifecycle_errors"]:
-            changes.append(_inconsistent_task_line(item, rel))
-            continue
-        tracked_model = None
-        if store_dir.exists():
-            status = doc_status(store_dir, rel)
-            if status.exists:
-                tracked_model = status.model
-        needs_rewrite = item["raw"] != item["canonical"]
-        needs_retrack = store_dir.exists() and tracked_model != item["target_name"]
-        if not needs_rewrite and not needs_retrack:
-            continue
-        if needs_rewrite:
-            _rewrite_task_type(path, item["canonical"])
-        if store_dir.exists() and item["target_cls"] is not None:
-            if tracked_model is not None:
-                try:
-                    untrack_document(store_dir, status.name, pythonpath=pythonpath)
-                except Exception:
-                    pass
-            track_document_file(
-                store_dir, item["target_cls"].__name__, path, name=path.stem, pythonpath=pythonpath, force=True
-            )
-        changes.append(_task_type_migration_line(item, rel))
     return changes
 
 

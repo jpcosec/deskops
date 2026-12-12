@@ -32,9 +32,7 @@ from deskops.task_migrations import (
     legacy_task_states,
     migrate_legacy_frontmatter_keys,
     migrate_legacy_task_states,
-    migrate_task_types,
     pending_local_task_type_models,
-    pending_task_type_migration,
     register_local_task_type_models,
 )
 
@@ -361,10 +359,6 @@ class DeskCLI:
         renaming_globs_pending = desk_dir.exists() and not missing_store and declare_renaming_globs(root, apply=False)
 
         pending_local_types = pending_local_task_type_models(root)
-        pending_migration = pending_task_type_migration(root)
-        # A task whose lifecycle TaskDoc's validator rejects is not retyped (CC37); it is listed
-        # below as a legacy state to migrate or as an invalid task document.
-        pending_migration = [line for line in pending_migration if not line.startswith("inconsistent ")]
 
         if (
             not lifecycle_rewrites
@@ -378,7 +372,6 @@ class DeskCLI:
             and not store_invalid_docs
             and not moved_contracts
             and not pending_local_types
-            and not pending_migration
             and not legacy_pending
             and not legacy_keys_pending
             and not invalid_tasks
@@ -417,8 +410,6 @@ class DeskCLI:
             print("- Include declaration: .sldb/store.yaml lacks the package's renaming globs (drawer-<stem>)")
         if pending_local_types:
             print(f"- Unregistered desk-local task types: {', '.join(pending_local_types)}")
-        if pending_migration:
-            print(f"- Pending task type migration: {len(pending_migration)} task(s)")
         if invalid_docs:
             print(f"- Stale document hashes: {', '.join(invalid_docs)}")
         if store_invalid_docs:
@@ -468,13 +459,6 @@ class DeskCLI:
         except Exception as exc:
             print(f"Error: {exc}")
             return 1
-        try:
-            for change in migrate_task_types(root):
-                if not change.startswith("inconsistent "):
-                    print(f"- {change}")
-        except Exception as exc:
-            print(f"Error: could not migrate the task types: {exc}")
-            failed = True
 
         # Always: a store this --apply just created has no declaration yet (idempotent).
         try:

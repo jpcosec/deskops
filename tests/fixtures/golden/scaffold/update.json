@@ -40,17 +40,14 @@
     "desk/rituals/testing.md": "1d3cb893b703348d993476af8e51238d04e6d977e7cc8d959ddc5a43f6b546c5",
     "desk/runtimes/runtime-pi-deepseek-flash.md": "d505ab97e1f3ed07fe01b72c1995abd4f450490ebc281fa4fa78ecc5347a6f54",
     "desk/tasks/Board.md": "aff607dd35b20160e07fe886061ae23d944788ed840907419a2d60c259073bc0",
-    "desk/tasks/task-golden-alpha.md": "6abac2bba87e7a7b3db75ed744fb997bdc127d31ed00d0f2c52e6474be82ed87",
-    "desk/tasks/task-golden-beta.md": "33fb4e4e48ae0d11b843db4b8a8e9221db199b92a60f087d8c51f9c1ab1686c8"
+    "desk/tasks/task-golden-alpha.md": "b18b76f5a7909652bb85acf9b626823e83545e90e9255a3699f24ed9ce388d04",
+    "desk/tasks/task-golden-beta.md": "9c4b91b3a62c0a5f4f8813aacec3f2beab645b144d7d58ca23fa1c3b6358734a"
   },
   "report": [
     "- Missing desk structure: desk/tasks/Board.md, desk/rituals/phase.md, desk/runtimes/runtime-pi-deepseek-flash.md",
     "- Missing store: .sldb",
-    "- Pending task type migration: 2 task(s)",
     "- Unregistered models: AtomAdrDoc, CrossroadDoc, AtomDoc, BoardDoc, DeskFAQDoc, InboxNoteDoc, MaterializationContractDoc, PillDoc, ProtoAtomDoc, RepositoryDoc, ReviewDoc, RitualDoc, RoleDoc, RunDoc, RuntimeProfileDoc, StepDoc, TaskAggregateDoc, TaskCodeDoc, TaskDebugDoc, TaskDecisionDoc, TaskDoc, TaskDocsDoc, TaskExternalDoc, TaskRefactorDoc",
     "- Untracked desk documents: desk/atoms/atom-golden-one.md, desk/atoms/atom-golden-two.md, desk/contexts/pill-golden-rule.md, desk/drawer/tasks/task-golden-drawer.md",
-    "- migrated desk/tasks/task-golden-alpha.md: task_type 'implementation' -> 'task.code' (tracked as TaskCodeDoc)",
-    "- migrated desk/tasks/task-golden-beta.md: task_type 'implementation' -> 'task.code' (tracked as TaskCodeDoc)",
     "Applying repairs...",
     "Declared the desk graph (project_graph) in .sldb/store.yaml.",
     "Declared the package's renaming globs in .sldb/store.yaml.",
