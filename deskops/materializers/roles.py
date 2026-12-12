@@ -55,7 +55,15 @@ def render_pi_agent_markdown(role_doc: dict[str, Any]) -> str:
     frontmatter = OrderedDict()
     frontmatter["name"] = role_doc.get("name")
     frontmatter["description"] = role_doc.get("description")
-    for key in ("tools", "model", "fallback_models", "system_prompt_mode", "inherit_project_context", "inherit_skills", "default_context"):
+    for key in (
+        "tools",
+        "model",
+        "fallback_models",
+        "system_prompt_mode",
+        "inherit_project_context",
+        "inherit_skills",
+        "default_context",
+    ):
         value = role_doc.get(key)
         if key in role_doc and _is_meaningful(value):
             # pi agent yaml expects camelCase
@@ -96,13 +104,9 @@ def drift_check_role_docs(root: Path, out_dir: Path | None = None) -> list[str]:
         output_path = output_path_for_role(root, role_doc, target_dir)
         expected = render_pi_agent_markdown(role_doc)
         if not output_path.exists():
-            findings.append(
-                f"missing: {output_path} (expected from {role_path.relative_to(root)})"
-            )
+            findings.append(f"missing: {output_path} (expected from {role_path.relative_to(root)})")
             continue
         actual = output_path.read_text(encoding="utf-8")
         if actual != expected:
-            findings.append(
-                f"mismatch: {output_path} (rendered from {role_path.relative_to(root)})"
-            )
+            findings.append(f"mismatch: {output_path} (rendered from {role_path.relative_to(root)})")
     return findings

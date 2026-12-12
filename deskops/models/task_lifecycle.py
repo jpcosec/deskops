@@ -22,6 +22,7 @@ A task is coherent in one of three states:
   ``current_node`` and ``status`` are that edge's target and ``sets.status``;
 * closed by closeout: ``(status, last history item)`` is a pair of ``CLOSEOUT_STATES``.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -104,7 +105,9 @@ def _frontmatter(text: str) -> dict[str, Any]:
     parts = text.split("---", 2)
     if len(parts) < 3:
         return {}
-    data = yaml.load(parts[1], Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))  # safe_load, with libyaml when present
+    data = yaml.load(
+        parts[1], Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    )  # safe_load, with libyaml when present
     return data if isinstance(data, dict) else {}
 
 

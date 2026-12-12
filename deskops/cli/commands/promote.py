@@ -20,6 +20,7 @@ _TASK_SECTION_FIELDS: tuple[tuple[str, str], ...] = (
 
 _TASK_HEADING_TO_FIELD = {heading.lower(): field for field, heading in _TASK_SECTION_FIELDS}
 
+
 def _task_section_placeholder(heading: str) -> str | None:
     """The TaskDoc template's placeholder paragraph under ``heading``: the same source that
     ``deskops edit`` normalizes with, never a list kept by hand."""

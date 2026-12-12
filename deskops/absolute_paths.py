@@ -138,7 +138,9 @@ def _linked_roots(root: Path) -> dict[Path, str]:
     try:
         from sldb.api import DeclaredStore
 
-        entries = [(link["name"], (root / link["path"]).resolve()) for link in DeclaredStore.at(store).load_declaration().links]
+        entries = [
+            (link["name"], (root / link["path"]).resolve()) for link in DeclaredStore.at(store).load_declaration().links
+        ]
     except Exception:
         try:
             from sldb.api import store_links
@@ -201,14 +203,22 @@ def _locate(near: Neighbours, value: str) -> tuple[Path | None, PurePosixPath, s
         resolved = path.resolve()
         hits = [(c, rest) for c in candidates if (rest := _under(resolved, c)) is not None]
         if not hits:
-            return None, PurePosixPath("."), "the path exists here but is under no repository of this desk's links or registry"
+            return (
+                None,
+                PurePosixPath("."),
+                "the path exists here but is under no repository of this desk's links or registry",
+            )
         base, rest = max(hits, key=lambda hit: len(hit[0].parts))
         return base, rest, ""
     # Another machine: what follows the folder of the ecosystem names a neighbour.
     parts = path.parts[1:]
     marks = [i for i, part in enumerate(parts) if part == near.ecosystem]
     if not marks:
-        return None, PurePosixPath("."), f"the path does not exist here and has no '{near.ecosystem}' folder to place it by"
+        return (
+            None,
+            PurePosixPath("."),
+            f"the path does not exist here and has no '{near.ecosystem}' folder to place it by",
+        )
     found: dict[Path, PurePosixPath] = {}
     for i in marks:
         suffix = parts[i + 1 :]
@@ -221,10 +231,18 @@ def _locate(near: Neighbours, value: str) -> tuple[Path | None, PurePosixPath, s
             found[best[0]] = PurePosixPath(*suffix[best[1] :]) if suffix[best[1] :] else PurePosixPath(".")
     if not found:
         tail = "/".join(parts[marks[-1] + 1 :]) or "(nothing)"
-        return None, PurePosixPath("."), f"what follows '{near.ecosystem}' ({tail}) names no repository of this desk's links or registry"
+        return (
+            None,
+            PurePosixPath("."),
+            f"what follows '{near.ecosystem}' ({tail}) names no repository of this desk's links or registry",
+        )
     if len(found) > 1:
         names = ", ".join(sorted(near.roots.get(b, b.name) for b in found))
-        return None, PurePosixPath("."), f"ambiguous: '{near.ecosystem}' appears more than once and places the path in {names}"
+        return (
+            None,
+            PurePosixPath("."),
+            f"ambiguous: '{near.ecosystem}' appears more than once and places the path in {names}",
+        )
     ((base, rest),) = found.items()
     return base, rest, ""
 
@@ -233,7 +251,9 @@ def resolve(near: Neighbours, ref: AbsoluteRef) -> Resolution:
     """The value to write for ``ref``, or why it cannot be rewritten."""
     is_registry_path = ref.doc.startswith("desk/registry/repo-") and ref.field == "path"
     if not is_registry_path and ref.key not in _REPAIRABLE:
-        return Resolution(None, f"field '{ref.key}' is not one doctor rewrites (only registry path, files and references)")
+        return Resolution(
+            None, f"field '{ref.key}' is not one doctor rewrites (only registry path, files and references)"
+        )
     base, rest, reason = _locate(near, ref.value)
     if base is None:
         return Resolution(None, reason)
@@ -244,11 +264,15 @@ def resolve(near: Neighbours, ref: AbsoluteRef) -> Resolution:
         return Resolution(rest.as_posix())
     ids = near.ids.get(base, [])
     if not ids:
-        return Resolution(None, f"no repository of the registry has its root at {base.name}; register it with deskops repo register")
+        return Resolution(
+            None, f"no repository of the registry has its root at {base.name}; register it with deskops repo register"
+        )
     if len(ids) > 1:
         return Resolution(None, f"ambiguous: registry ids {', '.join(sorted(ids))} share one root")
     if rest.as_posix() == ".":
-        return Resolution(None, "the path is the repository root itself, which a <repo-id>:<path> reference cannot name")
+        return Resolution(
+            None, "the path is the repository root itself, which a <repo-id>:<path> reference cannot name"
+        )
     return Resolution(f"{ids[0]}:{rest.as_posix()}")
 
 

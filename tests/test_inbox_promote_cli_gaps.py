@@ -124,10 +124,23 @@ def test_promote_untracks_the_note_from_the_store(tmp_path: Path) -> None:
 
     assert sldb_main(["stores", "init", "--path", str(tmp_path)]) == 0
     assert sldb_main(["models", "add", "deskops.models:InboxNoteDoc", "--store", str(tmp_path / ".sldb")]) == 0
-    assert sldb_main([
-        "docs", "track", str(note), "--model", "InboxNoteDoc",
-        "--name", note.stem, "--store", str(tmp_path / ".sldb"), "--force",
-    ]) == 0
+    assert (
+        sldb_main(
+            [
+                "docs",
+                "track",
+                str(note),
+                "--model",
+                "InboxNoteDoc",
+                "--name",
+                note.stem,
+                "--store",
+                str(tmp_path / ".sldb"),
+                "--force",
+            ]
+        )
+        == 0
+    )
     assert _tracked_names(tmp_path) == [note.stem]
 
     assert main(["promote", "inbox-to-drawer-task", "tracked", "--root", str(tmp_path)]) == 0
@@ -169,11 +182,25 @@ def _drawer_file(tmp_path: Path, relative: str, body: str = "# Loose idea\n\nUns
 def _authored_task_argv(tmp_path: Path, *extra: str) -> list[str]:
     # --validation takes nargs="+", so it has to stay last.
     return [
-        "add", "task", "--root", str(tmp_path),
-        "--title", "Authored From Drawer", "--task-type", "task.docs",
-        "--goal", "G.", "--scope", "S.", "--implementation-path", "I.", "--done-when", "D.",
+        "add",
+        "task",
+        "--root",
+        str(tmp_path),
+        "--title",
+        "Authored From Drawer",
+        "--task-type",
+        "task.docs",
+        "--goal",
+        "G.",
+        "--scope",
+        "S.",
+        "--implementation-path",
+        "I.",
+        "--done-when",
+        "D.",
         *extra,
-        "--validation", "pytest",
+        "--validation",
+        "pytest",
     ]
 
 
@@ -236,10 +263,20 @@ def test_from_drawer_survives_replacing_references(tmp_path: Path) -> None:
     _drawer_file(tmp_path, "tasks/task-loose-idea.md")
     assert main(_authored_task_argv(tmp_path, "--from-drawer", "loose-idea")) == 0
 
-    assert main([
-        "edit", "task", "task-authored-from-drawer", "references", '["pytest tests/x.py"]',
-        "--root", str(tmp_path),
-    ]) == 0
+    assert (
+        main(
+            [
+                "edit",
+                "task",
+                "task-authored-from-drawer",
+                "references",
+                '["pytest tests/x.py"]',
+                "--root",
+                str(tmp_path),
+            ]
+        )
+        == 0
+    )
 
     doc = _task_doc(tmp_path, "task-authored-from-drawer")
     assert doc["references"] == ["pytest tests/x.py"]
@@ -304,9 +341,13 @@ def test_drawer_remove_alerts_each_reference_it_leaves_behind(tmp_path: Path, ca
     reported on stderr (no rewrite, exit unchanged)."""
     _install_desk(tmp_path)
     # The id makes the entry the graph node `task:task-loose-idea` the bullets and the task name.
-    entry = _drawer_file(tmp_path, "tasks/task-loose-idea.md", "---\nid: task-loose-idea\n---\n\n# Loose idea\n\nNotes.\n")
+    entry = _drawer_file(
+        tmp_path, "tasks/task-loose-idea.md", "---\nid: task-loose-idea\n---\n\n# Loose idea\n\nNotes.\n"
+    )
     board = _drawer_board(tmp_path)
-    board.write_text(board.read_text(encoding="utf-8") + "- `tasks/task-loose-idea.md` — path bullet\n", encoding="utf-8")
+    board.write_text(
+        board.read_text(encoding="utf-8") + "- `tasks/task-loose-idea.md` — path bullet\n", encoding="utf-8"
+    )
     task = tmp_path / "desk" / "tasks" / "task-ref.md"
     task.write_text("# Ref\n\n## Related Tasks\n\n- task-loose-idea\n", encoding="utf-8")
     capsys.readouterr()
@@ -363,10 +404,23 @@ def test_drawer_remove_untracks_the_entry_from_the_store(tmp_path: Path) -> None
     )
     assert sldb_main(["stores", "init", "--path", str(tmp_path)]) == 0
     assert sldb_main(["models", "add", "deskops.models:InboxNoteDoc", "--store", str(tmp_path / ".sldb")]) == 0
-    assert sldb_main([
-        "docs", "track", str(entry), "--model", "InboxNoteDoc",
-        "--name", entry.stem, "--store", str(tmp_path / ".sldb"), "--force",
-    ]) == 0
+    assert (
+        sldb_main(
+            [
+                "docs",
+                "track",
+                str(entry),
+                "--model",
+                "InboxNoteDoc",
+                "--name",
+                entry.stem,
+                "--store",
+                str(tmp_path / ".sldb"),
+                "--force",
+            ]
+        )
+        == 0
+    )
     assert _tracked_names(tmp_path) == [entry.stem]
 
     assert main(["drawer", "remove", "tracked", "--root", str(tmp_path)]) == 0
@@ -427,7 +481,10 @@ def test_drawer_remove_records_reason_and_ref(tmp_path: Path, capsys) -> None:
     _drawer_file(tmp_path, "tasks/task-loose-idea.md")
     capsys.readouterr()
 
-    assert main(["drawer", "remove", "loose-idea", "--reason", "Superseded", "--ref", "abc123", "--root", str(tmp_path)]) == 0
+    assert (
+        main(["drawer", "remove", "loose-idea", "--reason", "Superseded", "--ref", "abc123", "--root", str(tmp_path)])
+        == 0
+    )
     out = capsys.readouterr().out
     assert "Reason: Superseded" in out
     assert "Refs: abc123" in out

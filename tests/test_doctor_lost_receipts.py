@@ -40,7 +40,9 @@ def test_receipts_of_a_closed_task_do_not_alert(tmp_path: Path, monkeypatch, cap
     assert "Desk is healthy" in out
 
 
-def test_receipts_of_a_task_gone_without_closeout_still_alert_without_desk_update(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_receipts_of_a_task_gone_without_closeout_still_alert_without_desk_update(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
     root, docs = _desk(tmp_path, capsys)
     # A code commit with only Task-Id is not a closeout.
     _commit(root, "Task-Id: task-vanished")
@@ -77,7 +79,19 @@ def test_a_task_closed_with_a_real_closeout_commit_leaves_no_lost_alert(lifecycl
     _route(root, task_id)
     code, out = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
     assert code == 0, out
-    args = ["closeout", "commit", "--task", task_id, "--no-run", "--reason", "doctor test", "--paths", "desk", "--root", str(root)]
+    args = [
+        "closeout",
+        "commit",
+        "--task",
+        task_id,
+        "--no-run",
+        "--reason",
+        "doctor test",
+        "--paths",
+        "desk",
+        "--root",
+        str(root),
+    ]
     code, out = _run(args)
     assert code == 0, out
     assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()

@@ -15,7 +15,6 @@ from typing import Any
 import yaml
 
 
-
 _FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
 #: The legacy ``task_type`` values that map onto a known type (the same map the migration
@@ -158,7 +157,11 @@ def _task_lifecycle_errors(path: Path) -> list[str]:
 
     data = (_task_frontmatter(path) or ({}, ""))[0]
     history = data.get("history") or []
-    return lifecycle_errors(str(data.get("status") or ""), str(data.get("current_node") or ""), [str(h) for h in history] if isinstance(history, list) else [str(history)])
+    return lifecycle_errors(
+        str(data.get("status") or ""),
+        str(data.get("current_node") or ""),
+        [str(h) for h in history] if isinstance(history, list) else [str(history)],
+    )
 
 
 def _inconsistent_task_line(item: dict, rel: str) -> str:
@@ -196,10 +199,7 @@ def _task_type_migration_line(item: dict, rel: str) -> str:
             f"unknown legacy task_type {item['raw']!r} in {rel}: migrated to {item['canonical']} "
             f"(tracked as {item['target_name']})"
         )
-    return (
-        f"migrated {rel}: task_type {item['raw']!r} -> {item['canonical']!r} "
-        f"(tracked as {item['target_name']})"
-    )
+    return f"migrated {rel}: task_type {item['raw']!r} -> {item['canonical']!r} (tracked as {item['target_name']})"
 
 
 def _rewrite_task_type(path: Path, canonical: str) -> None:
@@ -208,7 +208,7 @@ def _rewrite_task_type(path: Path, canonical: str) -> None:
         return
     data, text = parsed
     data["task_type"] = canonical
-    body = text[_FRONTMATTER_RE.match(text).end():]
+    body = text[_FRONTMATTER_RE.match(text).end() :]
     path.write_text(
         "---\n" + yaml.safe_dump(data, sort_keys=False, allow_unicode=True) + "---\n" + body,
         encoding="utf-8",
@@ -251,11 +251,11 @@ def migrate_task_types(root: Path) -> list[str]:
                     untrack_document(store_dir, status.name, pythonpath=pythonpath)
                 except Exception:
                     pass
-            track_document_file(store_dir, item["target_cls"].__name__, path, name=path.stem, pythonpath=pythonpath, force=True)
+            track_document_file(
+                store_dir, item["target_cls"].__name__, path, name=path.stem, pythonpath=pythonpath, force=True
+            )
         changes.append(_task_type_migration_line(item, rel))
     return changes
-
-
 
 
 # ---------------------------------------------------------------------------
@@ -365,7 +365,9 @@ def legacy_task_states(root: Path) -> tuple[list[LegacyTaskState], list[LegacyTa
         changes = legacy_state_migration(status, node, history)
         target = migratable if changes else unmigratable
         summary = data.get("summary")
-        target.append(LegacyTaskState(path, rel, task_id, errors, changes or {}, "" if summary is None else str(summary)))
+        target.append(
+            LegacyTaskState(path, rel, task_id, errors, changes or {}, "" if summary is None else str(summary))
+        )
     return migratable, unmigratable
 
 
@@ -416,7 +418,7 @@ def rewrite_task_fields(path: Path, changes: dict[str, Any]) -> list[str]:
     match = _FRONTMATTER_RE.match(text)
     if match is None:
         return ["no frontmatter"]
-    new_text = "---\n" + _migrated_frontmatter(match.group(1), changes) + "\n---\n" + text[match.end():]
+    new_text = "---\n" + _migrated_frontmatter(match.group(1), changes) + "\n---\n" + text[match.end() :]
     path.write_text(new_text, encoding="utf-8")
     if errors := _model_errors(new_text):
         path.write_bytes(original)
@@ -439,7 +441,14 @@ def migrate_legacy_task_states(root: Path) -> tuple[list[str], list[LegacyTaskSt
     failed: list[LegacyTaskState] = []
     for state in migratable:
         if errors := rewrite_task_fields(state.path, state.written_fields()):
-            failed.append(LegacyTaskState(state.path, state.rel, state.task_id, [f"not migrated, the result is still invalid: {'; '.join(errors)}"]))
+            failed.append(
+                LegacyTaskState(
+                    state.path,
+                    state.rel,
+                    state.task_id,
+                    [f"not migrated, the result is still invalid: {'; '.join(errors)}"],
+                )
+            )
             continue
         lines.extend(state.migration_lines())
     return lines, failed
@@ -541,9 +550,16 @@ def migrate_legacy_frontmatter_keys(root: Path) -> tuple[list[str], list[LegacyT
         if expected is None or after != expected:
             task_id = str(before.get("id") or path.stem) if isinstance(before, dict) else path.stem
             failed.append(
-                LegacyTaskState(path, rel, task_id, [f"legacy frontmatter keys not removed ({', '.join(sorted(keys))}): the textual edit would change other fields"])
+                LegacyTaskState(
+                    path,
+                    rel,
+                    task_id,
+                    [
+                        f"legacy frontmatter keys not removed ({', '.join(sorted(keys))}): the textual edit would change other fields"
+                    ],
+                )
             )
             continue
-        path.write_text("---\n" + new_frontmatter + "\n---\n" + text[match.end():], encoding="utf-8")
+        path.write_text("---\n" + new_frontmatter + "\n---\n" + text[match.end() :], encoding="utf-8")
         lines.extend(item.removed_line() for item in items)
     return lines, failed

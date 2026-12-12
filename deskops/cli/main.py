@@ -76,13 +76,14 @@ def _validate_selectors(args: Any) -> None:
         "pill": "pill selector",
         "task": "task selector",
     }
-    
+
     for field, label in selector_fields.items():
         if hasattr(args, field):
             val = getattr(args, field)
             if val is not None and isinstance(val, str):
                 if not val.strip():
                     raise ValueError(f"{cmd_str}: {label} cannot be empty or whitespace-only")
+
 
 class CLI:
     """Main CLI dispatcher for deskops."""
@@ -217,10 +218,7 @@ def _error_parts(exc: BaseException) -> tuple[int, str, str, str, Any]:
         return 1, type(exc).__name__, str(exc), f"Invalid value: {exc}", sys.stderr
     if isinstance(exc, SLDBStoreError):
         return 1, type(exc).__name__, str(exc), f"Store error: {exc}", sys.stderr
-    display = (
-        f"Unexpected error: {type(exc).__name__}: {exc} "
-        "(rerun with --debug for the traceback)"
-    )
+    display = f"Unexpected error: {type(exc).__name__}: {exc} (rerun with --debug for the traceback)"
     return 3, type(exc).__name__, str(exc), display, sys.stderr
 
 

@@ -90,7 +90,9 @@ def _desk_declaration(name: str, _mtime_ns: int, _size: int) -> Any:
 
     declared = StoreDeclaration.model_validate(yaml.safe_load(DESK_DECLARATION_PATH.read_text(encoding="utf-8")))
     seeds = [Seed(path=seed.path, mode=seed.mode, text=_seed_text(seed, name)) for seed in declared.seeds]
-    return StoreDeclaration(folders=declared.folders, seeds=seeds, include=declared.include, project_graph=declared.project_graph)
+    return StoreDeclaration(
+        folders=declared.folders, seeds=seeds, include=declared.include, project_graph=declared.project_graph
+    )
 
 
 def _seed_text(seed: Any, name: str) -> str:
@@ -149,11 +151,15 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
     declaration = desk_declaration(target_path.name)
     retired = retired_paths(target_path)
     if retired:
-        declaration = declaration.model_copy(update={"seeds": [seed for seed in declaration.seeds if seed.path not in retired]})
+        declaration = declaration.model_copy(
+            update={"seeds": [seed for seed in declaration.seeds if seed.path not in retired]}
+        )
     if restore_managed:
         declaration = _keep_desk_hooks(target_path, declaration)
     if not restore_managed:
-        declaration = declaration.model_copy(update={"seeds": [Seed(path=seed.path, mode="if_missing", text=seed.text) for seed in declaration.seeds]})
+        declaration = declaration.model_copy(
+            update={"seeds": [Seed(path=seed.path, mode="if_missing", text=seed.text) for seed in declaration.seeds]}
+        )
     report = scaffold_store(target_path, declaration=declaration, apply=apply)
     from sldb.store.layout import store_exists
 
@@ -235,7 +241,11 @@ def pending_desk_includes(root: Path) -> list[tuple[str, str]]:
     root = root.resolve()
     store_dir = root / ".sldb"
     declaration = desk_declaration(root.name)
-    rows = DeclaredStore.at(store_dir).pending_includes(declaration) if store_dir.exists() else declared_files(root, declaration)
+    rows = (
+        DeclaredStore.at(store_dir).pending_includes(declaration)
+        if store_dir.exists()
+        else declared_files(root, declaration)
+    )
     return [(model, path) for model, path, _name in rows if (root / path).is_file()]
 
 

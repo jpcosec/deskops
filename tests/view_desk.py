@@ -87,11 +87,29 @@ def build_view_desk(root: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, st
     ops.advance_task(closeout)
 
     _fixed_clock(monkeypatch, NOTE_CLOCK[0])
-    assert main(["message", "send", "--root", str(root), "--title", "Deferred idea", "--kind", "suggestion", "Body of the idea"]) == 0
+    assert (
+        main(
+            [
+                "message",
+                "send",
+                "--root",
+                str(root),
+                "--title",
+                "Deferred idea",
+                "--kind",
+                "suggestion",
+                "Body of the idea",
+            ]
+        )
+        == 0
+    )
     deferred = next((root / "desk" / "inbox").glob("*-deferred-idea.md"))
     assert main(["promote", "inbox-to-drawer-task", deferred.stem, "--root", str(root)]) == 0
     _fixed_clock(monkeypatch, NOTE_CLOCK[1])
-    assert main(["message", "send", "--root", str(root), "--title", "Open question", "--kind", "unclear", "Question body"]) == 0
+    assert (
+        main(["message", "send", "--root", str(root), "--title", "Open question", "--kind", "unclear", "Question body"])
+        == 0
+    )
     monkeypatch.setattr("deskops.cli.commands.message.datetime", datetime)
     install_views(root)
     assert execution == GOLDEN_TASK
@@ -127,8 +145,10 @@ def normalize_view(value: Any, root: Path) -> Any:
     """The view with the root path, every revision and every date replaced by fixed markers (c4)."""
     if isinstance(value, dict):
         return {
-            key: "<revision>" if key in _REVISION_KEYS and isinstance(item, str)
-            else "<date>" if key in _DATE_KEYS and isinstance(item, str)
+            key: "<revision>"
+            if key in _REVISION_KEYS and isinstance(item, str)
+            else "<date>"
+            if key in _DATE_KEYS and isinstance(item, str)
             else normalize_view(item, root)
             for key, item in value.items()
         }

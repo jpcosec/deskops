@@ -18,23 +18,29 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 @dataclass(frozen=True)
 class Sandbox:
-    root: Path   # the repo the agent works in
-    home: Path   # its HOME
+    root: Path  # the repo the agent works in
+    home: Path  # its HOME
 
     def env(self) -> dict[str, str]:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("DESKOPS_TEST_ROOT", "VIRTUAL_ENV_PROMPT"))}
-        env.update({
-            "HOME": str(self.home),
-            "XDG_CACHE_HOME": str(self.home / ".cache"),
-            "PI_CODING_AGENT_DIR": os.environ.get("PI_CODING_AGENT_DIR", str(Path.home() / ".pi" / "agent")),
-            "GIT_AUTHOR_NAME": "e2e agent", "GIT_AUTHOR_EMAIL": "e2e@example.invalid",
-            "GIT_COMMITTER_NAME": "e2e agent", "GIT_COMMITTER_EMAIL": "e2e@example.invalid",
-        })
+        env.update(
+            {
+                "HOME": str(self.home),
+                "XDG_CACHE_HOME": str(self.home / ".cache"),
+                "PI_CODING_AGENT_DIR": os.environ.get("PI_CODING_AGENT_DIR", str(Path.home() / ".pi" / "agent")),
+                "GIT_AUTHOR_NAME": "e2e agent",
+                "GIT_AUTHOR_EMAIL": "e2e@example.invalid",
+                "GIT_COMMITTER_NAME": "e2e agent",
+                "GIT_COMMITTER_EMAIL": "e2e@example.invalid",
+            }
+        )
         return env
 
     def sh(self, command: str, timeout: int = 300) -> subprocess.CompletedProcess[str]:
         """Run one shell command in the repo, the way the agent's bash tool would."""
-        return subprocess.run(["bash", "-c", command], cwd=self.root, env=self.env(), capture_output=True, text=True, timeout=timeout)
+        return subprocess.run(
+            ["bash", "-c", command], cwd=self.root, env=self.env(), capture_output=True, text=True, timeout=timeout
+        )
 
 
 def make_sandbox(base: Path | None = None) -> Sandbox:
@@ -57,5 +63,12 @@ def run_checks(box: Sandbox, checks) -> list[dict]:
     results = []
     for check in checks:
         done = box.sh(check.run)
-        results.append({"name": check.name, "run": check.run, "ok": done.returncode == 0, "output": (done.stdout + done.stderr)[-800:]})
+        results.append(
+            {
+                "name": check.name,
+                "run": check.run,
+                "ok": done.returncode == 0,
+                "output": (done.stdout + done.stderr)[-800:],
+            }
+        )
     return results

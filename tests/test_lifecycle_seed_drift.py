@@ -11,6 +11,7 @@ and bundle receipts recorded by an operator and accepted. Then:
 * after ``deskops desk update --apply`` doctor no longer reports it and advance takes the task to
   ``active``.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -90,19 +91,44 @@ def pre_cc31_desk(lifecycle_desk: Path) -> Path:
     )
     assert task.task_id == TASK_ID
     store = str(root / ".sldb")
-    assert _sldb(["fields", "update", "docs/RelationDoc/execution-task_activates/attributes", "{}", "--store", store]) == 0
+    assert (
+        _sldb(["fields", "update", "docs/RelationDoc/execution-task_activates/attributes", "{}", "--store", store]) == 0
+    )
     assert "attributes: {}" in (root / EDGE).read_text(encoding="utf-8")
     evidence = root / "notes" / "evidence.txt"
     evidence.parent.mkdir()
     evidence.write_text("contract read\n", encoding="utf-8")
     for kind in ("preflight", "bundle"):
         code, out, err = _run(
-            ["review", "record", TASK_ID, "--kind", kind, "--operator", "coord2", "--evidence", "notes/evidence.txt",
-             "--reason", "contract read", "--root", str(root)]
+            [
+                "review",
+                "record",
+                TASK_ID,
+                "--kind",
+                kind,
+                "--operator",
+                "coord2",
+                "--evidence",
+                "notes/evidence.txt",
+                "--reason",
+                "contract read",
+                "--root",
+                str(root),
+            ]
         )
         assert code == 0, out + err
         code, out, err = _run(
-            ["review", "dispose", f"review-{TASK_ID}-{kind}-1", "--verdict", "accepted", "--reason", "ok", "--root", str(root)]
+            [
+                "review",
+                "dispose",
+                f"review-{TASK_ID}-{kind}-1",
+                "--verdict",
+                "accepted",
+                "--reason",
+                "ok",
+                "--root",
+                str(root),
+            ]
         )
         assert code == 0, out + err
     return root
@@ -147,7 +173,7 @@ def test_pre_cc31_edge_doctor_reports_it_advance_refuses_and_desk_update_fixes_b
 def test_seed_drift_of_a_transition_field_is_an_error_and_lists_the_sorted_keys() -> None:
     package = desk_seed_text("repo", EDGE)
     desk = package.replace("relation_type: task_activates", "relation_type: task_activates\nextra: 1").replace(
-        "condition: ''", "condition: status = \"draft\""
+        "condition: ''", 'condition: status = "draft"'
     )
     drift = seed_drift(EDGE, package, desk)
     assert drift.fields == ("condition", "extra")
@@ -182,8 +208,14 @@ def test_seed_drift_of_a_rule_is_an_alert() -> None:
 
 # ---------------------------------------------------------------- the check before applying (b6)
 def _transition(**overrides) -> Transition:
-    values = dict(relation_type="task_activates", source="ritual-execution", target="ritual-testing", condition="",
-                  sets={"status": "active"}, relation_doc="execution-task_activates")
+    values = dict(
+        relation_type="task_activates",
+        source="ritual-execution",
+        target="ritual-testing",
+        condition="",
+        sets={"status": "active"},
+        relation_doc="execution-task_activates",
+    )
     values.update(overrides)
     return Transition(**values)
 
@@ -201,4 +233,6 @@ def test_an_edge_setting_another_status_names_it() -> None:
 def test_an_edge_leading_elsewhere_names_it() -> None:
     with pytest.raises(LifecycleSeedOutOfDate) as exc:
         _check_against_package({"id": "task-x"}, _transition(target="ritual-closeout"), "ritual-closeout")
-    assert str(exc.value).startswith(f"Cannot advance task-x via task_activates: the edge {EDGE} does not lead to ritual-testing")
+    assert str(exc.value).startswith(
+        f"Cannot advance task-x via task_activates: the edge {EDGE} does not lead to ritual-testing"
+    )

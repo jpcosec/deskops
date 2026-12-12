@@ -64,9 +64,7 @@ def set_project_identity(root: Path, identity: str) -> str | None:
     from deskops.errors import UsageError
 
     if not IDENTITY_SLUG.match(identity):
-        raise UsageError(
-            f"Invalid project identity '{identity}': use a slug (lowercase letters, digits and hyphens)."
-        )
+        raise UsageError(f"Invalid project identity '{identity}': use a slug (lowercase letters, digits and hyphens).")
     config_path = root / "desk" / "config.json"
     if not config_path.is_file():
         raise UsageError(f"No desk/config.json under {root}")

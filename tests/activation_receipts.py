@@ -48,7 +48,9 @@ def tracked_task(root: Path, task_id: str) -> tuple[str, str]:
     return status.model, str(payload.get("task_type") or "")
 
 
-def accept_receipts(root: Path, task_id: str, kinds: tuple[str, ...] | None = None, *, actor: str = "test") -> list[str]:
+def accept_receipts(
+    root: Path, task_id: str, kinds: tuple[str, ...] | None = None, *, actor: str = "test"
+) -> list[str]:
     """Write one accepted, pinned ``ReviewDoc`` per kind for ``task_id`` (its type's kinds by
     default); return the review ids. Each receipt is ``review-<task>-<kind>-<n>`` under
     ``desk/reviews/<task>/``, as ``deskops review`` names them."""

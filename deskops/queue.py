@@ -88,7 +88,6 @@ def enqueue(root: Path, kind: str, task_id: str | None, transition: str | None) 
     return job_id
 
 
-
 def _jobs(queue: Path, state: str) -> list[Path]:
     folder = queue / state
     return sorted(folder.glob("*.json")) if folder.is_dir() else []
@@ -133,10 +132,7 @@ def _notify_failure(root: Path, job: dict[str, Any], *, interrupted: bool) -> No
         body = f"Trabajo {job['id']} interrumpido. Tipo: {job['kind']}. Tarea: {job['task_id']}."
     else:
         code = "timeout" if job.get("timeout") else job.get("exit_code")
-        body = (
-            f"Tipo: {job['kind']}. Tarea: {job['task_id']}. "
-            f"Codigo de salida: {code}. Log: {job.get('log')}"
-        )
+        body = f"Tipo: {job['kind']}. Tarea: {job['task_id']}. Codigo de salida: {code}. Log: {job.get('log')}"
     args = SimpleNamespace(
         title=f"queue: {job['id']}",
         message=body,
@@ -198,8 +194,13 @@ def _execute(root: Path, queue: Path, config: DeskConfig, path: Path) -> str:
         with log_path.open("wb") as log:
             try:
                 proc = subprocess.Popen(
-                    spec.run, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT,
-                    stdin=subprocess.DEVNULL, start_new_session=True,
+                    spec.run,
+                    cwd=root,
+                    env=env,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    stdin=subprocess.DEVNULL,
+                    start_new_session=True,
                 )
             except OSError as exc:
                 log.write(f"cannot start {spec.run}: {exc}\n".encode())

@@ -72,9 +72,7 @@ def test_declared_references_become_edges_with_the_field_as_role(tmp_path: Path)
 
     extraction = extract_declared_edges(tmp_path)
     task_edges = {
-        (edge.role, edge.target_id)
-        for edge in extraction.edges
-        if edge.source_id == "task:task-do-the-thing"
+        (edge.role, edge.target_id) for edge in extraction.edges if edge.source_id == "task:task-do-the-thing"
     }
 
     assert ("current_node", "ritual:ritual-execution") in task_edges, "a task's lifecycle node is a ritual"
@@ -89,9 +87,7 @@ def test_board_task_reference_resolves_to_the_task_node(tmp_path: Path) -> None:
     extraction = extract_declared_edges(tmp_path)
 
     assert any(
-        edge.source_id == "board:board-001"
-        and edge.role == "tasks"
-        and edge.target_id == "task:task-do-the-thing"
+        edge.source_id == "board:board-001" and edge.role == "tasks" and edge.target_id == "task:task-do-the-thing"
         for edge in extraction.edges
     )
 
@@ -110,23 +106,16 @@ def test_a_declared_field_holding_prose_is_not_an_unresolved_reference(tmp_path:
     )
     write(
         tmp_path / "desk/primitives/edges/edge-task-x-close-to-complete.md",
-        "---\n"
-        "id: edge-task-x-close-to-complete\n"
-        "source: task-x\n"
-        "target: complete\n"
-        "---\n\n# Edge\n",
+        "---\nid: edge-task-x-close-to-complete\nsource: task-x\ntarget: complete\n---\n\n# Edge\n",
     )
 
     extraction = extract_declared_edges(tmp_path)
 
     assert extraction.missing_targets == []
-    assert all(
-        "prerequisites" not in edge.target_id for edge in extraction.edges
+    assert all("prerequisites" not in edge.target_id for edge in extraction.edges)
+    assert not any(edge.source_id == "ritual:ritual-phase" and edge.role == "steps" for edge in extraction.edges), (
+        "Ritual steps are prose, not StepDoc containment"
     )
-    assert not any(
-        edge.source_id == "ritual:ritual-phase" and edge.role == "steps"
-        for edge in extraction.edges
-    ), "Ritual steps are prose, not StepDoc containment"
 
 
 def test_from_drawer_is_provenance_not_a_declared_reference(tmp_path: Path) -> None:
@@ -135,8 +124,7 @@ def test_from_drawer_is_provenance_not_a_declared_reference(tmp_path: Path) -> N
 
     present = extract_declared_edges(tmp_path)
     assert not any(
-        edge.source_id == "task:task-do-the-thing" and edge.role == "from_drawer"
-        for edge in present.edges
+        edge.source_id == "task:task-do-the-thing" and edge.role == "from_drawer" for edge in present.edges
     ), "from_drawer is provenance and contributes no declared edge"
 
     (tmp_path / "desk/drawer/tasks/task-do-the-thing.md").unlink()
@@ -160,9 +148,7 @@ def test_live_issue_with_a_dangling_path_still_fails(tmp_path: Path, capsys) -> 
 
     findings = find_missing_graph_references(tmp_path)
 
-    assert [(finding.target_id, finding.record) for finding in findings] == [
-        ("source_file:deskops/missing.py", None)
-    ]
+    assert [(finding.target_id, finding.record) for finding in findings] == [("source_file:deskops/missing.py", None)]
     result = main(["graph", "missing", "--root", str(tmp_path)])
 
     captured = capsys.readouterr()
@@ -179,9 +165,7 @@ def test_record_issue_with_the_same_dangling_path_is_informational(tmp_path: Pat
 
     findings = find_missing_graph_references(tmp_path)
 
-    assert [(finding.target_id, finding.record) for finding in findings] == [
-        ("source_file:deskops/missing.py", True)
-    ]
+    assert [(finding.target_id, finding.record) for finding in findings] == [("source_file:deskops/missing.py", True)]
     result = main(["graph", "missing", "--root", str(tmp_path)])
 
     captured = capsys.readouterr()
@@ -194,7 +178,9 @@ def test_record_issue_with_the_same_dangling_path_is_informational(tmp_path: Pat
     "status, record",
     [("closed", True), ("Closed: fixed", True), ("'closed'", True), ("open", None), ("closed-ish", None)],
 )
-def test_a_closed_issue_is_history_by_its_surfaces_closed_predicate(tmp_path: Path, status: str, record: bool | None) -> None:
+def test_a_closed_issue_is_history_by_its_surfaces_closed_predicate(
+    tmp_path: Path, status: str, record: bool | None
+) -> None:
     """sldb's ``closed:`` on the issue surface reads the frontmatter status as ``deskops issue`` does."""
     write(tmp_path / "desk/drawer/issues/issue-old.md", f'---\nstatus: "{status}"\n---\n\n' + LIVE_ISSUE)
 
@@ -217,7 +203,18 @@ def test_the_declared_desk_graph_names_the_reference_fields_the_models_declare()
     classes = {name: value for name, value in vars(models).items() if isinstance(value, type)}
     config = desk_graph_config()
     assert config.fields_by_model == {name: fields(model) for name, model in classes.items()}
-    assert config.kind_by_model == {name: "materialization" if k == "materialization_contract" else k for name, model in classes.items() if (k := kind(model))}
+    assert config.kind_by_model == {
+        name: "materialization" if k == "materialization_contract" else k
+        for name, model in classes.items()
+        if (k := kind(model))
+    }
     for surface_kind in {surface.kind for surface in config.surfaces}:
-        first = next((getattr(models, name) for name in models.__all__ if kind(getattr(models, name)) == surface_kind.removeprefix("drawer_")), None)
+        first = next(
+            (
+                getattr(models, name)
+                for name in models.__all__
+                if kind(getattr(models, name)) == surface_kind.removeprefix("drawer_")
+            ),
+            None,
+        )
         assert config.fields_by_kind.get(surface_kind) == (fields(first) if first is not None else None)

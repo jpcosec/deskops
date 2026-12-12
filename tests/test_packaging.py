@@ -50,7 +50,9 @@ def test_desk_declaration_and_templates_ship_inside_the_package() -> None:
 
     package_data = Path(paths.package_pythonpath()) / "pyproject.toml"
     text = package_data.read_text(encoding="utf-8")
-    assert '"data/templates/**/*"' in text and '"data/lifecycle/**/*"' in text and '"data/desk_declaration.yaml"' in text
+    assert (
+        '"data/templates/**/*"' in text and '"data/lifecycle/**/*"' in text and '"data/desk_declaration.yaml"' in text
+    )
     assert '"data/rules/**/*"' in text, "the activation rule templates (CC32) must ship in the wheel"
 
 
@@ -60,9 +62,7 @@ def test_packaged_faq_matches_the_human_copy() -> None:
     assert paths.data_path("data", "faq.md").read_text(encoding="utf-8") == repo_faq.read_text(encoding="utf-8")
 
 
-def test_register_models_falls_back_when_no_owner_store_is_installed(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_register_models_falls_back_when_no_owner_store_is_installed(tmp_path: Path, monkeypatch, capsys) -> None:
     monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: None)
     root = tmp_path / "repo"
     root.mkdir()
@@ -78,9 +78,7 @@ def test_register_models_falls_back_when_no_owner_store_is_installed(
     assert "registering the models directly" in capsys.readouterr().out
 
 
-def test_desk_update_is_clean_with_directly_registered_models(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_desk_update_is_clean_with_directly_registered_models(tmp_path: Path, monkeypatch, capsys) -> None:
     monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: None)
     from deskops.cli.main import main
 

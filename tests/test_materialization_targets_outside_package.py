@@ -3,6 +3,7 @@
 These tests verify that MaterializationContractDoc.target_identity values pointing
 to repo-relative paths outside desk/ and deskops/ become source_file graph nodes.
 """
+
 from __future__ import annotations
 
 import json
@@ -82,37 +83,57 @@ def test_declared_target_outside_package_becomes_graph_node(tmp_path: Path) -> N
     # Create an atom
     result = _cli(
         root,
-        "add", "atom",
-        "--root", str(root),
-        "--title", "CI/CD workflow",
-        "--five-wh-one-plus", "how",
-        "--answer", "The CI/CD workflow is defined by the pulse and ci YAML files.",
-        "--tags", "topic:ci",
+        "add",
+        "atom",
+        "--root",
+        str(root),
+        "--title",
+        "CI/CD workflow",
+        "--five-wh-one-plus",
+        "how",
+        "--answer",
+        "The CI/CD workflow is defined by the pulse and ci YAML files.",
+        "--tags",
+        "topic:ci",
     )
     assert result.returncode == 0, result.stderr
 
     # Create materializations pointing to those files
     result = _cli(
         root,
-        "add", "materialization",
-        "--root", str(root),
-        "--title", "Links implementation",
-        "--source-atoms", "atom-ci-cd-workflow",
-        "--target-kind", "source_file",
-        "--target-identity", "src/vsm/organs/links.py",
-        "--intent", "The links module implements the CI/CD workflow.",
+        "add",
+        "materialization",
+        "--root",
+        str(root),
+        "--title",
+        "Links implementation",
+        "--source-atoms",
+        "atom-ci-cd-workflow",
+        "--target-kind",
+        "source_file",
+        "--target-identity",
+        "src/vsm/organs/links.py",
+        "--intent",
+        "The links module implements the CI/CD workflow.",
     )
     assert result.returncode == 0, result.stderr
 
     result = _cli(
         root,
-        "add", "materialization",
-        "--root", str(root),
-        "--title", "Pulse workflow",
-        "--source-atoms", "atom-ci-cd-workflow",
-        "--target-kind", "config_file",
-        "--target-identity", ".github/workflows/pulse.yml",
-        "--intent", "The pulse workflow defines CI/CD.",
+        "add",
+        "materialization",
+        "--root",
+        str(root),
+        "--title",
+        "Pulse workflow",
+        "--source-atoms",
+        "atom-ci-cd-workflow",
+        "--target-kind",
+        "config_file",
+        "--target-identity",
+        ".github/workflows/pulse.yml",
+        "--intent",
+        "The pulse workflow defines CI/CD.",
     )
     assert result.returncode == 0, result.stderr
 
@@ -131,25 +152,38 @@ def test_declared_target_missing_file_stays_missing(tmp_path: Path) -> None:
     # Create an atom
     result = _cli(
         root,
-        "add", "atom",
-        "--root", str(root),
-        "--title", "Missing file test",
-        "--five-wh-one-plus", "what",
-        "--answer", "Test for missing target.",
-        "--tags", "topic:test",
+        "add",
+        "atom",
+        "--root",
+        str(root),
+        "--title",
+        "Missing file test",
+        "--five-wh-one-plus",
+        "what",
+        "--answer",
+        "Test for missing target.",
+        "--tags",
+        "topic:test",
     )
     assert result.returncode == 0, result.stderr
 
     # Create a materialization pointing to a nonexistent file
     result = _cli(
         root,
-        "add", "materialization",
-        "--root", str(root),
-        "--title", "Missing target",
-        "--source-atoms", "atom-missing-file-test",
-        "--target-kind", "source_file",
-        "--target-identity", "src/missing.py",
-        "--intent", "This target does not exist.",
+        "add",
+        "materialization",
+        "--root",
+        str(root),
+        "--title",
+        "Missing target",
+        "--source-atoms",
+        "atom-missing-file-test",
+        "--target-kind",
+        "source_file",
+        "--target-identity",
+        "src/missing.py",
+        "--intent",
+        "This target does not exist.",
     )
     assert result.returncode == 0, result.stderr
 
@@ -173,12 +207,18 @@ def test_add_materialization_tracks_document_in_store(tmp_path: Path) -> None:
     # Create an atom first
     result = _cli(
         root,
-        "add", "atom",
-        "--root", str(root),
-        "--title", "Tracking test atom",
-        "--five-wh-one-plus", "what",
-        "--answer", "Test for store tracking.",
-        "--tags", "topic:test",
+        "add",
+        "atom",
+        "--root",
+        str(root),
+        "--title",
+        "Tracking test atom",
+        "--five-wh-one-plus",
+        "what",
+        "--answer",
+        "Test for store tracking.",
+        "--tags",
+        "topic:test",
     )
     assert result.returncode == 0, result.stderr
 
@@ -188,13 +228,20 @@ def test_add_materialization_tracks_document_in_store(tmp_path: Path) -> None:
     # Create a materialization
     result = _cli(
         root,
-        "add", "materialization",
-        "--root", str(root),
-        "--title", "Tracked materialization",
-        "--source-atoms", "atom-tracking-test-atom",
-        "--target-kind", "source_file",
-        "--target-identity", "src/tracked.py",
-        "--intent", "Test that materializations are tracked.",
+        "add",
+        "materialization",
+        "--root",
+        str(root),
+        "--title",
+        "Tracked materialization",
+        "--source-atoms",
+        "atom-tracking-test-atom",
+        "--target-kind",
+        "source_file",
+        "--target-identity",
+        "src/tracked.py",
+        "--intent",
+        "Test that materializations are tracked.",
     )
     assert result.returncode == 0, result.stderr
 
@@ -214,10 +261,9 @@ def test_add_materialization_tracks_document_in_store(tmp_path: Path) -> None:
 
     # The materialization should be tracked
     documents = materialization_model.get("documents", [])
-    assert any(
-        "materialization-tracked-materialization" in str(doc)
-        for doc in documents
-    ), f"Materialization not tracked: {documents}"
+    assert any("materialization-tracked-materialization" in str(doc) for doc in documents), (
+        f"Materialization not tracked: {documents}"
+    )
 
 
 # --- Closeout tests ---
@@ -237,37 +283,57 @@ def test_closeout_verify_accepts_materialization_coverage(tmp_path: Path) -> Non
     # Create an atom
     result = _cli(
         root,
-        "add", "atom",
-        "--root", str(root),
-        "--title", "Closeout test atom",
-        "--five-wh-one-plus", "how",
-        "--answer", "Atom for closeout verification.",
-        "--tags", "topic:closeout",
+        "add",
+        "atom",
+        "--root",
+        str(root),
+        "--title",
+        "Closeout test atom",
+        "--five-wh-one-plus",
+        "how",
+        "--answer",
+        "Atom for closeout verification.",
+        "--tags",
+        "topic:closeout",
     )
     assert result.returncode == 0, result.stderr
 
     # Create materializations for those files
     result = _cli(
         root,
-        "add", "materialization",
-        "--root", str(root),
-        "--title", "Links materialization",
-        "--source-atoms", "atom-closeout-test-atom",
-        "--target-kind", "source_file",
-        "--target-identity", "src/vsm/organs/links.py",
-        "--intent", "Links implementation materialization.",
+        "add",
+        "materialization",
+        "--root",
+        str(root),
+        "--title",
+        "Links materialization",
+        "--source-atoms",
+        "atom-closeout-test-atom",
+        "--target-kind",
+        "source_file",
+        "--target-identity",
+        "src/vsm/organs/links.py",
+        "--intent",
+        "Links implementation materialization.",
     )
     assert result.returncode == 0, result.stderr
 
     result = _cli(
         root,
-        "add", "materialization",
-        "--root", str(root),
-        "--title", "Pulse materialization",
-        "--source-atoms", "atom-closeout-test-atom",
-        "--target-kind", "config_file",
-        "--target-identity", ".github/workflows/pulse.yml",
-        "--intent", "Pulse workflow materialization.",
+        "add",
+        "materialization",
+        "--root",
+        str(root),
+        "--title",
+        "Pulse materialization",
+        "--source-atoms",
+        "atom-closeout-test-atom",
+        "--target-kind",
+        "config_file",
+        "--target-identity",
+        ".github/workflows/pulse.yml",
+        "--intent",
+        "Pulse workflow materialization.",
     )
     assert result.returncode == 0, result.stderr
 
@@ -322,9 +388,7 @@ Done.
     from deskops import doc_access
     from deskops.models import TaskDoc
 
-    doc_access.track_created_document(
-        root, TaskDoc, root / "desk/tasks/task-closeout-test.md", "task-closeout-test"
-    )
+    doc_access.track_created_document(root, TaskDoc, root / "desk/tasks/task-closeout-test.md", "task-closeout-test")
 
     # Create board
     _write(
@@ -398,6 +462,7 @@ Done.
 
     # Copy test file as evidence
     import shutil
+
     (root / "tests").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(__file__, root / "tests" / Path(__file__).name)
 
@@ -408,18 +473,18 @@ Done.
     # closeout verify should have no missing_changed_file_link
     result = _cli(
         root,
-        "closeout", "verify",
-        "--root", str(root),
-        "--task", "task-closeout-test",
+        "closeout",
+        "verify",
+        "--root",
+        str(root),
+        "--task",
+        "task-closeout-test",
     )
     output = json.loads(result.stdout)
 
     # Check that there's no missing_changed_file_link finding
     findings = output.get("findings", [])
-    missing_link_findings = [
-        f for f in findings
-        if f.get("code") == "missing_changed_file_link"
-    ]
+    missing_link_findings = [f for f in findings if f.get("code") == "missing_changed_file_link"]
     assert not missing_link_findings, f"Unexpected missing_changed_file_link: {missing_link_findings}"
 
 
@@ -471,24 +536,37 @@ def test_closeout_verify_covers_files_under_a_directory_target(
 
     result = _cli(
         root,
-        "add", "atom",
-        "--root", str(root),
-        "--title", "Directory target atom",
-        "--five-wh-one-plus", "what",
-        "--answer", "The directory materializes this atom.",
-        "--tags", "topic:closeout",
+        "add",
+        "atom",
+        "--root",
+        str(root),
+        "--title",
+        "Directory target atom",
+        "--five-wh-one-plus",
+        "what",
+        "--answer",
+        "The directory materializes this atom.",
+        "--tags",
+        "topic:closeout",
     )
     assert result.returncode == 0, result.stderr
 
     result = _cli(
         root,
-        "add", "materialization",
-        "--root", str(root),
-        "--title", "Pkg sub package",
-        "--source-atoms", "atom-directory-target-atom",
-        "--target-kind", "source_file",
-        "--target-identity", directory,
-        "--intent", "The directory materializes the atom.",
+        "add",
+        "materialization",
+        "--root",
+        str(root),
+        "--title",
+        "Pkg sub package",
+        "--source-atoms",
+        "atom-directory-target-atom",
+        "--target-kind",
+        "source_file",
+        "--target-identity",
+        directory,
+        "--intent",
+        "The directory materializes the atom.",
     )
     assert result.returncode == 0, result.stderr
 

@@ -100,7 +100,9 @@ def test_replace_retracks_a_role_doc_and_keeps_the_store_pass(tmp_path: Path, ca
         )
         + "\n",
     )
-    track_document_file(root / ".sldb", "RoleDoc", role_path, pythonpath=str(Path(__file__).resolve().parents[1]), force=True)
+    track_document_file(
+        root / ".sldb", "RoleDoc", role_path, pythonpath=str(Path(__file__).resolve().parents[1]), force=True
+    )
     capsys.readouterr()
 
     assert _replace(root, "desk/roles/deskops-supervisor.md", "# Workflow Supervisor", "# Workflow Lead") == 0
@@ -145,24 +147,27 @@ def test_replace_edits_legacy_drawer_tasks_but_refuses_a_valid_task_doc(tmp_path
     assert _replace(root, "desk/drawer/tasks/task-legacy.md", "Old wording.", "New wording.") == 0
     assert "New wording." in legacy.read_text(encoding="utf-8")
 
-    assert main(
-        [
-            "add",
-            "task",
-            "--root",
-            str(root),
-            "--title",
-            "Modeled task",
-            "--task-type",
-            "task.code",
-            "--goal",
-            "g",
-            "--scope",
-            "s",
-            "--validation",
-            "pytest",
-        ]
-    ) == 0
+    assert (
+        main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(root),
+                "--title",
+                "Modeled task",
+                "--task-type",
+                "task.code",
+                "--goal",
+                "g",
+                "--scope",
+                "s",
+                "--validation",
+                "pytest",
+            ]
+        )
+        == 0
+    )
     task = next((root / "desk" / "tasks").glob("task-modeled-task*.md"))
     drawer_task = root / "desk" / "drawer" / "tasks" / task.name
     drawer_task.parent.mkdir(parents=True, exist_ok=True)
@@ -201,23 +206,26 @@ def test_replace_refuses_a_tracked_document_the_new_text_breaks(tmp_path: Path, 
     from sldb.api import check_store
 
     root = _repo(tmp_path)
-    text = render_model_markdown(
-        RoleDoc,
-        {
-            "id": "role-deskops-supervisor",
-            "name": "deskops-supervisor",
-            "description": "Use when acting as the desk workflow supervisor.",
-            "kind": "pi",
-            "model": "anthropic/claude-opus-4-8",
-            "fallback_models": [],
-            "tools": ["read", "bash"],
-            "system_prompt_mode": "replace",
-            "inherit_project_context": True,
-            "inherit_skills": True,
-            "default_context": "fresh",
-            "body": "# Workflow Supervisor\n\nOld body.",
-        },
-    ) + "\n"
+    text = (
+        render_model_markdown(
+            RoleDoc,
+            {
+                "id": "role-deskops-supervisor",
+                "name": "deskops-supervisor",
+                "description": "Use when acting as the desk workflow supervisor.",
+                "kind": "pi",
+                "model": "anthropic/claude-opus-4-8",
+                "fallback_models": [],
+                "tools": ["read", "bash"],
+                "system_prompt_mode": "replace",
+                "inherit_project_context": True,
+                "inherit_skills": True,
+                "default_context": "fresh",
+                "body": "# Workflow Supervisor\n\nOld body.",
+            },
+        )
+        + "\n"
+    )
     role_path = _write(root, "desk/roles/deskops-supervisor.md", text)
     pythonpath = str(Path(__file__).resolve().parents[1])
     track_document_file(root / ".sldb", "RoleDoc", role_path, pythonpath=pythonpath, force=True)

@@ -62,7 +62,7 @@ def parse_json(stdout: str) -> Any:
     starts = [i for i in (text.find("["), text.find("{")) if i >= 0]
     if not starts:
         raise ValueError("paseo no devolvio JSON")
-    return json.loads(text[min(starts):])
+    return json.loads(text[min(starts) :])
 
 
 def normalize(agent: dict[str, Any]) -> dict[str, Any]:

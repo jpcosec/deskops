@@ -1,4 +1,5 @@
 """The mandatory parent of a domain path."""
+
 from __future__ import annotations
 
 import re

@@ -86,12 +86,25 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     previous = 0.0
     rows = []
     for nodeid, rss in _RSS_ROWS:
-        rows.append({"nodeid": nodeid, "rss_mb": round(rss, 1), "growth_mb": round(rss - previous, 1), "pid": os.getpid()})
+        rows.append(
+            {"nodeid": nodeid, "rss_mb": round(rss, 1), "growth_mb": round(rss - previous, 1), "pid": os.getpid()}
+        )
         previous = rss
     with Path(path).open("a", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row) + "\n")
-        handle.write(json.dumps({"summary": True, "pid": os.getpid(), "tests": len(rows), "final_mb": round(rows[-1]["rss_mb"], 1), "peak_mb": round(peak, 1)}) + "\n")
+        handle.write(
+            json.dumps(
+                {
+                    "summary": True,
+                    "pid": os.getpid(),
+                    "tests": len(rows),
+                    "final_mb": round(rows[-1]["rss_mb"], 1),
+                    "peak_mb": round(peak, 1),
+                }
+            )
+            + "\n"
+        )
 
 
 @pytest.fixture(autouse=True)

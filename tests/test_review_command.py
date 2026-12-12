@@ -4,6 +4,7 @@ Each test runs in a temporary desk with a fake ``pi`` executable placed first on
 ``PATH``. The fake prints a ``REFORMULACION`` section (or fails) and counts its
 invocations, so no test ever calls the real model or touches the network.
 """
+
 from __future__ import annotations
 
 import json
@@ -216,9 +217,7 @@ def test_edited_goal_is_stale_and_next_run_uses_a_new_sha(lifecycle_desk: Path, 
     assert len(new_shas) == 2
 
 
-def test_bundle_includes_rituals_pills_and_files_in_order(
-    lifecycle_desk: Path, fake_pi: tuple[Path, Path]
-) -> None:
+def test_bundle_includes_rituals_pills_and_files_in_order(lifecycle_desk: Path, fake_pi: tuple[Path, Path]) -> None:
     root = lifecycle_desk
     _add_task(root, title="X")
 
@@ -510,8 +509,16 @@ def test_init_and_desk_update_seed_the_deepseek_flash_profile_idempotently(
         ([("current", "incomplete"), ("current", "incomplete:technical")], "technical_failure"),
         ([("current", "incomplete"), ("current", "pending")], "reviewed"),
         ([("current", "pending"), ("current", "rejected")], "rejected"),
-        ([("current", "accepted"), ("current", "rejected"), ("current", "pending"),
-          ("current", "incomplete"), ("old", "rejected")], "accepted"),
+        (
+            [
+                ("current", "accepted"),
+                ("current", "rejected"),
+                ("current", "pending"),
+                ("current", "incomplete"),
+                ("old", "rejected"),
+            ],
+            "accepted",
+        ),
         ([("old", "accepted"), ("current", "rejected")], "rejected"),
     ],
 )
@@ -522,11 +529,27 @@ def test_status_classifies_only_current_receipts_without_mutating_evidence(
     from deskops.services.review import ReviewService, _sha
 
     root = lifecycle_desk
-    assert main([
-        "add", "task", "--title", "Status", "--goal", "review goal",
-        "--scope", "review scope", "--validation", "pytest", "--task-type", "task.code",
-        "--root", str(root),
-    ]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "task",
+                "--title",
+                "Status",
+                "--goal",
+                "review goal",
+                "--scope",
+                "review scope",
+                "--validation",
+                "pytest",
+                "--task-type",
+                "task.code",
+                "--root",
+                str(root),
+            ]
+        )
+        == 0
+    )
     service = ReviewService(root)
     task_path, task_id = service._resolve_task("task-status")
     input_data, _, _ = service._preflight_input(task_path, task_id)
@@ -539,11 +562,15 @@ def test_status_classifies_only_current_receipts_without_mutating_evidence(
         (evidence / "input.md").write_bytes(input_data if identity == "current" else b"old input\n")
         (evidence / "manifest.json").write_text(json.dumps({"profile": "test", "attempt": index}))
         review_id, _ = service._write_review(
-            kind="preflight", subject=f"doc:TaskCodeDoc:{task_id}", subject_ref="",
-            engine="test", run_dir=evidence.relative_to(root).as_posix(),
+            kind="preflight",
+            subject=f"doc:TaskCodeDoc:{task_id}",
+            subject_ref="",
+            engine="test",
+            run_dir=evidence.relative_to(root).as_posix(),
             input_sha256=_sha(input_data) if identity == "current" else _sha(b"old input\n"),
             output_sha256=_sha(b"review output"),
-            verdict="pending" if verdict in {"accepted", "rejected"} else verdict, reason=reason,
+            verdict="pending" if verdict in {"accepted", "rejected"} else verdict,
+            reason=reason,
             node_id=None,
         )
         if verdict in {"accepted", "rejected"}:
@@ -551,11 +578,15 @@ def test_status_classifies_only_current_receipts_without_mutating_evidence(
     preserved = {
         path: path.read_bytes()
         for directory in (root / "desk" / "reviews", root / "runs")
-        if directory.exists() for path in directory.rglob("*") if path.is_file()
+        if directory.exists()
+        for path in directory.rglob("*")
+        if path.is_file()
     }
     reports = {item["key"]: item for item in service.status("task-status")}
     assert reports["task-status/preflight"] == {
-        "key": "task-status/preflight", "state": expected, "input_sha256": _sha(input_data),
+        "key": "task-status/preflight",
+        "state": expected,
+        "input_sha256": _sha(input_data),
     }
     assert reports["task-status/bundle"]["state"] == "missing"
     assert all(path.read_bytes() == content for path, content in preserved.items())
@@ -590,7 +621,9 @@ def test_disposed_review_status_uses_task_identity(
     assert edit.returncode == 0, edit.stdout + edit.stderr
     status = _deskops(root, "review", "status", "task-identity", "--format", "json")
     assert status.returncode == 0, status.stdout + status.stderr
-    assert next(item for item in json.loads(status.stdout) if item["key"] == "task-identity/preflight")["state"] == "stale"
+    assert (
+        next(item for item in json.loads(status.stdout) if item["key"] == "task-identity/preflight")["state"] == "stale"
+    )
 
 
 def _accept_task_reviews(root: Path, task_id: str) -> None:

@@ -36,7 +36,9 @@ class RepoCLI:
         name = args.name
         path = args.path_option or args.path
         if not path:
-            print("Error: repository path is required. Use 'deskops repo register <name> --path <abs>' or provide the positional path.")
+            print(
+                "Error: repository path is required. Use 'deskops repo register <name> --path <abs>' or provide the positional path."
+            )
             return 1
         repo_id = args.id or self._slug(name)
         description = args.description or f"Repository for {name}."
@@ -69,9 +71,7 @@ class RepoCLI:
         }
 
         try:
-            model_type, entry, idx = registered_model(
-                store_path, "RepositoryDoc", args.pythonpath
-            )
+            model_type, entry, idx = registered_model(store_path, "RepositoryDoc", args.pythonpath)
         except SLDBStoreError:
             print("Error: RepositoryDoc model is not registered in the store.")
             print("Register it first with: python -m sldb models add deskops.models:RepositoryDoc --store <path>")
@@ -95,9 +95,7 @@ class RepoCLI:
 
         for existing_entry in existing_entries:
             if existing_entry.id == repo_id:
-                print(
-                    f"Error: Repository id '{repo_id}' is already registered by {existing_entry.source_path}."
-                )
+                print(f"Error: Repository id '{repo_id}' is already registered by {existing_entry.source_path}.")
                 return 1
             if existing_entry.repo_root is not None and resolved_repo_root == existing_entry.repo_root:
                 print(
@@ -107,6 +105,7 @@ class RepoCLI:
                 return 1
 
         from sldb.store.io import load_models_index, load_documents_index
+
         models_idx = load_models_index(root / entry.models_index)
         docs_idx = load_documents_index(root / models_idx.documents_index)
         if any(d.name == f"repo-{repo_id}" for d in docs_idx.documents):
@@ -150,11 +149,7 @@ class RepoCLI:
             return 1
 
         selector = args.selector
-        matches = [
-            entry
-            for entry in entries
-            if selector in {entry.id, entry.source_path.stem, f"repo-{entry.id}"}
-        ]
+        matches = [entry for entry in entries if selector in {entry.id, entry.source_path.stem, f"repo-{entry.id}"}]
         if not matches:
             known = ", ".join(sorted(entry.id for entry in entries)) or "(none)"
             print(f"Error: Repository '{selector}' is not registered. Registered ids: {known}")
@@ -182,7 +177,9 @@ class RepoCLI:
             print(f"project_identity: {previous} -> {args.set_identity}")
             return 0
         try:
-            project_id = EcosystemIdentity(args.store).what_repository_am_i_in(Path(args.root), require_registry_match=True)
+            project_id = EcosystemIdentity(args.store).what_repository_am_i_in(
+                Path(args.root), require_registry_match=True
+            )
         except SLDBStoreError as e:
             print(f"Error: {e}")
             return 1
@@ -252,7 +249,12 @@ class OwnerCLI:
             for glob in payload.get("owns_paths") or []:
                 if rel is not None and self._glob_covers(glob, rel, fnmatch) and len(glob) > best:
                     best, matches = len(glob), [repo_id]
-                elif rel is not None and self._glob_covers(glob, rel, fnmatch) and len(glob) == best and repo_id not in matches:
+                elif (
+                    rel is not None
+                    and self._glob_covers(glob, rel, fnmatch)
+                    and len(glob) == best
+                    and repo_id not in matches
+                ):
                     matches.append(repo_id)
         if not matches and looks_like_path:
             absolute = Path(target).expanduser()

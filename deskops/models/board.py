@@ -108,7 +108,6 @@ _Generated from the task references above._
         description="Semantic tags placed at the end, using namespaced forms such as 'system:sldb'.",
     )
 
-
     @field_validator("phases", mode="before")
     @classmethod
     def _absent_phases_are_empty(cls, value):

@@ -196,7 +196,14 @@ def test_model_templates_roundtrip_with_instructional_text(model, payload) -> No
     assert model(**extracted).model_dump() == expected
     assert "_." not in rendered
     assert "_" in rendered
-    assert "Describe" in rendered or "List" in rendered or "Answer" in rendered or "Generated" in rendered or "Write" in rendered or "Summarize" in rendered
+    assert (
+        "Describe" in rendered
+        or "List" in rendered
+        or "Answer" in rendered
+        or "Generated" in rendered
+        or "Write" in rendered
+        or "Summarize" in rendered
+    )
     for value in extracted.values():
         if isinstance(value, str):
             assert "_Describe" not in value
@@ -227,6 +234,7 @@ This note predates target and ack metadata.
     assert note.target_project is None
     assert note.acknowledged_by is None
     assert note.acknowledged_at is None
+
 
 def test_taskdoc_without_tags_key_validates() -> None:
     # Tasks written before the f6 TaskDoc contract have no `tags:` frontmatter key.
@@ -294,10 +302,11 @@ def test_pilldoc_lifecycle_roundtrip():
         status="active",
         summary="sum",
         current_node="cur",
-        history=["a", "b"]
+        history=["a", "b"],
     )
     from sldb.runtime.validation import render_model_markdown
     from sldb.runtime.validation import Validator
+
     rendered = render_model_markdown(PillDoc, doc.render_payload())
     parsed = Validator(PillDoc).extract(rendered)
     assert parsed["id"] == "pill-abc"

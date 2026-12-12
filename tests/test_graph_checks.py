@@ -142,7 +142,9 @@ def test_open_task_citing_missing_test_file_is_planned_target(tmp_path: Path) ->
 
     findings = find_missing_graph_references(tmp_path)
 
-    assert [(f.kind, f.target_id, f.record) for f in findings] == [("planned_target", "test_file:tests/test_future.py", True)]
+    assert [(f.kind, f.target_id, f.record) for f in findings] == [
+        ("planned_target", "test_file:tests/test_future.py", True)
+    ]
     assert findings[0].reason
 
 
@@ -161,7 +163,9 @@ def test_closed_task_citing_missing_test_file_stays_missing(tmp_path: Path) -> N
 
 
 def test_non_task_citing_same_missing_file_stays_missing(tmp_path: Path) -> None:
-    write(tmp_path / "desk/drawer/issues/issue-live.md", "# Live issue\n\n## Kind\n\nbug\n\nVer `tests/test_future.py`.\n")
+    write(
+        tmp_path / "desk/drawer/issues/issue-live.md", "# Live issue\n\n## Kind\n\nbug\n\nVer `tests/test_future.py`.\n"
+    )
 
     findings = find_missing_graph_references(tmp_path)
 

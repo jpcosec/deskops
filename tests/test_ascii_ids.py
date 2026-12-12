@@ -97,6 +97,8 @@ def test_closure_git_helper_does_not_quote_paths(tmp_path: Path) -> None:
     _git(root, "add", "decisión.txt")
     result = subprocess.run(
         ["git", "-c", "core.quotepath=false", "diff", "--cached", "--name-only"],
-        cwd=root, capture_output=True, text=True,
+        cwd=root,
+        capture_output=True,
+        text=True,
     )
     assert result.stdout.strip() == "decisión.txt"

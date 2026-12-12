@@ -64,7 +64,9 @@ def supervise_once(
     if is_new_event and status in ("blocked", "done"):
         excerpt = provider.read(agent_id, lines=read_lines)
 
-    return SuperviseOutcome(agent_id=agent_id, status=status, state_change_seq=seq, excerpt=excerpt, is_new_event=is_new_event)
+    return SuperviseOutcome(
+        agent_id=agent_id, status=status, state_change_seq=seq, excerpt=excerpt, is_new_event=is_new_event
+    )
 
 
 def run_supervise_loop(

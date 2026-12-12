@@ -50,9 +50,11 @@ def _sandbox(tmp_path: Path) -> tuple[Path, dict[str, str]]:
         folder.mkdir(exist_ok=True)
     for name in ("deskops", "sldb"):
         shim = bin_dir / name
-        shim.write_text(f"#!/bin/sh\nexec {shlex.quote(sys.executable)} -m {name} \"$@\"\n", encoding="utf-8")
+        shim.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -m {name} "$@"\n', encoding="utf-8")
         shim.chmod(0o755)
-    (home / ".gitconfig").write_text("[user]\n\tname = Recipes Test\n\temail = recipes@example.invalid\n", encoding="utf-8")
+    (home / ".gitconfig").write_text(
+        "[user]\n\tname = Recipes Test\n\temail = recipes@example.invalid\n", encoding="utf-8"
+    )
     env = dict(os.environ)
     env.update(
         {
@@ -120,4 +122,8 @@ def test_new_task_type_is_blocked_then_activated_and_new_view_answers(tmp_path: 
     assert blocked_seen, "the recipe never showed the task blocked by its rule"
     assert activated_seen, "the recipe never activated the task"
     assert "TaskRunbookDoc:task-runbook-uno" in view_output
-    assert view_output.index("ritual-testing") < view_output.index("TaskRunbookDoc:task-runbook-uno") < view_output.index("ritual-closeout")
+    assert (
+        view_output.index("ritual-testing")
+        < view_output.index("TaskRunbookDoc:task-runbook-uno")
+        < view_output.index("ritual-closeout")
+    )

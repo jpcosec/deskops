@@ -75,9 +75,7 @@ class MessageCLI:
         """`--to unowned` becomes the repo of config `unowned_target`."""
         if getattr(args, "repo", None) != "unowned":
             return
-        sender_desk = (
-            Path(args.root).resolve() / "desk" if getattr(args, "root", None) else None
-        )
+        sender_desk = Path(args.root).resolve() / "desk" if getattr(args, "root", None) else None
         if sender_desk is None:
             store = find_local_store()
             sender_desk = (project_root(store) / "desk") if store is not None else Path.cwd() / "desk"
@@ -289,9 +287,7 @@ class MessageCLI:
             )
         if target_project is None:
             config_identity = (config.project_identity or UNKNOWN_PROJECT_IDENTITY).strip() or UNKNOWN_PROJECT_IDENTITY
-            target_project = (
-                config_identity if config_identity != UNKNOWN_PROJECT_IDENTITY else repo_root.name
-            )
+            target_project = config_identity if config_identity != UNKNOWN_PROJECT_IDENTITY else repo_root.name
 
         if config.project_identity.strip() in {"", UNKNOWN_PROJECT_IDENTITY}:
             print(
@@ -442,10 +438,7 @@ class MessageCLI:
 
     def _print_delivery_result(self, payload: dict[str, Any], fmt: str) -> int:
         def text(data: dict[str, Any]) -> str:
-            lines = [
-                "Delivered message "
-                f"from {data['sender_project']} to {data['target_project']} at {data['path']}"
-            ]
+            lines = [f"Delivered message from {data['sender_project']} to {data['target_project']} at {data['path']}"]
             if data.get("tracked_name"):
                 lines.append(f"Tracked '{data['tracked_name']}'")
             else:
@@ -486,9 +479,7 @@ class MessageCLI:
         explicit = getattr(args, "sender", None)
 
         if explicit:
-            registered = ecosystem is not None and any(
-                entry.id == explicit for entry in ecosystem.entries
-            )
+            registered = ecosystem is not None and any(entry.id == explicit for entry in ecosystem.entries)
             if registered or config_identity == explicit:
                 return explicit
             if config_identity is None and (ecosystem is None or not ecosystem.entries):
@@ -528,8 +519,7 @@ class MessageCLI:
     @staticmethod
     def _warn_no_store(desk_root: Path, path: Path) -> None:
         print(
-            f"Warning: no .sldb store at {desk_root.parent / '.sldb'}; "
-            f"not tracking {path.name}.",
+            f"Warning: no .sldb store at {desk_root.parent / '.sldb'}; not tracking {path.name}.",
             file=sys.stderr,
         )
 

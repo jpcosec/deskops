@@ -48,7 +48,11 @@ class _Desk:
         self.root = root.resolve()
         self.store = doc_access.store_path(self.root) if doc_access.has_store(self.root) else None
         self.graph: Any = desk_graph(self.root)
-        self.paths = {f"{entry.model}:{entry.name}": path for path, entry in doc_access.index_entries(self.root).items()} if self.store else {}
+        self.paths = (
+            {f"{entry.model}:{entry.name}": path for path, entry in doc_access.index_entries(self.root).items()}
+            if self.store
+            else {}
+        )
         self.tracked = set(self.paths.values())
 
     def relative(self, path: Path | str) -> str:
@@ -120,7 +124,9 @@ def rewrite_referrers(
         excluded_sources=excluded_sources,
     )
     changed = [
-        f"{desk.paths.get(change['source'], change['source'])} ({change['field']})" if change.get("field") else str(change.get("location") or change["source"])
+        f"{desk.paths.get(change['source'], change['source'])} ({change['field']})"
+        if change.get("field")
+        else str(change.get("location") or change["source"])
         for change in report.changed
     ]
     doc_access.forget_index(desk.root)
@@ -133,7 +139,11 @@ def dangling_referrers(root: Path, path: Path | str, *, excluded: Iterable[Path 
     Provenance fields (``from_drawer``) are left out: once the source is deleted they are
     records, not references.
     """
-    return [item for item in referrers_of(root, path, excluded=excluded) if item.referrer.field not in desk_graph_config().provenance_fields]
+    return [
+        item
+        for item in referrers_of(root, path, excluded=excluded)
+        if item.referrer.field not in desk_graph_config().provenance_fields
+    ]
 
 
 def alert_dangling(removed: str, inbound: Iterable[Inbound]) -> None:

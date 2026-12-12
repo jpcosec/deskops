@@ -343,9 +343,7 @@ class DrawerService:
     def _without_entry_bullets(self, text: str, stem: str) -> str:
         """Drop every line that starts with ``- `<stem>` ``."""
         prefix = f"- `{stem}` "
-        return "".join(
-            line for line in text.splitlines(keepends=True) if not line.startswith(prefix)
-        )
+        return "".join(line for line in text.splitlines(keepends=True) if not line.startswith(prefix))
 
     #: The name a drawer candidate is tracked under: the package's include names them
     #: ``drawer-<stem>`` (``name_prefix``), apart from the task authored from them.
@@ -401,7 +399,11 @@ class DrawerService:
             fm_block, body = rest.split("\n---\n", 1)
             frontmatter = yaml.safe_load(fm_block) or {}
         lines = body.strip().splitlines()
-        title = lines[0].lstrip("# ").strip() if lines and lines[0].startswith("# ") else str(frontmatter.get("title") or path.stem)
+        title = (
+            lines[0].lstrip("# ").strip()
+            if lines and lines[0].startswith("# ")
+            else str(frontmatter.get("title") or path.stem)
+        )
         content = "\n".join(lines[1:]).strip() if lines and lines[0].startswith("# ") else body.strip()
         return {"title": title, "body": content}
 

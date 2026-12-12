@@ -212,14 +212,10 @@ def test_resolved_by_closes_with_an_ancestor_commit_and_an_accepted_test(
     ]
 
 
-def test_resolved_by_accepts_a_pr_url_as_an_additional_ref(
-    repo: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_resolved_by_accepts_a_pr_url_as_an_additional_ref(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     ref = _work_commit(repo)
 
-    rc = _resolved_by(
-        repo, "--reason", "Merged through PR 42", "--ref", ref, "--ref", PR_URL, "--test", TEST_REF
-    )
+    rc = _resolved_by(repo, "--reason", "Merged through PR 42", "--ref", ref, "--ref", PR_URL, "--test", TEST_REF)
 
     assert rc == 0, capsys.readouterr().out
     message = _git(repo, "log", "-1", "--format=%B")
@@ -380,9 +376,7 @@ def test_resolved_by_service_refuses_missing_evidence_and_writes_nothing(
     assert _snapshot(repo) == before
 
 
-def test_resolved_by_refuses_an_unknown_task_and_writes_nothing(
-    repo: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_resolved_by_refuses_an_unknown_task_and_writes_nothing(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     before = _snapshot(repo)
 
     rc = main(
@@ -456,7 +450,9 @@ def test_resolved_by_closes_a_task_the_model_rejects_like_a_valid_one(
     # The history differs only by the legacy event the invalid task carried.
     assert expected["history"] == ["task_activates"]
     # Each closes as it is (the state is not written): only its own status and history differ.
-    assert {k: v for k, v in got.items() if k not in {"history", "task_status"}} == {k: v for k, v in expected.items() if k not in {"history", "task_status"}}
+    assert {k: v for k, v in got.items() if k not in {"history", "task_status"}} == {
+        k: v for k, v in expected.items() if k not in {"history", "task_status"}
+    }
     assert (got["task_status"], expected["task_status"]) == ("draft", "active")
     assert got["history"] == ["task_activates", "task_hands_to_closeout"]
     assert "Closeout-Mode: resolved-by" in str(got["message"])

@@ -61,7 +61,7 @@ def test_job_set_rejects_bad_input_and_leaves_file(lifecycle_desk: Path) -> None
     for argv in (
         ("nope", "timeout", "5"),
         ("a", "bogus", "1"),
-        ("a", "retry_exit_codes", "[\"x\"]"),
+        ("a", "retry_exit_codes", '["x"]'),
         ("a", "timeout", "0"),
     ):
         result = _cli(desk, "queue", "job", "set", *argv, "--root", ".")

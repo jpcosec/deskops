@@ -70,9 +70,7 @@ def test_atoms_list(lifecycle_desk: Path, capsys: pytest.CaptureFixture[str]) ->
 def test_atoms_show(lifecycle_desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _add_contract_atom(lifecycle_desk, capsys)
 
-    code, out, err = _run(
-        capsys, "atoms", "show", "atom-contract-rule", "--root", str(lifecycle_desk)
-    )
+    code, out, err = _run(capsys, "atoms", "show", "atom-contract-rule", "--root", str(lifecycle_desk))
 
     assert code == 0, err
     assert "Atom: atom-contract-rule" in out
@@ -131,7 +129,9 @@ def _stub_herdr(
         monkeypatch.setattr(initializer_module, "HerdrClient", factory)
 
 
-def test_runtime_init(lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_runtime_init(
+    lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     calls: list[list[str]] = []
     runner = _fake_herdr_runner(calls)
     _stub_herdr(monkeypatch, runner, stub_initializer=True)
@@ -177,7 +177,9 @@ def test_runtime_status_attach_stop(
         assert expected_call in calls
 
 
-def test_runtime_supervise(lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_runtime_supervise(
+    lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     calls: list[list[str]] = []
     runner = _fake_herdr_runner(calls)
     _stub_herdr(monkeypatch, runner)

@@ -13,7 +13,9 @@ class MaterializeCLI:
             from deskops.materializers.adr import materialize_adr
 
             try:
-                source, target = materialize_adr(root, args.adr, Path(args.out).expanduser().resolve() if args.out else None)
+                source, target = materialize_adr(
+                    root, args.adr, Path(args.out).expanduser().resolve() if args.out else None
+                )
             except (FileNotFoundError, ValueError) as exc:
                 print(f"Error: {exc}")
                 return 1

@@ -90,7 +90,9 @@ class AtomsCLI:
             print(f"Path: {record.path}")
             if getattr(args, "reason", None):
                 print(f"Reason: {' '.join(str(args.reason).split())}")
-                print(f"Refs: {', '.join(str(ref).strip() for ref in (getattr(args, 'ref', None) or []) if str(ref).strip())}")
+                print(
+                    f"Refs: {', '.join(str(ref).strip() for ref in (getattr(args, 'ref', None) or []) if str(ref).strip())}"
+                )
             print(f"Store untracked: {'yes' if record.kind == 'atom-untracked' else 'no'}")
             return 0
 
@@ -160,6 +162,7 @@ class AtomsCLI:
             args.command = "show"
             args.subject = "atom"
             from deskops.cli.commands.operations import OperationsCLI
+
             return OperationsCLI().run(args)
 
         return 1

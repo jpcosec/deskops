@@ -59,7 +59,9 @@ class IntegrateConfig(BaseModel):
     suite_timeout: int = Field(default=5400, gt=0, description="Seconds before the suite is killed")
     tests_lock: str | None = Field(default=None, description="Lock file taken exclusively around the suite")
     tools_checkout: str | None = Field(default=None, description="Tools checkout updated after the push")
-    push_env: dict[str, str] = Field(default_factory=dict, description="Environment added to the git push and gh commands")
+    push_env: dict[str, str] = Field(
+        default_factory=dict, description="Environment added to the git push and gh commands"
+    )
     mode: Literal["push", "pr"] = Field(
         default="push",
         description="'push' pushes the tip to the branch; 'pr' pushes task/<id> and opens a PR to the branch",
@@ -110,7 +112,9 @@ class DispatchConfig(BaseModel):
         roles = {"executor": self.roles.executor, "tester": self.roles.tester}
         if self.runtime == "scion":
             missing = [f for f in ("project", "workspace", "templates_dir", "context_file") if not getattr(self, f)]
-            return missing + [f"roles.{n}.{f}" for n, r in roles.items() for f in ("harness", "model_alias") if not getattr(r, f)]
+            return missing + [
+                f"roles.{n}.{f}" for n, r in roles.items() for f in ("harness", "model_alias") if not getattr(r, f)
+            ]
         return [f"roles.{n}.provider" for n, r in roles.items() if not r.provider]
 
 
@@ -224,7 +228,9 @@ def set_local_config_value(root: Path, key: str, raw_value: str) -> str:
             break
         if segment not in model.model_fields:
             valid = ", ".join(sorted(model.model_fields))
-            raise UsageError(f"Unknown desk config key '{key}': '{segment}' is not a field of {model.__name__}. Valid fields: {valid}")
+            raise UsageError(
+                f"Unknown desk config key '{key}': '{segment}' is not a field of {model.__name__}. Valid fields: {valid}"
+            )
         model = _nested_model(model.model_fields[segment].annotation)
     try:
         value = json.loads(raw_value)
@@ -248,7 +254,9 @@ def set_local_config_value(root: Path, key: str, raw_value: str) -> str:
             nxt = {}
             node[segment] = nxt
         elif not isinstance(nxt, dict):
-            raise UsageError(f"Invalid config key '{key}': '{segment}' is already set to a non-object value in desk/config.local.json")
+            raise UsageError(
+                f"Invalid config key '{key}': '{segment}' is already set to a non-object value in desk/config.local.json"
+            )
         node = nxt
     node[segments[-1]] = value
     merged: dict[str, Any] = {}
@@ -301,7 +309,9 @@ def versioned_config_findings(desk_dir: Path) -> list[str]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        return [f"desk/config.json could not be read as JSON ({exc}); its absolute paths and credentials cannot be checked"]
+        return [
+            f"desk/config.json could not be read as JSON ({exc}); its absolute paths and credentials cannot be checked"
+        ]
     if not isinstance(data, dict):
         return []
     findings: list[str] = []

@@ -201,7 +201,11 @@ class LifecycleSpec:
 
     @property
     def rituals(self) -> list[str]:
-        return [node for node in (str(state.get("current_node") or "") for state in self.states) if node and node != COMPLETE]
+        return [
+            node
+            for node in (str(state.get("current_node") or "") for state in self.states)
+            if node and node != COMPLETE
+        ]
 
 
 @dataclass(slots=True)
@@ -243,7 +247,9 @@ def load_lifecycle_spec(path: Path = SPEC_PATH) -> LifecycleSpec:
     states = tuple(state for state in payload.get("states") or [] if isinstance(state, dict))
     if not states:
         raise ValueError(f"Lifecycle spec declares no states: {path}")
-    return LifecycleSpec(entry_node=str(payload.get("entry_node") or states[0].get("current_node") or ""), states=states)
+    return LifecycleSpec(
+        entry_node=str(payload.get("entry_node") or states[0].get("current_node") or ""), states=states
+    )
 
 
 # ---------------------------------------------------------------- conditions
@@ -295,7 +301,9 @@ def transition_of(node: str, edge: Any) -> Transition:
 
 def is_lifecycle_edge(edge: Any) -> bool:
     """An authored edge (a RelationDoc) whose target is a ritual (`sldb://document/RitualDoc:<id>`)."""
-    return edge.metadata.get("origin") == "relation_doc" and edge.target.rsplit("/", 1)[-1].startswith(f"{RITUAL_MODEL}:")
+    return edge.metadata.get("origin") == "relation_doc" and edge.target.rsplit("/", 1)[-1].startswith(
+        f"{RITUAL_MODEL}:"
+    )
 
 
 def _lifecycle_edges(node: str, edges: list[Any], *, manual: bool = False) -> list[Transition]:
@@ -305,7 +313,9 @@ def _lifecycle_edges(node: str, edges: list[Any], *, manual: bool = False) -> li
     return [t for t in found if t.manual is manual]
 
 
-def transitions_from(root: Path, node: str, *, snapshot: ReadSnapshot | None = None, manual: bool = False) -> list[Transition]:
+def transitions_from(
+    root: Path, node: str, *, snapshot: ReadSnapshot | None = None, manual: bool = False
+) -> list[Transition]:
     """The lifecycle transitions leaving ``node``, as the desk's graph declares them.
 
     Topology, conditions and effects all come from the graph. The lifecycle graph lives in the
@@ -318,7 +328,9 @@ def transitions_from(root: Path, node: str, *, snapshot: ReadSnapshot | None = N
     if manual:
         from sldb.api import edges_from as manual_edges_from
 
-        return _lifecycle_edges(node, manual_edges_from(_store(root), ritual_export_id(node), include_linked=False), manual=True)
+        return _lifecycle_edges(
+            node, manual_edges_from(_store(root), ritual_export_id(node), include_linked=False), manual=True
+        )
     if snapshot is not None:
         if node not in snapshot.transitions:
             snapshot.transitions[node] = transitions_from(root, node)
@@ -328,13 +340,17 @@ def transitions_from(root: Path, node: str, *, snapshot: ReadSnapshot | None = N
     return _lifecycle_edges(node, edges_from(_store(root), ritual_export_id(node), include_linked=False))
 
 
-def transitions_holding(root: Path, node: str, payload: dict[str, Any], document: str | None = None) -> list[Transition]:
+def transitions_holding(
+    root: Path, node: str, payload: dict[str, Any], document: str | None = None
+) -> list[Transition]:
     """The transitions leaving ``node`` whose condition holds on ``payload`` (``sldb.api.edges_holding``),
     each with its effects resolved for that payload. With ``document`` (the task's ``Model:name``
     in the store) the task's ``on_transition`` rules run too: an error finding holds every edge back."""
     from sldb.api import edges_holding
 
-    return _lifecycle_edges(node, edges_holding(_store(root), ritual_export_id(node), payload, include_linked=False, document=document))
+    return _lifecycle_edges(
+        node, edges_holding(_store(root), ritual_export_id(node), payload, include_linked=False, document=document)
+    )
 
 
 def transitions_blocked(root: Path, node: str, payload: dict[str, Any], document: str) -> list[Transition]:
@@ -343,10 +359,14 @@ def transitions_blocked(root: Path, node: str, payload: dict[str, Any], document
     carrying every finding."""
     from sldb.api import edges_blocked
 
-    return _lifecycle_edges(node, edges_blocked(_store(root), ritual_export_id(node), payload, include_linked=False, document=document))
+    return _lifecycle_edges(
+        node, edges_blocked(_store(root), ritual_export_id(node), payload, include_linked=False, document=document)
+    )
 
 
-def transition_findings(root: Path, document: str, payload: dict[str, Any], *, snapshot: ReadSnapshot | None = None) -> list[dict[str, Any]]:
+def transition_findings(
+    root: Path, document: str, payload: dict[str, Any], *, snapshot: ReadSnapshot | None = None
+) -> list[dict[str, Any]]:
     """The findings of the task's ``on_transition`` rules read as ``payload`` (``sldb.api.transition_findings``).
 
     With a ``snapshot``, the store's rule graph is loaded once and shared by every task read of
@@ -370,7 +390,9 @@ def transition_findings(root: Path, document: str, payload: dict[str, Any], *, s
         # may read a linked store (``rule_graph(store, None)``).
         snapshot.rule_graph = rule_graph(_store(root), None)
     graph = snapshot.rule_graph
-    return [finding_dict(f) for f in payload_findings(graph, "on_transition", resolve_subject(graph, document), payload)]
+    return [
+        finding_dict(f) for f in payload_findings(graph, "on_transition", resolve_subject(graph, document), payload)
+    ]
 
 
 def task_document(root: Path, task_path: Path) -> str | None:
@@ -446,11 +468,15 @@ def take(
         )
     try:
         # ``Model/name``: sldb reads ``A:b`` as a document of the linked store ``A``.
-        taken = take_transition(_store(root), document.replace(":", "/", 1), relation, back_reason, package_pythonpath(), dry_run=dry_run)
+        taken = take_transition(
+            _store(root), document.replace(":", "/", 1), relation, back_reason, package_pythonpath(), dry_run=dry_run
+        )
     except Exception:
         # The new state did not validate: name the desk edge that differs from the package's (b6).
         for candidate in manual if relation is not None else transitions:
-            _check_against_package({"id": document.rsplit(":", 1)[-1]}, candidate, COMPLETE if candidate.terminal else candidate.target)
+            _check_against_package(
+                {"id": document.rsplit(":", 1)[-1]}, candidate, COMPLETE if candidate.terminal else candidate.target
+            )
         raise
     if not taken.taken:
         return _held_back(node, status, transitions, taken.findings)
@@ -459,12 +485,28 @@ def take(
     transition.hooks  # a malformed hook entry fails here, on the dry run before the write
     status = str(transition.sets.get("status") or status)
     if back_reason is not None:
-        return TransitionResult(transition.target, status, True, False, f"Returned to {transition.target} via {transition.relation_type}.", transition)
+        return TransitionResult(
+            transition.target,
+            status,
+            True,
+            False,
+            f"Returned to {transition.target} via {transition.relation_type}.",
+            transition,
+        )
     verb = "Completed" if transition.terminal else "Advanced to"
-    return TransitionResult(transition.target, status, True, False, f"{verb} {transition.target} via {transition.relation_type}.", transition)
+    return TransitionResult(
+        transition.target,
+        status,
+        True,
+        False,
+        f"{verb} {transition.target} via {transition.relation_type}.",
+        transition,
+    )
 
 
-def _held_back(node: str, status: str, transitions: list[Transition], findings: list[dict[str, Any]]) -> TransitionResult:
+def _held_back(
+    node: str, status: str, transitions: list[Transition], findings: list[dict[str, Any]]
+) -> TransitionResult:
     """Why no transition was taken: the error findings of the task's rules, else the conditions."""
     errors = [finding_dict(f) for f in findings if f.get("level") == "error"]
     if errors:
@@ -587,5 +629,3 @@ def write_lifecycle_graph(root: Path) -> list[str]:
         model = pending.get(path, "")
         changes.append(tracked_line(model, path, spec) or f"tracked {path} as {model}")
     return changes
-
-

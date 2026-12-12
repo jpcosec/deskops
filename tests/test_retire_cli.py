@@ -39,7 +39,31 @@ def _store_check(root: Path) -> subprocess.CompletedProcess[str]:
 
 
 def _add_pill(root: Path, title: str = "Old guardrail") -> Path:
-    assert main(["add", "pill", "--root", str(root), "--title", title, "--what", "w", "--why", "y", "--when", "n", "--where", "e", "--how", "h", "--how-not", "x"]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "pill",
+                "--root",
+                str(root),
+                "--title",
+                title,
+                "--what",
+                "w",
+                "--why",
+                "y",
+                "--when",
+                "n",
+                "--where",
+                "e",
+                "--how",
+                "h",
+                "--how-not",
+                "x",
+            ]
+        )
+        == 0
+    )
     return next((root / "desk" / "contexts").glob(f"pill-{title.lower().replace(' ', '-')}*.md"))
 
 
@@ -140,7 +164,9 @@ def _pill_routed_by_board_and_two_tasks(root: Path) -> tuple[str, list[Path]]:
     assert main(["edit", "board", "Board", "pills", json.dumps([relative]), "--root", str(root)]) == 0
     tasks = []
     for name in ("one", "two"):
-        assert main(["add", "task", "--root", str(root), "--title", f"Pill user {name}", "--task-type", "task.docs"]) == 0
+        assert (
+            main(["add", "task", "--root", str(root), "--title", f"Pill user {name}", "--task-type", "task.docs"]) == 0
+        )
         task = root / "desk" / "tasks" / f"task-pill-user-{name}.md"
         assert main(["edit", "task", task.stem, "pills", json.dumps([relative]), "--root", str(root)]) == 0
         assert relative in task.read_text(encoding="utf-8")
@@ -157,7 +183,9 @@ def _desk_bytes(root: Path) -> dict[str, bytes]:
     }
 
 
-def test_retire_removes_a_pill_from_the_board_and_two_tasks_in_one_transaction(tmp_path: Path, capsys, monkeypatch) -> None:
+def test_retire_removes_a_pill_from_the_board_and_two_tasks_in_one_transaction(
+    tmp_path: Path, capsys, monkeypatch
+) -> None:
     from contextlib import contextmanager
 
     from deskops import doc_access
@@ -218,7 +246,9 @@ def test_retire_does_not_revalidate_foreign_tags_of_a_referrer(tmp_path: Path, c
     # The foreign tag is left exactly as written; only the pills entry was removed.
     assert "- zzundeclared:valor" in updated
     # The retirement left a durable record of its reason and ref.
-    entries = [json.loads(line) for line in (root / "desk" / "retirements.jsonl").read_text(encoding="utf-8").splitlines()]
+    entries = [
+        json.loads(line) for line in (root / "desk" / "retirements.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
     assert entries[-1]["path"] == relative
     assert entries[-1]["reason"] == "Describes a retired surface"
     assert entries[-1]["refs"] == [_git(root, "rev-parse", "HEAD")]

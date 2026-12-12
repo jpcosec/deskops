@@ -27,16 +27,21 @@ def desk(lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.C
     return {"root": str(lifecycle_desk), **ids}
 
 
-def test_board_view_lists_both_phases_with_task_states_in_json_and_text(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
+def test_board_view_lists_both_phases_with_task_states_in_json_and_text(
+    desk: dict, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = Path(desk["root"])
-    _declare_phases(root, [
-        {
-            "id": "fase-1",
-            "tasks": [desk["execution"], f"desk/tasks/{desk['testing']}.md"],
-            "integration": {"validation": ["pytest -q"], "closing_commit": "close fase-1"},
-        },
-        {"id": "fase-2", "tasks": [desk["closeout"]]},
-    ])
+    _declare_phases(
+        root,
+        [
+            {
+                "id": "fase-1",
+                "tasks": [desk["execution"], f"desk/tasks/{desk['testing']}.md"],
+                "integration": {"validation": ["pytest -q"], "closing_commit": "close fase-1"},
+            },
+            {"id": "fase-2", "tasks": [desk["closeout"]]},
+        ],
+    )
     capsys.readouterr()
 
     view = board_view(root)
@@ -64,10 +69,13 @@ def test_board_view_lists_both_phases_with_task_states_in_json_and_text(desk: di
 
 def test_a_phase_is_complete_only_when_every_task_is_complete(desk: dict) -> None:
     root = Path(desk["root"])
-    _declare_phases(root, [
-        {"id": "fase-1", "tasks": [desk["execution"]], "integration": {"validation": []}},
-        {"id": "fase-2", "tasks": [desk["testing"], desk["closeout"]]},
-    ])
+    _declare_phases(
+        root,
+        [
+            {"id": "fase-1", "tasks": [desk["execution"]], "integration": {"validation": []}},
+            {"id": "fase-2", "tasks": [desk["testing"], desk["closeout"]]},
+        ],
+    )
     result = copy.deepcopy(run_view(root, "board"))
     for group in result["sections"]["tasks"]["groups"]:
         for row in group["rows"]:
@@ -84,7 +92,9 @@ def test_a_phase_is_complete_only_when_every_task_is_complete(desk: dict) -> Non
     assert fase2["integration"] == {"validation": [], "closing_commit": None}
 
 
-def test_a_phase_task_that_does_not_resolve_is_shown_and_reported(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
+def test_a_phase_task_that_does_not_resolve_is_shown_and_reported(
+    desk: dict, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = Path(desk["root"])
     _declare_phases(root, [{"id": "fase-x", "tasks": ["task-does-not-exist"]}])
     capsys.readouterr()

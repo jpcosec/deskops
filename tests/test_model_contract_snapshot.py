@@ -32,10 +32,7 @@ def _load_model(model_ref: str) -> type:
 
 
 def _contract_hashes() -> dict[str, str]:
-    return {
-        name: hash_model_contract(_load_model(model_ref))
-        for name, model_ref in sorted(_model_refs().items())
-    }
+    return {name: hash_model_contract(_load_model(model_ref)) for name, model_ref in sorted(_model_refs().items())}
 
 
 def _snapshot() -> dict[str, str]:

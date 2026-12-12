@@ -26,7 +26,9 @@ def package_namespaces() -> list[Any]:
     from deskops.desk_seed import DESK_DECLARATION_PATH
 
     declared = yaml.safe_load(DESK_DECLARATION_PATH.read_text(encoding="utf-8"))
-    return list(StoreDeclaration.model_validate({"tag_namespaces": declared.get("tag_namespaces") or []}).tag_namespaces)
+    return list(
+        StoreDeclaration.model_validate({"tag_namespaces": declared.get("tag_namespaces") or []}).tag_namespaces
+    )
 
 
 def load_namespaces(root: Path) -> dict[str, dict[str, Any]]:
@@ -52,8 +54,14 @@ def _notes(entry: dict[str, Any]) -> dict[str, Any]:
     """A registry entry as SKOS notes: its meaning is the definition, when to use it and when
     not the scope note."""
     use, avoid = str(entry.get("use_when") or "").strip(), str(entry.get("do_not_use_when") or "").strip()
-    scope = " ".join(part for part in (f"Use when: {use}" if use else "", f"Not when: {avoid}" if avoid else "") if part)
-    notes = {"definition": str(entry.get("meaning") or "").strip() or None, "scope_note": scope or None, "examples": list(entry.get("examples") or [])}
+    scope = " ".join(
+        part for part in (f"Use when: {use}" if use else "", f"Not when: {avoid}" if avoid else "") if part
+    )
+    notes = {
+        "definition": str(entry.get("meaning") or "").strip() or None,
+        "scope_note": scope or None,
+        "examples": list(entry.get("examples") or []),
+    }
     return {key: value for key, value in notes.items() if value}
 
 
@@ -87,7 +95,14 @@ def add_namespace(
         raise ValueError(f"Atom tag namespace '{namespace}' already exists.")
     entry = {"meaning": meaning, "use_when": use_when, "do_not_use_when": do_not_use_when, "examples": examples}
     added = TagNamespace(name=namespace, hierarchical=namespace not in FLAT_NAMESPACES, **_notes(entry))
-    store.save_declaration(current.model_copy(update={"tag_namespaces": sorted([*current.tag_namespaces, added], key=lambda item: item.name), "tag_models": list(TAG_MODELS)}))
+    store.save_declaration(
+        current.model_copy(
+            update={
+                "tag_namespaces": sorted([*current.tag_namespaces, added], key=lambda item: item.name),
+                "tag_models": list(TAG_MODELS),
+            }
+        )
+    )
     return store.declaration_path()
 
 
@@ -178,7 +193,13 @@ def wanted_tag_declaration(root: Path, current: list[Any] | None = None) -> tupl
     namespaces = []
     for name in sorted(names):
         base = by_name.get(name) or package.get(name)
-        notes = {k: v for k, v in (base.model_dump(include={"definition", "scope_note", "examples"}) if base is not None else {}).items() if v}
+        notes = {
+            k: v
+            for k, v in (
+                base.model_dump(include={"definition", "scope_note", "examples"}) if base is not None else {}
+            ).items()
+            if v
+        }
         notes.update(_notes(legacy[name]) if name in legacy else {})
         namespaces.append(
             TagNamespace(
@@ -205,7 +226,12 @@ def sync_tag_declaration(root: Path, *, apply: bool = True) -> bool:
     current = store.load_declaration() if store.declaration_path().is_file() else None
     namespaces, models = wanted_tag_declaration(root, current.tag_namespaces if current is not None else None)
     legacy = root / LEGACY_REGISTRY
-    if current is not None and current.tag_namespaces == namespaces and current.tag_models == models and not legacy.is_file():
+    if (
+        current is not None
+        and current.tag_namespaces == namespaces
+        and current.tag_models == models
+        and not legacy.is_file()
+    ):
         return False
     if apply:
         base = current if current is not None else store.declare()

@@ -140,7 +140,9 @@ def write_self_reflection_decisions_store(
         {
             "schema": DECISIONS_SCHEMA,
             "runtime_only": True,
-            "report_path": report_path.relative_to(root).as_posix() if report_path.is_absolute() else report_path.as_posix(),
+            "report_path": report_path.relative_to(root).as_posix()
+            if report_path.is_absolute()
+            else report_path.as_posix(),
             "allowed_statuses": ["pending", "accepted", "rejected"],
         }
     )
@@ -248,7 +250,9 @@ def _dangling_generated_artifact_findings(
             continue
         source_path = _path_from_node_id(finding.source_id)
         target_path = _path_from_node_id(finding.target_id)
-        if not (source_path.startswith("docs/diagrams/") and source_path.endswith(".md") and target_path.endswith(".mmd")):
+        if not (
+            source_path.startswith("docs/diagrams/") and source_path.endswith(".md") and target_path.endswith(".mmd")
+        ):
             continue
         findings.append(
             SelfReflectionFinding(
@@ -262,7 +266,9 @@ def _dangling_generated_artifact_findings(
                 confidence="high",
                 reason="rendered diagram declares a source artifact that is missing from the graph snapshot",
                 later_action="issue_candidate",
-                dedupe_key=_dedupe_key("dangling-generated-artifacts", finding.source_id, finding.target_id, finding.role or "references"),
+                dedupe_key=_dedupe_key(
+                    "dangling-generated-artifacts", finding.source_id, finding.target_id, finding.role or "references"
+                ),
                 promotion_targets=["task", "question"],
             )
         )
@@ -387,17 +393,25 @@ def drift_check_knowledge_surfaces(root: Path) -> list[str]:
     )
 
     report: list[str] = []
-    
+
     # 1. an atom whose declared targets or materializations no longer resolve
     for finding in missing:
         if finding.source_id.startswith("atom:"):
-            loc = f"{finding.provenance_path}#{finding.provenance_locator}" if finding.provenance_path else finding.source_id
+            loc = (
+                f"{finding.provenance_path}#{finding.provenance_locator}"
+                if finding.provenance_path
+                else finding.source_id
+            )
             report.append(f"stale-atom: {loc} declares target {finding.target_id} which no longer resolves")
-            
+
     # 2a. a document that points at atoms with no inbound trace (dangling reference)
     for finding in missing:
         if finding.target_id.startswith("atom:") and not finding.source_id.startswith("atom:"):
-            loc = f"{finding.provenance_path}#{finding.provenance_locator}" if finding.provenance_path else finding.source_id
+            loc = (
+                f"{finding.provenance_path}#{finding.provenance_locator}"
+                if finding.provenance_path
+                else finding.source_id
+            )
             report.append(f"dangling-atom-reference: {loc} points at missing {finding.target_id}")
 
     # 3. a graph finding that no atom and no issue covers
@@ -405,13 +419,15 @@ def drift_check_knowledge_surfaces(root: Path) -> list[str]:
     for edge in snapshot.edges:
         if edge.source.startswith("atom:") or edge.source.startswith("issue:"):
             covering_sources.add(edge.target)
-            
+
     for finding in missing:
         if finding.source_id.startswith("atom:") or finding.source_id.startswith("issue:"):
             continue
         if finding.source_id in covering_sources:
             continue
-        loc = f"{finding.provenance_path}#{finding.provenance_locator}" if finding.provenance_path else finding.source_id
+        loc = (
+            f"{finding.provenance_path}#{finding.provenance_locator}" if finding.provenance_path else finding.source_id
+        )
         report.append(f"unrouted-finding: {loc} (missing {finding.target_id}) is not covered by any atom or issue")
 
     # 4. atom reference metadata that does not follow the canonical convention

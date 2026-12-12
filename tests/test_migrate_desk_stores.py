@@ -73,9 +73,7 @@ def test_discovery_uses_segments_relative_to_the_home_root(tmp_path: Path) -> No
     assert migrate.discover_stores(home) == [store.resolve()]
 
 
-@pytest.mark.parametrize(
-    "segment", [".cache", ".claude", ".tmp", ".venv", "node_modules", "tools", "tmp"]
-)
+@pytest.mark.parametrize("segment", [".cache", ".claude", ".tmp", ".venv", "node_modules", "tools", "tmp"])
 def test_excluded_segments_are_not_discovered(tmp_path: Path, segment: str) -> None:
     home = tmp_path / "home"
     home.mkdir(exist_ok=True)
@@ -144,9 +142,7 @@ def test_changed_contract_plans_a_model_update_and_desk_update(tmp_path: Path) -
     assert models == ["TaskDoc"]
     assert any("models update TaskDoc" in line for line in rendered)
     assert any(f"--pythonpath {ROOT}" in line for line in rendered)
-    assert any(
-        "desk update --root" in line and "--apply" in line for line in rendered
-    )
+    assert any("desk update --root" in line and "--apply" in line for line in rendered)
     assert rendered[0].endswith(f"stores check --store {store.resolve()}")
     assert rendered[-1].endswith(f"stores check --store {store.resolve()}")
 
@@ -168,9 +164,7 @@ def test_unchanged_contract_skips_the_model_update(tmp_path: Path) -> None:
     assert any("desk update --root" in line for line in rendered)
 
 
-def test_dry_run_exits_zero_only_when_a_store_was_found(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_dry_run_exits_zero_only_when_a_store_was_found(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     home = tmp_path / "home"
     home.mkdir(exist_ok=True)
     monkeypatch.setattr(migrate, "LOG_DIR", tmp_path / "logs")

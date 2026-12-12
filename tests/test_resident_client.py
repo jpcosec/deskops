@@ -22,20 +22,36 @@ REPO = Path(__file__).resolve().parents[1]
 def _env(home: Path, resident: bool) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if k != "SLDB_NO_RESIDENT"}
     paths = [str(SLDB_SRC)] if SLDB_SRC is not None else []
-    env.update(HOME=str(home), PYTHONPATH=os.pathsep.join([*paths, str(REPO)]), SLDB_RESIDENT_IDLE="60",
-               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+    env.update(
+        HOME=str(home),
+        PYTHONPATH=os.pathsep.join([*paths, str(REPO)]),
+        SLDB_RESIDENT_IDLE="60",
+        GIT_AUTHOR_NAME="t",
+        GIT_AUTHOR_EMAIL="t@t",
+        GIT_COMMITTER_NAME="t",
+        GIT_COMMITTER_EMAIL="t@t",
+    )
     if not resident:
         env["SLDB_NO_RESIDENT"] = "1"
     return env
 
 
 def deskops(root: Path, home: Path, *args: str, resident: bool) -> tuple[int, str, str]:
-    done = subprocess.run([sys.executable, "-m", "deskops", *args], cwd=root, env=_env(home, resident), capture_output=True, text=True, timeout=300)
+    done = subprocess.run(
+        [sys.executable, "-m", "deskops", *args],
+        cwd=root,
+        env=_env(home, resident),
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
     return done.returncode, done.stdout, done.stderr
 
 
 def _residents(root: Path) -> list[int]:
-    found = subprocess.run(["pgrep", "-f", f"sldb[.]resident[.]start .*--root {root}( |$)"], capture_output=True, text=True)
+    found = subprocess.run(
+        ["pgrep", "-f", f"sldb[.]resident[.]start .*--root {root}( |$)"], capture_output=True, text=True
+    )
     return [int(p) for p in found.stdout.split()]
 
 
@@ -61,7 +77,24 @@ def desks(tmp_path_factory):
     subprocess.run(["git", "init", "-q"], cwd=seed, check=True)
     assert deskops(seed, home, "init", resident=False)[0] == 0
     for n in (1, 2):
-        assert deskops(seed, home, "add", "task", "--title", f"Tarea {n}", "--why", "w", "--goal", "g", "--done-when", "d", resident=False)[0] == 0
+        assert (
+            deskops(
+                seed,
+                home,
+                "add",
+                "task",
+                "--title",
+                f"Tarea {n}",
+                "--why",
+                "w",
+                "--goal",
+                "g",
+                "--done-when",
+                "d",
+                resident=False,
+            )[0]
+            == 0
+        )
     local, served = base / "local", base / "served"
     shutil.copytree(seed, local, symlinks=True)
     shutil.copytree(seed, served, symlinks=True)
@@ -83,8 +116,18 @@ def _same(desks, *args: str) -> tuple[int, str, str]:
     return a
 
 
-READS = [("--help",), ("list", "tasks"), ("list", "tasks", "--format", "json"), ("view", "board"), ("view", "board", "--format", "json"),
-         ("show", "task", "task-tarea-1"), ("show", "task", "nope"), ("next", "task-tarea-2"), ("add", "task"), ("bogus",)]
+READS = [
+    ("--help",),
+    ("list", "tasks"),
+    ("list", "tasks", "--format", "json"),
+    ("view", "board"),
+    ("view", "board", "--format", "json"),
+    ("show", "task", "task-tarea-1"),
+    ("show", "task", "nope"),
+    ("next", "task-tarea-2"),
+    ("add", "task"),
+    ("bogus",),
+]
 
 
 @pytest.mark.parametrize("args", READS)
@@ -98,7 +141,9 @@ def test_writes_and_hand_edits_are_identical_through_the_resident(desks):
     _same(desks, "list", "tasks")
     for root in (local, served):
         task = root / "desk" / "tasks" / "task-tarea-tres.md"
-        task.write_text(task.read_text(encoding="utf-8").replace("Tarea tres", "Tarea tres editada a mano"), encoding="utf-8")
+        task.write_text(
+            task.read_text(encoding="utf-8").replace("Tarea tres", "Tarea tres editada a mano"), encoding="utf-8"
+        )
     _same(desks, "show", "task", "task-tarea-tres")
     _same(desks, "view", "board")
     assert _same(desks, "edit", "task", "task-tarea-tres", "goal", "otra meta")[0] == 0
@@ -123,10 +168,18 @@ def test_the_resident_answers_instead_of_a_new_process(desks):
 
 
 def test_the_entry_point_imports_no_library():
-    probe = ("import sys, deskops.cli.thin; print(sorted(m for m in sys.modules if m.split('.')[0] in ('pydantic', 'yaml')"
-             " or m.startswith(('sldb.api', 'sldb.core', 'sldb.store', 'deskops.cli.main', 'deskops.models'))))")
+    probe = (
+        "import sys, deskops.cli.thin; print(sorted(m for m in sys.modules if m.split('.')[0] in ('pydantic', 'yaml')"
+        " or m.startswith(('sldb.api', 'sldb.core', 'sldb.store', 'deskops.cli.main', 'deskops.models'))))"
+    )
     paths = [str(SLDB_SRC)] if SLDB_SRC is not None else []
-    done = subprocess.run([sys.executable, "-c", probe], env={**os.environ, "PYTHONPATH": os.pathsep.join([*paths, str(REPO)])}, capture_output=True, text=True, check=True)
+    done = subprocess.run(
+        [sys.executable, "-c", probe],
+        env={**os.environ, "PYTHONPATH": os.pathsep.join([*paths, str(REPO)])},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     assert done.stdout.strip() == "[]"
 
 

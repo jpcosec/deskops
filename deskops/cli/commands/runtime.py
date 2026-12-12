@@ -42,7 +42,9 @@ class RuntimeCLI:
             matches = [item for item in workspaces if isinstance(item, dict) and item.get("label") == identity]
             if args.runtime_command == "status":
                 for workspace in matches:
-                    print(f"{workspace.get('workspace_id')} | {workspace.get('label')} | panes={workspace.get('pane_count')}")
+                    print(
+                        f"{workspace.get('workspace_id')} | {workspace.get('label')} | panes={workspace.get('pane_count')}"
+                    )
                 if not matches:
                     print(f"No Herdr Space found for {identity}")
                 return 0
@@ -121,7 +123,7 @@ class RuntimeCLI:
             )
             print(f"RunDoc: {run_path.relative_to(task_root)} (in {task_root})")
         config = f" --config {target / ENV_CONFIG_FILE}" if (target / ENV_CONFIG_FILE).is_file() else ""
-        print(f"Next: scion start {agent or '<agent>'} \"<task>\" --type {target.name}{config}")
+        print(f'Next: scion start {agent or "<agent>"} "<task>" --type {target.name}{config}')
         return 0
 
     def _supervise(self, args: Any, executable: str) -> int:
@@ -201,9 +203,7 @@ class RuntimeCLI:
             return "No live Herdr agents."
         lines: list[str] = []
         for space in spaces:
-            lines.append(
-                f"{space['workspace'] or '-'}  {space['label'] or '-'}  ({len(space['workers'])} workers)"
-            )
+            lines.append(f"{space['workspace'] or '-'}  {space['label'] or '-'}  ({len(space['workers'])} workers)")
             for agent in space["workers"]:
                 lines.append(
                     f"  {agent.get('pane_id', '')} | {agent.get('agent', '')} | {agent.get('name') or '-'} | {agent.get('agent_status', '')} | {agent.get('cwd') or ''}"

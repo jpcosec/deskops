@@ -25,10 +25,22 @@ INBOX_PLACEHOLDER = "_Describe the incoming message with enough evidence to tria
 
 
 def _task(root: Path, title: str, implementation_path: str = "base") -> Path:
-    task_id = DeskopsOperations(root).create_task_bundle(
-        {"title": title, "why": "w", "goal": "g", "scope": "s", "implementation_path": implementation_path,
-         "done_when": "d", "validation": ["v"], "task_type": "task.code"}
-    ).task_id
+    task_id = (
+        DeskopsOperations(root)
+        .create_task_bundle(
+            {
+                "title": title,
+                "why": "w",
+                "goal": "g",
+                "scope": "s",
+                "implementation_path": implementation_path,
+                "done_when": "d",
+                "validation": ["v"],
+                "task_type": "task.code",
+            }
+        )
+        .task_id
+    )
     return root / "desk" / "tasks" / f"{task_id}.md"
 
 
@@ -94,8 +106,22 @@ def test_the_phrase_inside_a_longer_paragraph_is_kept(lifecycle_desk: Path, caps
 
 def test_inbox_note_body_keeps_one_placeholder(lifecycle_desk: Path, capsys) -> None:
     root = lifecycle_desk
-    assert main(["message", "send", "--root", str(root), "--title", "Placeholder inbox probe",
-                 "--kind", "suggestion", "Primer párrafo con evidencia."]) == 0
+    assert (
+        main(
+            [
+                "message",
+                "send",
+                "--root",
+                str(root),
+                "--title",
+                "Placeholder inbox probe",
+                "--kind",
+                "suggestion",
+                "Primer párrafo con evidencia.",
+            ]
+        )
+        == 0
+    )
     capsys.readouterr()
     [path] = (root / "desk" / "inbox").glob("*placeholder-inbox-probe*.md")
     assert path.read_text(encoding="utf-8").count(INBOX_PLACEHOLDER) == 1

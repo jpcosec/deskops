@@ -104,9 +104,7 @@ def docstring_citations(source: str) -> list[tuple[int, str]]:
         return []
     first = module.body[0] if module.body else None
     if not (
-        isinstance(first, ast.Expr)
-        and isinstance(first.value, ast.Constant)
-        and isinstance(first.value.value, str)
+        isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)
     ):
         return []
     lines = first.value.value.split("\n")
@@ -142,9 +140,9 @@ def scan_citations(root: Path) -> list[AtomCitation]:
     ``# Atom: <id>`` comment. Files that do not decode as UTF-8 (or are gone) are skipped.
     """
     try:
-        listed = subprocess.run(
-            ["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True
-        ).stdout.decode("utf-8", "surrogateescape")
+        listed = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True).stdout.decode(
+            "utf-8", "surrogateescape"
+        )
     except (OSError, subprocess.CalledProcessError) as exc:
         raise ValueError(f"Cannot list the versioned files of {root} with git ls-files: {exc}") from exc
     citations: list[AtomCitation] = []
@@ -265,9 +263,7 @@ class AtomsService:
                 raise ValueError(f"Unknown atom type '{atom_type}'. Known: {', '.join(sorted(ATOM_TYPE_MODELS))}.")
         axis = self.atom_folder_axis()
         if axis_value is not None and axis is None:
-            raise ValueError(
-                "--axis-value requires 'atom_folder_axis' to be configured in desk/config.json."
-            )
+            raise ValueError("--axis-value requires 'atom_folder_axis' to be configured in desk/config.json.")
         payloads = self.list_artifacts("artifact.atom")
         results: list[dict[str, Any]] = []
         for payload in payloads:
@@ -298,9 +294,7 @@ class AtomsService:
         self.ensure_workspace()
         axis = self.atom_folder_axis()
         if axis is None:
-            raise ValueError(
-                "No 'atom_folder_axis' configured in desk/config.json; nothing to reorganize."
-            )
+            raise ValueError("No 'atom_folder_axis' configured in desk/config.json; nothing to reorganize.")
         moves: list[dict[str, str]] = []
         errors: list[str] = []
         for path in self._all_atom_paths():
@@ -326,11 +320,13 @@ class AtomsService:
                     f"{path.relative_to(self.root)}: target already exists at {target.relative_to(self.root)}"
                 )
                 continue
-            moves.append({
-                "id": atom_id,
-                "from": str(path.relative_to(self.root)),
-                "to": str(target.relative_to(self.root)),
-            })
+            moves.append(
+                {
+                    "id": atom_id,
+                    "from": str(path.relative_to(self.root)),
+                    "to": str(target.relative_to(self.root)),
+                }
+            )
             if not dry_run:
                 self._move_atom(path, target)
         return {"axis": axis, "moves": moves, "errors": errors, "dry_run": dry_run}
@@ -350,17 +346,23 @@ class AtomsService:
 
     def validate_atoms(self, selector: str | None = None) -> list[dict[str, Any]]:
         self.ensure_workspace()
-        paths = [self._resolve_artifact_selector("artifact.atom", self.desk_root / "atoms", selector)] if selector else self._all_atom_paths()
+        paths = (
+            [self._resolve_artifact_selector("artifact.atom", self.desk_root / "atoms", selector)]
+            if selector
+            else self._all_atom_paths()
+        )
         # Undeclared namespaces are sldb's tag family findings (only on tracked atoms).
         findings = tag_findings(self.root)
         results: list[dict[str, Any]] = []
         for path in paths:
             record = self._validate_atom_path(path, findings.get(str(path), {}).get("namespace", []))
-            results.append({
-                "id": record.doc_id,
-                "path": str(path),
-                "errors": list(record.errors),
-            })
+            results.append(
+                {
+                    "id": record.doc_id,
+                    "path": str(path),
+                    "errors": list(record.errors),
+                }
+            )
         return results
 
     def delete_atom(
@@ -378,7 +380,9 @@ class AtomsService:
             if not clean_reason:
                 raise ValueError("atoms delete --ref needs a --reason saying why the atom is deleted.")
             if not clean_refs:
-                raise ValueError("atoms delete --reason needs at least one --ref naming what replaces or resolves the atom.")
+                raise ValueError(
+                    "atoms delete --reason needs at least one --ref naming what replaces or resolves the atom."
+                )
             from deskops.services.retire import ref_resolves
 
             unresolved = [ref for ref in clean_refs if not ref_resolves(self.root, ref)]
@@ -526,7 +530,8 @@ class AtomsService:
         if not atoms_dir.exists():
             return []
         return sorted(
-            path for path in atoms_dir.rglob("*.md")
+            path
+            for path in atoms_dir.rglob("*.md")
             if path.name != "tag-namespaces.yaml"
             # Crossroads and protoatoms have their own models: see deskops.domain_tree.
             and not path.name.startswith(("crossroad-", "proto-"))
@@ -565,7 +570,9 @@ class AtomsService:
         provenance = f"{relative_path}::{source_field}"
         payload = {
             "id": atom_id,
-            "title": title.strip() if isinstance(title, str) and title.strip() else f"{pill_payload['title']} — {source_field.replace('_', ' ').title()}",
+            "title": title.strip()
+            if isinstance(title, str) and title.strip()
+            else f"{pill_payload['title']} — {source_field.replace('_', ' ').title()}",
             "five_wh_one_plus": five_wh_one_plus,
             "answer": answer,
             "tags": list(tags),
@@ -592,7 +599,8 @@ class AtomsService:
             if not resolved_graph_path.is_absolute():
                 resolved_graph_path = (self.root / resolved_graph_path).resolve()
         findings = [
-            finding for finding in find_missing_graph_references(self.root, resolved_graph_path)
+            finding
+            for finding in find_missing_graph_references(self.root, resolved_graph_path)
             if finding.source_id == source_id and finding.target_id == target_id
         ]
         if not findings:
@@ -622,7 +630,9 @@ class AtomsService:
         answer_lines.append(f"- Provenance: `{provenance}`")
         payload = {
             "id": atom_id,
-            "title": title.strip() if isinstance(title, str) and title.strip() else f"Graph finding — {source_id} → {target_id}",
+            "title": title.strip()
+            if isinstance(title, str) and title.strip()
+            else f"Graph finding — {source_id} → {target_id}",
             "five_wh_one_plus": five_wh_one_plus,
             "answer": "\n".join(answer_lines).strip(),
             "tags": list(tags),
@@ -659,7 +669,9 @@ class AtomsService:
             raise ValueError(f"Diagram source {diagram_path_value} is empty; cannot create atom from it.")
         payload = {
             "id": atom_id,
-            "title": title.strip() if isinstance(title, str) and title.strip() else f"{diagram_path.stem.replace('-', ' ').replace('_', ' ').title()} — Diagram",
+            "title": title.strip()
+            if isinstance(title, str) and title.strip()
+            else f"{diagram_path.stem.replace('-', ' ').replace('_', ' ').title()} — Diagram",
             "five_wh_one_plus": five_wh_one_plus,
             "answer": answer,
             "tags": list(tags),
@@ -672,9 +684,7 @@ class AtomsService:
         source_id = source_id.strip()
         target_id = target_id.strip()
         if not separator or not source_id or not target_id:
-            raise ValueError(
-                f"Invalid --from-graph value '{selector}'. Expected SOURCE_ID->TARGET_ID."
-            )
+            raise ValueError(f"Invalid --from-graph value '{selector}'. Expected SOURCE_ID->TARGET_ID.")
         return source_id, target_id
 
     def _compose_exact_provenance(self, provenance_path: str | None, provenance_locator: str | None) -> str | None:
@@ -693,9 +703,7 @@ class AtomsService:
         source_question = str(source_payload.get("five_wh_one_plus") or "").strip()
         target_question = str(target_payload.get("five_wh_one_plus") or "").strip()
         if source_question and target_question and source_question != target_question:
-            ambiguities.append(
-                f"five_wh_one_plus conflict ({source_question} vs {target_question})"
-            )
+            ambiguities.append(f"five_wh_one_plus conflict ({source_question} vs {target_question})")
         return ambiguities
 
     def _merge_atom_tags(self, target_tags: list[str], source_tags: list[str]) -> list[str]:
@@ -835,7 +843,11 @@ class AtomsService:
         """The files whose ``cited_by`` RelationDoc names ``atom_id`` (what ``--write`` recorded)."""
         target = f"AtomDoc:{atom_id}"
         return sorted(
-            {str(payload.get("source_id")) for _path, payload in self._citation_docs() if payload.get("target_id") == target}
+            {
+                str(payload.get("source_id"))
+                for _path, payload in self._citation_docs()
+                if payload.get("target_id") == target
+            }
         )
 
     def _write_citations(self, report: AtomCitationReport, wanted: set[tuple[str, str]]) -> None:
@@ -851,7 +863,10 @@ class AtomsService:
             (str(payload.get("source_id")), str(payload.get("target_id")).removeprefix("AtomDoc:")): path
             for path, payload in self._citation_docs()
         }
-        has_type = edge_node(doc_access.store_path(self.root), relation_type_node_id(CITED_BY), include_linked=False) is not None
+        has_type = (
+            edge_node(doc_access.store_path(self.root), relation_type_node_id(CITED_BY), include_linked=False)
+            is not None
+        )
         with doc_access.desk_transaction(self.root):
             if not has_type:
                 directory.mkdir(parents=True, exist_ok=True)

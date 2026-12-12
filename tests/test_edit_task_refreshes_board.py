@@ -11,12 +11,33 @@ def _board(root: Path) -> str:
 
 def test_edit_task_goal_and_title_refresh_board_line(tmp_path: Path, capsys) -> None:
     assert main(["init", str(tmp_path)]) == 0
-    assert main([
-        "add", "task", "--root", str(tmp_path), "--title", "Prueba board",
-        "--task-type", "task.code", "--goal", "objetivo viejo",
-        "--why", "w", "--scope", "s", "--implementation-path", "i",
-        "--done-when", "d", "--validation", "pytest",
-    ]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "Prueba board",
+                "--task-type",
+                "task.code",
+                "--goal",
+                "objetivo viejo",
+                "--why",
+                "w",
+                "--scope",
+                "s",
+                "--implementation-path",
+                "i",
+                "--done-when",
+                "d",
+                "--validation",
+                "pytest",
+            ]
+        )
+        == 0
+    )
     assert "objetivo viejo" in _board(tmp_path)
 
     assert main(["edit", "task", "task-prueba-board", "goal", "objetivo nuevo", "--root", str(tmp_path)]) == 0

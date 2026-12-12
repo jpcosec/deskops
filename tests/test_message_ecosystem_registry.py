@@ -77,8 +77,17 @@ def _inbox(repo: Path) -> list[Path]:
 
 def _send(sender: Path, to: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     return _cli(
-        sender, "message", "send", "Hola desde otro repo.", "--title", "Hola", "--to", to,
-        "--format", "json", env=env,
+        sender,
+        "message",
+        "send",
+        "Hola desde otro repo.",
+        "--title",
+        "Hola",
+        "--to",
+        to,
+        "--format",
+        "json",
+        env=env,
     )
 
 
@@ -222,9 +231,7 @@ def test_send_to_unowned_uses_unowned_target(tmp_path: Path) -> None:
     sender = _init_repo(tmp_path / "sender")
     target = _init_repo(tmp_path / "gov")
     _register(_home() / "setup" / "desk" / "registry", "gov", str(target))
-    (sender / "desk" / "config.local.json").write_text(
-        json.dumps({"unowned_target": "gov"}), encoding="utf-8"
-    )
+    (sender / "desk" / "config.local.json").write_text(json.dumps({"unowned_target": "gov"}), encoding="utf-8")
 
     result = _send(sender, "unowned")
 

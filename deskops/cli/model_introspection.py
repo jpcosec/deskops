@@ -4,6 +4,7 @@ Replaces YAML-spec-driven CLI arg generation. The Pydantic model is the
 single source of truth for field names, types, defaults, help text, and
 validation rules.
 """
+
 from __future__ import annotations
 
 import functools
@@ -59,7 +60,7 @@ _MODEL_FIELD_DEFAULT_OVERRIDES: dict[tuple[str, str], Any] = {
 
 def _is_list_annotation(annotation: Any) -> bool:
     """Return True if annotation is list[...] or typing.List[...].
-    
+
     Handles:
       - list[str]
       - typing.List[str]
@@ -115,9 +116,7 @@ def _model_json_schema(model: type[BaseModel]) -> dict[str, Any] | None:
         return None
 
 
-def _extract_enum_choices(
-    model: type[BaseModel], field_name: str
-) -> tuple[str, ...] | None:
+def _extract_enum_choices(model: type[BaseModel], field_name: str) -> tuple[str, ...] | None:
     """Extract enum member values from a string enum field via JSON schema.
 
     Returns None when the field is not a string enum.
@@ -153,9 +152,7 @@ def _extract_enum_choices(
 # ---------------------------------------------------------------------------
 
 
-def _extract_pattern(
-    model: type[BaseModel], field_name: str
-) -> str | None:
+def _extract_pattern(model: type[BaseModel], field_name: str) -> str | None:
     """Extract the first regex pattern found in a field's JSON schema.
 
     Useful for Annotated fields like AtomTag that carry a pattern.
@@ -188,11 +185,13 @@ def _extract_pattern(
 
 # Fields that are operational state or internal — never exposed as CLI args.
 # These are managed by the runtime, not set by users at creation time.
-_INTERNAL_FIELDS: frozenset[str] = frozenset({
-    "id",
-    "current_node",
-    "history",
-})
+_INTERNAL_FIELDS: frozenset[str] = frozenset(
+    {
+        "id",
+        "current_node",
+        "history",
+    }
+)
 
 # Fields managed via a dedicated CLI flag rather than a generic --field option.
 
@@ -208,6 +207,7 @@ def _introspect_model_cached(model: type[BaseModel]) -> tuple[CliFieldMeta, ...]
         # but a normal user-settable field for simple artifacts (RepositoryDoc).
         if name == "status":
             from deskops.models.base import OperationalArtifactDoc
+
             if issubclass(model, OperationalArtifactDoc):
                 continue
 

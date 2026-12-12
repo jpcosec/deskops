@@ -31,7 +31,7 @@ class Scenario:
     max_cost_usd: float = 0.25
     timeout_s: int = 900
     max_source_reads: int = 0
-    max_major_friction: int = 0   # "major" friction points the docs may still have and pass
+    max_major_friction: int = 0  # "major" friction points the docs may still have and pass
     notes: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
 

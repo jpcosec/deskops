@@ -21,39 +21,45 @@ def _install_sandbox(root: Path) -> None:
 
 def _init_store(root: Path) -> None:
     assert sldb_main(["stores", "init", "--path", str(root)]) == 0
-    assert sldb_main(
-        [
-            "models",
-            "add",
-            "deskops.models:AtomDoc",
-            "--store",
-            str(root / ".sldb"),
-            "--pythonpath",
-            str(ROOT),
-        ]
-    ) == 0
+    assert (
+        sldb_main(
+            [
+                "models",
+                "add",
+                "deskops.models:AtomDoc",
+                "--store",
+                str(root / ".sldb"),
+                "--pythonpath",
+                str(ROOT),
+            ]
+        )
+        == 0
+    )
 
 
 def _register_object_namespace(root: Path) -> None:
     if not (root / ".sldb").exists():  # the namespaces live in the store
         _init_store(root)
-    assert main(
-        [
-            "atoms",
-            "add-namespace",
-            "object",
-            "--root",
-            str(root),
-            "--meaning",
-            "Business object the atom belongs to.",
-            "--use-when",
-            "The atom is about a business object.",
-            "--do-not-use-when",
-            "A general topic tag is enough.",
-            "--example",
-            "object:licitaciones",
-        ]
-    ) == 0
+    assert (
+        main(
+            [
+                "atoms",
+                "add-namespace",
+                "object",
+                "--root",
+                str(root),
+                "--meaning",
+                "Business object the atom belongs to.",
+                "--use-when",
+                "The atom is about a business object.",
+                "--do-not-use-when",
+                "A general topic tag is enough.",
+                "--example",
+                "object:licitaciones",
+            ]
+        )
+        == 0
+    )
 
 
 def _set_axis(root: Path, axis: str | None) -> None:
@@ -210,9 +216,7 @@ def test_reorganize_moves_flat_atoms_and_updates_store(tmp_path: Path, capsys) -
     assert _tracked_atom_paths(tmp_path)["atom-legacy-ordenes"] == "desk/atoms/ordenes-compra/atom-legacy-ordenes.md"
 
     # store integrity holds after retarget
-    assert sldb_main(
-        ["stores", "check", "--store", str(tmp_path / ".sldb"), "--pythonpath", str(ROOT)]
-    ) == 0
+    assert sldb_main(["stores", "check", "--store", str(tmp_path / ".sldb"), "--pythonpath", str(ROOT)]) == 0
 
 
 def test_reorganize_is_idempotent(tmp_path: Path, capsys) -> None:

@@ -63,7 +63,9 @@ def test_missing_executable_fails_with_a_clear_message(tmp_path: Path) -> None:
 
 def test_timeout_fails(tmp_path: Path) -> None:
     with pytest.raises(pytest.fail.Exception) as raised:
-        run_foreign_suite(_python("import time; print('started', flush=True); time.sleep(30)"), cwd=tmp_path, timeout=0.5)
+        run_foreign_suite(
+            _python("import time; print('started', flush=True); time.sleep(30)"), cwd=tmp_path, timeout=0.5
+        )
     message = str(raised.value)
     assert "timed out after 0.5 seconds" in message
 
@@ -80,7 +82,9 @@ def test_cwd_is_respected_as_str_and_path(tmp_path: Path) -> None:
 
 
 def test_env_replaces_the_environment(tmp_path: Path) -> None:
-    check = _python("import os, sys; sys.exit(0 if os.environ.get('BRIDGE_MARK') == 'yes' and 'HOME' not in os.environ else 4)")
+    check = _python(
+        "import os, sys; sys.exit(0 if os.environ.get('BRIDGE_MARK') == 'yes' and 'HOME' not in os.environ else 4)"
+    )
     run_foreign_suite(check, cwd=tmp_path, env={"BRIDGE_MARK": "yes"})
 
 

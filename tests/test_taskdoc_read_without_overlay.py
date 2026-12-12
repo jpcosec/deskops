@@ -42,10 +42,7 @@ def test_read_doc_taskdoc_equals_extract_model_data() -> None:
         extracted = extract_model_data(TaskDoc, raw_text)
         read = doc_access.read_doc(path, TaskDoc)
         if read != extracted:
-            fields = sorted(
-                key for key in set(read) | set(extracted)
-                if read.get(key) != extracted.get(key)
-            )
+            fields = sorted(key for key in set(read) | set(extracted) if read.get(key) != extracted.get(key))
             divergences[str(path.relative_to(REPO_ROOT))] = ", ".join(fields)
 
     assert not divergences, f"_read_doc no longer matches sldb extraction: {divergences}"

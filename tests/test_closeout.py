@@ -215,7 +215,9 @@ def test_closeout_commit_no_run_makes_a_manual_commit(tmp_path: Path, capsys: py
     root = _make_repo(tmp_path)
     (root / "feature.py").write_text("x = 1\n", encoding="utf-8")
 
-    rc = _closeout_main(root, "--no-run", "--reason", "Fixed by the supervisor; no subagent ran", "--paths", "feature.py")
+    rc = _closeout_main(
+        root, "--no-run", "--reason", "Fixed by the supervisor; no subagent ran", "--paths", "feature.py"
+    )
 
     assert rc == 0, capsys.readouterr().out
     message = _git(root, "log", "-1", "--format=%B")
@@ -270,8 +272,14 @@ def test_closeout_commit_rejects_run_dir_and_no_run_together(
     head = _git(root, "rev-parse", "HEAD")
 
     rc = _closeout_main(
-        root, "--run-dir", "runs/subagents/20260729-120000-task-x",
-        "--no-run", "--reason", "r", "--paths", "feature.py",
+        root,
+        "--run-dir",
+        "runs/subagents/20260729-120000-task-x",
+        "--no-run",
+        "--reason",
+        "r",
+        "--paths",
+        "feature.py",
     )
     assert rc == 2
     assert "argument --no-run: not allowed with argument --run-dir" in capsys.readouterr().err
@@ -283,9 +291,7 @@ def test_closeout_commit_rejects_run_dir_and_no_run_together(
     assert _git(root, "rev-parse", "HEAD") == head
 
 
-def test_closeout_commit_without_a_route_names_both_routes(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_closeout_commit_without_a_route_names_both_routes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = _make_repo(tmp_path)
     (root / "feature.py").write_text("x = 1\n", encoding="utf-8")
     head = _git(root, "rev-parse", "HEAD")
@@ -329,11 +335,7 @@ def test_closeout_commit_run_dir_through_main_is_unchanged(tmp_path: Path) -> No
 
     assert rc == 0
     message = _git(root, "log", "-1", "--format=%B")
-    assert message == (
-        "closeout: task-x\n\n"
-        "Task-Id: task-x\n"
-        "Run-Dir: runs/subagents/20260729-120000-task-x"
-    )
+    assert message == ("closeout: task-x\n\nTask-Id: task-x\nRun-Dir: runs/subagents/20260729-120000-task-x")
     entry = json.loads((root / "runs" / "subagents" / "index.jsonl").read_text(encoding="utf-8").splitlines()[-1])
     assert set(entry) == {"task_id", "run_id", "run_dir", "commit", "session_sha256"}
     assert entry["run_dir"] == "runs/subagents/20260729-120000-task-x"
@@ -476,7 +478,9 @@ def test_closeout_verify_accepts_ancestor_commit_and_test_node(
     assert report["ok"] is True
 
 
-def test_closeout_verify_fails_non_zero_when_required_gate_is_missing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_closeout_verify_fails_non_zero_when_required_gate_is_missing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = _make_repo(tmp_path)
     _write_atom(root)
     _write_task(
@@ -499,7 +503,9 @@ def test_closeout_verify_fails_non_zero_when_required_gate_is_missing(tmp_path: 
     assert report["findings"][0]["code"] == "missing_commit_evidence"
 
 
-def test_closeout_verify_reports_structured_generated_artifact_findings(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_closeout_verify_reports_structured_generated_artifact_findings(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = _make_repo(tmp_path)
     commit = _git(root, "rev-parse", "HEAD")
     _write_task(
@@ -568,7 +574,10 @@ Done.
     assert report["gates"]["commit"]["ok"] is True
     assert report["gates"]["atom_or_materialization_link"]["ok"] is False
     assert any(item["code"] == "generated_artifact_missing_declared_sources" for item in report["findings"])
-    assert any("follow-up:task:task-follow-up -> docs/diagrams/example.md" == item for item in report["gates"]["atom_or_materialization_link"]["evidence"])
+    assert any(
+        "follow-up:task:task-follow-up -> docs/diagrams/example.md" == item
+        for item in report["gates"]["atom_or_materialization_link"]["evidence"]
+    )
 
 
 def test_closeout_verify_tolerates_multi_document_yaml(tmp_path: Path) -> None:
@@ -807,18 +816,34 @@ def test_closeout_supersede_closes_two_tasks_in_one_commit(tmp_path: Path, capsy
     _write_lifecycle_task(root, "task-y")
     _write_board(root, "task-x")
     board = root / "desk" / "tasks" / "Board.md"
-    board.write_text(board.read_text(encoding="utf-8").replace("- desk/tasks/task-x.md\n", "- desk/tasks/task-x.md\n- desk/tasks/task-y.md\n"), encoding="utf-8")
+    board.write_text(
+        board.read_text(encoding="utf-8").replace(
+            "- desk/tasks/task-x.md\n", "- desk/tasks/task-x.md\n- desk/tasks/task-y.md\n"
+        ),
+        encoding="utf-8",
+    )
     _write(root / "desk" / "reviews" / "task-x" / "receipt.md", "# receipt\n")
     _git(root, "add", "desk")
     _git(root, "commit", "-q", "-m", "add tasks, board and a receipt")
     before = _git(root, "rev-parse", "HEAD")
     ref = before
 
-    rc = main([
-        "closeout", "supersede", "--root", str(root),
-        "--task", "task-x", "--task", "task-y",
-        "--reason", "The owner removed both subjects", "--ref", ref,
-    ])
+    rc = main(
+        [
+            "closeout",
+            "supersede",
+            "--root",
+            str(root),
+            "--task",
+            "task-x",
+            "--task",
+            "task-y",
+            "--reason",
+            "The owner removed both subjects",
+            "--ref",
+            ref,
+        ]
+    )
 
     assert rc == 0, capsys.readouterr().out
     assert _git(root, "rev-list", "--count", f"{before}..HEAD") == "1"
@@ -834,7 +859,10 @@ def test_closeout_supersede_closes_two_tasks_in_one_commit(tmp_path: Path, capsy
     board_text = board.read_text(encoding="utf-8")
     assert "task-x.md" not in board_text and "task-y.md" not in board_text
     assert _git(root, "status", "--porcelain") == ""
-    entries = [json.loads(line) for line in (root / "runs" / "subagents" / "index.jsonl").read_text(encoding="utf-8").splitlines()]
+    entries = [
+        json.loads(line)
+        for line in (root / "runs" / "subagents" / "index.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
     assert [entry["task_id"] for entry in entries[-2:]] == ["task-x", "task-y"]
     assert all(entry["mode"] == "superseded" for entry in entries[-2:])
 
@@ -850,7 +878,9 @@ def test_closeout_supersede_closes_a_task_whose_lifecycle_the_model_rejects(
     _write_lifecycle_task(root)
     path = root / "desk" / "tasks" / "task-x.md"
     text = path.read_text(encoding="utf-8")
-    text = text.replace("status: active\n", "status: draft\n").replace("current_node: ritual-testing\n", "current_node: ritual-closeout\n")
+    text = text.replace("status: active\n", "status: draft\n").replace(
+        "current_node: ritual-testing\n", "current_node: ritual-closeout\n"
+    )
     text = text.replace("history:\n- task_activates\n", "history:\n- task_activates\n- task_hands_to_closeout\n")
     path.write_text(text, encoding="utf-8")
     assert lifecycle_errors("draft", "ritual-closeout", ["task_activates", "task_hands_to_closeout"])
@@ -878,9 +908,7 @@ def test_closeout_supersede_closes_a_task_whose_lifecycle_the_model_rejects(
     ]
 
 
-def test_closeout_supersede_accepts_an_existing_path_ref(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_closeout_supersede_accepts_an_existing_path_ref(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = _make_repo(tmp_path)
     _commit_task_on_board(root)
 
@@ -892,9 +920,7 @@ def test_closeout_supersede_accepts_an_existing_path_ref(
 
 
 @pytest.mark.parametrize("reason", ["", "   "])
-def test_closeout_supersede_requires_a_reason(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], reason: str
-) -> None:
+def test_closeout_supersede_requires_a_reason(tmp_path: Path, capsys: pytest.CaptureFixture[str], reason: str) -> None:
     root = _make_repo(tmp_path)
     _commit_task_on_board(root)
     head = _git(root, "rev-parse", "HEAD")
@@ -928,9 +954,7 @@ def test_closeout_supersede_refuses_an_unresolvable_ref_and_leaves_the_tree_unch
     assert not (root / "runs" / "subagents" / "index.jsonl").exists()
 
 
-def test_closeout_supersede_requires_at_least_one_ref(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_closeout_supersede_requires_at_least_one_ref(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = _make_repo(tmp_path)
     _commit_task_on_board(root)
     head = _git(root, "rev-parse", "HEAD")
@@ -942,9 +966,7 @@ def test_closeout_supersede_requires_at_least_one_ref(
     assert _git(root, "rev-parse", "HEAD") == head
 
 
-def test_closeout_supersede_requires_the_reason_flag(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_closeout_supersede_requires_the_reason_flag(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = _make_repo(tmp_path)
     _commit_task_on_board(root)
     head = _git(root, "rev-parse", "HEAD")
@@ -959,10 +981,25 @@ def test_closeout_supersede_requires_the_reason_flag(
 def _add_task_via_cli(root: Path, title: str, *extra: str) -> None:
     rc = main(
         [
-            "add", "task", "--root", str(root), "--title", title, "--task-type", "task.code",
-            "--goal", "Exercise defer.", "--scope", "Read-only dependency output.",
-            "--implementation-path", "No implementation.", "--done-when", "Deferred.",
-            "--validation", "pytest", *extra,
+            "add",
+            "task",
+            "--root",
+            str(root),
+            "--title",
+            title,
+            "--task-type",
+            "task.code",
+            "--goal",
+            "Exercise defer.",
+            "--scope",
+            "Read-only dependency output.",
+            "--implementation-path",
+            "No implementation.",
+            "--done-when",
+            "Deferred.",
+            "--validation",
+            "pytest",
+            *extra,
         ]
     )
     assert rc == 0
@@ -991,8 +1028,16 @@ def test_closeout_defer_moves_a_task_to_the_drawer_and_cleans_its_macro(
 
     rc = main(
         [
-            "closeout", "defer", "--root", str(root), "--task", "task-micro-step-one",
-            "--reason", "Postergada hasta la fase 2", "--ref", ref,
+            "closeout",
+            "defer",
+            "--root",
+            str(root),
+            "--task",
+            "task-micro-step-one",
+            "--reason",
+            "Postergada hasta la fase 2",
+            "--ref",
+            ref,
         ]
     )
     captured = capsys.readouterr()
@@ -1015,7 +1060,10 @@ def test_closeout_defer_moves_a_task_to_the_drawer_and_cleans_its_macro(
     assert payload["current_node"] == ""
     assert payload["history"] == []
     assert not (root / "desk" / "tasks" / "task-micro-step-one.md").exists()
-    assert "task-micro-step-one" not in _frontmatter_of(root / "desk" / "tasks" / "task-macro-plan-umbrella.md")["depends_on"]
+    assert (
+        "task-micro-step-one"
+        not in _frontmatter_of(root / "desk" / "tasks" / "task-macro-plan-umbrella.md")["depends_on"]
+    )
     assert "desk/tasks/task-micro-step-one.md" not in (root / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
     assert "desk/drawer/tasks/task-micro-step-one.md" in _git(root, "ls-files")
     assert _git(root, "status", "--porcelain") == ""
@@ -1051,8 +1099,16 @@ depends_on:
 
     rc = main(
         [
-            "closeout", "defer", "--root", str(root), "--task", "task-x",
-            "--reason", "Postergada", "--ref", before,
+            "closeout",
+            "defer",
+            "--root",
+            str(root),
+            "--task",
+            "task-x",
+            "--reason",
+            "Postergada",
+            "--ref",
+            before,
         ]
     )
 
@@ -1068,9 +1124,7 @@ depends_on:
 
 
 @pytest.mark.parametrize("reason", ["", "   "])
-def test_closeout_defer_requires_a_reason(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], reason: str
-) -> None:
+def test_closeout_defer_requires_a_reason(tmp_path: Path, capsys: pytest.CaptureFixture[str], reason: str) -> None:
     root = _make_repo(tmp_path)
     _commit_task_on_board(root)
     head = _git(root, "rev-parse", "HEAD")
@@ -1215,7 +1269,9 @@ def _commit_pre_cc31_task_on_board(root: Path, status: str) -> None:
     _write_legacy_task(root, status=status)
     path = root / "desk" / "tasks" / "task-x.md"
     text = path.read_text(encoding="utf-8")
-    path.write_text(text.replace("atoms: []\n", "atoms: []\ncurrent_node: ritual-execution\nhistory: []\n", 1), encoding="utf-8")
+    path.write_text(
+        text.replace("atoms: []\n", "atoms: []\ncurrent_node: ritual-execution\nhistory: []\n", 1), encoding="utf-8"
+    )
     _write_board(root, "task-x")
     _git(root, "add", "desk/tasks")
     _git(root, "commit", "-q", "-m", "add pre-CC31 task and board")
@@ -1361,9 +1417,7 @@ def test_closeout_retire_refuses_a_ref_that_is_not_an_ancestor_commit_and_leaves
     assert not (root / "runs" / "subagents" / "index.jsonl").exists()
 
 
-def test_closeout_retire_requires_at_least_one_ref(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_closeout_retire_requires_at_least_one_ref(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = _make_repo(tmp_path)
     _commit_legacy_task_on_board(root)
     head = _git(root, "rev-parse", "HEAD")
@@ -1375,9 +1429,7 @@ def test_closeout_retire_requires_at_least_one_ref(
     assert _git(root, "rev-parse", "HEAD") == head
 
 
-def test_closeout_retire_requires_a_reason(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_closeout_retire_requires_a_reason(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = _make_repo(tmp_path)
     _commit_legacy_task_on_board(root)
     head = _git(root, "rev-parse", "HEAD")
@@ -1535,17 +1587,21 @@ def test_closeout_commit_folds_the_verify_receipt_projection_into_the_closing_co
     from deskops.operations import DeskopsOperations
 
     root = store_repo(lifecycle_desk)
-    task_id = DeskopsOperations(root).create_task_bundle(
-        {
-            "title": "Llaves",
-            "goal": "g",
-            "scope": "s",
-            "implementation_path": "i",
-            "done_when": "d",
-            "validation": ["echo ok"],
-            "task_type": "task.external",
-        }
-    ).task_id
+    task_id = (
+        DeskopsOperations(root)
+        .create_task_bundle(
+            {
+                "title": "Llaves",
+                "goal": "g",
+                "scope": "s",
+                "implementation_path": "i",
+                "done_when": "d",
+                "validation": ["echo ok"],
+                "task_type": "task.external",
+            }
+        )
+        .task_id
+    )
     assert main(["edit", "task", task_id, "references", '["https://example.com/e"]', "--root", str(root)]) == 0
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "task")
@@ -1557,8 +1613,19 @@ def test_closeout_commit_folds_the_verify_receipt_projection_into_the_closing_co
     capsys.readouterr()
 
     rc = main(
-        ["closeout", "commit", "--root", str(root), "--task", task_id,
-         "--no-run", "--reason", "cierre {a}", "--paths", "feature.py"]
+        [
+            "closeout",
+            "commit",
+            "--root",
+            str(root),
+            "--task",
+            task_id,
+            "--no-run",
+            "--reason",
+            "cierre {a}",
+            "--paths",
+            "feature.py",
+        ]
     )
 
     assert rc == 0, capsys.readouterr().out
@@ -1581,16 +1648,24 @@ def test_closeout_commit_includes_the_run_md_of_every_registered_run_doc_git_lac
     root = store_repo(lifecycle_desk)
     other_rel = "runs/subagents/exec-other/run.md"
     record_scion_run(
-        root, task_id="task-other", role_id="role-deskops-executor", kind="claude",
-        agent_slug="other", run_dir="runs/subagents/exec-other",
+        root,
+        task_id="task-other",
+        role_id="role-deskops-executor",
+        kind="claude",
+        agent_slug="other",
+        run_dir="runs/subagents/exec-other",
     )
     # An unrelated close published the store with the other run's registration only.
     _git(root, "add", "-A", "--", ".sldb")
     _git(root, "commit", "-q", "-m", "publishes the store", "--", ".sldb")
     own_dir = "runs/subagents/exec-own"
     record_scion_run(
-        root, task_id="task-x", role_id="role-deskops-executor", kind="claude",
-        agent_slug="own", run_dir=own_dir,
+        root,
+        task_id="task-x",
+        role_id="role-deskops-executor",
+        kind="claude",
+        agent_slug="own",
+        run_dir=own_dir,
     )
     for fname in ["board.txt", "task.txt", "git-status.txt", "result-summary.md"]:
         (root / own_dir / fname).write_text(f"{fname}\n", encoding="utf-8")
@@ -1600,9 +1675,7 @@ def test_closeout_commit_includes_the_run_md_of_every_registered_run_doc_git_lac
     run_item = next(item for item in manifest["include"] if item.get("model") == "RunDoc")
     registered = [entry["path"] for entry in run_item["paths"]]
     assert {other_rel, f"{own_dir}/run.md"} <= set(registered)
-    assert subprocess.run(
-        ["git", "cat-file", "-e", f"HEAD:{other_rel}"], cwd=root, capture_output=True
-    ).returncode != 0
+    assert subprocess.run(["git", "cat-file", "-e", f"HEAD:{other_rel}"], cwd=root, capture_output=True).returncode != 0
     (root / "feature.py").write_text("x = 1\n", encoding="utf-8")
     capsys.readouterr()
 
@@ -1615,17 +1688,14 @@ def test_closeout_commit_includes_the_run_md_of_every_registered_run_doc_git_lac
     assert "feature.py" in committed
     head_manifest = yaml.safe_load(_git(root, "show", "HEAD:.sldb/store.yaml"))
     head_paths = [
-        entry["path"]
-        for item in head_manifest["include"]
-        if item.get("model") == "RunDoc"
-        for entry in item["paths"]
+        entry["path"] for item in head_manifest["include"] if item.get("model") == "RunDoc" for entry in item["paths"]
     ]
     # store.yaml was already modified before the close and the close does not rewrite it,
     # so it stays out of the commit; what HEAD registers must still all be in HEAD.
     for path in head_paths:
-        assert subprocess.run(
-            ["git", "cat-file", "-e", f"HEAD:{path}"], cwd=root, capture_output=True
-        ).returncode == 0, f"{path} is registered but not in HEAD"
+        assert (
+            subprocess.run(["git", "cat-file", "-e", f"HEAD:{path}"], cwd=root, capture_output=True).returncode == 0
+        ), f"{path} is registered but not in HEAD"
 
 
 def test_closeout_commit_skips_a_registered_run_doc_without_a_run_md(
@@ -1636,8 +1706,12 @@ def test_closeout_commit_skips_a_registered_run_doc_without_a_run_md(
 
     root = store_repo(lifecycle_desk)
     record_scion_run(
-        root, task_id="task-other", role_id="role-deskops-executor", kind="claude",
-        agent_slug="gone", run_dir="runs/subagents/exec-gone",
+        root,
+        task_id="task-other",
+        role_id="role-deskops-executor",
+        kind="claude",
+        agent_slug="gone",
+        run_dir="runs/subagents/exec-gone",
     )
     (root / "runs" / "subagents" / "exec-gone" / "run.md").unlink()
     (root / "feature.py").write_text("x = 1\n", encoding="utf-8")
@@ -1663,8 +1737,13 @@ def test_closeout_with_run_dir_updates_only_the_matching_attempt_rundoc(
     dirs = {1: "runs/subagents/exec-a1", 2: "runs/subagents/exec-a2"}
     for attempt, rd in dirs.items():
         record_scion_run(
-            root, task_id="task-x", role_id="role-deskops-executor", kind="claude",
-            agent_slug="deskops-e-abc123abc123", run_dir=rd, attempt=attempt,
+            root,
+            task_id="task-x",
+            role_id="role-deskops-executor",
+            kind="claude",
+            agent_slug="deskops-e-abc123abc123",
+            run_dir=rd,
+            attempt=attempt,
         )
     for fname in ["board.txt", "task.txt", "git-status.txt", "result-summary.md"]:
         (root / dirs[2] / fname).write_text(f"{fname}\n", encoding="utf-8")
@@ -1681,16 +1760,18 @@ def test_closeout_with_run_dir_updates_only_the_matching_attempt_rundoc(
     assert second["commit_sha"] == _git(root, "rev-parse", "HEAD")
 
 
-def test_closeout_no_run_leaves_every_rundoc_alone(
-    lifecycle_desk: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_closeout_no_run_leaves_every_rundoc_alone(lifecycle_desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
     from closeout_desk import store_repo
     from deskops.runtime.scion import record_scion_run
 
     root = store_repo(lifecycle_desk)
     path = record_scion_run(
-        root, task_id="task-x", role_id="role-deskops-executor", kind="claude",
-        agent_slug="solo", run_dir="runs/subagents/exec-solo",
+        root,
+        task_id="task-x",
+        role_id="role-deskops-executor",
+        kind="claude",
+        agent_slug="solo",
+        run_dir="runs/subagents/exec-solo",
     )
     before = path.read_text(encoding="utf-8")
     (root / "feature.py").write_text("x = 1\n", encoding="utf-8")
@@ -1747,17 +1828,21 @@ def test_closeout_commit_without_paths_commits_the_task_and_the_board(
     from deskops.operations import DeskopsOperations
 
     root = store_repo(lifecycle_desk)
-    task_id = DeskopsOperations(root).create_task_bundle(
-        {
-            "title": "Sin paths",
-            "goal": "g",
-            "scope": "s",
-            "implementation_path": "i",
-            "done_when": "d",
-            "validation": ["echo ok"],
-            "task_type": "task.external",
-        }
-    ).task_id
+    task_id = (
+        DeskopsOperations(root)
+        .create_task_bundle(
+            {
+                "title": "Sin paths",
+                "goal": "g",
+                "scope": "s",
+                "implementation_path": "i",
+                "done_when": "d",
+                "validation": ["echo ok"],
+                "task_type": "task.external",
+            }
+        )
+        .task_id
+    )
     assert main(["edit", "task", task_id, "references", '["https://example.com/e"]', "--root", str(root)]) == 0
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "task")
@@ -1826,17 +1911,21 @@ def test_closeout_commit_without_paths_leaves_foreign_sldb_and_staged_changes_ou
     from deskops.operations import DeskopsOperations
 
     root = store_repo(lifecycle_desk)
-    task_id = DeskopsOperations(root).create_task_bundle(
-        {
-            "title": "Sin paths ajenos",
-            "goal": "g",
-            "scope": "s",
-            "implementation_path": "i",
-            "done_when": "d",
-            "validation": ["echo ok"],
-            "task_type": "task.external",
-        }
-    ).task_id
+    task_id = (
+        DeskopsOperations(root)
+        .create_task_bundle(
+            {
+                "title": "Sin paths ajenos",
+                "goal": "g",
+                "scope": "s",
+                "implementation_path": "i",
+                "done_when": "d",
+                "validation": ["echo ok"],
+                "task_type": "task.external",
+            }
+        )
+        .task_id
+    )
     assert main(["edit", "task", task_id, "references", '["https://example.com/e"]', "--root", str(root)]) == 0
     tracked_model = ".sldb/foreign/models/UnusedDoc.yaml"
     tracked_doc = ".sldb/foreign/documents/unused-other.yaml"

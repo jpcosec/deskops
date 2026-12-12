@@ -58,10 +58,33 @@ def penv(lifecycle_desk: Path, tmp_path: Path) -> PaseoEnv:
     root = lifecycle_desk
     e = PaseoEnv(tmp_path, root)
     for name in ("disp-executor", "disp-tester"):
-        added = e.cli("add", "role", "--name", name, "--kind", "pi", "--description", f"{name}.", "--body", f"# {name}\n\nRegla del rol {name}.\n")
+        added = e.cli(
+            "add",
+            "role",
+            "--name",
+            name,
+            "--kind",
+            "pi",
+            "--description",
+            f"{name}.",
+            "--body",
+            f"# {name}\n\nRegla del rol {name}.\n",
+        )
         assert added.returncode == 0, added.stdout + added.stderr
-    added = e.cli("add", "task", "--title", "Dispatch me", "--goal", "g", "--scope", "s",
-                  "--validation", "pytest", "--task-type", "task.code")
+    added = e.cli(
+        "add",
+        "task",
+        "--title",
+        "Dispatch me",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--validation",
+        "pytest",
+        "--task-type",
+        "task.code",
+    )
     assert added.returncode == 0, added.stdout + added.stderr
     config = {
         "project_identity": "dispatch-test",
@@ -167,9 +190,12 @@ def test_reap_integrates_the_executor_branch(penv: PaseoEnv) -> None:
     worktree = penv.root / ".worktrees" / name
     (worktree / "hecho.txt").write_text("ok\n")
     subprocess.run(["git", "add", "hecho.txt"], cwd=worktree, check=True)
-    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "hecho"], cwd=worktree, check=True)
-    penv.paseo_agents({"id": "id-1", "name": name, "status": "idle",
-                       "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "hecho"], cwd=worktree, check=True
+    )
+    penv.paseo_agents(
+        {"id": "id-1", "name": name, "status": "idle", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}}
+    )
     result = penv.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 0, result.stdout + result.stderr
     assert f"{name} integrado 1 commit(s) de deskops/{name} en main" in result.stdout
@@ -178,8 +204,14 @@ def test_reap_integrates_the_executor_branch(penv: PaseoEnv) -> None:
 
 def test_reap_delete_error_fails(penv: PaseoEnv) -> None:
     penv.env["FAKE_PASEO_FAIL_DELETE"] = "id-1"
-    penv.paseo_agents({"id": "id-1", "name": "deskops-t-x", "status": "idle",
-                       "labels": {"deskops.task_id": TASK, "deskops.role": "tester"}})
+    penv.paseo_agents(
+        {
+            "id": "id-1",
+            "name": "deskops-t-x",
+            "status": "idle",
+            "labels": {"deskops.task_id": TASK, "deskops.role": "tester"},
+        }
+    )
     result = penv.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 6 and "deskops-t-x tester error:9" in result.stdout
 
@@ -196,7 +228,12 @@ def test_config_requires_the_fields_of_its_runtime() -> None:
 def test_paseo_helpers() -> None:
     assert paseo.parse_json('aviso\n[{"id": "a"}]') == [{"id": "a"}]
     assert paseo.normalize({"id": "a", "name": "n", "status": "idle", "labels": {"k": "v"}}) == {
-        "id": "a", "name": "n", "phase": "running", "activity": "completed", "labels": {"k": "v"}, "status": "idle",
+        "id": "a",
+        "name": "n",
+        "phase": "running",
+        "activity": "completed",
+        "labels": {"k": "v"},
+        "status": "idle",
     }
     with pytest.raises(ValueError):
         paseo.run_argv("n", " ", cwd="/", provider="pi", labels={})

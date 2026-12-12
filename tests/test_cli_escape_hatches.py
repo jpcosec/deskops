@@ -51,9 +51,7 @@ def _task_path(root: Path) -> Path:
 def test_advance_to_is_a_usage_error(lifecycle_desk: Path, capsys) -> None:
     _add_task(lifecycle_desk, capsys)
 
-    result = main(
-        ["advance", "task", TASK_ID, "--to", "ritual-testing", "--root", str(lifecycle_desk)]
-    )
+    result = main(["advance", "task", TASK_ID, "--to", "ritual-testing", "--root", str(lifecycle_desk)])
 
     captured = capsys.readouterr()
     assert result == 2
@@ -100,9 +98,7 @@ def test_edit_task_refuses_lifecycle_fields(
 ) -> None:
     _add_task(lifecycle_desk, capsys)
 
-    result = main(
-        ["edit", "task", TASK_ID, field, value, "--root", str(lifecycle_desk)]
-    )
+    result = main(["edit", "task", TASK_ID, field, value, "--root", str(lifecycle_desk)])
 
     output = capsys.readouterr().out
     assert result == 1
@@ -112,9 +108,7 @@ def test_edit_task_refuses_lifecycle_fields(
 def test_edit_task_status_names_closeout_commit(lifecycle_desk: Path, capsys) -> None:
     _add_task(lifecycle_desk, capsys)
 
-    result = main(
-        ["edit", "task", TASK_ID, "status", "closed", "--root", str(lifecycle_desk)]
-    )
+    result = main(["edit", "task", TASK_ID, "status", "closed", "--root", str(lifecycle_desk)])
 
     output = capsys.readouterr().out
     assert result == 1
@@ -124,9 +118,7 @@ def test_edit_task_status_names_closeout_commit(lifecycle_desk: Path, capsys) ->
 def test_edit_task_keeps_ordinary_fields_editable(lifecycle_desk: Path, capsys) -> None:
     _add_task(lifecycle_desk, capsys)
 
-    result = main(
-        ["edit", "task", TASK_ID, "goal", "Updated goal.", "--root", str(lifecycle_desk)]
-    )
+    result = main(["edit", "task", TASK_ID, "goal", "Updated goal.", "--root", str(lifecycle_desk)])
 
     assert result == 0
     assert "Updated goal." in _task_path(lifecycle_desk).read_text(encoding="utf-8")

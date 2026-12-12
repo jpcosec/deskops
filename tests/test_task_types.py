@@ -6,6 +6,7 @@ store family ``model <= TaskCodeDoc``, closeout reading evidence from the type, 
 as a floor, the desk-local type registration (DC7), the legacy ``task_type`` migration, and
 the removal of ``TASK_TYPE_EVIDENCE``.
 """
+
 from __future__ import annotations
 
 import json
@@ -60,7 +61,9 @@ def _frontmatter(path: Path) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8").split("---", 2)[1]) or {}
 
 
-def _write_task(root: Path, task_id: str, *, task_type: str, references: list[str] | None = None, files: list[str] | None = None) -> Path:
+def _write_task(
+    root: Path, task_id: str, *, task_type: str, references: list[str] | None = None, files: list[str] | None = None
+) -> Path:
     path = root / "desk" / "tasks" / f"{task_id}.md"
     path.write_text(
         f"""---
@@ -161,12 +164,28 @@ def test_legacy_task_type_map_matches_the_migration() -> None:
 
 # ------------------------------------------------------------------ add task
 def test_add_task_with_task_type_tracks_under_the_type_model(lifecycle_desk: Path) -> None:
-    result = _cli(lifecycle_desk, "add", "task", "--title", "Typed", "--goal", "g", "--scope", "s", "--task-type", "task.code")
+    result = _cli(
+        lifecycle_desk, "add", "task", "--title", "Typed", "--goal", "g", "--scope", "s", "--task-type", "task.code"
+    )
     assert "Created task bundle task-typed" in result.stdout
     frontmatter = _frontmatter(lifecycle_desk / "desk" / "tasks" / "task-typed.md")
     assert frontmatter["task_type"] == "task.code"
 
-    found = _sldb(lifecycle_desk, "find", "task-typed", "--in", "physical", "--type", "doc", "--where", "model <= TaskCodeDoc", "--store", ".sldb", "--format", "json")
+    found = _sldb(
+        lifecycle_desk,
+        "find",
+        "task-typed",
+        "--in",
+        "physical",
+        "--type",
+        "doc",
+        "--where",
+        "model <= TaskCodeDoc",
+        "--store",
+        ".sldb",
+        "--format",
+        "json",
+    )
     results = json.loads(found.stdout)["results"]
     assert [(r["name"], r["model"]) for r in results] == [("task-typed", "TaskCodeDoc")]
 
@@ -180,7 +199,20 @@ def test_add_task_without_task_type_defaults_to_code_with_a_note(lifecycle_desk:
 
 
 def test_add_task_with_an_unregistered_type_lists_the_types(lifecycle_desk: Path) -> None:
-    result = _cli(lifecycle_desk, "add", "task", "--title", "Bad", "--goal", "g", "--scope", "s", "--task-type", "foo", check=False)
+    result = _cli(
+        lifecycle_desk,
+        "add",
+        "task",
+        "--title",
+        "Bad",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--task-type",
+        "foo",
+        check=False,
+    )
     assert result.returncode == 1
     assert "'foo' is not a registered task type" in result.stdout
     for name in TASK_TYPE_MODELS:
@@ -192,8 +224,19 @@ def test_add_task_with_an_unregistered_type_lists_the_types(lifecycle_desk: Path
 def test_add_task_evidence_can_add_but_not_remove_a_type_kind(lifecycle_desk: Path) -> None:
     removed = _cli(
         lifecycle_desk,
-        "add", "task", "--title", "Removed", "--goal", "g", "--scope", "s",
-        "--task-type", "task.code", "--evidence", "commit", "document",
+        "add",
+        "task",
+        "--title",
+        "Removed",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--task-type",
+        "task.code",
+        "--evidence",
+        "commit",
+        "document",
         check=False,
     )
     assert removed.returncode == 1
@@ -201,9 +244,22 @@ def test_add_task_evidence_can_add_but_not_remove_a_type_kind(lifecycle_desk: Pa
 
     added = _cli(
         lifecycle_desk,
-        "add", "task", "--title", "Added", "--goal", "g", "--scope", "s",
-        "--task-type", "task.code",
-        "--evidence", "tests", "commit", "atom", "materialization", "document",
+        "add",
+        "task",
+        "--title",
+        "Added",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--task-type",
+        "task.code",
+        "--evidence",
+        "tests",
+        "commit",
+        "atom",
+        "materialization",
+        "document",
     )
     assert added.returncode == 0
     frontmatter = _frontmatter(lifecycle_desk / "desk" / "tasks" / "task-added.md")
@@ -213,9 +269,35 @@ def test_add_task_evidence_can_add_but_not_remove_a_type_kind(lifecycle_desk: Pa
 # ------------------------------------------------------------------ family query
 def test_model_family_query_includes_refactor_and_not_debug_or_docs(lifecycle_desk: Path) -> None:
     for title in ("Code", "Refactor", "Debug", "Docs"):
-        _cli(lifecycle_desk, "add", "task", "--title", title, "--goal", "g", "--scope", "s", "--task-type", f"task.{title.lower()}")
+        _cli(
+            lifecycle_desk,
+            "add",
+            "task",
+            "--title",
+            title,
+            "--goal",
+            "g",
+            "--scope",
+            "s",
+            "--task-type",
+            f"task.{title.lower()}",
+        )
 
-    found = _sldb(lifecycle_desk, "find", "task-", "--in", "physical", "--type", "doc", "--where", "model <= TaskCodeDoc", "--store", ".sldb", "--format", "json")
+    found = _sldb(
+        lifecycle_desk,
+        "find",
+        "task-",
+        "--in",
+        "physical",
+        "--type",
+        "doc",
+        "--where",
+        "model <= TaskCodeDoc",
+        "--store",
+        ".sldb",
+        "--format",
+        "json",
+    )
     names = {r["name"] for r in json.loads(found.stdout)["results"]}
     assert "task-code" in names
     assert "task-refactor" in names
@@ -247,7 +329,19 @@ def test_closeout_verify_reads_evidence_from_the_type(lifecycle_desk: Path) -> N
 def test_closeout_verify_of_an_aggregate_declares_only_commit(lifecycle_desk: Path) -> None:
     """No children kind (TaskAggregateDoc has no children field, b4): the aggregate closes with
     a commit receipt, and verify names nothing it cannot check."""
-    _cli(lifecycle_desk, "add", "task", "--title", "Aggregate", "--goal", "g", "--scope", "s", "--task-type", "task.aggregate")
+    _cli(
+        lifecycle_desk,
+        "add",
+        "task",
+        "--title",
+        "Aggregate",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--task-type",
+        "task.aggregate",
+    )
     result = _cli(lifecycle_desk, "closeout", "verify", "--task", "task-aggregate", check=False)
     assert result.returncode == 1
     report = json.loads(result.stdout)
@@ -284,7 +378,23 @@ class TaskCliDoc(TaskCodeDoc):
     frontmatter = _frontmatter(root / "desk" / "tasks" / "task-cli.md")
     assert frontmatter["task_type"] == "task.code.cli"
 
-    found = _sldb(root, "find", "task-cli", "--in", "physical", "--type", "doc", "--where", "model <= TaskCodeDoc", "--store", ".sldb", "--pythonpath", str(root / "desk"), "--format", "json")
+    found = _sldb(
+        root,
+        "find",
+        "task-cli",
+        "--in",
+        "physical",
+        "--type",
+        "doc",
+        "--where",
+        "model <= TaskCodeDoc",
+        "--store",
+        ".sldb",
+        "--pythonpath",
+        str(root / "desk"),
+        "--format",
+        "json",
+    )
     results = json.loads(found.stdout)["results"]
     assert [(r["name"], r["model"]) for r in results] == [("task-cli", "TaskCliDoc")]
 
@@ -334,7 +444,21 @@ def test_legacy_task_type_migrates_idempotently(tmp_path: Path) -> None:
     _cli(root, "desk", "update", "--apply")
     assert _frontmatter(path)["task_type"] == "task.code"
 
-    found = _sldb(root, "find", "task-legacy", "--in", "physical", "--type", "doc", "--where", "model <= TaskCodeDoc", "--store", ".sldb", "--format", "json")
+    found = _sldb(
+        root,
+        "find",
+        "task-legacy",
+        "--in",
+        "physical",
+        "--type",
+        "doc",
+        "--where",
+        "model <= TaskCodeDoc",
+        "--store",
+        ".sldb",
+        "--format",
+        "json",
+    )
     assert [r["model"] for r in json.loads(found.stdout)["results"]] == ["TaskCodeDoc"]
 
     before = path.read_bytes()

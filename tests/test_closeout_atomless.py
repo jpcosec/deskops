@@ -1,4 +1,5 @@
 """Exercise atomless closeout against real repositories and the installed CLI."""
+
 from __future__ import annotations
 
 import json
@@ -27,9 +28,9 @@ def _write_task(root: Path, refs: list[str], files: list[str]) -> None:
 
 def _cli(root: Path, command: str, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "deskops", "closeout", command,
-         "--root", str(root), "--task", "task-x", *args],
-        capture_output=True, text=True,
+        [sys.executable, "-m", "deskops", "closeout", command, "--root", str(root), "--task", "task-x", *args],
+        capture_output=True,
+        text=True,
     )
 
 
@@ -63,11 +64,15 @@ def test_atomless_coverage_is_optional(tmp_path: Path, layout: str, files: list[
     _write_task(root, refs, files)
     report = _verify(root)
     assert report["ok"]
-    assert any("no local atom documents" in item for item in report["gates"]["atom_or_materialization_link"]["evidence"])
+    assert any(
+        "no local atom documents" in item for item in report["gates"]["atom_or_materialization_link"]["evidence"]
+    )
 
 
 @pytest.mark.parametrize("nested", [False, True])
-@pytest.mark.parametrize("files,code", [([], "missing_atom_or_materialization_link"), (["seed.txt"], "missing_changed_file_link")])
+@pytest.mark.parametrize(
+    "files,code", [([], "missing_atom_or_materialization_link"), (["seed.txt"], "missing_changed_file_link")]
+)
 def test_local_atoms_preserve_strict_coverage(tmp_path: Path, nested: bool, files: list[str], code: str) -> None:
     root, refs = _repo(tmp_path)
     _write_atom(root)

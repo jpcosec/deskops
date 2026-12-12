@@ -190,11 +190,22 @@ def store_desk(lifecycle_desk: Path) -> Path:
     _populate(root)
     _commit(root)
     pythonpath = str(Path(__file__).resolve().parents[1])
-    track_document_file(root / ".sldb", "AtomDoc", root / "desk" / "atoms" / f"{ATOM}.md", name=ATOM, pythonpath=pythonpath, force=True)
+    track_document_file(
+        root / ".sldb", "AtomDoc", root / "desk" / "atoms" / f"{ATOM}.md", name=ATOM, pythonpath=pythonpath, force=True
+    )
     for path in sorted((root / "desk" / "materializations").glob("materialization-*.md")):
-        track_document_file(root / ".sldb", "MaterializationContractDoc", path, name=path.stem, pythonpath=pythonpath, force=True)
+        track_document_file(
+            root / ".sldb", "MaterializationContractDoc", path, name=path.stem, pythonpath=pythonpath, force=True
+        )
     for task_id in TASKS:
-        track_document_file(root / ".sldb", "TaskDoc", root / "desk" / "tasks" / f"{task_id}.md", name=task_id, pythonpath=pythonpath, force=True)
+        track_document_file(
+            root / ".sldb",
+            "TaskDoc",
+            root / "desk" / "tasks" / f"{task_id}.md",
+            name=task_id,
+            pythonpath=pythonpath,
+            force=True,
+        )
     return root
 
 
@@ -414,5 +425,8 @@ def test_commit_evidence_of_an_ecosystem_repo_missing_on_this_machine_is_not_fou
     assert gate["ok"] is False
     assert gate["findings"] == [
         {"code": "missing_commit_evidence", "message": "No resolvable commit reference found."},
-        {"code": "registered_repository_missing", "message": f"Registered repository gone is not at {gone.resolve()} on this machine."},
+        {
+            "code": "registered_repository_missing",
+            "message": f"Registered repository gone is not at {gone.resolve()} on this machine.",
+        },
     ]

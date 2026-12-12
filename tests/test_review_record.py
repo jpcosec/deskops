@@ -6,6 +6,7 @@ by whoever operates the desk with the evidence they checked: ``verdict: pending`
 (b1) and the evidence paths in ``summary`` (b4). ``deskops review dispose`` gives the verdict.
 A ``pi`` that only logs its calls is first on ``PATH``, so a test would see a model call.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -43,9 +44,7 @@ def _env() -> dict[str, str]:
 
 
 def _deskops(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [*CLI, *argv, "--root", str(root)], cwd=root, env=_env(), capture_output=True, text=True
-    )
+    return subprocess.run([*CLI, *argv, "--root", str(root)], cwd=root, env=_env(), capture_output=True, text=True)
 
 
 @pytest.fixture
@@ -129,9 +128,7 @@ def test_reproduction_with_evidence_writes_a_pending_well_formed_receipt(desk: P
     assert "review: review-task-x-reproduction-1" in result.stdout
 
     doc = _review(root, "review-task-x-reproduction-1")
-    expected = hashlib.sha256(
-        b"runs/repro/a.log\nfirst\n" + b"\n" + b"runs/repro/b.log\nsecond\n" + b"\n"
-    ).hexdigest()
+    expected = hashlib.sha256(b"runs/repro/a.log\nfirst\n" + b"\n" + b"runs/repro/b.log\nsecond\n" + b"\n").hexdigest()
     assert doc["kind"] == "reproduction"
     assert doc["verdict"] == "pending"
     assert doc["engine"] == "human"
@@ -151,7 +148,9 @@ def test_reproduction_with_evidence_writes_a_pending_well_formed_receipt(desk: P
 def test_goldens_with_evidence_is_numbered_by_its_kind(desk: Path) -> None:
     root = desk
     rel = _evidence(root, "tests/fixtures/golden/out.txt", "golden\n")
-    result = _deskops(root, "review", "record", "task-x", "--kind", "goldens", "--evidence", rel, "--reason", "goldens unchanged")
+    result = _deskops(
+        root, "review", "record", "task-x", "--kind", "goldens", "--evidence", rel, "--reason", "goldens unchanged"
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     doc = _review(root, "review-task-x-goldens-1")
     assert doc["kind"] == "goldens"
@@ -184,8 +183,18 @@ def test_missing_evidence_fails_without_writing(desk: Path) -> None:
     root = desk
     good = _evidence(root, "runs/repro/a.log", "first\n")
     result = _deskops(
-        root, "review", "record", "task-x", "--kind", "reproduction",
-        "--evidence", good, "--evidence", "runs/repro/missing.log", "--reason", "r",
+        root,
+        "review",
+        "record",
+        "task-x",
+        "--kind",
+        "reproduction",
+        "--evidence",
+        good,
+        "--evidence",
+        "runs/repro/missing.log",
+        "--reason",
+        "r",
     )
     assert result.returncode == 1
     assert "Error: evidence not found: runs/repro/missing.log" in result.stdout
@@ -237,10 +246,22 @@ def test_record_requires_a_reason(desk: Path) -> None:
 def test_dispose_accepts_a_recorded_receipt(desk: Path) -> None:
     root = desk
     rel = _evidence(root, "runs/repro/a.log", "first\n")
-    assert _deskops(root, "review", "record", "task-x", "--kind", "reproduction", "--evidence", rel, "--reason", "r").returncode == 0
+    assert (
+        _deskops(
+            root, "review", "record", "task-x", "--kind", "reproduction", "--evidence", rel, "--reason", "r"
+        ).returncode
+        == 0
+    )
 
     disposed = _deskops(
-        root, "review", "dispose", "review-task-x-reproduction-1", "--verdict", "accepted", "--reason", "reproduction checked",
+        root,
+        "review",
+        "dispose",
+        "review-task-x-reproduction-1",
+        "--verdict",
+        "accepted",
+        "--reason",
+        "reproduction checked",
     )
     assert disposed.returncode == 0, disposed.stdout + disposed.stderr
     doc = _review(root, "review-task-x-reproduction-1")
@@ -276,7 +297,18 @@ def test_json_output_reports_the_receipt(desk: Path) -> None:
     root = desk
     rel = _evidence(root, "runs/repro/a.log", "first\n")
     result = _deskops(
-        root, "review", "record", "task-x", "--kind", "reproduction", "--evidence", rel, "--reason", "r", "--format", "json",
+        root,
+        "review",
+        "record",
+        "task-x",
+        "--kind",
+        "reproduction",
+        "--evidence",
+        rel,
+        "--reason",
+        "r",
+        "--format",
+        "json",
     )
     assert result.returncode == 0, result.stdout + result.stderr
     data = json.loads(result.stdout)
@@ -305,7 +337,18 @@ def test_human_preflight_and_bundle_receipts_show_engine_operator_and_no_model_r
     root = desk
     rel = _evidence(root, "runs/review/notes.md", "read the contract\n")
     result = _deskops(
-        root, "review", "record", "task-x", "--kind", kind, "--operator", "Ana", "--evidence", rel, "--reason", "contract read",
+        root,
+        "review",
+        "record",
+        "task-x",
+        "--kind",
+        kind,
+        "--operator",
+        "Ana",
+        "--evidence",
+        rel,
+        "--reason",
+        "contract read",
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "engine: human; operator: Ana; no model available" in result.stdout
@@ -336,10 +379,23 @@ def test_human_preflight_and_bundle_activate_a_task_code(desk: Path, pi_log: Pat
     assert blocked.returncode != 0 and "rule-activation-task-code" in blocked.stdout + blocked.stderr
     for kind in ("preflight", "bundle"):
         recorded = _deskops(
-            root, "review", "record", "task-x", "--kind", kind, "--operator", "Ana", "--evidence", rel, "--reason", "r",
+            root,
+            "review",
+            "record",
+            "task-x",
+            "--kind",
+            kind,
+            "--operator",
+            "Ana",
+            "--evidence",
+            rel,
+            "--reason",
+            "r",
         )
         assert recorded.returncode == 0, recorded.stdout + recorded.stderr
-        disposed = _deskops(root, "review", "dispose", f"review-task-x-{kind}-1", "--verdict", "accepted", "--reason", "ok")
+        disposed = _deskops(
+            root, "review", "dispose", f"review-task-x-{kind}-1", "--verdict", "accepted", "--reason", "ok"
+        )
         assert disposed.returncode == 0, disposed.stdout + disposed.stderr
     advanced = _deskops(root, "advance", "task", "task-x")
     assert advanced.returncode == 0, advanced.stdout + advanced.stderr
@@ -352,8 +408,19 @@ def test_a_short_selector_keys_and_anchors_receipts_on_the_full_task_id(desk: Pa
     (review id, path and subject), or no activation rule would ever see it (main en verde)."""
     root = desk
     added = _deskops(
-        root, "add", "task", "--title", "Long name for a selector", "--goal", "g", "--scope", "s",
-        "--validation", "pytest", "--task-type", "task.code",
+        root,
+        "add",
+        "task",
+        "--title",
+        "Long name for a selector",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--validation",
+        "pytest",
+        "--task-type",
+        "task.code",
     )
     assert added.returncode == 0, added.stdout + added.stderr
     full = "task-long-name-for-a-selector"

@@ -25,25 +25,63 @@ def _desk(root: Path, *, store: bool) -> Path:
     if store:
         assert sldb_main(["stores", "init", "--path", str(root)]) == 0
         for model in ("RoleDoc", "RuntimeProfileDoc"):
-            assert sldb_main(
-                ["models", "add", f"deskops.models:{model}", "--store", str(root / ".sldb"), "--pythonpath", str(ROOT)]
-            ) == 0
+            assert (
+                sldb_main(
+                    [
+                        "models",
+                        "add",
+                        f"deskops.models:{model}",
+                        "--store",
+                        str(root / ".sldb"),
+                        "--pythonpath",
+                        str(ROOT),
+                    ]
+                )
+                == 0
+            )
     return root
 
 
 def _add_role_and_profile(root: Path) -> None:
-    assert main(
-        [
-            "add", "role", "--root", str(root), "--name", "ir-executor", "--kind", "claude",
-            "--description", "Executor for one IR task.", "--body", "# IR executor\n\n- Never use git add -A.",
-        ]
-    ) == 0
-    assert main(
-        [
-            "add", "runtime-profile", "--root", str(root), "--title", "Claude on Scion", "--kind", "claude",
-            "--binary", "claude", "--status", "active", "--tools-flag=--allowedTools",
-        ]
-    ) == 0
+    assert (
+        main(
+            [
+                "add",
+                "role",
+                "--root",
+                str(root),
+                "--name",
+                "ir-executor",
+                "--kind",
+                "claude",
+                "--description",
+                "Executor for one IR task.",
+                "--body",
+                "# IR executor\n\n- Never use git add -A.",
+            ]
+        )
+        == 0
+    )
+    assert (
+        main(
+            [
+                "add",
+                "runtime-profile",
+                "--root",
+                str(root),
+                "--title",
+                "Claude on Scion",
+                "--kind",
+                "claude",
+                "--binary",
+                "claude",
+                "--status",
+                "active",
+                "--tools-flag=--allowedTools",
+            ]
+        )
+        == 0
+    )
 
 
 @pytest.mark.parametrize("store", [False, True], ids=["files", "store"])

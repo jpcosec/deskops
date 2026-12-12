@@ -37,7 +37,9 @@ class HookFailure:
 
     def finding(self, relation_type: str) -> str:
         """The error finding ``deskops advance`` prints (``finding_line`` format)."""
-        return f"error: [lifecycle/hook-failed] {relation_type}: hook '{self.hook}' fallo: {self.outcome}; log: {self.log}"
+        return (
+            f"error: [lifecycle/hook-failed] {relation_type}: hook '{self.hook}' fallo: {self.outcome}; log: {self.log}"
+        )
 
 
 def log_path(task_id: str, relation_type: str, now: datetime | None = None) -> Path:
@@ -51,7 +53,9 @@ def _text(value: str | bytes | None) -> str:
     return value.decode("utf-8", "replace") if isinstance(value, bytes) else value
 
 
-def run_hooks(root: Path, task_id: str, transition: Transition, target: str, hooks: tuple[Hook, ...]) -> HookFailure | None:
+def run_hooks(
+    root: Path, task_id: str, transition: Transition, target: str, hooks: tuple[Hook, ...]
+) -> HookFailure | None:
     """Run ``hooks`` in order; None when all succeed, else the failure of the first that did not."""
     if not hooks:
         return None
@@ -72,7 +76,9 @@ def run_hooks(root: Path, task_id: str, transition: Transition, target: str, hoo
             exit_code: int | None
             stdout = stderr = ""
             try:
-                done = subprocess.run(list(hook.run), cwd=root, env=env, capture_output=True, timeout=hook.timeout, check=False)
+                done = subprocess.run(
+                    list(hook.run), cwd=root, env=env, capture_output=True, timeout=hook.timeout, check=False
+                )
                 exit_code, stdout, stderr = done.returncode, _text(done.stdout), _text(done.stderr)
                 result = f"exit {exit_code}"
             except subprocess.TimeoutExpired as exc:
@@ -81,7 +87,9 @@ def run_hooks(root: Path, task_id: str, transition: Transition, target: str, hoo
             except OSError as exc:
                 exit_code, stderr = 127, f"{exc}\n"
                 result = f"exit {exit_code}"
-            handle.write(f"== hook {hook.name}\nrun: {list(hook.run)}\nresult: {result}\n--- stdout\n{stdout}\n--- stderr\n{stderr}\n")
+            handle.write(
+                f"== hook {hook.name}\nrun: {list(hook.run)}\nresult: {result}\n--- stdout\n{stdout}\n--- stderr\n{stderr}\n"
+            )
             handle.flush()
             if exit_code != 0:
                 return HookFailure(hook.name, exit_code, hook.timeout, rel_log.as_posix())

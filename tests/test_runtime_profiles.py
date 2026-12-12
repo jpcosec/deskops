@@ -105,7 +105,9 @@ def test_build_agent_spec_args_inline_delivery_passes_body_directly() -> None:
 
 
 def test_build_agent_spec_args_appends_session_and_extra_args() -> None:
-    args = build_agent_spec_args(SUPERVISOR_ROLE, CLAUDE_PROFILE, session_path="runs/subagents/x/session.jsonl", system_prompt_path="/tmp/p.md")
+    args = build_agent_spec_args(
+        SUPERVISOR_ROLE, CLAUDE_PROFILE, session_path="runs/subagents/x/session.jsonl", system_prompt_path="/tmp/p.md"
+    )
 
     assert "--resume" in args
     assert args[args.index("--resume") + 1] == "runs/subagents/x/session.jsonl"

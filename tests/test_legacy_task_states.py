@@ -15,6 +15,7 @@ A non-terminal status with an empty history (``active``, ``ready_for_testing``; 
 non-terminal tasks, decision of the overlord) is migrated to ``draft`` at the entry node with a
 migration note in its summary (n1-n5).
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -65,7 +66,10 @@ MIGRATION_LINES = [
     "desk/tasks/task-tope-por-tipo-y-pedidos-bloqueados.md: current_node ritual-execution -> ''",
     "desk/tasks/task-workflow-check-obligatorio-del-gateway.md: history [] -> [superseded]",
 ]
-UNMIGRATABLE = ["desk/tasks/task-linea-base-de-lint-del-gateway.md", "desk/tasks/task-logs-de-llm-gateway-servir-sin-pii.md"]
+UNMIGRATABLE = [
+    "desk/tasks/task-linea-base-de-lint-del-gateway.md",
+    "desk/tasks/task-logs-de-llm-gateway-servir-sin-pii.md",
+]
 DRAFT_ERROR = "status: 'draft' does not follow history 'task_hands_to_closeout'; expected 'ready_for_testing'"
 
 
@@ -165,7 +169,10 @@ def _golden(name: str) -> str:
         ("superseded", "ritual-execution", {"history": ([], ["superseded"])}),
         ("superseded", "", {"history": ([], ["superseded"])}),  # b7: an empty node gets it too
         ("superseded", "ritual-testing", {"history": ([], ["superseded"])}),
-        *[(s, "ritual-execution", {"current_node": ("ritual-execution", "")}) for s in ("closed", "resolved", "done", "complete", "cancelled")],
+        *[
+            (s, "ritual-execution", {"current_node": ("ritual-execution", "")})
+            for s in ("closed", "resolved", "done", "complete", "cancelled")
+        ],
         *[(s, "ritual-execution", {"current_node": ("ritual-execution", "")}) for s in ("deferred", "candidate")],
     ],
 )
@@ -206,12 +213,22 @@ def test_any_other_incoherent_state_is_left_to_its_owner(status: str, node: str,
     [
         ("active", "ritual-execution", {"status": ("active", "draft")}),
         ("ready_for_testing", "ritual-execution", {"status": ("ready_for_testing", "draft")}),
-        ("active", "ritual-testing", {"status": ("active", "draft"), "current_node": ("ritual-testing", "ritual-execution")}),
-        ("blocked", "ritual-closeout", {"status": ("blocked", "draft"), "current_node": ("ritual-closeout", "ritual-execution")}),
+        (
+            "active",
+            "ritual-testing",
+            {"status": ("active", "draft"), "current_node": ("ritual-testing", "ritual-execution")},
+        ),
+        (
+            "blocked",
+            "ritual-closeout",
+            {"status": ("blocked", "draft"), "current_node": ("ritual-closeout", "ritual-execution")},
+        ),
         ("in_progress", "", {"status": ("in_progress", "draft")}),  # an empty node stays empty
     ],
 )
-def test_the_table_migrates_a_non_terminal_status_with_an_empty_history_to_draft(status: str, node: str, expected: dict) -> None:
+def test_the_table_migrates_a_non_terminal_status_with_an_empty_history_to_draft(
+    status: str, node: str, expected: dict
+) -> None:
     assert lifecycle_table().entry_node == "ritual-execution"
     assert lifecycle_errors(status, node, [])
     changes = legacy_state_migration(status, node, [])
@@ -273,7 +290,11 @@ def test_desk_update_apply_migrates_non_terminal_tasks_to_draft_with_a_note(life
         expected = f"{note} Resumen previo: con dos puntos." if path == testing else note
         assert data["summary"] == expected
         # Only status, summary and (when it moved) current_node changed.
-        diff = [d[2:].split(":", 1)[0] for d in difflib.ndiff(before[rel].splitlines(), after[rel].splitlines()) if d[:1] in "+-"]
+        diff = [
+            d[2:].split(":", 1)[0]
+            for d in difflib.ndiff(before[rel].splitlines(), after[rel].splitlines())
+            if d[:1] in "+-"
+        ]
         assert set(diff) == ({"status", "summary", "current_node"} if path == testing else {"status", "summary"}), diff
     assert _sldb_check(root) == 0
 
@@ -298,7 +319,9 @@ def test_doctor_points_a_non_terminal_task_to_desk_update(lifecycle_desk: Path, 
 
 
 # ------------------------------------------------------------------ desk update (d1, d2)
-def test_desk_update_dry_run_lists_the_migration_and_the_undecided_tasks_and_writes_nothing(legacy_desk, capsys) -> None:
+def test_desk_update_dry_run_lists_the_migration_and_the_undecided_tasks_and_writes_nothing(
+    legacy_desk, capsys
+) -> None:
     root, paths = legacy_desk
     before = _texts(paths)
     assert _sldb_check(root) != 0  # sldb stops at the first invalid task: the reproduction
@@ -317,7 +340,9 @@ def test_desk_update_dry_run_lists_the_migration_and_the_undecided_tasks_and_wri
     assert _texts(paths) == before
 
 
-def test_desk_update_apply_migrates_by_the_table_reports_the_rest_and_a_second_run_changes_nothing(legacy_desk, capsys) -> None:
+def test_desk_update_apply_migrates_by_the_table_reports_the_rest_and_a_second_run_changes_nothing(
+    legacy_desk, capsys
+) -> None:
     root, paths = legacy_desk
     before = _texts(paths)
     capsys.readouterr()
@@ -409,7 +434,9 @@ def test_desk_update_apply_migrates_a_legacy_drawer_task_in_place(lifecycle_desk
     assert drawer_path.read_text(encoding="utf-8") == after
 
 
-def test_desk_update_apply_repairs_everything_with_an_invalid_document(lifecycle_desk: Path, capsys, sldb_cache) -> None:
+def test_desk_update_apply_repairs_everything_with_an_invalid_document(
+    lifecycle_desk: Path, capsys, sldb_cache
+) -> None:
     """g2/g4b: with sldb naming the invalid task and going on, --apply keeps repairing the desk:
     the missing structure is scaffolded and the derived indexes are updated (no skipped repairs)."""
     root = lifecycle_desk
@@ -478,7 +505,11 @@ def test_doctor_reports_each_invalid_task_and_runs_every_other_check(legacy_desk
     findings = [line for line in out.splitlines() if line.startswith("- Invalid task document: ")]
     assert len(findings) == 7
     for line in MIGRATION_LINES:
-        assert any(f.startswith(f"- Invalid task document: {line.split(':', 1)[0]}: ") and f.endswith("Migrate it with deskops desk update --apply.") for f in findings)
+        assert any(
+            f.startswith(f"- Invalid task document: {line.split(':', 1)[0]}: ")
+            and f.endswith("Migrate it with deskops desk update --apply.")
+            for f in findings
+        )
     unmigratable = [f for f in findings if UNMIGRATABLE_SUGGESTION in f]
     assert "\n".join(unmigratable) + "\n" == _golden("doctor_invalid_task.text")
     # sldb now reports the invalid tasks and goes on, and the frontmatter listing is not repeated
@@ -510,7 +541,9 @@ def test_retire_closes_two_invalid_tasks_one_after_the_other(lifecycle_desk: Pat
     sldb_cache(root)
 
     def retire(task_id: str) -> int:
-        return main(["closeout", "retire", "--root", str(root), "--task", task_id, "--reason", "pre-CC31", "--ref", head])
+        return main(
+            ["closeout", "retire", "--root", str(root), "--task", task_id, "--reason", "pre-CC31", "--ref", head]
+        )
 
     capsys.readouterr()
     assert _store_doc_invalid_paths(root) == {f"desk/tasks/{first}.md", f"desk/tasks/{second}.md"}
@@ -525,7 +558,9 @@ def test_retire_closes_two_invalid_tasks_one_after_the_other(lifecycle_desk: Pat
     assert _sldb_check(root) == 0
 
 
-def test_retire_closes_a_task_migrated_to_superseded_with_only_superseded_in_its_history(migratable_desk, capsys, sldb_cache) -> None:
+def test_retire_closes_a_task_migrated_to_superseded_with_only_superseded_in_its_history(
+    migratable_desk, capsys, sldb_cache
+) -> None:
     """After desk update --apply the legacy superseded task retires: its history is exactly
     [superseded], the closing commit is legacy-resolved and the store checks."""
     root, _paths = migratable_desk
@@ -546,10 +581,15 @@ def test_retire_closes_a_task_migrated_to_superseded_with_only_superseded_in_its
     assert _sldb_check(root) == 0
 
 
-def test_desk_update_apply_exits_1_while_a_non_task_document_is_invalid(lifecycle_desk: Path, capsys, monkeypatch) -> None:
+def test_desk_update_apply_exits_1_while_a_non_task_document_is_invalid(
+    lifecycle_desk: Path, capsys, monkeypatch
+) -> None:
     """The dry-run and --apply agree: a store/doc-invalid document that is not a task keeps both at 1."""
     root = lifecycle_desk
-    monkeypatch.setattr("deskops.cli.commands.desk.invalid_document_findings", lambda _payload: [("desk/notes/x.md", "rejected by model")])
+    monkeypatch.setattr(
+        "deskops.cli.commands.desk.invalid_document_findings",
+        lambda _payload: [("desk/notes/x.md", "rejected by model")],
+    )
     for argv in (["desk", "update", "--root", str(root)], ["desk", "update", "--root", str(root), "--apply"]):
         capsys.readouterr()
         assert main(argv) == 1
@@ -558,6 +598,7 @@ def test_desk_update_apply_exits_1_while_a_non_task_document_is_invalid(lifecycl
 
 def test_desk_update_still_fails_when_the_store_check_fails(lifecycle_desk: Path, capsys, monkeypatch) -> None:
     """The kept branch: a store check that cannot run is an environment error."""
+
     def broken_check(*args, **kwargs):
         raise RuntimeError("boom")
 
@@ -582,7 +623,9 @@ def test_supersede_closes_two_incoherent_tasks_one_after_the_other(lifecycle_des
     sldb_cache(root)
 
     def supersede(task_id: str) -> int:
-        return main(["closeout", "supersede", "--root", str(root), "--task", task_id, "--reason", "replaced", "--ref", head])
+        return main(
+            ["closeout", "supersede", "--root", str(root), "--task", task_id, "--reason", "replaced", "--ref", head]
+        )
 
     capsys.readouterr()
     assert _store_doc_invalid_paths(root) == {f"desk/tasks/{first}.md", f"desk/tasks/{second}.md"}
@@ -612,7 +655,22 @@ def _resolved_by_desk(lifecycle_desk: Path, drafts: int) -> tuple[Path, list[str
 
 
 def _resolved_by(root: Path, task_id: str, ref: str) -> int:
-    return main(["closeout", "resolved-by", "--root", str(root), "--task", task_id, "--reason", "work entered", "--ref", ref, "--test", "tests/test_gateway.py"])
+    return main(
+        [
+            "closeout",
+            "resolved-by",
+            "--root",
+            str(root),
+            "--task",
+            task_id,
+            "--reason",
+            "work entered",
+            "--ref",
+            ref,
+            "--test",
+            "tests/test_gateway.py",
+        ]
+    )
 
 
 def test_resolved_by_closes_the_only_invalid_task_and_the_store_checks(lifecycle_desk: Path, capsys) -> None:
@@ -677,10 +735,15 @@ def legacy_keys_desk(lifecycle_desk: Path) -> tuple[Path, dict[str, Path]]:
     """Three coherent drafts: two with marcado's legacy keys (one also with an undeclared key
     outside the closed list) and one untouched."""
     root = lifecycle_desk
-    rows = [(title, "draft", "ritual-execution", []) for title in ("Pipeline base heredada", "Mixta heredada", "Sin claves heredadas")]
+    rows = [
+        (title, "draft", "ritual-execution", [])
+        for title in ("Pipeline base heredada", "Mixta heredada", "Sin claves heredadas")
+    ]
     paths = {Path(rel).stem: path for rel, path in _make_tasks(root, rows).items()}
     _with_frontmatter_lines(paths["task-pipeline-base-heredada"], _legacy_keys_block("task-pipeline-base-heredada"))
-    _with_frontmatter_lines(paths["task-mixta-heredada"], "owner: alguien\n" + _legacy_keys_block("task-mixta-heredada"))
+    _with_frontmatter_lines(
+        paths["task-mixta-heredada"], "owner: alguien\n" + _legacy_keys_block("task-mixta-heredada")
+    )
     return root, paths
 
 
@@ -706,20 +769,26 @@ def test_desk_update_dry_run_lists_each_legacy_frontmatter_key_and_writes_nothin
     assert main(["desk", "update", "--root", str(root)]) == 1
     out = capsys.readouterr().out
     assert "Desk is up to date." not in out
-    block = "- Legacy task frontmatter keys to remove: 4 key(s)\n" + "".join(f"  - {line}\n" for line in LEGACY_KEY_LINES)
+    block = "- Legacy task frontmatter keys to remove: 4 key(s)\n" + "".join(
+        f"  - {line}\n" for line in LEGACY_KEY_LINES
+    )
     assert block in out
     assert "owner" not in out  # the list of keys is closed
     assert {name: path.read_text(encoding="utf-8") for name, path in paths.items()} == before
 
 
-def test_desk_update_apply_removes_only_the_legacy_keys_and_prints_their_previous_values(legacy_keys_desk, capsys) -> None:
+def test_desk_update_apply_removes_only_the_legacy_keys_and_prints_their_previous_values(
+    legacy_keys_desk, capsys
+) -> None:
     root, paths = legacy_keys_desk
     before = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
     capsys.readouterr()
 
     assert main(["desk", "update", "--root", str(root), "--apply"]) == 0
     out = capsys.readouterr().out
-    assert out.startswith("Removing legacy task frontmatter keys...\n" + "".join(f"- {line}\n" for line in REMOVED_KEY_LINES))
+    assert out.startswith(
+        "Removing legacy task frontmatter keys...\n" + "".join(f"- {line}\n" for line in REMOVED_KEY_LINES)
+    )
     after = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
     assert after["task-sin-claves-heredadas"] == before["task-sin-claves-heredadas"]
     for name in ("task-pipeline-base-heredada", "task-mixta-heredada"):
@@ -748,7 +817,9 @@ def test_supersede_closes_a_task_with_legacy_keys_without_rewriting_it(legacy_ke
     for task_id in ("task-pipeline-base-heredada", "task-mixta-heredada"):
         head = _git(root, "rev-parse", "HEAD")
         capsys.readouterr()
-        rc = main(["closeout", "supersede", "--root", str(root), "--task", task_id, "--reason", "replaced", "--ref", head])
+        rc = main(
+            ["closeout", "supersede", "--root", str(root), "--task", task_id, "--reason", "replaced", "--ref", head]
+        )
         out = capsys.readouterr()
         assert rc == 0, out.out + out.err
         assert "does not declare" not in out.out + out.err
@@ -756,7 +827,9 @@ def test_supersede_closes_a_task_with_legacy_keys_without_rewriting_it(legacy_ke
         assert "Closeout-Mode: superseded" in _git(root, "log", "-1", "--format=%B")
 
 
-def test_desk_update_does_not_touch_a_task_with_unreadable_frontmatter_and_removes_the_others(legacy_keys_desk, capsys) -> None:
+def test_desk_update_does_not_touch_a_task_with_unreadable_frontmatter_and_removes_the_others(
+    legacy_keys_desk, capsys
+) -> None:
     root, paths = legacy_keys_desk
     broken = root / "desk" / "tasks" / "task-aaa-rota.md"
     broken_text = "---\nid: task-aaa-rota\nroutine: [sin cerrar\nchecklists:\n- x\n---\n\n# Rota\n"
@@ -770,6 +843,8 @@ def test_desk_update_does_not_touch_a_task_with_unreadable_frontmatter_and_remov
 
     assert main(["desk", "update", "--root", str(root), "--apply"]) == 1
     out = capsys.readouterr().out
-    assert out.startswith("Removing legacy task frontmatter keys...\n" + "".join(f"- {line}\n" for line in REMOVED_KEY_LINES))
+    assert out.startswith(
+        "Removing legacy task frontmatter keys...\n" + "".join(f"- {line}\n" for line in REMOVED_KEY_LINES)
+    )
     assert broken.read_text(encoding="utf-8") == broken_text
     assert "routine" not in paths["task-pipeline-base-heredada"].read_text(encoding="utf-8")

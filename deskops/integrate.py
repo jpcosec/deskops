@@ -79,9 +79,7 @@ def _show(root: Path, rev: str, path: str) -> str | None:
 def find_tip(root: Path, task_id: str) -> str | None:
     """Most recent commit of HEAD whose whole subject is ``closeout: <task_id>``."""
     subject = f"closeout: {task_id}"
-    result = _run(
-        ["git", "log", "HEAD", "--fixed-strings", f"--grep={subject}", "--format=%H %s"], root
-    )
+    result = _run(["git", "log", "HEAD", "--fixed-strings", f"--grep={subject}", "--format=%H %s"], root)
     if result.returncode != 0:
         return None
     for line in result.stdout.splitlines():
@@ -202,7 +200,11 @@ def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str,
         except UsageError as exc:
             raise UsageError(f"la fase {phase_id} no esta lista: {exc}") from exc
     tip = next(
-        (candidate for _, candidate, _ in closed if all(_is_ancestor(root, other, candidate) for _, other, _ in closed)),
+        (
+            candidate
+            for _, candidate, _ in closed
+            if all(_is_ancestor(root, other, candidate) for _, other, _ in closed)
+        ),
         None,
     )
     if tip is None:
@@ -212,7 +214,9 @@ def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str,
     codes = []
     for task_id, _, code in closed:
         if not _is_ancestor(root, code, tip):
-            raise UsageError(f"la fase {phase_id}: el codigo de {task_id} ({code[:SHORT]}) no esta contenido en el tip de la fase ({tip[:SHORT]})")
+            raise UsageError(
+                f"la fase {phase_id}: el codigo de {task_id} ({code[:SHORT]}) no esta contenido en el tip de la fase ({tip[:SHORT]})"
+            )
         codes.append(code)
     integration = phase.get("integration") if isinstance(phase.get("integration"), dict) else {}
     validation = [str(command) for command in integration.get("validation") or []]
@@ -306,8 +310,13 @@ def _run_suite(cfg: IntegrateConfig, copy: Path, log_path: Path) -> None:
         _clean_stale_integrate_dirs(work, cfg.suite_timeout)
         try:
             proc = subprocess.Popen(
-                cfg.suite, cwd=copy, env=env, stdout=log, stderr=subprocess.STDOUT,
-                stdin=subprocess.DEVNULL, start_new_session=True,
+                cfg.suite,
+                cwd=copy,
+                env=env,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                start_new_session=True,
             )
         except OSError as exc:
             raise StepFailed("suite", f"no arranca {cfg.suite}: {exc}") from exc
@@ -368,7 +377,9 @@ def integrate(root: Path, task_id: str, dry_run: bool, phase_id: str | None = No
     if cfg is None:
         raise UsageError("falta el campo integrate en desk/config.json")
     if not cfg.suite:
-        raise UsageError("falta integrate.suite (es de máquina: deskops config set integrate.suite '[...]' en desk/config.local.json)")
+        raise UsageError(
+            "falta integrate.suite (es de máquina: deskops config set integrate.suite '[...]' en desk/config.local.json)"
+        )
     repo = root
     validation: list[str] = []
     closing_commit: str | None = None
@@ -399,8 +410,19 @@ def integrate(root: Path, task_id: str, dry_run: bool, phase_id: str | None = No
     try:
         try:
             tip = _steps(
-                repo, config, cfg, label, task_ids, tip, codes, dry_run, temps,
-                log_root=root, validation=validation, closing_commit=closing_commit, phase_id=phase_id,
+                repo,
+                config,
+                cfg,
+                label,
+                task_ids,
+                tip,
+                codes,
+                dry_run,
+                temps,
+                log_root=root,
+                validation=validation,
+                closing_commit=closing_commit,
+                phase_id=phase_id,
             )
         except AlreadyIntegrated:
             result = "ya-integrado"
@@ -439,9 +461,7 @@ def _resolve_failed(root: Path, cfg: IntegrateConfig, current: str) -> None:
             job = _read_job(path)
             if job.get("kind") != "integrate" or not job.get("task_id"):
                 continue
-            found = _run(
-                ["git", "log", "-1", "--format=%H", f"--grep=^Task-Id: {job['task_id']}$", cfg.branch], root
-            )
+            found = _run(["git", "log", "-1", "--format=%H", f"--grep=^Task-Id: {job['task_id']}$", cfg.branch], root)
             sha = found.stdout.strip() if found.returncode == 0 else ""
             if not sha or _run(["git", "merge-base", "--is-ancestor", sha, remote], root).returncode != 0:
                 continue
@@ -461,9 +481,19 @@ def _resolve_failed(root: Path, cfg: IntegrateConfig, current: str) -> None:
 
 
 def _steps(
-    root: Path, config: DeskConfig, cfg: IntegrateConfig, label: str, task_ids: list[str], tip: str,
-    codes: list[str], dry_run: bool, temps: list[Path], log_root: Path | None = None,
-    validation: list[str] | None = None, closing_commit: str | None = None, phase_id: str | None = None,
+    root: Path,
+    config: DeskConfig,
+    cfg: IntegrateConfig,
+    label: str,
+    task_ids: list[str],
+    tip: str,
+    codes: list[str],
+    dry_run: bool,
+    temps: list[Path],
+    log_root: Path | None = None,
+    validation: list[str] | None = None,
+    closing_commit: str | None = None,
+    phase_id: str | None = None,
 ) -> str:
     """The gates and pushes; ``root`` is the repo holding the tip, ``log_root`` where runs/ logs go.
 
@@ -497,7 +527,11 @@ def _steps(
         _run_suite(cfg, copy, logs / f"integrate-{label}.log")
     for index, command in enumerate(validation or []):
         try:
-            _run_suite(cfg.model_copy(update={"suite": ["sh", "-c", command]}), copy, logs / f"integrate-{label}-fase-{index}.log")
+            _run_suite(
+                cfg.model_copy(update={"suite": ["sh", "-c", command]}),
+                copy,
+                logs / f"integrate-{label}-fase-{index}.log",
+            )
         except StepFailed as exc:
             raise StepFailed("validacion", f"{command}: {exc.detail}") from exc
 
@@ -528,16 +562,29 @@ def _steps(
 
     pushed_tip = tip
     if closing_commit:
-        name = _run(["git", "config", "--get", "user.name"], root).stdout.strip() or _run(
-            ["git", "log", "-1", "--format=%an", tip], root
-        ).stdout.strip()
-        email = _run(["git", "config", "--get", "user.email"], root).stdout.strip() or _run(
-            ["git", "log", "-1", "--format=%ae", tip], root
-        ).stdout.strip()
+        name = (
+            _run(["git", "config", "--get", "user.name"], root).stdout.strip()
+            or _run(["git", "log", "-1", "--format=%an", tip], root).stdout.strip()
+        )
+        email = (
+            _run(["git", "config", "--get", "user.email"], root).stdout.strip()
+            or _run(["git", "log", "-1", "--format=%ae", tip], root).stdout.strip()
+        )
         body = "\n".join([f"Fase: {phase_id}", *[f"Task-Id: {task_id}" for task_id in task_ids]])
         _git(
-            copy, "-c", f"user.name={name}", "-c", f"user.email={email}", "commit", "-q", "--allow-empty",
-            "-m", closing_commit, "-m", body, step="commit-fase",
+            copy,
+            "-c",
+            f"user.name={name}",
+            "-c",
+            f"user.email={email}",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            closing_commit,
+            "-m",
+            body,
+            step="commit-fase",
         )
         pushed_tip = _git(copy, "rev-parse", "HEAD", step="commit-fase")
         print(f"commit de cierre de fase: {pushed_tip[:SHORT]}")
@@ -552,7 +599,9 @@ def _steps(
         code_in_origin = _run(["git", "merge-base", "--is-ancestor", code, remote_ref], copy).returncode == 0
         if code_in_origin:
             print(f"código ya en origin: {code[:SHORT]}")
-        code_ff = not code_in_origin and _run(["git", "merge-base", "--is-ancestor", remote_ref, code], copy).returncode == 0
+        code_ff = (
+            not code_in_origin and _run(["git", "merge-base", "--is-ancestor", remote_ref, code], copy).returncode == 0
+        )
         if not code_in_origin and not code_ff:
             print(f"código va con el tip: {code[:SHORT]}")
         pushes = [f"git push origin {code}:{branch}"] if code_ff else []
@@ -589,8 +638,14 @@ def _task_title(root: Path, tip: str, task_id: str) -> str:
 
 
 def _open_pr(
-    root: Path, copy: Path, cfg: IntegrateConfig, task_id: str, tip: str, code: str,
-    env: dict[str, str], dry_run: bool,
+    root: Path,
+    copy: Path,
+    cfg: IntegrateConfig,
+    task_id: str,
+    tip: str,
+    code: str,
+    env: dict[str, str],
+    dry_run: bool,
 ) -> None:
     """pr mode: push the tip as ``task/<id>`` and open the PR to ``cfg.branch`` unless one is open already."""
     from deskops.dispatch import task_branch
@@ -607,8 +662,23 @@ def _open_pr(
         return
     _git(copy, *push.split()[1:], step="push", env=env)
     listed = _run(
-        ["gh", "pr", "list", "--head", head, "--base", cfg.branch, "--state", "open", "--json", "url", "--jq", ".[0].url"],
-        copy, env,
+        [
+            "gh",
+            "pr",
+            "list",
+            "--head",
+            head,
+            "--base",
+            cfg.branch,
+            "--state",
+            "open",
+            "--json",
+            "url",
+            "--jq",
+            ".[0].url",
+        ],
+        copy,
+        env,
     )
     if listed.returncode != 0:
         raise StepFailed("pr", f"gh pr list: {' '.join((listed.stderr or listed.stdout).split())}")
@@ -639,5 +709,7 @@ class IntegrateCLI:
             task = os.environ.get("DESKOPS_TASK_ID", "")
         task = (task or "").strip()
         if not task:
-            raise UsageError("integrate necesita --task <id>, --task-from-env con DESKOPS_TASK_ID no vacia o --phase <id>.")
+            raise UsageError(
+                "integrate necesita --task <id>, --task-from-env con DESKOPS_TASK_ID no vacia o --phase <id>."
+            )
         return integrate(root, task, bool(getattr(args, "dry_run", False)))

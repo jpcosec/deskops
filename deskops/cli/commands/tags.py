@@ -29,7 +29,9 @@ class TagsCLI:
             for tag, count in sorted(summarize(changes).items(), key=lambda item: (-item[1], item[0])):
                 print(f"  {count:5d}  {tag}")
         if stale:
-            print(f"{sum(len(docs) for docs in stale.values())} document(s) have a semantic index older than their model's semantics:")
+            print(
+                f"{sum(len(docs) for docs in stale.values())} document(s) have a semantic index older than their model's semantics:"
+            )
             for model, docs in stale.items():
                 print(f"  {len(docs):5d}  {model}")
         if not args.apply:

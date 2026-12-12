@@ -44,9 +44,7 @@ def test_every_path_named_in_agents_md_exists() -> None:
             continue
         if not (ROOT / token).exists():
             missing.append(token)
-    assert missing == [], (
-        "AGENTS.md names paths that do not exist in this repo: " + ", ".join(missing)
-    )
+    assert missing == [], "AGENTS.md names paths that do not exist in this repo: " + ", ".join(missing)
 
 
 def test_agents_md_does_not_route_to_retired_owners() -> None:

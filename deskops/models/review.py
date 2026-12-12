@@ -103,7 +103,11 @@ _Record the verdict rationale and who disposed of the review._
         """Receipts written before kind ``evidence`` have no ``fact``/``value`` keys, and those
         written before the contract digest have no ``contract_sha256``: empty."""
         if isinstance(data, dict):
-            return {key: value for key, value in data.items() if not (value is None and key in ("fact", "value", "contract_sha256"))}
+            return {
+                key: value
+                for key, value in data.items()
+                if not (value is None and key in ("fact", "value", "contract_sha256"))
+            }
         return data
 
     id: str = Field(
@@ -135,16 +139,16 @@ _Record the verdict rationale and who disposed of the review._
     )
     engine: str = Field(default="", description="RuntimeProfileDoc name that produced the review, or 'human'.")
     actor: str = Field(default="", description="Identity that ran or disposed of the review (deskops/identity.py).")
-    run_dir: str = Field(
-        default="", description="Run evidence directory under runs/, relative to the project root."
-    )
+    run_dir: str = Field(default="", description="Run evidence directory under runs/, relative to the project root.")
     input_sha256: str = Field(default="", description="SHA-256 of the review input, 64 lowercase hex digits or empty.")
     contract_sha256: str = Field(
         default="",
         description="Preflight/bundle: SHA-256 of the review input with the TaskDoc text replaced by its "
         "__contract__ digest; review status compares it instead of input_sha256. Empty on older receipts.",
     )
-    output_sha256: str = Field(default="", description="SHA-256 of the review output, 64 lowercase hex digits or empty.")
+    output_sha256: str = Field(
+        default="", description="SHA-256 of the review output, 64 lowercase hex digits or empty."
+    )
     verdict: ReviewVerdict = Field(
         default="pending", description="Review verdict: pending, accepted, rejected, or incomplete."
     )

@@ -65,18 +65,14 @@ _Describe the shortcut or failure mode to avoid._
 
 """.strip()
 
-    title: str = Field(
-        description="Pill title, including semantic prefix when useful, such as 'ADR:' or 'Pattern:'."
-    )
+    title: str = Field(description="Pill title, including semantic prefix when useful, such as 'ADR:' or 'Pattern:'.")
     id: str = Field(description="Stable pill identifier.")
     status: str | None = Field(default=None, description="Pill lifecycle status.")
     summary: str | None = Field(default=None, description="Short semantic summary for the pill.")
     current_node: str | None = Field(default=None, description="Current node in the operational routine.")
     history: list[str] | None = Field(default=None, description="Operational transition history.")
     what: str = Field(description="What the pill defines or clarifies.")
-    why: str = Field(
-        description="Why this context matters for implementation or refactoring."
-    )
+    why: str = Field(description="Why this context matters for implementation or refactoring.")
     when: str = Field(description="When this pill should be applied.")
     where: str = Field(
         description="Where this pill applies, either as general scope or as references to existing code or docs."

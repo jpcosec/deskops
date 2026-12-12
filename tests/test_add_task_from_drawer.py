@@ -31,26 +31,33 @@ def test_payload_and_flag_resolve_the_same_drawer_path(lifecycle_desk: Path) -> 
     _write(root, "desk/drawer/tasks/task-rw-f0-x.md", "# Drawer candidate\n")
 
     flag = _cli(
-        root, "add", "task",
-        "--title", "Flag drawer", "--task-type", "task.docs",
-        "--from-drawer", "rw-f0-x",
+        root,
+        "add",
+        "task",
+        "--title",
+        "Flag drawer",
+        "--task-type",
+        "task.docs",
+        "--from-drawer",
+        "rw-f0-x",
     )
     assert flag.returncode == 0, flag.stderr or flag.stdout
 
     yaml_payload = _write(
         root,
         "yaml-payload.yml",
-        "title: YAML drawer\n"
-        "task_type: task.docs\n"
-        "id: task-yaml-drawer\n"
-        "from_drawer: rw-f0-x\n",
+        "title: YAML drawer\ntask_type: task.docs\nid: task-yaml-drawer\nfrom_drawer: rw-f0-x\n",
     )
     yaml_arg = _cli(root, "add", "task", "--from-yaml", str(yaml_payload))
     assert yaml_arg.returncode == 0, yaml_arg.stderr or yaml_arg.stdout
 
     inline = _cli(
-        root, "add", "task",
-        json.dumps({"title": "JSON drawer", "task_type": "task.docs", "id": "task-json-drawer", "from_drawer": "rw-f0-x"}),
+        root,
+        "add",
+        "task",
+        json.dumps(
+            {"title": "JSON drawer", "task_type": "task.docs", "id": "task-json-drawer", "from_drawer": "rw-f0-x"}
+        ),
     )
     assert inline.returncode == 0, inline.stderr or inline.stdout
 
@@ -69,8 +76,17 @@ def test_unknown_drawer_selector_in_json_payload_fails(lifecycle_desk: Path) -> 
     before = sorted(path.name for path in (root / "desk" / "tasks").glob("*.md"))
 
     result = _cli(
-        root, "add", "task",
-        json.dumps({"title": "Unknown drawer", "task_type": "task.docs", "id": "task-unknown-drawer", "from_drawer": "no-such-stem"}),
+        root,
+        "add",
+        "task",
+        json.dumps(
+            {
+                "title": "Unknown drawer",
+                "task_type": "task.docs",
+                "id": "task-unknown-drawer",
+                "from_drawer": "no-such-stem",
+            }
+        ),
     )
 
     assert result.returncode == 1
@@ -86,8 +102,17 @@ def test_ambiguous_drawer_selector_in_json_payload_fails(lifecycle_desk: Path) -
     before = sorted(path.name for path in (root / "desk" / "tasks").glob("*.md"))
 
     result = _cli(
-        root, "add", "task",
-        json.dumps({"title": "Ambiguous drawer", "task_type": "task.docs", "id": "task-ambiguous-drawer", "from_drawer": "rw-f0"}),
+        root,
+        "add",
+        "task",
+        json.dumps(
+            {
+                "title": "Ambiguous drawer",
+                "task_type": "task.docs",
+                "id": "task-ambiguous-drawer",
+                "from_drawer": "rw-f0",
+            }
+        ),
     )
 
     assert result.returncode == 1

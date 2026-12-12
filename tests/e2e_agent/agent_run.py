@@ -16,8 +16,13 @@ from tests.e2e_agent.scenario import Scenario
 
 DEFAULT_PROVIDER, DEFAULT_MODEL = "deepseek", "deepseek-flash"
 FRICTION_KINDS = (
-    "naming mismatch", "missing discovery surface", "scope ambiguity", "hidden state dependency",
-    "misleading help", "recoverability failure", "documentation/runtime divergence",
+    "naming mismatch",
+    "missing discovery surface",
+    "scope ambiguity",
+    "hidden state dependency",
+    "misleading help",
+    "recoverability failure",
+    "documentation/runtime divergence",
 )
 
 PROMPT = """You are a developer using the `deskops` CLI for the first time. It is already installed
@@ -51,14 +56,19 @@ _HELP = re.compile(r"(^|\s)(--help|-h)(\s|$)")
 @dataclass
 class AgentRun:
     events: list[dict[str, Any]] = field(default_factory=list)
-    stopped: str = ""   # "", "timeout" or "budget"
+    stopped: str = ""  # "", "timeout" or "budget"
     seconds: float = 0.0
 
     def tool_calls(self) -> list[dict[str, Any]]:
         calls: dict[str, dict[str, Any]] = {}
         for e in self.events:
             if e.get("type") == "tool_execution_start":
-                calls[e["toolCallId"]] = {"tool": e["toolName"], "args": e.get("args", {}), "error": False, "output": ""}
+                calls[e["toolCallId"]] = {
+                    "tool": e["toolName"],
+                    "args": e.get("args", {}),
+                    "error": False,
+                    "output": "",
+                }
             elif e.get("type") == "tool_execution_end" and e["toolCallId"] in calls:
                 result = e.get("result") or {}
                 text = "".join(c.get("text", "") for c in result.get("content", []) if isinstance(c, dict))
@@ -66,8 +76,11 @@ class AgentRun:
         return list(calls.values())
 
     def cost(self) -> float:
-        return sum(((e["message"].get("usage") or {}).get("cost") or {}).get("total", 0.0)
-                   for e in self.events if e.get("type") == "message_end" and e["message"].get("role") == "assistant")
+        return sum(
+            ((e["message"].get("usage") or {}).get("cost") or {}).get("total", 0.0)
+            for e in self.events
+            if e.get("type") == "message_end" and e["message"].get("role") == "assistant"
+        )
 
     def final_text(self) -> str:
         for e in reversed(self.events):
@@ -87,18 +100,39 @@ class AgentRun:
             return None
 
 
-def run_agent(scenario: Scenario, box: Sandbox, events_path: Path, provider: str = DEFAULT_PROVIDER, model: str = DEFAULT_MODEL) -> AgentRun:
+def run_agent(
+    scenario: Scenario, box: Sandbox, events_path: Path, provider: str = DEFAULT_PROVIDER, model: str = DEFAULT_MODEL
+) -> AgentRun:
     """Run pi headless; stop it when it overruns the scenario's time or cost budget."""
     if shutil.which("pi") is None:
         raise RuntimeError("pi is not on PATH")
-    prompt = PROMPT.format(root=box.root, intent=scenario.intent.strip(), kinds=" | ".join(f'"{k}"' for k in FRICTION_KINDS))
+    prompt = PROMPT.format(
+        root=box.root, intent=scenario.intent.strip(), kinds=" | ".join(f'"{k}"' for k in FRICTION_KINDS)
+    )
     docs = [f"@{REPO_ROOT / d}" for d in scenario.docs]
-    argv = ["pi", "-p", "--mode", "json", "--no-session", "--provider", provider, "--model", model,
-            "--no-skills", "--no-context-files", "--no-extensions", "--tools", "bash,read,write,edit,ls,grep,find",
-            *docs, prompt]
+    argv = [
+        "pi",
+        "-p",
+        "--mode",
+        "json",
+        "--no-session",
+        "--provider",
+        provider,
+        "--model",
+        model,
+        "--no-skills",
+        "--no-context-files",
+        "--no-extensions",
+        "--tools",
+        "bash,read,write,edit,ls,grep,find",
+        *docs,
+        prompt,
+    ]
     run, start = AgentRun(), time.monotonic()
     with events_path.open("w", encoding="utf-8") as sink:
-        proc = subprocess.Popen(argv, cwd=box.root, env=box.env(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        proc = subprocess.Popen(
+            argv, cwd=box.root, env=box.env(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
+        )
         for line in proc.stdout:
             event = _parse(line)
             if event is None or event.get("type") == "message_update":
@@ -132,7 +166,9 @@ def source_reads(calls: list[dict[str, Any]], forbidden: list[str]) -> list[str]
     hits = []
     for call in calls:
         text = json.dumps(call["args"], ensure_ascii=False)
-        if any(f in text for f in forbidden) or re.search(r"import (deskops|sldb)|site-packages|inspect\.getsource", text):
+        if any(f in text for f in forbidden) or re.search(
+            r"import (deskops|sldb)|site-packages|inspect\.getsource", text
+        ):
             hits.append(text[:200])
     return hits
 

@@ -89,15 +89,29 @@ def test_task_lifecycle_runs_from_intake_to_closeout_via_real_cli(tmp_path: Path
     # explicitly from the loose drawer candidate, every structured field
     # written by hand. --validation takes nargs="+", so it goes last.
     _cli(
-        root, "add", "task", "--root", str(root),
-        "--title", "Lifecycle E2E", "--task-type", "task.code",
-        "--why", "Prove the real CLI lifecycle end to end.",
-        "--goal", "Close a task authored from a drawer candidate.",
-        "--scope", "The lifecycle CLI only.",
-        "--implementation-path", "Author the task, advance it, close it out.",
-        "--done-when", "The task closes with a commit.",
-        "--from-drawer", "lifecycle-e2e",
-        "--validation", "pytest tests/test_lifecycle_smoke.py",
+        root,
+        "add",
+        "task",
+        "--root",
+        str(root),
+        "--title",
+        "Lifecycle E2E",
+        "--task-type",
+        "task.code",
+        "--why",
+        "Prove the real CLI lifecycle end to end.",
+        "--goal",
+        "Close a task authored from a drawer candidate.",
+        "--scope",
+        "The lifecycle CLI only.",
+        "--implementation-path",
+        "Author the task, advance it, close it out.",
+        "--done-when",
+        "The task closes with a commit.",
+        "--from-drawer",
+        "lifecycle-e2e",
+        "--validation",
+        "pytest tests/test_lifecycle_smoke.py",
     )
     active_task = root / "desk" / "tasks" / "task-lifecycle-e2e.md"
     assert active_task.exists()
@@ -193,6 +207,7 @@ def test_task_lifecycle_runs_from_intake_to_closeout_via_real_cli(tmp_path: Path
     assert "desk/tasks/Board.md" in committed_files
     assert "desk/atoms/atom-lifecycle-cli-end-to-end-evidence.md" in committed_files
     assert "tests/test_lifecycle_smoke.py" in committed_files
+
 
 def test_closeout_amends_only_head_with_its_own_task_id(tmp_path: Path) -> None:
     """A closeout amends HEAD only when HEAD's Task-Id trailer is its own."""
@@ -513,9 +528,7 @@ def test_auto_commit_task_closure_failure_path_keeps_bundle(tmp_path: Path) -> N
 
     operations = DeskopsOperations(root)
     with pytest.raises(RuntimeError, match="Failed to commit task closure"):
-        operations.closure.close_auto(
-            {"id": task_id, "routine": "", "files": []}, task_path
-        )
+        operations.closure.close_auto({"id": task_id, "routine": "", "files": []}, task_path)
 
     assert task_path.exists(), "the task bundle must survive a failed closure commit"
     assert board_path.read_text(encoding="utf-8") == board_before, (
@@ -536,12 +549,29 @@ def test_deleting_the_drawer_entry_leaves_the_task_valid(tmp_path: Path) -> None
     _cli(root, "promote", "inbox-to-drawer-task", "drawer-provenance", "--root", str(root))
     drawer_entry = root / "desk" / "drawer" / "tasks" / "task-drawer-provenance.md"
     _cli(
-        root, "add", "task", "--root", str(root),
-        "--title", "Drawer provenance", "--task-type", "task.docs",
-        "--why", "w", "--goal", "g", "--scope", "s",
-        "--implementation-path", "i", "--done-when", "d",
-        "--from-drawer", "drawer-provenance",
-        "--validation", "pytest",
+        root,
+        "add",
+        "task",
+        "--root",
+        str(root),
+        "--title",
+        "Drawer provenance",
+        "--task-type",
+        "task.docs",
+        "--why",
+        "w",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--implementation-path",
+        "i",
+        "--done-when",
+        "d",
+        "--from-drawer",
+        "drawer-provenance",
+        "--validation",
+        "pytest",
     )
     assert _cli(root, "graph", "missing", "--root", str(root)).returncode == 0
 

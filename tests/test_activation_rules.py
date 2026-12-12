@@ -97,7 +97,11 @@ def test_desk_update_apply_changes_nothing_on_a_seeded_desk_and_rules_check_pass
 
 
 def test_no_activation_receipts_attribute_remains_in_the_package() -> None:
-    hits = [path for path in (ROOT / "deskops").rglob("*.py") if "__activation_receipts__" in path.read_text(encoding="utf-8")]
+    hits = [
+        path
+        for path in (ROOT / "deskops").rglob("*.py")
+        if "__activation_receipts__" in path.read_text(encoding="utf-8")
+    ]
     assert hits == []
 
 
@@ -115,7 +119,9 @@ def test_g_consumer_activation_gate_in_three_steps(lifecycle_desk: Path) -> None
     assert "rules/rule-activation-task-code" in out
     assert 'any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "preflight")' in out
     assert "Una tarea task.code se activa" in out
-    explained = rules_explain(root / ".sldb", "RuleDoc:rule-activation-task-code", f"TaskCodeDoc:{task_id}", pythonpath=package_pythonpath())
+    explained = rules_explain(
+        root / ".sldb", "RuleDoc:rule-activation-task-code", f"TaskCodeDoc:{task_id}", pythonpath=package_pythonpath()
+    )
     assert explained["finding"]["holds"] == "false"
     assert explained["finding"]["clause"] == PREFLIGHT_CLAUSE
 
@@ -238,7 +244,9 @@ def test_desk_subtype_inherits_the_rules_and_a_desk_rule_adds_a_clause(tmp_path:
     root = tmp_path / "repo"
     root.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
-    init = subprocess.run([*CLI, "init", str(root)], capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(ROOT)})
+    init = subprocess.run(
+        [*CLI, "init", str(root)], capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(ROOT)}
+    )
     assert init.returncode == 0, init.stdout + init.stderr
 
     models_dir = root / "desk" / "models"
@@ -258,8 +266,25 @@ class TaskCliDoc(TaskCodeDoc):
     )
     _cli(root, "desk", "update", "--apply")
 
-    add = _cli(root, "add", "task", "--title", "Cli one", "--goal", "g", "--scope", "s", "--implementation-path", "i",
-               "--done-when", "d", "--validation", "pytest", "--task-type", "task.code.cli")
+    add = _cli(
+        root,
+        "add",
+        "task",
+        "--title",
+        "Cli one",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--implementation-path",
+        "i",
+        "--done-when",
+        "d",
+        "--validation",
+        "pytest",
+        "--task-type",
+        "task.code.cli",
+    )
     assert "task-cli-one" in add.stdout
 
     # No code names task.code.cli: the task.code rule applies through model <= TaskCodeDoc.

@@ -25,20 +25,34 @@ def parse_task_input(args: Any) -> dict[str, Any]:
         payload.update(_load_json_mapping(args.payload))
     _ensure_string_list_items(payload)
 
-    if getattr(args, "title", None): payload["title"] = args.title
-    if getattr(args, "why", None): payload["why"] = args.why
-    if getattr(args, "goal", None): payload["goal"] = args.goal
-    if getattr(args, "scope", None): payload["scope"] = args.scope
-    if getattr(args, "implementation_path", None): payload["implementation_path"] = args.implementation_path
-    if getattr(args, "done_when", None): payload["done_when"] = args.done_when
-    if getattr(args, "validation", None): payload["validation"] = args.validation
-    if getattr(args, "depends_on", None): payload["depends_on"] = args.depends_on
-    if getattr(args, "task_type", None): payload["task_type"] = args.task_type
-    if getattr(args, "evidence", None): payload["closeout_evidence"] = args.evidence
-    if getattr(args, "inherits_from", None): payload["inherits_from"] = args.inherits_from
-    if getattr(args, "atom", None): payload["atoms"] = args.atom
-    if getattr(args, "pointers", None): payload["pointers"] = args.pointers
-    if getattr(args, "inherit_acceptance_context", False): payload["inherit_acceptance_context"] = True
+    if getattr(args, "title", None):
+        payload["title"] = args.title
+    if getattr(args, "why", None):
+        payload["why"] = args.why
+    if getattr(args, "goal", None):
+        payload["goal"] = args.goal
+    if getattr(args, "scope", None):
+        payload["scope"] = args.scope
+    if getattr(args, "implementation_path", None):
+        payload["implementation_path"] = args.implementation_path
+    if getattr(args, "done_when", None):
+        payload["done_when"] = args.done_when
+    if getattr(args, "validation", None):
+        payload["validation"] = args.validation
+    if getattr(args, "depends_on", None):
+        payload["depends_on"] = args.depends_on
+    if getattr(args, "task_type", None):
+        payload["task_type"] = args.task_type
+    if getattr(args, "evidence", None):
+        payload["closeout_evidence"] = args.evidence
+    if getattr(args, "inherits_from", None):
+        payload["inherits_from"] = args.inherits_from
+    if getattr(args, "atom", None):
+        payload["atoms"] = args.atom
+    if getattr(args, "pointers", None):
+        payload["pointers"] = args.pointers
+    if getattr(args, "inherit_acceptance_context", False):
+        payload["inherit_acceptance_context"] = True
 
     return payload
 
@@ -89,7 +103,10 @@ def parse_artifact_input(artifact_id: str, args: Any) -> dict[str, Any]:
             from deskops.models import ATOM_TYPE_MODELS
 
             field_names += ["atom_type"] + [
-                name for type_model in ATOM_TYPE_MODELS.values() for name in type_model.model_fields if name not in field_names
+                name
+                for type_model in ATOM_TYPE_MODELS.values()
+                for name in type_model.model_fields
+                if name not in field_names
             ]
         for field_name in field_names:
             if field_name == "id":

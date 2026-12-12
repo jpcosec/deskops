@@ -91,7 +91,9 @@ def retire_document(
         raise DomainError(f"Unresolvable --ref: {', '.join(unresolved)} (use an ancestor commit or an existing path).")
 
     drawer_board = root / "desk" / "drawer" / "tasks" / "Board.md"
-    unrouted_drawer = closed_issue and drawer_board.is_file() and _drawer_bullets_removed(drawer_board, path.stem) is not None
+    unrouted_drawer = (
+        closed_issue and drawer_board.is_file() and _drawer_bullets_removed(drawer_board, path.stem) is not None
+    )
     if not force:
         # Declared fields (a Board's or a task's `pills`) are removed below; a mention in prose is never rewritten.
         excluded = (drawer_board,) if unrouted_drawer else ()
@@ -133,7 +135,7 @@ def _is_orphan_issue_asset(root: Path, relative: str) -> bool:
     prefix = "desk/drawer/issues/assets/"
     if not relative.startswith(prefix):
         return False
-    parts = relative[len(prefix):].split("/")
+    parts = relative[len(prefix) :].split("/")
     if len(parts) < 2:
         return False
     return not (root / "desk" / "drawer" / "issues" / f"{parts[0]}.md").exists()

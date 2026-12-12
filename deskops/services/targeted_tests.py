@@ -363,7 +363,11 @@ def run_targeted_tests(
     if not dry_run and selection.selected:
         command = [
             runner_python or sys.executable,
-            "-m", "pytest", "-q", "-p", "no:cacheprovider",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
             *selection.selected,
         ]
         result = subprocess.run(command, cwd=root, capture_output=True, text=True)

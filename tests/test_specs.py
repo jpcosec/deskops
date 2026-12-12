@@ -98,7 +98,9 @@ def test_task_spec_compiler_is_the_one_task_normalization() -> None:
 
 
 def test_artifact_spec_compiler_reads_the_model_defaults() -> None:
-    pill = compile_artifact_spec("artifact.pill", {"title": "A pill"}, model_fields=ARTIFACT_MODELS["artifact.pill"].model_fields.keys())
+    pill = compile_artifact_spec(
+        "artifact.pill", {"title": "A pill"}, model_fields=ARTIFACT_MODELS["artifact.pill"].model_fields.keys()
+    )
     assert pill.artifact_payload["id"] == "pill-a-pill"
     assert pill.artifact_payload["status"] == "active"
 

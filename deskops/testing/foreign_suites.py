@@ -30,7 +30,9 @@ def _tail(text: str | bytes | None, lines: int = TAIL_LINES) -> str:
     return "\n".join(text.splitlines()[-lines:])
 
 
-def _failure_message(command: list[str], cwd: str, cause: str, stdout: str | bytes | None, stderr: str | bytes | None) -> str:
+def _failure_message(
+    command: list[str], cwd: str, cause: str, stdout: str | bytes | None, stderr: str | bytes | None
+) -> str:
     return (
         f"foreign suite failed: {cause}\n"
         f"command: {' '.join(command)}\n"

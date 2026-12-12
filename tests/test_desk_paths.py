@@ -109,8 +109,7 @@ def test_multiple_directories_share_one_candidate_set(tmp_path: Path) -> None:
         resolve_selector(desk_root, [contexts, drawer], "pill-shared", "pill-*.md", "artifact.pill", True)
 
     assert str(excinfo.value) == (
-        "Ambiguous artifact.pill selector 'pill-shared': "
-        "contexts/pill-shared.md, drawer/pills/pill-shared.md"
+        "Ambiguous artifact.pill selector 'pill-shared': contexts/pill-shared.md, drawer/pills/pill-shared.md"
     )
 
 

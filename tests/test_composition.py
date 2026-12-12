@@ -17,14 +17,14 @@ def test_board_doc_renders_composed_task_summaries(tmp_path: Path):
     task_path.write_text(
         render_model_markdown(
             TaskDoc,
-                {
-                    "title": "Improve model editing",
-                    "id": "task-a",
-                    "status": "active",
-                    "current_node": "ritual-testing",
-                    "history": ["task_activates"],
-                    "why": "Keep the editing intent explicit.",
-                    "goal": "Support safer contract editing from the CLI.",
+            {
+                "title": "Improve model editing",
+                "id": "task-a",
+                "status": "active",
+                "current_node": "ritual-testing",
+                "history": ["task_activates"],
+                "why": "Keep the editing intent explicit.",
+                "goal": "Support safer contract editing from the CLI.",
                 "scope": "CLI model workflow only.",
                 "references": [],
                 "depends_on": [],
@@ -55,10 +55,7 @@ def test_board_doc_renders_composed_task_summaries(tmp_path: Path):
     )
 
     assert "## Task Details" in rendered
-    assert (
-        "- Improve model editing [active] - Support safer contract editing from the CLI."
-        in rendered
-    )
+    assert "- Improve model editing [active] - Support safer contract editing from the CLI." in rendered
     assert "desk/contexts/pill-001-task-closure-commit.md" in rendered
 
 

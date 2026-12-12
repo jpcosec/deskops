@@ -58,7 +58,11 @@ def test_board_groups_by_current_node_in_spec_order_and_gates_are_show_task(desk
     view = board_view(desk["root"])
     assert [column["node"] for column in view["columns"]] == ["ritual-execution", "ritual-testing", "ritual-closeout"]
     by_node = {column["node"]: [card["id"] for card in column["tasks"]] for column in view["columns"]}
-    assert by_node == {"ritual-execution": [desk["execution"]], "ritual-testing": [desk["testing"]], "ritual-closeout": [desk["closeout"]]}
+    assert by_node == {
+        "ritual-execution": [desk["execution"]],
+        "ritual-testing": [desk["testing"]],
+        "ritual-closeout": [desk["closeout"]],
+    }
     groups = run_view(desk["root"], "board")["sections"]["tasks"]["groups"]
     assert [(group["value"], [row["name"] for row in group["rows"]]) for group in groups] == list(by_node.items())
     for column in view["columns"]:
@@ -69,12 +73,20 @@ def test_board_groups_by_current_node_in_spec_order_and_gates_are_show_task(desk
             assert card["closeout"]["declared"] == report["declared"]
 
 
-def test_a_board_card_counts_the_evidence_receipts_the_closeout_rule_reads(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
+def test_a_board_card_counts_the_evidence_receipts_the_closeout_rule_reads(
+    desk: dict, capsys: pytest.CaptureFixture[str]
+) -> None:
     """The card's closeout is the task's accepted, intact ``evidence`` receipts, not a run of the
     fact producers: before ``closeout verify`` writes them nothing holds, afterwards each fact it
     verified holds with its receipt; the task view keeps the producers' preview."""
+
     def tests_gate() -> dict:
-        card = next(card for column in board_view(desk["root"])["columns"] for card in column["tasks"] if card["id"] == desk["closeout"])
+        card = next(
+            card
+            for column in board_view(desk["root"])["columns"]
+            for card in column["tasks"]
+            if card["id"] == desk["closeout"]
+        )
         return next(item for item in card["closeout"]["evidence"] if item["gate"] == "tests")
 
     (desk["root"] / "tests").mkdir(exist_ok=True)
@@ -89,12 +101,22 @@ def test_a_board_card_counts_the_evidence_receipts_the_closeout_rule_reads(desk:
     assert gate["state"] == "holds" and gate["evidence"] and gate["evidence"][0].startswith("review-")
 
 
-def test_a_gate_with_an_error_finding_does_not_hold(lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_a_gate_with_an_error_finding_does_not_hold(
+    lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     """A task.code without receipts: the activation rule gives an error finding on the gate
     leaving ritual-execution (empty condition), so the gate does not hold; the finding stays."""
     monkeypatch.chdir(lifecycle_desk)
     ops = DeskopsOperations(lifecycle_desk)
-    payload = {"title": "No receipts", "goal": "g", "scope": "s", "implementation_path": "i", "done_when": "d", "validation": ["pytest -q tests/test_x.py"], "task_type": "code"}
+    payload = {
+        "title": "No receipts",
+        "goal": "g",
+        "scope": "s",
+        "implementation_path": "i",
+        "done_when": "d",
+        "validation": ["pytest -q tests/test_x.py"],
+        "task_type": "code",
+    }
     task_id = ops.create_task_bundle(payload).task_id
     _, gates = ops.show_task(task_id)
     gate = next(g for g in gates if g["target"] == "ritual-testing")
@@ -125,7 +147,9 @@ def test_unresolvable_pill_and_atom_go_to_errors_not_to_the_card(desk: dict) -> 
 def test_project_of_the_run_view_result_is_the_cli_payload(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
     """c6: what graph_ui gets from GET /views/<view> (run_view) projects to `deskops view`."""
     root = desk["root"]
-    assert project("board", run_view(root, "board"), root) == _cli_json(capsys, "view", "board", "--root", str(root), "--format", "json")
+    assert project("board", run_view(root, "board"), root) == _cli_json(
+        capsys, "view", "board", "--root", str(root), "--format", "json"
+    )
     task = _cli_json(capsys, "view", "task", desk["execution"], "--root", str(root), "--format", "json")
     assert project("task", run_view(root, "task", {"id": desk["execution"]}), root) == task
 
@@ -158,8 +182,10 @@ def test_drawer_inbox_and_agents_read_what_is_on_disk(desk: dict, capsys: pytest
     runs = root / "runs/subagents/index.jsonl"
     runs.parent.mkdir(parents=True)
     runs.write_text(
-        json.dumps({"task_id": desk["execution"], "run_id": None, "run_dir": None, "mode": "manual", "commit": None}) + "\n"
-        + json.dumps({"task_id": "task-gone", "run_id": "r1", "run_dir": "runs/subagents/x", "commit": None}) + "\n",
+        json.dumps({"task_id": desk["execution"], "run_id": None, "run_dir": None, "mode": "manual", "commit": None})
+        + "\n"
+        + json.dumps({"task_id": "task-gone", "run_id": "r1", "run_dir": "runs/subagents/x", "commit": None})
+        + "\n",
         encoding="utf-8",
     )
     drawer = drawer_view(root)
@@ -172,10 +198,14 @@ def test_drawer_inbox_and_agents_read_what_is_on_disk(desk: dict, capsys: pytest
     listed = _cli_json(capsys, "message", "list", "--root", str(root), "--format", "json")["notes"]
     assert [note["id"] for note in inbox["notes"]] == [note["id"] for note in listed]
     [note] = inbox["notes"]
-    assert note["title"] == "Open question" and note["body"] == "Question body" and note["date"] == "2026-11-04T10:16:00"
+    assert (
+        note["title"] == "Open question" and note["body"] == "Question body" and note["date"] == "2026-11-04T10:16:00"
+    )
     assert note["revision"] == hashlib.sha256((root / note["path"]).read_bytes()).hexdigest()
 
-    agents = agents_view(root, workers_provider=lambda: [{"pane_id": "w1:p1", "agent": "pi", "agent_status": "idle", "cwd": str(root)}])
+    agents = agents_view(
+        root, workers_provider=lambda: [{"pane_id": "w1:p1", "agent": "pi", "agent_status": "idle", "cwd": str(root)}]
+    )
     assert agents["live_workers"] == 1 and agents["workers"][0]["pane"] == "w1:p1"
     assert [run["task_id"] for run in agents["runs"]] == ["task-gone", desk["execution"]]
     assert [run["on_board"] for run in agents["runs"]] == [False, True]
@@ -185,21 +215,31 @@ def test_a_new_note_and_a_new_drawer_item_show_in_their_views_without_desk_updat
     """The writes track what they write (message send, promote), so the store-listed views see
     them at once; the drawer candidate is tracked as ``drawer-<stem>``, apart from any task."""
     root = desk["root"]
-    assert main(["message", "send", "--root", str(root), "--title", "Fresh note", "--kind", "unclear", "Fresh body"]) == 0
+    assert (
+        main(["message", "send", "--root", str(root), "--title", "Fresh note", "--kind", "unclear", "Fresh body"]) == 0
+    )
     assert "Fresh note" in [note["title"] for note in inbox_view(root)["notes"]]
     fresh = next((root / "desk" / "inbox").glob("*-fresh-note.md"))
     assert main(["promote", "inbox-to-drawer-task", fresh.stem, "--root", str(root)]) == 0
     assert "Fresh note" not in [note["title"] for note in inbox_view(root)["notes"]]
     [entry] = [entry for entry in drawer_view(root)["tasks"] if entry["title"] == "Fresh note"]
-    assert api.select_documents(root / ".sldb", {"path_glob": entry["path"]})[0]["name"] == "drawer-" + Path(entry["path"]).stem
+    assert (
+        api.select_documents(root / ".sldb", {"path_glob": entry["path"]})[0]["name"]
+        == "drawer-" + Path(entry["path"]).stem
+    )
     # The glob covers it: store.yaml does not grow a path per candidate.
     assert entry["path"] not in (root / ".sldb" / "store.yaml").read_text(encoding="utf-8")
 
 
-def test_an_alert_note_is_sent_and_shows_as_an_alert_in_the_inbox_view(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
+def test_an_alert_note_is_sent_and_shows_as_an_alert_in_the_inbox_view(
+    desk: dict, capsys: pytest.CaptureFixture[str]
+) -> None:
     """D5: `message send --kind alert` creates a valid note that the inbox view marks as an alert."""
     root = desk["root"]
-    assert main(["message", "send", "--root", str(root), "--title", "Disk almost full", "--kind", "alert", "Alert body"]) == 0
+    assert (
+        main(["message", "send", "--root", str(root), "--title", "Disk almost full", "--kind", "alert", "Alert body"])
+        == 0
+    )
     capsys.readouterr()
     inbox = inbox_view(root)
     assert inbox["errors"] == []
@@ -211,13 +251,17 @@ def test_an_alert_note_is_sent_and_shows_as_an_alert_in_the_inbox_view(desk: dic
     assert "alert" in line
 
 
-def test_desk_update_writes_the_drawer_glob_on_a_desk_that_tracked_its_candidates_by_path(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
+def test_desk_update_writes_the_drawer_glob_on_a_desk_that_tracked_its_candidates_by_path(
+    desk: dict, capsys: pytest.CaptureFixture[str]
+) -> None:
     from sldb.api import DeclaredStore
 
     root = desk["root"]
     store = DeclaredStore.at(root / ".sldb")
     current = store.load_declaration()
-    store.save_declaration(current.model_copy(update={"include": [rule for rule in current.include if not rule.get("name_prefix")]}))
+    store.save_declaration(
+        current.model_copy(update={"include": [rule for rule in current.include if not rule.get("name_prefix")]})
+    )
     assert main(["desk", "update", "--root", str(root)]) == 1
     assert "lacks the package's renaming globs" in capsys.readouterr().out
     assert main(["desk", "update", "--apply", "--root", str(root)]) == 0
@@ -253,7 +297,9 @@ def test_view_text_lists_the_board(desk: dict, capsys: pytest.CaptureFixture[str
     assert desk["execution"] in capsys.readouterr().out
 
 
-def test_a_store_without_the_viewdocs_is_an_error_envelope(lifecycle_desk: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_store_without_the_viewdocs_is_an_error_envelope(
+    lifecycle_desk: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A store where sldb finds no ViewDoc `board` (neither its own nor a linked one) is sldb's
     error in the envelope, not an invented view. Since sldb resolves a ViewDoc of a linked store
     (H9, sldb 04a0e94e), whether a test desk finds the package's views depends on whether the
@@ -276,7 +322,12 @@ def test_view_is_registered_read_only() -> None:
 
     view_commands = [command for command in command_registry() if command.path[0] == "view"]
     assert {command.path for command in view_commands} == {
-        ("view",), ("view", "board"), ("view", "task"), ("view", "drawer"), ("view", "inbox"), ("view", "agents")
+        ("view",),
+        ("view", "board"),
+        ("view", "task"),
+        ("view", "drawer"),
+        ("view", "inbox"),
+        ("view", "agents"),
     }
     assert not any(command.mutates for command in view_commands)
 
@@ -305,6 +356,7 @@ def test_a_gate_read_failure_is_the_card_error(desk: dict, monkeypatch: pytest.M
 
 def test_a_closeout_read_failure_is_the_card_error(desk: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     """`_closeout` records a failed read-only verify instead of dropping the task view; the board does not run it."""
+
     def broken(self: DeskopsOperations, task_selector: str, **kwargs: object) -> dict:
         raise RuntimeError("closeout unavailable")
 
@@ -312,10 +364,14 @@ def test_a_closeout_read_failure_is_the_card_error(desk: dict, monkeypatch: pyte
     view = task_view(desk["root"], desk["closeout"])
     assert any(item["cause"] == "verify_task_closeout failed: closeout unavailable" for item in view["errors"])
     assert view["task"]["closeout"] is None
-    assert all(card["closeout"] is not None for column in board_view(desk["root"])["columns"] for card in column["tasks"])
+    assert all(
+        card["closeout"] is not None for column in board_view(desk["root"])["columns"] for card in column["tasks"]
+    )
 
 
-def test_task_receipts_are_the_reviewdocs_of_the_task_with_their_anchor_state(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
+def test_task_receipts_are_the_reviewdocs_of_the_task_with_their_anchor_state(
+    desk: dict, capsys: pytest.CaptureFixture[str]
+) -> None:
     """`task.receipts`: one entry per ReviewDoc whose subject is the task (graph_ui note
     20261116-095054), with the anchor_state sldb derives for `^subject`; a task without
     receipts gets an empty list and another task's receipts are not its own."""
@@ -327,13 +383,34 @@ def test_task_receipts_are_the_reviewdocs_of_the_task_with_their_anchor_state(de
     evidence.parent.mkdir(parents=True, exist_ok=True)
     evidence.write_text("reproduced\n", encoding="utf-8")
     for _ in range(2):
-        assert main(["review", "record", desk["execution"], "--kind", "reproduction", "--evidence", "notes/repro.txt", "--reason", "x", "--root", str(root)]) == 0
+        assert (
+            main(
+                [
+                    "review",
+                    "record",
+                    desk["execution"],
+                    "--kind",
+                    "reproduction",
+                    "--evidence",
+                    "notes/repro.txt",
+                    "--reason",
+                    "x",
+                    "--root",
+                    str(root),
+                ]
+            )
+            == 0
+        )
     capsys.readouterr()
 
-    receipts = _cli_json(capsys, "view", "task", desk["execution"], "--root", str(root), "--format", "json")["task"]["receipts"]
+    receipts = _cli_json(capsys, "view", "task", desk["execution"], "--root", str(root), "--format", "json")["task"][
+        "receipts"
+    ]
     assert len(receipts) == 2
     assert all(set(item) == {"id", "kind", "verdict", "anchor_state", "created_at"} for item in receipts)
-    assert [(item["kind"], item["verdict"], item["anchor_state"]) for item in receipts] == [("reproduction", "pending", "intact")] * 2
+    assert [(item["kind"], item["verdict"], item["anchor_state"]) for item in receipts] == [
+        ("reproduction", "pending", "intact")
+    ] * 2
     assert receipts == sorted(receipts, key=lambda item: (item["created_at"], item["id"]))
     other = task_view(root, desk["testing"])["task"]["receipts"]  # the fixture's activation receipts
     assert other and not {item["id"] for item in other} & {item["id"] for item in receipts}
@@ -354,7 +431,9 @@ def test_task_receipts_are_the_reviewdocs_of_the_task_with_their_anchor_state(de
     assert {item["anchor_state"] for item in moved} == {"changed"}
 
 
-def test_a_card_shows_the_pills_and_atoms_its_task_inherits_as_sldb_composes_them(desk: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_card_shows_the_pills_and_atoms_its_task_inherits_as_sldb_composes_them(
+    desk: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """H6 as data: TaskDoc's `__inherits__` makes sldb compose `pills__effective` and
     `atoms__effective`; the board card of a child shows its parent's pill and atom without
     deskops reading any task, and its gates match `show_task` as for every card."""

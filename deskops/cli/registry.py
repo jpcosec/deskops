@@ -585,7 +585,11 @@ Advancement fires the first lifecycle transition (an sldb RelationDoc between ri
             help="Advance one actionable task through the desk's lifecycle graph.",
             args=(
                 A("task_id", help=f"Task selector. {SELECTOR_HELP}"),
-                A("--back", action="store_true", help="Take the manual transition back (ritual-testing to ritual-execution) instead of advancing; needs --reason."),
+                A(
+                    "--back",
+                    action="store_true",
+                    help="Take the manual transition back (ritual-testing to ritual-execution) instead of advancing; needs --reason.",
+                ),
                 A("--reason", help="Why the task goes back; recorded in history. Only with --back."),
                 ROOT_ARG,
             ),
@@ -652,7 +656,11 @@ path or credential.helper left in desk/config.json.
             args=(
                 A("key", help="Dotted config key, e.g. dispatch.workspace or integrate.tests_lock"),
                 A("value", help="JSON value (e.g. 600, '[3]', '{\"a\": 1}'); anything else is a string"),
-                A("--local", action="store_true", help="Write desk/config.local.json (not versioned) instead of desk/config.json"),
+                A(
+                    "--local",
+                    action="store_true",
+                    help="Write desk/config.local.json (not versioned) instead of desk/config.json",
+                ),
                 ROOT_ARG,
             ),
             handler="deskops.cli.commands.config:ConfigCLI",
@@ -669,7 +677,11 @@ path or credential.helper left in desk/config.json.
             raw_text=True,
             args=(
                 ROOT_ARG,
-                A("--repair", action="store_true", help="Attempt non-destructive repairs of errors; alerts are left alone."),
+                A(
+                    "--repair",
+                    action="store_true",
+                    help="Attempt non-destructive repairs of errors; alerts are left alone.",
+                ),
             ),
             handler="deskops.cli.commands.doctor:DoctorCLI",
             mutates=True,
@@ -863,7 +875,7 @@ Examples:
             args=(
                 A("job", help="Job kind in queue_jobs, or a new kind to create"),
                 A("field", help="Field of the job: run, timeout or retry_exit_codes"),
-                A("value", help="JSON value (e.g. '[3]', 600, '[\"sh\", \"-c\", \"x\"]'); anything else is a string"),
+                A("value", help='JSON value (e.g. \'[3]\', 600, \'["sh", "-c", "x"]\'); anything else is a string'),
                 ROOT_ARG,
             ),
             handler="deskops.queue:QueueCLI",
@@ -929,11 +941,20 @@ Examples:
             help="Append one run launched outside dispatch to runs/subagents/index.jsonl.",
             args=(
                 A("--task", required=True, help="Task id the run executed against"),
-                A("--run-dir", default=None, help="Evidence directory under runs/subagents/ (created when missing; default a new timestamped dir)."),
+                A(
+                    "--run-dir",
+                    default=None,
+                    help="Evidence directory under runs/subagents/ (created when missing; default a new timestamped dir).",
+                ),
                 A("--run-id", default=None, help="Run id (default run-<run-dir name>)."),
                 A("--mode", default="external", help="How it was launched: external, herdr, tmux, manual..."),
                 A("--host", default=None, help="Machine the run executes on (default this machine's hostname)."),
-                A("--outcome", choices=("in_progress", "success", "failure", "aborted"), default="in_progress", help="Run outcome."),
+                A(
+                    "--outcome",
+                    choices=("in_progress", "success", "failure", "aborted"),
+                    default="in_progress",
+                    help="Run outcome.",
+                ),
                 A("--started-at", default=None, help="ISO 8601 start timestamp (default now)."),
                 ROOT_ARG,
                 OUTPUT_FORMAT_ARG,
@@ -975,9 +996,21 @@ status included) and leaves a receipt under runs/targeted-tests/.
             path=("test", "targeted"),
             help="Select by git diff/status the tests of what changed, run them, and leave a receipt.",
             args=(
-                A("--base", default="HEAD", help="Git ref the changes are diffed against (default HEAD: uncommitted work)."),
-                A("--task", default=None, help="Task whose declared files and validation add their tests to the selection."),
-                A("--receipt-dir", default=None, help="Receipt directory (default runs/targeted-tests/<stamp>-<task> under the root)."),
+                A(
+                    "--base",
+                    default="HEAD",
+                    help="Git ref the changes are diffed against (default HEAD: uncommitted work).",
+                ),
+                A(
+                    "--task",
+                    default=None,
+                    help="Task whose declared files and validation add their tests to the selection.",
+                ),
+                A(
+                    "--receipt-dir",
+                    default=None,
+                    help="Receipt directory (default runs/targeted-tests/<stamp>-<task> under the root).",
+                ),
                 A("--dry-run", action="store_true", help="Select and write the receipt without running pytest."),
                 A("--python", default=None, help="Python used to run pytest (default: this interpreter)."),
                 ROOT_ARG,
@@ -1114,7 +1147,11 @@ Example:
             path=("review", "status"),
             help="Compare current inputs with recorded reviews without calling the model.",
             args=(
-                A("target", nargs="?", help="Task selector or plan directory; omit to list every key that has a review."),
+                A(
+                    "target",
+                    nargs="?",
+                    help="Task selector or plan directory; omit to list every key that has a review.",
+                ),
                 ROOT_ARG,
                 OUTPUT_FORMAT_YAML_ARG,
             ),
@@ -1132,7 +1169,12 @@ Example:
             help="Write the verdict on one pending review receipt.",
             args=(
                 A("review_id", help="Review id (e.g. review-task-fix-thing-preflight-1)."),
-                A("--verdict", choices=("accepted", "rejected", "incomplete"), required=True, help="Disposition verdict."),
+                A(
+                    "--verdict",
+                    choices=("accepted", "rejected", "incomplete"),
+                    required=True,
+                    help="Disposition verdict.",
+                ),
                 A("--reason", required=True, help="Why the review is disposed with this verdict."),
                 ROOT_ARG,
                 OUTPUT_FORMAT_YAML_ARG,
@@ -1244,7 +1286,10 @@ Examples:
             path=("retire",),
             help="Retire one obsolete desk document that has no dedicated verb, with its reason and refs.",
             args=(
-                A("path", help="Path of the file under desk/ to retire (pills, inbox notes, steps, roles, runtimes, faq, logbook, materializations, leftovers)."),
+                A(
+                    "path",
+                    help="Path of the file under desk/ to retire (pills, inbox notes, steps, roles, runtimes, faq, logbook, materializations, leftovers).",
+                ),
                 ROOT_ARG_NO_PERIOD,
                 A("--reason", required=True, help="Why the document is obsolete."),
                 A(
@@ -1265,7 +1310,7 @@ Examples:
             epilog=(
                 "Example:\n"
                 "  deskops retire desk/contexts/pill-old.md --root . \\\n"
-                "    --reason \"Describes the retired routine primitives\" --ref a0e00e3\n\n"
+                '    --reason "Describes the retired routine primitives" --ref a0e00e3\n\n'
                 "Tasks, drawer entries, atoms and registry entries keep their own verbs:\n"
                 "closeout, drawer remove, atoms delete, repo remove."
             ),
@@ -1351,7 +1396,11 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 A("--id", help="Stable unique ID, defaults to slugified name"),
                 A("--description", help="Markdown description"),
                 A("--tags", help="Comma-separated tags"),
-                A("--owns-paths", dest="owns_paths", help="Comma-separated globs (relative to the ecosystem root) this repo owns"),
+                A(
+                    "--owns-paths",
+                    dest="owns_paths",
+                    help="Comma-separated globs (relative to the ecosystem root) this repo owns",
+                ),
                 A("--owns-topics", dest="owns_topics", help="Comma-separated topics this repo owns"),
                 A("--store", help="Store path to anchor the registry"),
                 A("--pythonpath", help="Python path for model resolution"),
@@ -1366,7 +1415,12 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
             args=(
                 ROOT_ARG_WHOAMI,
                 A("--store", help="Store path to anchor the registry lookup"),
-                A("--set", dest="set_identity", metavar="IDENTITY", help="Rewrite project_identity in desk/config.json (a slug)"),
+                A(
+                    "--set",
+                    dest="set_identity",
+                    metavar="IDENTITY",
+                    help="Rewrite project_identity in desk/config.json (a slug)",
+                ),
             ),
             handler="deskops.cli.commands.repo:RepoCLI",
             mutates=True,
@@ -1791,7 +1845,10 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
             help="Render tracked desk role prompts into installed pi-agent files, or one atom.adr as Markdown (--adr).",
             args=(
                 ROOT_ARG,
-                A("--out", help="Output directory override; defaults to ~/.pi/agent/agents (with --adr: the output file, default docs/decisions/<id>.md)."),
+                A(
+                    "--out",
+                    help="Output directory override; defaults to ~/.pi/agent/agents (with --adr: the output file, default docs/decisions/<id>.md).",
+                ),
                 A("--adr", help="Materialize this atom.adr (id or selector) as Markdown instead of the role prompts."),
             ),
             handler="deskops.cli.commands.materialize:MaterializeCLI",
@@ -2243,7 +2300,11 @@ the dir is a finding with the commit's own text and the report is not ok.
                     "credentials secret, oauth-token uses CLAUDE_CODE_OAUTH_TOKEN). Default: claude -> oauth-token, "
                     "other harnesses -> none.",
                 ),
-                A("--task-repo", default=None, help="Repository under /workspace the agent may write to; named in agents.md."),
+                A(
+                    "--task-repo",
+                    default=None,
+                    help="Repository under /workspace the agent may write to; named in agents.md.",
+                ),
                 A(
                     "--executor-role",
                     default="role-deskops-executor",
@@ -2273,7 +2334,11 @@ the dir is a finding with the commit's own text and the report is not ok.
                         "environment, PYTHONPATH and a workspace volume. Omitted: no context keys, previous behavior."
                     ),
                 ),
-                A("--task", default=None, help="Task id being dispatched; with --agent, also records a RunDoc under runs/subagents/."),
+                A(
+                    "--task",
+                    default=None,
+                    help="Task id being dispatched; with --agent, also records a RunDoc under runs/subagents/.",
+                ),
                 A("--agent", default=None, help="Scion agent slug for the RunDoc (what you pass to `scion start`)."),
                 A(
                     "--task-root",

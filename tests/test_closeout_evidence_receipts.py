@@ -54,17 +54,21 @@ def _desk(root: Path, *, with_commit: bool = True) -> str:
     _git(root, "add", "--", TEST_FILE)
     _git(root, "commit", "-q", "-m", "feature")
     sha = _git(root, "rev-parse", "--short", "HEAD")
-    task_id = DeskopsOperations(root).create_task_bundle(
-        {
-            "title": "Receipts",
-            "goal": "g",
-            "scope": "s",
-            "implementation_path": "i",
-            "done_when": "d",
-            "validation": ["pytest"],
-            "task_type": "task.code",
-        }
-    ).task_id
+    task_id = (
+        DeskopsOperations(root)
+        .create_task_bundle(
+            {
+                "title": "Receipts",
+                "goal": "g",
+                "scope": "s",
+                "implementation_path": "i",
+                "done_when": "d",
+                "validation": ["pytest"],
+                "task_type": "task.code",
+            }
+        )
+        .task_id
+    )
     references = [TEST_FILE, ATOM, *([sha] if with_commit else [])]
     code, out = _run(["edit", "task", task_id, "references", json.dumps(references), "--root", str(root)])
     assert code == 0, out
@@ -78,10 +82,7 @@ def _verify(root: Path, task_id: str) -> tuple[int, dict]:
 
 def _receipts(root: Path, task_id: str) -> dict[str, dict]:
     directory = root / "desk" / "reviews" / task_id
-    return {
-        path.stem: doc_access.read_doc(path, ReviewDoc)
-        for path in sorted(directory.glob("evidence-*.md"))
-    }
+    return {path.stem: doc_access.read_doc(path, ReviewDoc) for path in sorted(directory.glob("evidence-*.md"))}
 
 
 def _not_intact(root: Path) -> dict[str, str]:

@@ -104,7 +104,9 @@ def test_a_model_contract_change_is_one_alert_not_an_edit_per_document(tmp_path:
     root, docs = _desk(tmp_path, capsys)
     for name in ("task-a", "task-b", "task-c"):
         _write(root / "desk" / "tasks" / f"{name}.md")
-    changed = [{"path": f"desk/tasks/{name}.md", "note": "contract_mutation"} for name in ("task-a", "task-b", "task-c")]
+    changed = [
+        {"path": f"desk/tasks/{name}.md", "note": "contract_mutation"} for name in ("task-a", "task-b", "task-c")
+    ]
     models = [{"name": "NoteDoc", "documents": docs}, {"name": "TaskDoc", "documents": changed}]
     payload = {"models": models, "moved_contracts": ["TaskDoc"], "alerts": []}
     monkeypatch.setattr("sldb.api.check_store", lambda *a, **k: payload)
@@ -150,9 +152,20 @@ def test_store_level_moves_are_alerts_in_old_and_new_sldb_output(tmp_path: Path,
     assert "document list of PillDoc not reindexed" in out
 
     alerts = [
-        {"code": "store/roster-stale", "subject": "PillDoc", "what": "roster not reindexed", "fix": "sldb stores update"},
+        {
+            "code": "store/roster-stale",
+            "subject": "PillDoc",
+            "what": "roster not reindexed",
+            "fix": "sldb stores update",
+        },
         # Already reported from the document's own note: not repeated.
-        {"code": "store/data-mutation", "subject": "TaskDoc:task-a", "what": "fields changed", "fix": "", "document": "task-a"},
+        {
+            "code": "store/data-mutation",
+            "subject": "TaskDoc:task-a",
+            "what": "fields changed",
+            "fix": "",
+            "document": "task-a",
+        },
     ]
     errors = [{"code": "store/unimportable_model", "subject": "StepDoc", "what": "model does not import", "fix": ""}]
     _store_check_says(monkeypatch, docs, alerts=alerts, errors=errors)

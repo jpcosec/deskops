@@ -32,7 +32,9 @@ def test_atom_doc_roundtrips_new_single_answer_contract() -> None:
     extracted = extract_model_data(AtomDoc, rendered)
 
     assert extracted == ATOM_SAMPLE
-    assert rendered.startswith("---\nid: atom-deskops-models-are-sldb-documents\ntitle: Deskops models are sldb documents\nfive_wh_one_plus: what\ntags:\n- system:deskops\n- system:sldb\n- topic:document-model\nprovenance: ''")
+    assert rendered.startswith(
+        "---\nid: atom-deskops-models-are-sldb-documents\ntitle: Deskops models are sldb documents\nfive_wh_one_plus: what\ntags:\n- system:deskops\n- system:sldb\n- topic:document-model\nprovenance: ''"
+    )
     assert "# atom-xxx, unique identifier" not in rendered
     assert "_Answer the selected 5WH1+ question" not in rendered
     assert "5WH1+: what" not in rendered
@@ -97,11 +99,16 @@ def test_add_namespace_declares_it_with_its_notes_and_rejects_a_duplicate(tmp_pa
     )
     declared = {item["name"]: item for item in tag_namespaces(tmp_path / ".sldb")}
     assert declared["pattern"]["definition"] == "Reusable solution shape."
-    assert declared["pattern"]["scope_note"] == "Use when: The atom describes a repeatable solution. Not when: The atom only mentions a topic."
+    assert (
+        declared["pattern"]["scope_note"]
+        == "Use when: The atom describes a repeatable solution. Not when: The atom only mentions a topic."
+    )
     assert declared["pattern"]["examples"] == ["pattern:roundtrip-validation"]
 
     with pytest.raises(ValueError, match="already exists"):
-        add_namespace(tmp_path, "pattern", meaning="Duplicate.", use_when="Duplicate.", do_not_use_when="Duplicate.", examples=[])
+        add_namespace(
+            tmp_path, "pattern", meaning="Duplicate.", use_when="Duplicate.", do_not_use_when="Duplicate.", examples=[]
+        )
 
 
 def test_add_namespace_accepts_a_hyphenated_namespace_and_a_numeric_value(tmp_path: Path) -> None:
@@ -148,7 +155,10 @@ def test_desk_update_moves_a_legacy_registry_into_store_yaml(tmp_path: Path, cap
 
     assert CLI().run(["init", str(tmp_path)]) == 0
     registry = tmp_path / "desk" / "atoms" / "tag-namespaces.yaml"
-    registry.write_text("namespaces:\n  topic:\n    meaning: Local meaning.\n    examples: [topic:x]\n  recipe:\n    meaning: A recipe.\n", encoding="utf-8")
+    registry.write_text(
+        "namespaces:\n  topic:\n    meaning: Local meaning.\n    examples: [topic:x]\n  recipe:\n    meaning: A recipe.\n",
+        encoding="utf-8",
+    )
 
     assert sync_tag_declaration(tmp_path, apply=False) is True
     assert sync_tag_declaration(tmp_path) is True
@@ -173,17 +183,50 @@ def test_desk_update_reports_no_divergence_after_declaring_host(tmp_path: Path, 
     declared = (tmp_path / ".sldb" / "store.yaml").read_text(encoding="utf-8")
     assert "name: host" in declared and "- TaskDoc" in declared
 
-    assert cli.run(["add", "task", "--root", str(tmp_path), "--title", "Host sandbox", "--goal", "g",
-                    "--scope", "s", "--implementation-path", "i", "--done-when", "d",
-                    "--validation", "pytest"]) == 0
-    assert cli.run(["edit", "task", "task-host-sandbox", "tags",
-                    '["workspace:desk", "artifact:task", "host:robocop2"]', "--root", str(tmp_path)]) == 0
+    assert (
+        cli.run(
+            [
+                "add",
+                "task",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "Host sandbox",
+                "--goal",
+                "g",
+                "--scope",
+                "s",
+                "--implementation-path",
+                "i",
+                "--done-when",
+                "d",
+                "--validation",
+                "pytest",
+            ]
+        )
+        == 0
+    )
+    assert (
+        cli.run(
+            [
+                "edit",
+                "task",
+                "task-host-sandbox",
+                "tags",
+                '["workspace:desk", "artifact:task", "host:robocop2"]',
+                "--root",
+                str(tmp_path),
+            ]
+        )
+        == 0
+    )
     task = tmp_path / "desk" / "tasks" / "task-host-sandbox.md"
     assert "host:robocop2" in task.read_text(encoding="utf-8")
     capsys.readouterr()
     assert cli.run(["desk", "update", "--root", str(tmp_path)]) == 0
     assert "Tag namespace declaration" not in capsys.readouterr().out
-    checked = subprocess.run(["sldb", "stores", "check", "--store", str(tmp_path / ".sldb")],
-                             capture_output=True, text=True)
+    checked = subprocess.run(
+        ["sldb", "stores", "check", "--store", str(tmp_path / ".sldb")], capture_output=True, text=True
+    )
     assert "host:robocop2" not in checked.stdout + checked.stderr, checked.stdout
     assert "tag" not in "".join(l for l in checked.stdout.splitlines() if "alert" in l and "doc_" not in l).lower()

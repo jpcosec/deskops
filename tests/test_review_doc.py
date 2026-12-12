@@ -8,6 +8,7 @@ written by ``deskops review dispose`` instead), the receipt tracked as
 ``desk update``, and the ``sldb edges show`` anchor link that stays an ``xfail`` until
 sldb GO07 treats ``__doc_anchors__`` as references (``G_SLDB_ANCHORS``).
 """
+
 from __future__ import annotations
 
 import json
@@ -39,9 +40,7 @@ def _env() -> dict[str, str]:
 
 
 def _run(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [*argv], cwd=root, env=_env(), capture_output=True, text=True
-    )
+    return subprocess.run([*argv], cwd=root, env=_env(), capture_output=True, text=True)
 
 
 def _deskops(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
@@ -134,9 +133,7 @@ def test_review_subject_with_doc_prefix_validates() -> None:
 
 
 def test_review_plan_node_subject_ref_is_the_alternative_to_subject() -> None:
-    review = ReviewDoc(
-        **_payload(subject="", subject_ref="desk/drawer/plans/gates-por-tipo/dag.yaml#node:GC02")
-    )
+    review = ReviewDoc(**_payload(subject="", subject_ref="desk/drawer/plans/gates-por-tipo/dag.yaml#node:GC02"))
     assert review.subject == ""
     assert review.subject_ref.endswith("#node:GC02")
 
@@ -169,12 +166,22 @@ def test_review_doc_is_tracked_as_review_doc_in_a_temporary_desk(lifecycle_desk:
     assert status.model == "ReviewDoc"
     assert status.path and path.resolve() == (root / status.path).resolve()
 
-    shown = _sldb(root, "find", "review-task-x-preflight-1", "--in", "physical", "--type", "doc", "--store", ".sldb", "--format", "json")
+    shown = _sldb(
+        root,
+        "find",
+        "review-task-x-preflight-1",
+        "--in",
+        "physical",
+        "--type",
+        "doc",
+        "--store",
+        ".sldb",
+        "--format",
+        "json",
+    )
     assert shown.returncode == 0, shown.stdout + shown.stderr
     results = json.loads(shown.stdout)["results"]
-    assert [(item["name"], item["model"]) for item in results] == [
-        ("review-task-x-preflight-1", "ReviewDoc")
-    ]
+    assert [(item["name"], item["model"]) for item in results] == [("review-task-x-preflight-1", "ReviewDoc")]
 
 
 def test_init_creates_the_reviews_directory(tmp_path: Path) -> None:

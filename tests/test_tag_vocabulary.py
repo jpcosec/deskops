@@ -30,29 +30,83 @@ def test_workspace_desk_is_implied_by_a_deeper_model_tag() -> None:
 
 
 def test_models_validate_tags_through_the_vocabulary() -> None:
-    task = TaskDoc.model_validate({
-        "title": "t", "id": "task-t", "status": "draft", "goal": "g", "scope": "s", "implementation_path": "i",
-        "done_when": "d", "tags": ["workspace:desk", "artifact:task", "host:local", "host:local"],
-    })
+    task = TaskDoc.model_validate(
+        {
+            "title": "t",
+            "id": "task-t",
+            "status": "draft",
+            "goal": "g",
+            "scope": "s",
+            "implementation_path": "i",
+            "done_when": "d",
+            "tags": ["workspace:desk", "artifact:task", "host:local", "host:local"],
+        }
+    )
     assert task.tags == ["host:local"]
 
 
 def test_add_task_writes_no_duplicate_tags(tmp_path: Path) -> None:
     assert main(["init", str(tmp_path)]) == 0
-    assert main([
-        "add", "task", "--root", str(tmp_path), "--title", "Una", "--why", "w", "--goal", "g", "--scope", "s",
-        "--implementation-path", "i", "--done-when", "d", "--validation", "pytest", "--task-type", "task.code",
-    ]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "Una",
+                "--why",
+                "w",
+                "--goal",
+                "g",
+                "--scope",
+                "s",
+                "--implementation-path",
+                "i",
+                "--done-when",
+                "d",
+                "--validation",
+                "pytest",
+                "--task-type",
+                "task.code",
+            ]
+        )
+        == 0
+    )
     text = (tmp_path / "desk" / "tasks" / "task-una.md").read_text(encoding="utf-8")
     assert "workspace:desk" not in text and "artifact:task" not in text
 
 
 def test_tags_migrate_reports_then_rewrites(tmp_path: Path, capsys) -> None:
     assert main(["init", str(tmp_path)]) == 0
-    assert main([
-        "add", "task", "--root", str(tmp_path), "--title", "Una", "--why", "w", "--goal", "g", "--scope", "s",
-        "--implementation-path", "i", "--done-when", "d", "--validation", "pytest", "--task-type", "task.code",
-    ]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "Una",
+                "--why",
+                "w",
+                "--goal",
+                "g",
+                "--scope",
+                "s",
+                "--implementation-path",
+                "i",
+                "--done-when",
+                "d",
+                "--validation",
+                "pytest",
+                "--task-type",
+                "task.code",
+            ]
+        )
+        == 0
+    )
     path = tmp_path / "desk" / "tasks" / "task-una.md"
     old = path.read_text(encoding="utf-8").replace("tags: []", "tags:\n- workspace:desk\n- artifact:task", 1)
     assert "artifact:task" in old
@@ -70,7 +124,9 @@ def test_tags_migrate_reports_then_rewrites(tmp_path: Path, capsys) -> None:
     assert "No document carries" in capsys.readouterr().out
 
 
-def test_tags_migrate_apply_reindexes_a_canonical_document_behind_its_model(tmp_path: Path, capsys, monkeypatch) -> None:
+def test_tags_migrate_apply_reindexes_a_canonical_document_behind_its_model(
+    tmp_path: Path, capsys, monkeypatch
+) -> None:
     from sldb.api import describe_model
 
     from deskops import doc_access
@@ -79,12 +135,37 @@ def test_tags_migrate_apply_reindexes_a_canonical_document_behind_its_model(tmp_
     # The model has not yet said board.tareas when the document is written and indexed.
     monkeypatch.setattr(TaskDoc, "__semantics__", {"type": ["workflow", "task"], "workspace": ["desk"]})
     assert main(["init", str(root)]) == 0
-    assert main([
-        "add", "task", "--root", str(root), "--title", "Una", "--why", "w", "--goal", "g", "--scope", "s",
-        "--implementation-path", "i", "--done-when", "d", "--validation", "pytest", "--task-type", "task.code",
-    ]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(root),
+                "--title",
+                "Una",
+                "--why",
+                "w",
+                "--goal",
+                "g",
+                "--scope",
+                "s",
+                "--implementation-path",
+                "i",
+                "--done-when",
+                "d",
+                "--validation",
+                "pytest",
+                "--task-type",
+                "task.code",
+            ]
+        )
+        == 0
+    )
     monkeypatch.undo()
-    monkeypatch.setattr(TaskDoc, "__semantics__", {"type": ["workflow", "task"], "workspace": ["desk"], "board": ["tareas"]})
+    monkeypatch.setattr(
+        TaskDoc, "__semantics__", {"type": ["workflow", "task"], "workspace": ["desk"], "board": ["tareas"]}
+    )
 
     # sldb keeps the tags it extracted per (path, hash) for the process; a real migration is a fresh one.
     monkeypatch.setattr("sldb.store.semantic_doc_tags._DOC_TAGS", {})

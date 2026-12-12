@@ -72,9 +72,7 @@ def test_write_graph_snapshot_uses_ignored_runtime_path(tmp_path: Path) -> None:
 def test_snapshot_path_helpers_keep_projections_separate(tmp_path: Path) -> None:
     preferred = tmp_path / DEFAULT_SNAPSHOT_PATH
 
-    assert networkx_path_for_snapshot(preferred) == (
-        tmp_path / ".sldb_cache/graphs/deskops.nx.json"
-    )
+    assert networkx_path_for_snapshot(preferred) == (tmp_path / ".sldb_cache/graphs/deskops.nx.json")
 
 
 def test_the_project_graph_view_is_what_the_built_snapshot_reads_back(tmp_path: Path) -> None:
@@ -94,7 +92,9 @@ def test_the_project_graph_view_is_what_the_built_snapshot_reads_back(tmp_path: 
 
     assert nodes(live) == nodes(built)
     assert live.edges == built.edges
-    assert ("task:desk/tasks/task-source.md", "atom:atom-existing", "references") in {(e.source, e.target, e.role) for e in live.edges}
+    assert ("task:desk/tasks/task-source.md", "atom:atom-existing", "references") in {
+        (e.source, e.target, e.role) for e in live.edges
+    }
 
 
 def write(path: Path, content: str) -> None:

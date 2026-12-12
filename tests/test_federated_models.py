@@ -17,9 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _deskops_model_entries(store_path: Path) -> list:
     return [
-        entry
-        for entry in load_store_index(store_path).models
-        if (entry.model_ref or "").startswith("deskops.models:")
+        entry for entry in load_store_index(store_path).models if (entry.model_ref or "").startswith("deskops.models:")
     ]
 
 

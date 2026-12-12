@@ -25,11 +25,15 @@ def _git(cwd: Path, *argv: str) -> str:
     return result.stdout.strip()
 
 
-def _cli(root: Path, *argv: str, env: dict[str, str] | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
+def _cli(
+    root: Path, *argv: str, env: dict[str, str] | None = None, check: bool = True
+) -> subprocess.CompletedProcess[str]:
     full_env = {k: v for k, v in os.environ.items() if not k.startswith("DESKOPS_")}
     full_env["PYTHONPATH"] = str(ROOT) + os.pathsep + full_env.get("PYTHONPATH", "")
     full_env.update(env or {})
-    result = subprocess.run([sys.executable, "-m", "deskops", *argv], cwd=root, capture_output=True, text=True, env=full_env)
+    result = subprocess.run(
+        [sys.executable, "-m", "deskops", *argv], cwd=root, capture_output=True, text=True, env=full_env
+    )
     if check:
         assert result.returncode == 0, result.stderr or result.stdout
     return result
@@ -66,13 +70,36 @@ def _build(tmp_path: Path) -> tuple[Path, Path]:
     _git(root, "commit", "-q", "-m", "seed")
     _cli(root, "init", str(root))
     _cli(
-        root, "add", "atom", "--root", str(root), "--title", "Integrate evidence", "--five-wh-one-plus", "what",
-        "--answer", "The integration is exercised against a bare remote.",
+        root,
+        "add",
+        "atom",
+        "--root",
+        str(root),
+        "--title",
+        "Integrate evidence",
+        "--five-wh-one-plus",
+        "what",
+        "--answer",
+        "The integration is exercised against a bare remote.",
     )
     _cli(
-        root, "add", "task", "--root", str(root),
-        json.dumps({"id": TASK, "title": "Foo", "goal": "g", "scope": "s", "implementation_path": "i",
-                    "done_when": "d", "validation": ["pytest"], "task_type": "task.code"}),
+        root,
+        "add",
+        "task",
+        "--root",
+        str(root),
+        json.dumps(
+            {
+                "id": TASK,
+                "title": "Foo",
+                "goal": "g",
+                "scope": "s",
+                "implementation_path": "i",
+                "done_when": "d",
+                "validation": ["pytest"],
+                "task_type": "task.code",
+            }
+        ),
     )
     accept_receipts(root, TASK)
     _write(root / "tests" / "test_smoke.py", "def test_smoke():\n    assert True\n")
@@ -89,17 +116,35 @@ def _build(tmp_path: Path) -> tuple[Path, Path]:
     _git(root, "commit", "-q", "-m", "feature")
     code = _git(root, "rev-parse", "HEAD")
     _cli(
-        root, "edit", "task", TASK, "references",
+        root,
+        "edit",
+        "task",
+        TASK,
+        "references",
         json.dumps(["desk/atoms/atom-integrate-evidence.md", "pytest tests/test_smoke.py::test_smoke", code]),
-        "--root", str(root),
+        "--root",
+        str(root),
     )
-    _cli(root, "edit", "task", TASK, "files", json.dumps(["desk/atoms/atom-integrate-evidence.md"]), "--root", str(root))
+    _cli(
+        root, "edit", "task", TASK, "files", json.dumps(["desk/atoms/atom-integrate-evidence.md"]), "--root", str(root)
+    )
     unclosed = tmp_path.parent / (tmp_path.name + "-unclosed")
     shutil.copytree(tmp_path, unclosed, symlinks=True)
     _cli(root, "closeout", "verify", "--root", str(root), "--task", TASK, check=False)
     _cli(
-        root, "closeout", "commit", "--root", str(root), "--task", TASK, "--no-run",
-        "--reason", "integrate test", "--paths", "desk", ".sldb",
+        root,
+        "closeout",
+        "commit",
+        "--root",
+        str(root),
+        "--task",
+        TASK,
+        "--no-run",
+        "--reason",
+        "integrate test",
+        "--paths",
+        "desk",
+        ".sldb",
     )
     return unclosed, tmp_path
 
@@ -224,7 +269,15 @@ def test_task_from_env_is_equivalent(closed: Path, tmp_path: Path) -> None:
     root = closed
     tmp = tmp_path / "tmpdir"
     tmp.mkdir()
-    result = _cli(root, "integrate", "--task-from-env", "--root", ".", env={"DESKOPS_TASK_ID": TASK, "TMPDIR": str(tmp)}, check=False)
+    result = _cli(
+        root,
+        "integrate",
+        "--task-from-env",
+        "--root",
+        ".",
+        env={"DESKOPS_TASK_ID": TASK, "TMPDIR": str(tmp)},
+        check=False,
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.startswith("integrado ")
     assert _remote_head(root) == _git(root, "rev-parse", "HEAD")
@@ -362,7 +415,16 @@ def test_an_unclosed_task_exits_2(unclosed: Path, tmp_path: Path) -> None:
 
 def test_a_closed_task_without_code_commit_exits_2(unclosed: Path, tmp_path: Path) -> None:
     root = unclosed
-    _cli(root, "edit", "task", TASK, "references", json.dumps(["desk/atoms/atom-integrate-evidence.md"]), "--root", str(root))
+    _cli(
+        root,
+        "edit",
+        "task",
+        TASK,
+        "references",
+        json.dumps(["desk/atoms/atom-integrate-evidence.md"]),
+        "--root",
+        str(root),
+    )
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "refs")
     _git(root, "commit", "-q", "--allow-empty", "-m", f"closeout: {TASK}")
@@ -441,8 +503,16 @@ def test_a_tip_already_on_the_remote_is_a_noop(closed: Path, tmp_path: Path) -> 
 
 def _dangling_closeout(root: Path) -> str:
     """Amend the closeout commit so it carries a task with a dangling file reference; returns the tip."""
-    other = {"id": "task-old", "title": "Old", "goal": "g", "scope": "s", "implementation_path": "i",
-             "done_when": "d", "validation": ["pytest"], "task_type": "task.code"}
+    other = {
+        "id": "task-old",
+        "title": "Old",
+        "goal": "g",
+        "scope": "s",
+        "implementation_path": "i",
+        "done_when": "d",
+        "validation": ["pytest"],
+        "task_type": "task.code",
+    }
     _cli(root, "add", "task", "--root", str(root), json.dumps(other))
     _cli(root, "edit", "task", "task-old", "files", json.dumps(["desk/ghost-absent.md"]), "--root", str(root))
     _git(root, "add", "desk", ".sldb")
@@ -555,7 +625,9 @@ def _pr_setup(root: Path, tmp_path: Path) -> tuple[Path, Path, dict[str, str]]:
     base_commit = _find(root, "base")
     _git(remote, "update-ref", "refs/heads/dev", base_commit)
     hook = remote / "hooks" / "pre-receive"
-    hook.write_text('#!/bin/sh\nwhile read old new ref; do [ "$ref" = refs/heads/dev ] && { echo protected >&2; exit 1; }; done\nexit 0\n')
+    hook.write_text(
+        '#!/bin/sh\nwhile read old new ref; do [ "$ref" = refs/heads/dev ] && { echo protected >&2; exit 1; }; done\nexit 0\n'
+    )
     hook.chmod(0o755)
     _git(root, "branch", "dev", base_commit)
     _git(root, "checkout", "-q", "-B", f"task/{TASK}", BRANCH)
@@ -617,7 +689,9 @@ def test_pr_mode_dry_run_pushes_nothing(closed: Path, tmp_path: Path) -> None:
     assert not log.exists()
 
 
-def test_pr_mode_runs_on_the_task_worktree_and_leaves_the_main_checkout_branch_alone(closed: Path, tmp_path: Path) -> None:
+def test_pr_mode_runs_on_the_task_worktree_and_leaves_the_main_checkout_branch_alone(
+    closed: Path, tmp_path: Path
+) -> None:
     root = closed
     remote, log, env = _pr_setup(root, tmp_path)
     _git(root, "checkout", "-q", BRANCH)  # the main checkout stays on its branch; task/<id> is not checked out
@@ -654,7 +728,9 @@ def test_suite_gets_basetemp_inside_work(tmp_path: Path, monkeypatch: pytest.Mon
     assert probe.read_text(encoding="utf-8").strip() == f"--basetemp={work}/pytest"
 
 
-def test_stale_integrate_dirs_are_removed_under_the_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_stale_integrate_dirs_are_removed_under_the_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     from deskops import integrate
 
     tmpdir = tmp_path / "tmp"
@@ -789,4 +865,3 @@ def test_undeclared_phase_exits_2(closed: Path) -> None:
     result = _integrate_phase(root)
     assert result.returncode == 2
     assert f"la fase {PHASE} no esta declarada" in result.stdout
-

@@ -8,6 +8,7 @@ from deskops.cli.main import main
 from deskops.config import DeskConfig
 from deskops.constants import CURRENT_DESK_FORMAT
 
+
 def test_load_desk_config_defaults(tmp_path: Path):
     desk = tmp_path / "desk"
     desk.mkdir()
@@ -16,10 +17,11 @@ def test_load_desk_config_defaults(tmp_path: Path):
     assert config.versions.desk_format == CURRENT_DESK_FORMAT
     assert not config.sandbox.enabled
 
+
 def test_load_desk_config_from_json(tmp_path: Path):
     desk = tmp_path / "desk"
     desk.mkdir()
-    (desk / "config.json").write_text('''
+    (desk / "config.json").write_text("""
     {
         "project_identity": "test-repo",
         "sandbox": {
@@ -27,16 +29,17 @@ def test_load_desk_config_from_json(tmp_path: Path):
             "sandbox_root": "/tmp/test"
         }
     }
-    ''')
+    """)
     config = DeskConfig.load(desk)
     assert config.project_identity == "test-repo"
     assert config.sandbox.enabled is True
     assert config.sandbox.sandbox_root == "/tmp/test"
 
+
 def test_load_desk_config_local_override(tmp_path: Path):
     desk = tmp_path / "desk"
     desk.mkdir()
-    (desk / "config.json").write_text('''
+    (desk / "config.json").write_text("""
     {
         "project_identity": "test-repo",
         "sandbox": {
@@ -44,14 +47,14 @@ def test_load_desk_config_local_override(tmp_path: Path):
             "sandbox_root": "/tmp/test"
         }
     }
-    ''')
-    (desk / "config.local.json").write_text('''
+    """)
+    (desk / "config.local.json").write_text("""
     {
         "sandbox": {
             "enabled": true
         }
     }
-    ''')
+    """)
     config = DeskConfig.load(desk)
     assert config.project_identity == "test-repo"
     assert config.sandbox.enabled is True
@@ -61,21 +64,21 @@ def test_load_desk_config_local_override(tmp_path: Path):
 def test_load_desk_config_deep_merges_nested_versions(tmp_path: Path):
     desk = tmp_path / "desk"
     desk.mkdir()
-    (desk / "config.json").write_text('''
+    (desk / "config.json").write_text("""
     {
         "versions": {
             "desk_format": "1.0.0",
             "model_version": "1.0.0"
         }
     }
-    ''')
-    (desk / "config.local.json").write_text('''
+    """)
+    (desk / "config.local.json").write_text("""
     {
         "versions": {
             "model_version": "2.0.0"
         }
     }
-    ''')
+    """)
 
     config = DeskConfig.load(desk)
 
@@ -116,7 +119,9 @@ def test_config_set_local_writes_a_nested_key_that_load_takes_over_config_json(t
     (desk / "config.json").write_text(versioned, encoding="utf-8")
     assert main(["config", "set", "--local", "sandbox.sandbox_root", "/mnt/ssd/work", "--root", str(tmp_path)]) == 0
     assert "sandbox.sandbox_root" in capsys.readouterr().out
-    assert json.loads((desk / "config.local.json").read_text(encoding="utf-8")) == {"sandbox": {"sandbox_root": "/mnt/ssd/work"}}
+    assert json.loads((desk / "config.local.json").read_text(encoding="utf-8")) == {
+        "sandbox": {"sandbox_root": "/mnt/ssd/work"}
+    }
     assert (desk / "config.json").read_text(encoding="utf-8") == versioned
     loaded = DeskConfig.load(desk)
     assert loaded.project_identity == "x"
@@ -167,10 +172,15 @@ def test_a_checkout_without_config_local_still_loads_and_dispatch_names_what_is_
     desk = tmp_path / "desk"
     desk.mkdir()
     role = {"role": "r", "harness": "pi", "model_alias": "m"}
-    (desk / "config.json").write_text(json.dumps({
-        "dispatch": {"runtime": "scion", "project": "p", "roles": {"executor": role, "tester": role}},
-        "integrate": {"remote_url": "origin", "branch": "main"},
-    }), encoding="utf-8")
+    (desk / "config.json").write_text(
+        json.dumps(
+            {
+                "dispatch": {"runtime": "scion", "project": "p", "roles": {"executor": role, "tester": role}},
+                "integrate": {"remote_url": "origin", "branch": "main"},
+            }
+        ),
+        encoding="utf-8",
+    )
 
     config = DeskConfig.load(desk)
     assert config.dispatch.missing_runtime_fields() == ["workspace", "templates_dir", "context_file"]

@@ -103,7 +103,11 @@ def stale_semantic_documents(root: Path) -> dict[str, list[tuple[str, str]]]:
         if model is None:
             continue
         wanted = set(flatten_model_semantics(model))
-        behind = [(doc.name, doc.path) for doc in describe_model(store, name, doc_access.package_pythonpath()).documents if not wanted <= set(doc.semantic_tags)]
+        behind = [
+            (doc.name, doc.path)
+            for doc in describe_model(store, name, doc_access.package_pythonpath()).documents
+            if not wanted <= set(doc.semantic_tags)
+        ]
         if behind:
             stale[name] = behind
     return stale

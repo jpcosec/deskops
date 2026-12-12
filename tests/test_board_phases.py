@@ -1,4 +1,5 @@
 """BoardDoc declares DAG phases: tasks per phase and the phase integration."""
+
 import pytest
 from pydantic import ValidationError
 
@@ -12,11 +13,16 @@ def board(**extra):
 
 
 def test_two_phases_round_trip_through_render_and_extract():
-    doc = board(phases=[
-        Phase(id="p1", tasks=["task-a", "task-b"],
-              integration=PhaseIntegration(validation=["pytest -q"], closing_commit="close p1")),
-        Phase(id="p2", tasks=["task-c"]),
-    ])
+    doc = board(
+        phases=[
+            Phase(
+                id="p1",
+                tasks=["task-a", "task-b"],
+                integration=PhaseIntegration(validation=["pytest -q"], closing_commit="close p1"),
+            ),
+            Phase(id="p2", tasks=["task-c"]),
+        ]
+    )
     parsed = Validator(BoardDoc).extract(render_model_markdown(BoardDoc, doc.render_payload()))
     assert BoardDoc(**{**parsed, "title": "B", "purpose": "p"}).phases == doc.phases
 

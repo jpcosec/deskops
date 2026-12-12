@@ -37,9 +37,7 @@ def _runnable_blocks(text: str) -> list[str]:
 
 
 def _git(root: Path, *argv: str, env: dict[str, str] | None = None) -> None:
-    subprocess.run(
-        ["git", *argv], cwd=root, env=env, check=True, capture_output=True, text=True
-    )
+    subprocess.run(["git", *argv], cwd=root, env=env, check=True, capture_output=True, text=True)
 
 
 def _sandbox(tmp_path: Path) -> tuple[Path, Path, dict[str, str]]:
@@ -54,7 +52,7 @@ def _sandbox(tmp_path: Path) -> tuple[Path, Path, dict[str, str]]:
     # this checkout. A bare console script would resolve to an installed copy.
     shim = bin_dir / "deskops"
     shim.write_text(
-        "#!/bin/sh\n" f"exec {shlex.quote(sys.executable)} -m deskops \"$@\"\n",
+        f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -m deskops "$@"\n',
         encoding="utf-8",
     )
     shim.chmod(0o755)
@@ -89,8 +87,7 @@ def test_operator_manual_runnable_examples_execute_in_order(tmp_path: Path) -> N
 
     blocks = _runnable_blocks(MANUAL.read_text(encoding="utf-8"))
     assert len(blocks) >= MINIMUM_RUNNABLE_BLOCKS, (
-        f"expected at least {MINIMUM_RUNNABLE_BLOCKS} runnable blocks in {MANUAL}, "
-        f"found {len(blocks)}"
+        f"expected at least {MINIMUM_RUNNABLE_BLOCKS} runnable blocks in {MANUAL}, found {len(blocks)}"
     )
 
     root, _home, env = _sandbox(tmp_path)

@@ -97,11 +97,47 @@ def test_editing_an_unreadable_pill_refuses_instead_of_erasing_it(tmp_path: Path
 
 def _atom_root(tmp_path: Path, capsys) -> Path:
     assert main(["init", str(tmp_path)]) == 0
-    assert main(["atoms", "add-namespace", "tipo", "--root", str(tmp_path), "--meaning", "m",
-                 "--use-when", "u", "--do-not-use-when", "d", "--example", "tipo:x"]) == 0
-    assert main(["add", "atom", "--root", str(tmp_path), "--title", "Etapa", "--five-wh-one-plus", "what",
-                 "--tags", "tipo:etapa", "--provenance", "src/x.py",
-                 "--answer", "Responde: algo [escribe:: [[atom-t]]] Detalle: specs/x.md."]) == 0
+    assert (
+        main(
+            [
+                "atoms",
+                "add-namespace",
+                "tipo",
+                "--root",
+                str(tmp_path),
+                "--meaning",
+                "m",
+                "--use-when",
+                "u",
+                "--do-not-use-when",
+                "d",
+                "--example",
+                "tipo:x",
+            ]
+        )
+        == 0
+    )
+    assert (
+        main(
+            [
+                "add",
+                "atom",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "Etapa",
+                "--five-wh-one-plus",
+                "what",
+                "--tags",
+                "tipo:etapa",
+                "--provenance",
+                "src/x.py",
+                "--answer",
+                "Responde: algo [escribe:: [[atom-t]]] Detalle: specs/x.md.",
+            ]
+        )
+        == 0
+    )
     capsys.readouterr()
     return tmp_path
 

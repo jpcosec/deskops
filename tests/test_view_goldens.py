@@ -41,7 +41,9 @@ def _view_json(capsys: pytest.CaptureFixture[str], root: Path, argv: list[str]) 
 def test_view_json_goldens(view_desk: Path, capsys: pytest.CaptureFixture[str], request: pytest.FixtureRequest) -> None:
     update = request.config.getoption("--update-golden")
     for name, argv in VIEWS.items():
-        actual = json.dumps(normalize_view(_view_json(capsys, view_desk, argv), view_desk), indent=2, sort_keys=True) + "\n"
+        actual = (
+            json.dumps(normalize_view(_view_json(capsys, view_desk, argv), view_desk), indent=2, sort_keys=True) + "\n"
+        )
         path = GOLDEN_DIR / f"{name}.json"
         if update:
             path.write_text(actual, encoding="utf-8")

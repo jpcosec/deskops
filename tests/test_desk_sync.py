@@ -10,6 +10,7 @@ import yaml
 from types import SimpleNamespace
 from deskops.bootstrap import SLDBBootstrap
 
+
 def test_desk_update_command(tmp_path: Path):
     # Setup desk
     cli = CLI()
@@ -20,32 +21,44 @@ def test_desk_update_command(tmp_path: Path):
 
     # Create untracked file
     untracked_path = desk_dir / "tasks" / "task-untracked.md"
-    untracked_path.write_text("---\nid: task-untracked\nstatus: draft\ntags: []\n---\n# Untracked\n\n## Rationale\n\n## Goal\n")
+    untracked_path.write_text(
+        "---\nid: task-untracked\nstatus: draft\ntags: []\n---\n# Untracked\n\n## Rationale\n\n## Goal\n"
+    )
 
     # Create tracked file then modify it to make hash stale
     tracked_path = desk_dir / "tasks" / "task-stale.md"
     tracked_path.write_text("---\nid: task-stale\nstatus: draft\ntags: []\n---\n# Stale\n\n## Rationale\n\n## Goal\n")
     track_document_file(
-        store_dir, "TaskDoc", tracked_path, name="task-stale",
-        pythonpath=str(Path(__file__).resolve().parents[1]), force=True
+        store_dir,
+        "TaskDoc",
+        tracked_path,
+        name="task-stale",
+        pythonpath=str(Path(__file__).resolve().parents[1]),
+        force=True,
     )
-    tracked_path.write_text("---\nid: task-stale\nstatus: draft\ntags: []\n---\n# Stale modified\n\n## Rationale\n\n## Goal\n")
+    tracked_path.write_text(
+        "---\nid: task-stale\nstatus: draft\ntags: []\n---\n# Stale modified\n\n## Rationale\n\n## Goal\n"
+    )
 
     # Unregister a model
     store_idx = store_dir / "core" / "store_index.yaml"
     if not store_idx.exists():
-        # Maybe it's json? No, sldb uses yaml for store_index now. 
+        # Maybe it's json? No, sldb uses yaml for store_index now.
         # But if not, we can just use bootstrap logic.
         store_idx = store_dir / "index.json"
     if store_idx.exists():
         if store_idx.suffix == ".yaml":
-            with open(store_idx) as f: data = yaml.safe_load(f)
+            with open(store_idx) as f:
+                data = yaml.safe_load(f)
             data["models"] = [m for m in data["models"] if m["name"] != "DeskFAQDoc"]
-            with open(store_idx, "w") as f: yaml.safe_dump(data, f)
+            with open(store_idx, "w") as f:
+                yaml.safe_dump(data, f)
         else:
-            with open(store_idx) as f: data = json.load(f)
+            with open(store_idx) as f:
+                data = json.load(f)
             data["models"] = [m for m in data["models"] if m["name"] != "DeskFAQDoc"]
-            with open(store_idx, "w") as f: json.dump(data, f)
+            with open(store_idx, "w") as f:
+                json.dump(data, f)
 
     # Test update (dry run)
     assert cli.run(["desk", "update", "--root", str(tmp_path)]) == 1
@@ -55,7 +68,6 @@ def test_desk_update_command(tmp_path: Path):
 
     # Ensure it's clean now
     assert cli.run(["desk", "update", "--root", str(tmp_path)]) == 0
-
 
 
 def test_desk_update_untracks_a_document_whose_file_is_gone(tmp_path: Path) -> None:
@@ -69,10 +81,23 @@ def test_desk_update_untracks_a_document_whose_file_is_gone(tmp_path: Path) -> N
     from sldb.api.model_registry.model_reference import resolve_model_ref
 
     assert main(["init", str(tmp_path)]) == 0
-    assert main(
-        ["add", "atom", "--root", str(tmp_path), "--title", "Gone soon",
-         "--five-wh-one-plus", "what", "--answer", "Answered."]
-    ) == 0
+    assert (
+        main(
+            [
+                "add",
+                "atom",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "Gone soon",
+                "--five-wh-one-plus",
+                "what",
+                "--answer",
+                "Answered.",
+            ]
+        )
+        == 0
+    )
 
     atom = tmp_path / "desk" / "atoms" / "atom-gone-soon.md"
     assert atom.exists()
@@ -81,9 +106,7 @@ def test_desk_update_untracks_a_document_whose_file_is_gone(tmp_path: Path) -> N
     assert main(["desk", "update", "--root", str(tmp_path)]) != 0
     assert main(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
 
-    diagnosis = diagnose_store(
-        tmp_path / ".sldb", resolve_model_ref, project_root=tmp_path, pythonpath=str(tmp_path)
-    )
+    diagnosis = diagnose_store(tmp_path / ".sldb", resolve_model_ref, project_root=tmp_path, pythonpath=str(tmp_path))
     notes = [doc.note.value for model in diagnosis.models for doc in model.documents]
     assert "missing" not in notes
 
@@ -129,18 +152,21 @@ def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys)
     from sldb.api import describe_model
 
     assert main(["init", str(tmp_path)]) == 0
-    assert main(
-        [
-            "add",
-            "faq-doc",
-            "--root",
-            str(tmp_path),
-            "--title",
-            "Legacy FAQ",
-            "--body",
-            "Question?\n\nAnswer.",
-        ]
-    ) == 0
+    assert (
+        main(
+            [
+                "add",
+                "faq-doc",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "Legacy FAQ",
+                "--body",
+                "Question?\n\nAnswer.",
+            ]
+        )
+        == 0
+    )
     faq_path = tmp_path / "desk" / "faq" / "faq-legacy-faq.md"
     original = faq_path.read_bytes()
     capsys.readouterr()
@@ -157,9 +183,9 @@ def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys)
 
     names = {
         model["name"]
-        for model in yaml.safe_load(
-            (tmp_path / ".sldb" / "core" / "store_index.yaml").read_text(encoding="utf-8")
-        )["models"]
+        for model in yaml.safe_load((tmp_path / ".sldb" / "core" / "store_index.yaml").read_text(encoding="utf-8"))[
+            "models"
+        ]
     }
     assert "DeskFAQDoc" in names
     assert "FAQDoc" not in names
@@ -196,6 +222,8 @@ def test_desk_update_does_not_call_the_owner_store_models_copies(tmp_path: Path,
     monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: owner)
     main(["desk", "update", "--root", str(tmp_path)])
     assert "Copied deskops models" not in capsys.readouterr().out
+
+
 def test_desk_update_apply_resigns_a_moved_model_contract(tmp_path: Path, capsys) -> None:
     from deskops.cli.main import main
     from sldb.store.hashing import hash_model_contract
@@ -234,7 +262,9 @@ def test_declared_includes_treat_extra_boards_in_tasks_as_boards(tmp_path: Path)
 
     pending = pending_desk_includes(tmp_path)
     assert ("BoardDoc", "desk/tasks/board-compromisos-26-10.md") in pending
-    assert not any(path.startswith("desk/tasks/task-") for _model, path in pending), "tasks are tracked by their own paths"
+    assert not any(path.startswith("desk/tasks/task-") for _model, path in pending), (
+        "tasks are tracked by their own paths"
+    )
     # Without a store, the lifecycle graph (CC31), the activation rules (CC32) and the seeded
     # Board (CC35b d1) the scaffold wrote are pending too.
     assert [row for row in pending if row[0] not in ("RelationTypeDoc", "RelationDoc", "RitualDoc", "RuleDoc")] == [

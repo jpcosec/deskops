@@ -29,6 +29,7 @@ SUPERVISOR_ROLE = {
     "body": "# Workflow Supervisor\n\nUse this skill when your role is **supervisor**.",
 }
 
+
 def test_role_doc_roundtrips_and_preserves_body() -> None:
     rendered = render_model_markdown(RoleDoc, SUPERVISOR_ROLE)
     extracted = extract_model_data(RoleDoc, rendered)
@@ -38,10 +39,13 @@ def test_role_doc_roundtrips_and_preserves_body() -> None:
     assert "# Workflow Supervisor" in rendered
     assert "Use this skill when your role is **supervisor**." in rendered
 
+
 def test_materialize_renders_role_docs_to_out_dir_and_drift_checks(tmp_path: Path, capsys) -> None:
     role_dir = tmp_path / "desk" / "roles"
     role_dir.mkdir(parents=True)
-    (role_dir / "deskops-supervisor.md").write_text(render_model_markdown(RoleDoc, SUPERVISOR_ROLE) + "\n", encoding="utf-8")
+    (role_dir / "deskops-supervisor.md").write_text(
+        render_model_markdown(RoleDoc, SUPERVISOR_ROLE) + "\n", encoding="utf-8"
+    )
     # A tracked RuntimeProfileDoc for the role's kind is required for a clean
     # drift check (see drift_check_runtime_bindings); without one the check
     # correctly reports "missing runtime profile for kind 'pi'".
@@ -81,6 +85,7 @@ def test_materialize_renders_role_docs_to_out_dir_and_drift_checks(tmp_path: Pat
     assert drifted == 1
     assert "Drift findings:" in drifted_out.out
     assert str(output_path) in drifted_out.out
+
 
 def test_extract_doc_nodes_includes_role_docs(tmp_path: Path) -> None:
     role_path = tmp_path / "desk" / "roles" / "deskops-supervisor.md"

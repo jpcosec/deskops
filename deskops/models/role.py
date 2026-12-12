@@ -1,6 +1,7 @@
 from pydantic import Field
 from sldb import StructuredNLDoc
 
+
 class RoleDoc(StructuredNLDoc):
     model_config = {"extra": "forbid"}
     # `deskops add role --name <slug>` builds the id from the name. Role files keep

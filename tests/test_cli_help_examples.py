@@ -32,9 +32,7 @@ from deskops.operations import ARTIFACT_SUBJECTS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-m", "deskops"]
-ADD_KINDS = sorted(
-    str(meta["subject"]) for meta in ARTIFACT_SUBJECTS.values() if meta.get("create") is not False
-)
+ADD_KINDS = sorted(str(meta["subject"]) for meta in ARTIFACT_SUBJECTS.values() if meta.get("create") is not False)
 
 
 def _env() -> dict[str, str]:
@@ -45,9 +43,7 @@ def _env() -> dict[str, str]:
 
 
 def _run(root: Path, argv: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [*CLI, *argv], cwd=root, env=_env(), capture_output=True, text=True
-    )
+    return subprocess.run([*CLI, *argv], cwd=root, env=_env(), capture_output=True, text=True)
 
 
 def _help(*prefix: str) -> str:
@@ -93,15 +89,12 @@ def _run_examples(root: Path, examples: list[str]) -> None:
             accept_receipts(root, argv[2])
         result = _run(root, argv)
         assert result.returncode == 0, (
-            f"help example failed: {example}\n"
-            f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+            f"help example failed: {example}\nstdout:\n{result.stdout}\nstderr:\n{result.stderr}"
         )
 
 
 def _git(root: Path, *argv: str) -> None:
-    subprocess.run(
-        ["git", *argv], cwd=root, env=_env(), check=True, capture_output=True, text=True
-    )
+    subprocess.run(["git", *argv], cwd=root, env=_env(), check=True, capture_output=True, text=True)
 
 
 def _fresh_repo(tmp_path: Path) -> Path:

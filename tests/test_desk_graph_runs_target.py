@@ -16,12 +16,7 @@ def _materialization(root: Path, target: str) -> None:
     path = root / "desk" / "materializations" / "materialization-run-output.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        "---\n"
-        "id: materialization-run-output\n"
-        "title: run output\n"
-        f"target_identity: {target}\n"
-        "---\n\n"
-        "# run output\n",
+        f"---\nid: materialization-run-output\ntitle: run output\ntarget_identity: {target}\n---\n\n# run output\n",
         encoding="utf-8",
     )
 

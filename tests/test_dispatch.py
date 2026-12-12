@@ -55,7 +55,10 @@ class Env:
     def cli(self, *argv: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, "-m", "deskops", *argv, "--root", "."],
-            cwd=self.root, capture_output=True, text=True, env=self.env,
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+            env=self.env,
         )
 
     def calls(self) -> list[list[str]]:
@@ -78,25 +81,59 @@ def env(lifecycle_desk: Path, tmp_path: Path) -> Env:
     for sub in ("src/deskops", "sldbsrc/sldb"):
         (tmp_path / sub).mkdir(parents=True)
     context = tmp_path / "context.json"
-    context.write_text(json.dumps({
-        "project": "proj", "workspace_root": str(tmp_path), "desk_root": str(root),
-        "source_root": str(tmp_path / "src"), "sldb_root": str(tmp_path / "sldbsrc"),
-    }))
+    context.write_text(
+        json.dumps(
+            {
+                "project": "proj",
+                "workspace_root": str(tmp_path),
+                "desk_root": str(root),
+                "source_root": str(tmp_path / "src"),
+                "sldb_root": str(tmp_path / "sldbsrc"),
+            }
+        )
+    )
     for name in ("disp-executor", "disp-tester"):
-        added = e.cli("add", "role", "--name", name, "--kind", "claude", "--description", f"{name}.", "--body", f"# {name}\n")
+        added = e.cli(
+            "add", "role", "--name", name, "--kind", "claude", "--description", f"{name}.", "--body", f"# {name}\n"
+        )
         assert added.returncode == 0, added.stdout + added.stderr
-    added = e.cli("add", "runtime-profile", "--title", "Claude on Scion", "--kind", "claude",
-                  "--binary", "claude", "--status", "active", "--tools-flag=--allowedTools")
+    added = e.cli(
+        "add",
+        "runtime-profile",
+        "--title",
+        "Claude on Scion",
+        "--kind",
+        "claude",
+        "--binary",
+        "claude",
+        "--status",
+        "active",
+        "--tools-flag=--allowedTools",
+    )
     assert added.returncode == 0, added.stdout + added.stderr
-    added = e.cli("add", "task", "--title", "Dispatch me", "--goal", "g", "--scope", "s",
-                  "--validation", "pytest", "--task-type", "task.code")
+    added = e.cli(
+        "add",
+        "task",
+        "--title",
+        "Dispatch me",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--validation",
+        "pytest",
+        "--task-type",
+        "task.code",
+    )
     assert added.returncode == 0, added.stdout + added.stderr
     config = {
         "project_identity": "dispatch-test",
         "queue_min_available_gb": 0,
         "queue_max_psi_avg60": 1000,
         "dispatch": {
-            "project": "proj", "workspace": str(tmp_path), "templates_dir": str(tmp_path / "templates"),
+            "project": "proj",
+            "workspace": str(tmp_path),
+            "templates_dir": str(tmp_path / "templates"),
             "context_file": str(context),
             "roles": {
                 "executor": _role_config("role-disp-executor", env_config=str(tmp_path / "env.yaml")),
@@ -125,7 +162,13 @@ def test_start_executor(env: Env, tmp_path: Path) -> None:
     run_dir = f"runs/subagents/exec-{name}"
     assert result.stdout.strip() == f"agente {name} run_dir {run_dir}"
     assert env.calls()[0] == ["list", "--project", "proj", "--format", "json"]
-    assert ["templates", "sync", str((tmp_path / "templates" / "disp-executor").resolve()), "--project", "proj"] in env.calls()
+    assert [
+        "templates",
+        "sync",
+        str((tmp_path / "templates" / "disp-executor").resolve()),
+        "--project",
+        "proj",
+    ] in env.calls()
     prompt_file = (env.root / run_dir / "prompt.md").resolve()
     assert start[2] == (
         f"Tu encargo esta en el archivo {prompt_file}. "
@@ -164,7 +207,13 @@ def test_start_tester_run_dir_has_testing_suffix(env: Env, tmp_path: Path) -> No
     assert result.stdout.strip() == f"agente {name} run_dir {run_dir}"
     assert start[start.index("--config") + 1] == str(tmp_path / "templates" / "disp-tester" / "scion-env.yaml")
     assert (env.root / run_dir / "prompt.md").is_file() and (env.root / run_dir / "run.md").is_file()
-    assert ["templates", "sync", str((tmp_path / "templates" / "disp-tester").resolve()), "--project", "proj"] in env.calls()
+    assert [
+        "templates",
+        "sync",
+        str((tmp_path / "templates" / "disp-tester").resolve()),
+        "--project",
+        "proj",
+    ] in env.calls()
     assert (tmp_path / "templates" / "disp-tester").is_dir()
 
 
@@ -277,9 +326,17 @@ def test_a_failed_launch_does_not_spend_the_attempt(env: Env, failure: str) -> N
 def test_an_agent_left_in_error_phase_is_deleted_and_does_not_spend_the_attempt(env: Env) -> None:
     _committed_desk(env)
     identity = subprocess.run(
-        [sys.executable, "-c", "from pathlib import Path; from deskops.runtime.scion import scion_child_identity as s; "
-         f"print(s(Path('desk/tasks/{TASK}.md'), 'executor', 1)['name'])"],
-        cwd=env.root, capture_output=True, text=True, env=env.env, check=True,
+        [
+            sys.executable,
+            "-c",
+            "from pathlib import Path; from deskops.runtime.scion import scion_child_identity as s; "
+            f"print(s(Path('desk/tasks/{TASK}.md'), 'executor', 1)['name'])",
+        ],
+        cwd=env.root,
+        capture_output=True,
+        text=True,
+        env=env.env,
+        check=True,
     ).stdout.strip()
     env.agents({"name": identity, "phase": "error", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
     result = env.cli("dispatch", "start", "executor", "--task", TASK)
@@ -330,7 +387,11 @@ def test_reap(env: Env) -> None:
         {"name": "deskops-e-act", "phase": "running", "activity": "blocked", "labels": labels("executor")},
         {"name": "deskops-t-aaa", "phase": "running", "activity": "working", "labels": labels("tester")},
         {"name": "deskops-e-live", "phase": "running", "activity": "working", "labels": labels("executor")},
-        {"name": "unrelated", "phase": "stopped", "labels": {"deskops.task_id": "task-other", "deskops.role": "executor"}},
+        {
+            "name": "unrelated",
+            "phase": "stopped",
+            "labels": {"deskops.task_id": "task-other", "deskops.role": "executor"},
+        },
     )
     result = env.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 4, result.stdout + result.stderr
@@ -348,13 +409,17 @@ def test_reap(env: Env) -> None:
 
 
 def test_reap_all_finished_exits_zero(env: Env) -> None:
-    env.agents({"name": "deskops-e-x", "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    env.agents(
+        {"name": "deskops-e-x", "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}}
+    )
     assert env.cli("dispatch", "reap", "--task", TASK).returncode == 0
 
 
 def test_reap_after_the_task_was_deleted(env: Env) -> None:
     (env.root / "desk" / "tasks" / f"{TASK}.md").unlink()
-    env.agents({"name": "deskops-e-x", "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    env.agents(
+        {"name": "deskops-e-x", "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}}
+    )
     result = env.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 0, result.stdout + result.stderr
     assert ["delete", "deskops-e-x", "--project", "proj", "--yes"] in env.calls()
@@ -378,8 +443,15 @@ def test_reap_requested_stop_exit_255_is_stopped_not_failed(env: Env) -> None:
     env.log.unlink()
     env.env["FAKE_SCION_FAIL_STOP"] = name
     env.env["FAKE_SCION_FAIL_STOP_CODE"] = "255"
-    env.agents({"name": name, "phase": "stopped", "exitCode": 255, "crash": False,
-                "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    env.agents(
+        {
+            "name": name,
+            "phase": "stopped",
+            "exitCode": 255,
+            "crash": False,
+            "labels": {"deskops.task_id": TASK, "deskops.role": "executor"},
+        }
+    )
     result = env.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.splitlines()[0] == f"{name} executor phase:stopped"
@@ -395,8 +467,15 @@ def test_reap_crash_exit_255_still_fails(env: Env) -> None:
     env.log.unlink()
     env.env["FAKE_SCION_FAIL_STOP"] = name
     env.env["FAKE_SCION_FAIL_STOP_CODE"] = "255"
-    env.agents({"name": name, "phase": "stopped", "exitCode": 255, "crash": True,
-                "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    env.agents(
+        {
+            "name": name,
+            "phase": "stopped",
+            "exitCode": 255,
+            "crash": True,
+            "labels": {"deskops.task_id": TASK, "deskops.role": "executor"},
+        }
+    )
     result = env.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 6, result.stdout + result.stderr
     assert result.stdout.splitlines()[0] == f"{name} executor error:255"
@@ -416,14 +495,25 @@ def test_reap_limits_exceeded_records_and_prints_the_reason(env: Env, tmp_path: 
     logs.write_text(f"working\n[LIMITS_EXCEEDED] stopped: {reason}\n")
     env.env["FAKE_SCION_LOGS_FILE"] = str(logs)
     env.log.unlink()
-    env.agents({"name": name, "phase": "running", "activity": "limits_exceeded",
-                "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    env.agents(
+        {
+            "name": name,
+            "phase": "running",
+            "activity": "limits_exceeded",
+            "labels": {"deskops.task_id": TASK, "deskops.role": "executor"},
+        }
+    )
     result = env.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert result.stdout.splitlines() == [f"{name} executor activity:limits_exceeded:{reason}", *result.stdout.splitlines()[1:]]
+    assert result.stdout.splitlines() == [
+        f"{name} executor activity:limits_exceeded:{reason}",
+        *result.stdout.splitlines()[1:],
+    ]
     calls = env.calls()
     # the log is read before the agent (and its log) is stopped and deleted
-    assert calls.index(["logs", name, "--project", "proj", "-n", "1000"]) < calls.index(["stop", name, "--project", "proj"])
+    assert calls.index(["logs", name, "--project", "proj", "-n", "1000"]) < calls.index(
+        ["stop", name, "--project", "proj"]
+    )
     text = (env.root / f"runs/subagents/exec-{name}/run.md").read_text()
     front_matter = yaml.safe_load(text.split("---", 2)[1])
     assert front_matter["limits_exceeded_reason"] == reason
@@ -433,13 +523,22 @@ def test_reap_limits_exceeded_without_a_cause_in_the_log(env: Env, tmp_path: Pat
     from deskops.dispatch import _limits_reason_from_log
 
     assert _limits_reason_from_log("working\nno cause here\n") == ""
-    assert _limits_reason_from_log("[LIMITS_EXCEEDED] stopped: max_turns\n[LIMITS_EXCEEDED] stopped: max_duration\n") == "max_duration"
+    assert (
+        _limits_reason_from_log("[LIMITS_EXCEEDED] stopped: max_turns\n[LIMITS_EXCEEDED] stopped: max_duration\n")
+        == "max_duration"
+    )
     name = _start_executor(env)
     logs = tmp_path / "agent.log"
     logs.write_text("working\n")
     env.env["FAKE_SCION_LOGS_FILE"] = str(logs)
-    env.agents({"name": name, "phase": "running", "activity": "limits_exceeded",
-                "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    env.agents(
+        {
+            "name": name,
+            "phase": "running",
+            "activity": "limits_exceeded",
+            "labels": {"deskops.task_id": TASK, "deskops.role": "executor"},
+        }
+    )
     result = env.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 0, result.stdout + result.stderr
     assert f"activity:limits_exceeded:{name}" not in result.stdout
@@ -526,7 +625,9 @@ def test_start_without_roles_root_and_without_roles_fails(roleless: Env) -> None
 
 
 def test_reap_works_on_a_desk_without_roles(roleless: Env) -> None:
-    roleless.agents({"name": "deskops-e-x", "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    roleless.agents(
+        {"name": "deskops-e-x", "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}}
+    )
     result = roleless.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 0, result.stdout + result.stderr
     assert ["stop", "deskops-e-x", "--project", "proj"] in roleless.calls()
@@ -584,7 +685,12 @@ def _commit_in(worktree: Path, filename: str, text: str) -> str:
 
 
 def _finished(env: Env, *names: str) -> None:
-    env.agents(*({"name": n, "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}} for n in names))
+    env.agents(
+        *(
+            {"name": n, "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}}
+            for n in names
+        )
+    )
 
 
 def test_start_executor_creates_own_worktree_and_branch(env: Env) -> None:
@@ -637,8 +743,20 @@ def test_start_scion_failure_removes_the_worktree(env: Env) -> None:
 
 
 def test_two_executors_do_not_share_tree_or_index(env: Env) -> None:
-    add = env.cli("add", "task", "--title", "Second", "--goal", "g", "--scope", "s",
-                  "--validation", "pytest", "--task-type", "task.code")
+    add = env.cli(
+        "add",
+        "task",
+        "--title",
+        "Second",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--validation",
+        "pytest",
+        "--task-type",
+        "task.code",
+    )
     assert add.returncode == 0, add.stdout + add.stderr
     first = _start_executor(env)
     second = _start_executor(env, "task-second")
@@ -851,7 +969,14 @@ def test_reap_waits_while_the_worktree_has_uncommitted_changes(env: Env) -> None
 def test_reap_waits_while_the_executor_is_alive(env: Env) -> None:
     name = _start_executor(env)
     (env.root / "runs" / "subagents" / f"exec-{name}" / "result-summary.md").write_text("done")
-    env.agents({"name": name, "phase": "running", "activity": "working", "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    env.agents(
+        {
+            "name": name,
+            "phase": "running",
+            "activity": "working",
+            "labels": {"deskops.task_id": TASK, "deskops.role": "executor"},
+        }
+    )
     result = env.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 3, result.stdout + result.stderr
     assert f"en espera: {name} sigue vivo" in result.stdout
@@ -928,7 +1053,9 @@ def _reap_in_process(env: Env, monkeypatch, scion_tmp: Path) -> int:
 def test_reap_cleans_scion_pytest_tmp_when_no_agent_is_alive(env: Env, monkeypatch, tmp_path: Path, capsys) -> None:
     scion_tmp = tmp_path / "pytest-of-scion"
     (scion_tmp / "pytest-0").mkdir(parents=True)
-    env.agents({"name": "deskops-t-x", "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "tester"}})
+    env.agents(
+        {"name": "deskops-t-x", "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "tester"}}
+    )
     assert _reap_in_process(env, monkeypatch, scion_tmp) == 0
     assert not scion_tmp.exists()
     assert f"limpieza: {scion_tmp}" in capsys.readouterr().out
@@ -939,7 +1066,12 @@ def test_reap_keeps_scion_pytest_tmp_while_an_agent_runs(env: Env, monkeypatch, 
     (scion_tmp / "pytest-0").mkdir(parents=True)
     env.agents(
         {"name": "deskops-t-x", "phase": "stopped", "labels": {"deskops.task_id": TASK, "deskops.role": "tester"}},
-        {"name": "other", "phase": "running", "activity": "working", "labels": {"deskops.task_id": "task-other", "deskops.role": "executor"}},
+        {
+            "name": "other",
+            "phase": "running",
+            "activity": "working",
+            "labels": {"deskops.task_id": "task-other", "deskops.role": "executor"},
+        },
     )
     _reap_in_process(env, monkeypatch, scion_tmp)
     assert scion_tmp.is_dir()

@@ -20,7 +20,9 @@ class DeskRuntimeInfo:
     task_count: int
 
 
-def initialize_desk(root: Path, *, agents: bool = False, executable: str = "herdr") -> tuple[DeskRuntimeInfo, WorkspaceHandle | None]:
+def initialize_desk(
+    root: Path, *, agents: bool = False, executable: str = "herdr"
+) -> tuple[DeskRuntimeInfo, WorkspaceHandle | None]:
     root = root.resolve()
     desk_config = DeskConfig.load(root / "desk")
     if desk_config.project_identity == "unknown-project":
@@ -40,7 +42,9 @@ def initialize_desk(root: Path, *, agents: bool = False, executable: str = "herd
     if agents:
         panes.extend(build_role_agent_panes(root))
     handle = HerdrProvider(client).create_workspace(
-        ExecutionPlan(desk_id=desk_config.project_identity, cwd=root, label=desk_config.project_identity, panes=tuple(panes))
+        ExecutionPlan(
+            desk_id=desk_config.project_identity, cwd=root, label=desk_config.project_identity, panes=tuple(panes)
+        )
     )
     return DeskRuntimeInfo(desk_config.project_identity, len(tasks)), handle
 
@@ -85,7 +89,13 @@ def ensure_herdr_server(executable: str = "herdr") -> None:
             return
     except HerdrError:
         pass
-    subprocess.Popen([executable, "server"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    subprocess.Popen(
+        [executable, "server"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
     for _ in range(30):
         try:
             if client.call("status", "server", "--json").get("running") is True:

@@ -88,9 +88,7 @@ def read_store_check(root: Path, payload: dict[str, Any]) -> StoreDocs:
     # A missing document is read from its note, where it can be paired into a move. A
     # store/doc-invalid document is named by invalid_document_findings, with its path.
     docs.store_errors = [
-        _entry_text(e)
-        for e in payload.get("errors") or []
-        if not str(_code(e)).endswith(("missing", "doc_invalid"))
+        _entry_text(e) for e in payload.get("errors") or [] if not str(_code(e)).endswith(("missing", "doc_invalid"))
     ]
     return docs
 
@@ -136,12 +134,7 @@ def _contract_alerts(payload: dict[str, Any], contract_models: list[str]) -> lis
     for payloads without an `alerts` list, so a current payload would otherwise lose it)."""
     names = list(dict.fromkeys([*(payload.get("moved_contracts") or []), *contract_models]))
     existing = {text for text, _entry in _store_level_alerts(payload)}
-    return [
-        (text, None)
-        for name in names
-        for text in [f"model contract changed: {name}"]
-        if text not in existing
-    ]
+    return [(text, None) for name in names for text in [f"model contract changed: {name}"] if text not in existing]
 
 
 def _lost_receipt_task(entry: Any) -> str | None:
@@ -230,10 +223,7 @@ class SeedDrift:
     @property
     def line(self) -> str:
         what = ", ".join(self.fields)
-        return (
-            f"lifecycle seed out of date: {self.path} differs from the deskops package ({what}). "
-            f"Fix: {REGISTER}"
-        )
+        return f"lifecycle seed out of date: {self.path} differs from the deskops package ({what}). Fix: {REGISTER}"
 
 
 def _frontmatter(text: str) -> dict[str, Any]:

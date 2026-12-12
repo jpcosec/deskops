@@ -20,6 +20,7 @@ from typing import Iterable
 import yaml
 
 from deskops import doc_access
+
 # CC35b-a3: untracked surface, resolved on disk
 from deskops.desk_paths import resolve_selector
 from deskops.errors import DomainError
@@ -179,11 +180,7 @@ def _status_line_status(text: str) -> str | None:
 
 def issue_status(text: str) -> str | None:
     """The normalized status word, or ``None`` when no format is recognizable."""
-    return (
-        _frontmatter_status(text)
-        or _section_status(text)
-        or _status_line_status(text)
-    )
+    return _frontmatter_status(text) or _section_status(text) or _status_line_status(text)
 
 
 def _issue_id(text: str, path: Path) -> str:
@@ -228,9 +225,7 @@ def _set_frontmatter_status(text: str) -> str:
     match = _FRONTMATTER_RE.match(text)
     if match is None:
         return text
-    block, count = re.subn(
-        r"(?mi)^(status:[ \t]*).*$", r"\g<1>closed", match.group(1), count=1
-    )
+    block, count = re.subn(r"(?mi)^(status:[ \t]*).*$", r"\g<1>closed", match.group(1), count=1)
     if not count:
         return text
     return text[: match.start(1)] + block + text[match.end(1) :]
@@ -256,9 +251,7 @@ def _set_status_line(text: str) -> str:
     body = text[offset:]
     boundary = re.search(r"(?m)^##[ \t]+\S", body)
     limit = boundary.start() if boundary is not None else len(body)
-    region, count = re.subn(
-        r"(?mi)^(status:[ \t]*).*$", r"\g<1>closed", body[:limit], count=1
-    )
+    region, count = re.subn(r"(?mi)^(status:[ \t]*).*$", r"\g<1>closed", body[:limit], count=1)
     if not count:
         return text
     return text[:offset] + region + body[limit:]
@@ -322,8 +315,7 @@ def close_issue(
     slug = _relative(path, resolved_root)
     if issue.status in CLOSED_STATUSES and not force:
         raise DomainError(
-            f"Issue {issue.issue_id} is already closed ({issue.status}): {slug}. "
-            "Use --force to close it again."
+            f"Issue {issue.issue_id} is already closed ({issue.status}): {slug}. Use --force to close it again."
         )
 
     normalized_reason = " ".join((reason or "").split())
@@ -370,8 +362,4 @@ def list_issues(root: Path, status: str = "all") -> list[Issue]:
     if status == "all":
         return records
     closed = status == "closed"
-    return [
-        record
-        for record in records
-        if (record.status in CLOSED_STATUSES) == closed
-    ]
+    return [record for record in records if (record.status in CLOSED_STATUSES) == closed]

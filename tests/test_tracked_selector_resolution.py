@@ -33,7 +33,9 @@ def _ritual(root: Path, file_name: str, ritual_id: str) -> Path:
 def _atom(root: Path, atom_id: str, folder: str = "") -> Path:
     path = root / "desk" / "atoms" / folder / f"{atom_id}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = AtomDoc(id=atom_id, title=f"Atom {atom_id}", five_wh_one_plus="what", answer="An answer.").render_payload()
+    payload = AtomDoc(
+        id=atom_id, title=f"Atom {atom_id}", five_wh_one_plus="what", answer="An answer."
+    ).render_payload()
     doc_access.create_doc(root, path, AtomDoc, payload, atom_id)
     return path
 
@@ -83,8 +85,7 @@ def test_not_found_keeps_the_disk_rule_message(lifecycle_desk: Path) -> None:
         )
 
     assert str(excinfo.value) == (
-        "No artifact.atom file found for selector 'atom-cc35b-missing'. "
-        f"Accepted forms: {ACCEPTED_SELECTOR_FORMS}."
+        f"No artifact.atom file found for selector 'atom-cc35b-missing'. Accepted forms: {ACCEPTED_SELECTOR_FORMS}."
     )
 
 

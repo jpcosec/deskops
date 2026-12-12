@@ -20,8 +20,16 @@ BAD = {
 
 ATOM = dict(id="atom-x", title="T", five_wh_one_plus="where", answer="a")
 PILL = dict(id="pill-x", title="T", what="w", why="y", when="n", where="h", how="o", how_not="x")
-TASK = dict(id="task-x", title="T", status="draft", goal="g", scope="s", implementation_path="i",
-            validation=["v"], done_when="d")
+TASK = dict(
+    id="task-x",
+    title="T",
+    status="draft",
+    goal="g",
+    scope="s",
+    implementation_path="i",
+    validation=["v"],
+    done_when="d",
+)
 MODELS = [(AtomDoc, ATOM), (PillDoc, PILL), (TaskDoc, TASK)]
 
 
@@ -46,21 +54,86 @@ def test_models_reject_malformed_pointer_naming_class(model, base, bad, expected
 
 
 def _add_task(root: Path) -> None:
-    assert main([
-        "add", "task", "--root", str(root), "--title", "Punteros", "--task-type", "task.code",
-        "--goal", "g", "--why", "w", "--scope", "s", "--implementation-path", "i",
-        "--done-when", "d", "--validation", "pytest",
-        "--pointers", *GOOD,
-    ]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(root),
+                "--title",
+                "Punteros",
+                "--task-type",
+                "task.code",
+                "--goal",
+                "g",
+                "--why",
+                "w",
+                "--scope",
+                "s",
+                "--implementation-path",
+                "i",
+                "--done-when",
+                "d",
+                "--validation",
+                "pytest",
+                "--pointers",
+                *GOOD,
+            ]
+        )
+        == 0
+    )
 
 
 def test_cli_stores_shows_and_rejects_pointers(tmp_path: Path, capsys) -> None:
     assert main(["init", str(tmp_path)]) == 0
     _add_task(tmp_path)
-    assert main(["add", "atom", "--root", str(tmp_path), "--title", "At", "--five-wh-one-plus", "where",
-                 "--answer", "a", "--pointers", *GOOD]) == 0
-    assert main(["add", "pill", "--root", str(tmp_path), "--title", "Pl", "--what", "w", "--why", "y",
-                 "--when", "n", "--where", "h", "--how", "o", "--how-not", "x", "--pointers", *GOOD]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "atom",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "At",
+                "--five-wh-one-plus",
+                "where",
+                "--answer",
+                "a",
+                "--pointers",
+                *GOOD,
+            ]
+        )
+        == 0
+    )
+    assert (
+        main(
+            [
+                "add",
+                "pill",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "Pl",
+                "--what",
+                "w",
+                "--why",
+                "y",
+                "--when",
+                "n",
+                "--where",
+                "h",
+                "--how",
+                "o",
+                "--how-not",
+                "x",
+                "--pointers",
+                *GOOD,
+            ]
+        )
+        == 0
+    )
     capsys.readouterr()
     for kind, name in (("atom", "atom-at"), ("pill", "pill-pl")):
         assert main(["show", kind, name, "--root", str(tmp_path)]) == 0
@@ -78,9 +151,33 @@ def test_cli_stores_shows_and_rejects_pointers(tmp_path: Path, capsys) -> None:
 
 def test_adr_atom_stores_pointers(tmp_path: Path, capsys) -> None:
     assert main(["init", str(tmp_path)]) == 0
-    assert main(["add", "atom", "--root", str(tmp_path), "--atom-type", "atom.adr", "--title", "Adr P",
-                 "--answer", "a", "--context", "c", "--consequences", "q", "--decided-on", "2026-11-25",
-                 "--decided-by", "jp", "--pointers", *GOOD]) == 0, capsys.readouterr()
+    assert (
+        main(
+            [
+                "add",
+                "atom",
+                "--root",
+                str(tmp_path),
+                "--atom-type",
+                "atom.adr",
+                "--title",
+                "Adr P",
+                "--answer",
+                "a",
+                "--context",
+                "c",
+                "--consequences",
+                "q",
+                "--decided-on",
+                "2026-11-25",
+                "--decided-by",
+                "jp",
+                "--pointers",
+                *GOOD,
+            ]
+        )
+        == 0
+    ), capsys.readouterr()
     capsys.readouterr()
     assert main(["show", "atom", "atom-adr-p", "--root", str(tmp_path)]) == 0
     out = capsys.readouterr().out

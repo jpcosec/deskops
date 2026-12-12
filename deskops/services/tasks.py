@@ -136,13 +136,19 @@ class TasksService:
 
     def bind_pill_to_task(self, task_selector: str, pill_selector: str) -> tuple[doc_access.DocumentRecord, str, bool]:
         doc_access.ensure_workspace(self.root)
-        task_path = doc_access.resolve_artifact_selector(self.root, "artifact.task", self.desk_root / "tasks", task_selector)
-        pill_path = doc_access.resolve_artifact_selector(self.root, "artifact.pill", self.desk_root / "contexts", pill_selector)
+        task_path = doc_access.resolve_artifact_selector(
+            self.root, "artifact.task", self.desk_root / "tasks", task_selector
+        )
+        pill_path = doc_access.resolve_artifact_selector(
+            self.root, "artifact.pill", self.desk_root / "contexts", pill_selector
+        )
         task_payload = doc_access.read_doc(task_path, TaskDoc)
         doc_access.read_doc(pill_path, PillDoc)
         pill_ref = str(pill_path.relative_to(self.root))
         pills = list(task_payload.get("pills") or [])
-        record = doc_access.DocumentRecord(kind="task", doc_id=str(task_payload.get("id", task_path.stem)), path=task_path)
+        record = doc_access.DocumentRecord(
+            kind="task", doc_id=str(task_payload.get("id", task_path.stem)), path=task_path
+        )
         if pill_ref in pills:
             return record, pill_ref, False
         task_payload["pills"] = [*pills, pill_ref]
@@ -201,7 +207,9 @@ class TasksService:
             task = doc_access.hydrate_task(effective)
             return task, self._lifecycle_gates(task, task_path, payload)
 
-    def _lifecycle_gates(self, task: Task, task_path: Path | None = None, payload: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    def _lifecycle_gates(
+        self, task: Task, task_path: Path | None = None, payload: dict[str, Any] | None = None
+    ) -> list[dict[str, Any]]:
         if not task.current_node or task.current_node == lifecycle.COMPLETE:
             return []
         try:
@@ -307,7 +315,11 @@ class TasksService:
         state = match_workflow_state(spec, str(payload.get("current_node") or ""))
         findings = self._transition_findings(task_path, dict(payload)) if payload.get("current_node") else []
         hooks = self._transition_hooks(str(payload.get("current_node") or ""))
-        pills = list(dict.fromkeys([*self._board_pills(board_path), *list(payload.get("effective_pills") or payload.get("pills") or [])]))
+        pills = list(
+            dict.fromkeys(
+                [*self._board_pills(board_path), *list(payload.get("effective_pills") or payload.get("pills") or [])]
+            )
+        )
         open_dependencies = self._open_dependencies(payload)
         sources = {
             "task": str(task_path.relative_to(self.root)),
@@ -415,12 +427,18 @@ class TasksService:
         doc_access.forget_index(self.root)
         advanced = doc_access.read_doc(task_path, TaskDoc)
         transition = result.transition
-        failure = run_hooks(self.root, task_id, transition, result.current_node, transition.hooks) if result.progressed and transition is not None else None
+        failure = (
+            run_hooks(self.root, task_id, transition, result.current_node, transition.hooks)
+            if result.progressed and transition is not None
+            else None
+        )
         if failure is not None:
             # Only the task goes back (status, current_node, history); what a hook wrote elsewhere stays.
             self._restore(task_path, document, original)
             self.logger.info(f"Hook {failure.hook} failed advancing task {task_id}; the task is back at {node}")
-            return doc_access.hydrate_task(payload), TransitionResult(node, status, False, True, failure.finding(transition.relation_type))
+            return doc_access.hydrate_task(payload), TransitionResult(
+                node, status, False, True, failure.finding(transition.relation_type)
+            )
         self.logger.info(f"Advanced task {task_id} to node {advanced.get('current_node')}")
         return doc_access.hydrate_task(advanced), result
 
@@ -431,7 +449,9 @@ class TasksService:
         task_path.write_bytes(original)
         if document is not None:
             model, name = document.split(":", 1)
-            track_document_file(lifecycle._store(self.root), model, task_path, name, lifecycle.package_pythonpath(), force=True)
+            track_document_file(
+                lifecycle._store(self.root), model, task_path, name, lifecycle.package_pythonpath(), force=True
+            )
         doc_access.forget_index(self.root)
 
     @staticmethod
@@ -451,7 +471,9 @@ class TasksService:
 
     def _next_task_path(self, task_selector: str | None, board_path: Path) -> Path:
         if task_selector:
-            return doc_access.resolve_artifact_selector(self.root, "artifact.task", self.desk_root / "tasks", task_selector)
+            return doc_access.resolve_artifact_selector(
+                self.root, "artifact.task", self.desk_root / "tasks", task_selector
+            )
         board_payload = doc_access.read_doc(board_path, BoardDoc)
         task_refs = list(board_payload.get("tasks") or [])
         if not task_refs:

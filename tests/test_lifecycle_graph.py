@@ -79,7 +79,9 @@ def test_the_seeds_declare_the_effects_of_each_transition_and_one_edge_per_ritua
     from sldb.runtime.validation import extract_model_data
 
     edges = {
-        name: extract_model_data(RelationDoc, (lifecycle_desk / "desk" / "lifecycle" / f"{name}.md").read_text(encoding="utf-8"))
+        name: extract_model_data(
+            RelationDoc, (lifecycle_desk / "desk" / "lifecycle" / f"{name}.md").read_text(encoding="utf-8")
+        )
         for name in RELATION_DOCS
     }
     assert {name: edge["attributes"] for name, edge in edges.items()} == {
@@ -104,7 +106,9 @@ def test_desk_update_apply_rewrites_a_relation_doc_without_attributes_and_then_c
     edge = lifecycle_desk / "desk" / "lifecycle" / "testing-task_hands_to_closeout.md"
     old_version = re.sub(r"^attributes:\n(?:  .*\n)+", "", edge.read_text(encoding="utf-8"), flags=re.M)
     edge.write_text(old_version, encoding="utf-8")
-    assert "attributes" not in edge.read_text(encoding="utf-8") and "relation_type: task_hands_to_closeout" in old_version
+    assert (
+        "attributes" not in edge.read_text(encoding="utf-8") and "relation_type: task_hands_to_closeout" in old_version
+    )
 
     code, out = _run(["desk", "update", "--root", str(lifecycle_desk)])
     assert code == 1
@@ -138,7 +142,9 @@ def test_a_desk_edge_whose_sets_differ_from_the_package_is_refused_before_the_wr
     edge = lifecycle_desk / "desk" / "lifecycle" / "execution-task_activates.md"
     payload = extract_model_data(RelationDoc, edge.read_text(encoding="utf-8"))
     payload["attributes"]["sets"]["status"] = "in_review"
-    save_document_payload(lifecycle_desk / ".sldb", "RelationDoc", "execution-task_activates", payload, pythonpath=package_pythonpath())
+    save_document_payload(
+        lifecycle_desk / ".sldb", "RelationDoc", "execution-task_activates", payload, pythonpath=package_pythonpath()
+    )
 
     operations = DeskopsOperations(lifecycle_desk)
     task_id = _task(operations, "Declared effect")  # the first desk operation scaffolds only what is missing
@@ -196,7 +202,12 @@ def test_show_task_reports_the_gates_leaving_the_current_node(lifecycle_desk: Pa
     _task_obj, gates = operations.show_task(task_id)
 
     assert gates == [
-        {"relation_type": "task_hands_to_closeout", "target": "ritual-closeout", "condition": "nonempty(validation)", "holds": True}
+        {
+            "relation_type": "task_hands_to_closeout",
+            "target": "ritual-closeout",
+            "condition": "nonempty(validation)",
+            "holds": True,
+        }
     ]
 
 
@@ -222,7 +233,16 @@ def _declare_hooks(root: Path, hooks: object) -> None:
 
     attributes = {"sets": {"status": "ready_for_testing"}, "terminal": False, "hooks": hooks}
     with contextlib.redirect_stdout(io.StringIO()):
-        code = sldb_main(["fields", "update", f"docs/RelationDoc/{HOOKS_EDGE}/attributes", json.dumps(attributes), "--store", str(root / ".sldb")])
+        code = sldb_main(
+            [
+                "fields",
+                "update",
+                f"docs/RelationDoc/{HOOKS_EDGE}/attributes",
+                json.dumps(attributes),
+                "--store",
+                str(root / ".sldb"),
+            ]
+        )
     assert code == 0
 
 
@@ -243,7 +263,14 @@ def test_hooks_run_in_order_after_the_transition_with_env_and_leave_a_log(lifecy
     _declare_hooks(
         lifecycle_desk,
         [
-            {"name": "first", "run": ["sh", "-c", 'echo "$DESKOPS_TASK_ID|$DESKOPS_TRANSITION|$DESKOPS_FROM_NODE|$DESKOPS_TO_NODE|$DESKOPS_ROOT" > first.txt; pwd > cwd.txt']},
+            {
+                "name": "first",
+                "run": [
+                    "sh",
+                    "-c",
+                    'echo "$DESKOPS_TASK_ID|$DESKOPS_TRANSITION|$DESKOPS_FROM_NODE|$DESKOPS_TO_NODE|$DESKOPS_ROOT" > first.txt; pwd > cwd.txt',
+                ],
+            },
             {"name": "second", "run": ["sh", "-c", "test -f first.txt && echo said-out && echo said-err >&2"]},
         ],
     )
@@ -254,7 +281,9 @@ def test_hooks_run_in_order_after_the_transition_with_env_and_leave_a_log(lifecy
     assert result.progressed and task.current_node == "ritual-closeout"
     assert "current_node: ritual-closeout\n" in task_path.read_text(encoding="utf-8")
     root = lifecycle_desk.resolve()
-    assert (root / "first.txt").read_text().strip() == f"{task_id}|task_hands_to_closeout|ritual-testing|ritual-closeout|{root}"
+    assert (
+        root / "first.txt"
+    ).read_text().strip() == f"{task_id}|task_hands_to_closeout|ritual-testing|ritual-closeout|{root}"
     assert (root / "cwd.txt").read_text().strip() == str(root)
     logs = list((root / "runs" / "hooks" / task_id).glob("task_hands_to_closeout-*.log"))
     assert len(logs) == 1
@@ -310,7 +339,9 @@ def test_a_hook_that_exceeds_its_timeout_fails_with_the_timeout_in_place_of_the_
         [{"name": "n", "run": ["true"], "timeout": "5"}],
     ],
 )
-def test_a_malformed_hook_entry_fails_advance_before_persisting_and_names_the_relation_doc(lifecycle_desk: Path, hooks: object) -> None:
+def test_a_malformed_hook_entry_fails_advance_before_persisting_and_names_the_relation_doc(
+    lifecycle_desk: Path, hooks: object
+) -> None:
     import contextlib
     import io
 
@@ -328,7 +359,9 @@ def test_a_malformed_hook_entry_fails_advance_before_persisting_and_names_the_re
     assert not (lifecycle_desk / "runs" / "hooks").exists()
 
 
-def test_desk_update_keeps_the_hooks_doctor_does_not_report_them_and_next_and_show_list_them(lifecycle_desk: Path) -> None:
+def test_desk_update_keeps_the_hooks_doctor_does_not_report_them_and_next_and_show_list_them(
+    lifecycle_desk: Path,
+) -> None:
     hooks = [
         {"name": "b-second", "run": ["true"]},
         {"name": "a-first", "run": ["sh", "-c", "exit 0"], "timeout": 9},
@@ -341,7 +374,9 @@ def test_desk_update_keeps_the_hooks_doctor_does_not_report_them_and_next_and_sh
     assert "lifecycle seed out of date" not in out, out
 
     # The package seed changes under the hooks: the rewrite copies the desk's list whole, in order.
-    edge.write_text(edge.read_text(encoding="utf-8").replace("status: ready_for_testing", "status: active"), encoding="utf-8")
+    edge.write_text(
+        edge.read_text(encoding="utf-8").replace("status: ready_for_testing", "status: active"), encoding="utf-8"
+    )
     code, out = _run(["desk", "update", "--apply", "--root", str(lifecycle_desk)])
     assert code == 0, out
     assert f"rewrote desk/lifecycle/{HOOKS_EDGE}.md" in out
@@ -391,7 +426,9 @@ def test_the_return_edge_is_seeded_manual_and_the_normal_advance_never_takes_it(
         ("task_returns_to_execution", "ritual-execution", "", False, True)
     ]
     assert back[0].sets == {"status": "active"}
-    assert [t.relation_type for t in lifecycle.transitions_from(lifecycle_desk, "ritual-testing")] == ["task_hands_to_closeout"]
+    assert [t.relation_type for t in lifecycle.transitions_from(lifecycle_desk, "ritual-testing")] == [
+        "task_hands_to_closeout"
+    ]
 
     operations, task_id, task_path = _task_at_testing(lifecycle_desk)
     task, result = operations.advance_task(task_id)
@@ -402,7 +439,18 @@ def test_the_return_edge_is_seeded_manual_and_the_normal_advance_never_takes_it(
 def test_advance_back_returns_the_task_to_execution_with_the_reason_in_history(lifecycle_desk: Path) -> None:
     operations, task_id, task_path = _task_at_testing(lifecycle_desk)
 
-    code, out, _ = _run_both(["advance", "task", task_id, "--back", "--reason", "bloqueado: falta una decision", "--root", str(lifecycle_desk)])
+    code, out, _ = _run_both(
+        [
+            "advance",
+            "task",
+            task_id,
+            "--back",
+            "--reason",
+            "bloqueado: falta una decision",
+            "--root",
+            str(lifecycle_desk),
+        ]
+    )
 
     assert code == 0 and "Current node: ritual-execution" in out and "Status: active" in out
     state = _state(task_path)
@@ -449,7 +497,16 @@ def test_a_post_hook_declared_on_the_return_edge_runs(lifecycle_desk: Path) -> N
         "hooks": [{"name": "vuelta", "run": ["sh", "-c", f"echo vuelta > {marker}"]}],
     }
     with contextlib.redirect_stdout(io.StringIO()):
-        code = sldb_main(["fields", "update", f"docs/RelationDoc/{BACK_EDGE}/attributes", json.dumps(attributes), "--store", str(lifecycle_desk / ".sldb")])
+        code = sldb_main(
+            [
+                "fields",
+                "update",
+                f"docs/RelationDoc/{BACK_EDGE}/attributes",
+                json.dumps(attributes),
+                "--store",
+                str(lifecycle_desk / ".sldb"),
+            ]
+        )
     assert code == 0
     operations, task_id, _ = _task_at_testing(lifecycle_desk)
 

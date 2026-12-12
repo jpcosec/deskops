@@ -104,7 +104,9 @@ def migrate_legacy_faq_model(root: Path, *, pythonpath: str | None = None) -> li
     for document in old_documents:
         if document.name in tracked:
             continue
-        track_document_file(store_dir, FAQ_MODEL, root / document.path, name=document.name, pythonpath=pythonpath, force=True)
+        track_document_file(
+            store_dir, FAQ_MODEL, root / document.path, name=document.name, pythonpath=pythonpath, force=True
+        )
         changes.append(f"tracked {document.name} as {FAQ_MODEL}")
 
     remove_model(store_dir, LEGACY_FAQ_MODEL, pythonpath=pythonpath, untrack_documents=True)
@@ -160,7 +162,9 @@ class DeskCLI:
             for change in write_lifecycle_graph(target_path):
                 print(f"Lifecycle graph: {change}")
         else:
-            print("No .sldb store yet: run 'deskops init' to create it and the lifecycle graph that 'deskops advance' reads.")
+            print(
+                "No .sldb store yet: run 'deskops init' to create it and the lifecycle graph that 'deskops advance' reads."
+            )
         print("Scaffold complete.")
         print("Register the repo separately with 'deskops repo register ...' when you are ready.")
         return 0
@@ -280,9 +284,7 @@ class DeskCLI:
                 return 1
             legacy_faq_pending = False
 
-        moved_contracts = (
-            moved_model_contracts(root, registered_entries) if store_dir.exists() else []
-        )
+        moved_contracts = moved_model_contracts(root, registered_entries) if store_dir.exists() else []
         if moved_contracts and apply:
             pythonpath = package_pythonpath()
             for model_name in moved_contracts:
@@ -348,9 +350,7 @@ class DeskCLI:
 
         # The store declares the desk's tag namespaces for sldb's tag family; a legacy
         # desk/atoms/tag-namespaces.yaml moves into it (deskops.atom_tags.sync_tag_declaration).
-        tag_declaration_pending = (
-            desk_dir.exists() and not missing_store and sync_tag_declaration(root, apply=False)
-        )
+        tag_declaration_pending = desk_dir.exists() and not missing_store and sync_tag_declaration(root, apply=False)
         # The store declares the desk's graph (``project_graph``) as the package does.
         graph_declaration_pending = desk_dir.exists() and not missing_store and declare_desk_graph(root, apply=False)
         # The package's renaming globs (the drawer's drawer-<stem>) live in store.yaml too.
@@ -362,7 +362,26 @@ class DeskCLI:
         # below as a legacy state to migrate or as an invalid task document.
         pending_migration = [line for line in pending_migration if not line.startswith("inconsistent ")]
 
-        if not lifecycle_rewrites and not legacy_faq_pending and not missing_store and not missing_desk_files and not unregistered_models and not copied_models and not untracked_docs and not invalid_docs and not store_invalid_docs and not moved_contracts and not pending_local_types and not pending_migration and not legacy_pending and not legacy_keys_pending and not invalid_tasks and not tag_declaration_pending and not graph_declaration_pending and not renaming_globs_pending:
+        if (
+            not lifecycle_rewrites
+            and not legacy_faq_pending
+            and not missing_store
+            and not missing_desk_files
+            and not unregistered_models
+            and not copied_models
+            and not untracked_docs
+            and not invalid_docs
+            and not store_invalid_docs
+            and not moved_contracts
+            and not pending_local_types
+            and not pending_migration
+            and not legacy_pending
+            and not legacy_keys_pending
+            and not invalid_tasks
+            and not tag_declaration_pending
+            and not graph_declaration_pending
+            and not renaming_globs_pending
+        ):
             print("Desk is up to date.")
             return 0
 
@@ -370,9 +389,7 @@ class DeskCLI:
         if missing_store:
             print("- Missing store: .sldb")
         if legacy_faq_pending:
-            print(
-                f"- Legacy FAQ model: {LEGACY_FAQ_MODEL} ({LEGACY_FAQ_MODEL_REF}) should be {FAQ_MODEL}."
-            )
+            print(f"- Legacy FAQ model: {LEGACY_FAQ_MODEL} ({LEGACY_FAQ_MODEL_REF}) should be {FAQ_MODEL}.")
         if moved_contracts:
             print(f"- Moved model contracts: {', '.join(moved_contracts)}")
         if lifecycle_rewrites:
@@ -386,7 +403,9 @@ class DeskCLI:
         if untracked_docs:
             print(f"- Untracked desk documents: {', '.join(path for _model, path in untracked_docs)}")
         if tag_declaration_pending:
-            print("- Tag namespace declaration: .sldb/store.yaml is not up to date (or desk/atoms/tag-namespaces.yaml is still there)")
+            print(
+                "- Tag namespace declaration: .sldb/store.yaml is not up to date (or desk/atoms/tag-namespaces.yaml is still there)"
+            )
         if graph_declaration_pending:
             print("- Desk graph declaration: .sldb/store.yaml differs from the package's project_graph")
         if renaming_globs_pending:
@@ -432,7 +451,9 @@ class DeskCLI:
             if bootstrap.init_local_store(root) == 0:
                 print("Registered missing models and converted copied deskops models.")
             else:
-                print("Error: could not register the missing models (sldb rejects a tracked document; see the report above).")
+                print(
+                    "Error: could not register the missing models (sldb rejects a tracked document; see the report above)."
+                )
                 failed = True
 
         try:

@@ -228,8 +228,17 @@ def test_resolved_by_mixes_a_local_and_a_qualified_reference(
     ref = f"{OTHER_ID}:{ecosystem['work']}"
 
     rc = _resolved_by(
-        desk, "--reason", "Split work", "--ref", local, "--ref", ref,
-        "--test", LOCAL_TEST, "--test", f"{OTHER_ID}:{OTHER_TEST}",
+        desk,
+        "--reason",
+        "Split work",
+        "--ref",
+        local,
+        "--ref",
+        ref,
+        "--test",
+        LOCAL_TEST,
+        "--test",
+        f"{OTHER_ID}:{OTHER_TEST}",
     )
 
     assert rc == 0, capsys.readouterr().out

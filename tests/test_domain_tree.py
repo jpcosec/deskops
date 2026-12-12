@@ -61,7 +61,9 @@ def _atoms(root: Path, *args: str) -> int:
 
 
 def _write_pizzeria_tree(root: Path) -> None:
-    assert _atoms(root, "crossroad", "pizzeria", "--title", "Pizzería", "--content", "Everything the pizzeria runs.") == 0
+    assert (
+        _atoms(root, "crossroad", "pizzeria", "--title", "Pizzería", "--content", "Everything the pizzeria runs.") == 0
+    )
     assert _atoms(root, "crossroad", "pizzeria.carta", "--title", "Carta", "--content", "The dishes on the menu.") == 0
 
 
@@ -97,10 +99,22 @@ def test_parents_must_be_written_before_their_children(desk: Path, capsys) -> No
 def test_atom_creation_refuses_an_unwritten_domain(desk: Path, capsys) -> None:
     tmp_path = desk
     try:
-        code = main([
-            "add", "atom", "--root", str(tmp_path), "--title", "Oven temperature",
-            "--five-wh-one-plus", "what", "--answer", "450 degrees.", "--tags", "domain:pizzeria",
-        ])
+        code = main(
+            [
+                "add",
+                "atom",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "Oven temperature",
+                "--five-wh-one-plus",
+                "what",
+                "--answer",
+                "450 degrees.",
+                "--tags",
+                "domain:pizzeria",
+            ]
+        )
     except (SystemExit, ValueError):
         code = 1
     assert code != 0
@@ -115,7 +129,9 @@ def _undeclare_namespace(root: Path, name: str) -> None:
 
     store = DeclaredStore.at(root / ".sldb")
     declaration = store.load_declaration()
-    kept = [item for item in declaration.tag_namespaces if (item["name"] if isinstance(item, dict) else item.name) != name]
+    kept = [
+        item for item in declaration.tag_namespaces if (item["name"] if isinstance(item, dict) else item.name) != name
+    ]
     assert len(kept) < len(declaration.tag_namespaces)
     store.save_declaration(declaration.model_copy(update={"tag_namespaces": kept}))
 
@@ -135,10 +151,17 @@ def test_the_tree_is_sldbs_tag_tree_with_titles_and_the_documents_hanging_from_e
 
     tree = DomainTree(desk).tree()
     (root,) = tree["roots"]
-    assert (root["path"], root["id"], root["title"], root["items"]) == ("pizzeria", "crossroad-pizzeria", "Pizzería", [])
+    assert (root["path"], root["id"], root["title"], root["items"]) == (
+        "pizzeria",
+        "crossroad-pizzeria",
+        "Pizzería",
+        [],
+    )
     (carta,) = root["children"]
     assert (carta["path"], carta["title"]) == ("pizzeria.carta", "Carta")
-    assert [(item["id"], item["title"], item["domain"]) for item in carta["items"]] == [("proto-masa-madre", "Masa madre", "pizzeria.carta")]
+    assert [(item["id"], item["title"], item["domain"]) for item in carta["items"]] == [
+        ("proto-masa-madre", "Masa madre", "pizzeria.carta")
+    ]
     assert tree["orphans"] == []
     assert [item["id"] for item in tree["unplaced"]] == ["proto-suelta"]
 
@@ -170,7 +193,10 @@ def test_validate_all_reports_atoms_hanging_from_unwritten_paths(desk: Path, cap
     assert _atoms(tmp_path, "validate", "--all") == 1
     assert "no written crossroad for domain path 'pizzeria'" in capsys.readouterr().out
 
-    assert _atoms(tmp_path, "crossroad", "pizzeria", "--title", "Pizzería", "--content", "Everything the pizzeria runs.") == 0
+    assert (
+        _atoms(tmp_path, "crossroad", "pizzeria", "--title", "Pizzería", "--content", "Everything the pizzeria runs.")
+        == 0
+    )
     capsys.readouterr()
     assert _atoms(tmp_path, "validate", "--all") == 0, capsys.readouterr().out
 
@@ -178,20 +204,40 @@ def test_validate_all_reports_atoms_hanging_from_unwritten_paths(desk: Path, cap
 def test_typing_a_protoatom_creates_the_typed_doc_and_keeps_a_redirect_stub(desk: Path, capsys) -> None:
     tmp_path = desk
     _write_pizzeria_tree(tmp_path)
-    assert _atoms(
-        tmp_path, "proto", "proto-masa-madre", "--title", "Masa madre",
-        "--content", "Fermented for 48 hours.", "--tag", "domain:pizzeria.carta",
-    ) == 0
+    assert (
+        _atoms(
+            tmp_path,
+            "proto",
+            "proto-masa-madre",
+            "--title",
+            "Masa madre",
+            "--content",
+            "Fermented for 48 hours.",
+            "--tag",
+            "domain:pizzeria.carta",
+        )
+        == 0
+    )
     carta = tmp_path / "desk" / "atoms" / "pizzeria" / "carta"
 
     assert _atoms(tmp_path, "type", "proto-masa-madre", "--model", "AtomDoc") == 1
     assert "pass --content-field" in capsys.readouterr().out
     assert not (carta / "atom-masa-madre.md").exists()
 
-    assert _atoms(
-        tmp_path, "type", "proto-masa-madre", "--model", "AtomDoc",
-        "--content-field", "answer", "--data", '{"five_wh_one_plus": "what"}',
-    ) == 0
+    assert (
+        _atoms(
+            tmp_path,
+            "type",
+            "proto-masa-madre",
+            "--model",
+            "AtomDoc",
+            "--content-field",
+            "answer",
+            "--data",
+            '{"five_wh_one_plus": "what"}',
+        )
+        == 0
+    )
     atom_text = (carta / "atom-masa-madre.md").read_text(encoding="utf-8")
     assert "Fermented for 48 hours." in atom_text and "domain:pizzeria.carta" in atom_text
     stub_text = (carta / "proto-masa-madre.md").read_text(encoding="utf-8")
@@ -214,17 +260,40 @@ def test_domain_tree_documents_are_tracked_in_the_store(tmp_path: Path) -> None:
     assert sldb_main(["stores", "init", "--path", str(tmp_path)]) == 0
     store = tmp_path / ".sldb"
     for model in ("AtomDoc", "ProtoAtomDoc", "CrossroadDoc"):
-        assert sldb_main(["models", "add", f"deskops.models:{model}", "--store", str(store), "--pythonpath", str(ROOT)]) == 0
+        assert (
+            sldb_main(["models", "add", f"deskops.models:{model}", "--store", str(store), "--pythonpath", str(ROOT)])
+            == 0
+        )
 
     _write_pizzeria_tree(tmp_path)
-    assert _atoms(
-        tmp_path, "proto", "proto-masa-madre", "--title", "Masa madre",
-        "--content", "Fermented for 48 hours.", "--tag", "domain:pizzeria.carta",
-    ) == 0
-    assert _atoms(
-        tmp_path, "type", "proto-masa-madre", "--model", "AtomDoc",
-        "--content-field", "answer", "--data", '{"five_wh_one_plus": "what"}',
-    ) == 0
+    assert (
+        _atoms(
+            tmp_path,
+            "proto",
+            "proto-masa-madre",
+            "--title",
+            "Masa madre",
+            "--content",
+            "Fermented for 48 hours.",
+            "--tag",
+            "domain:pizzeria.carta",
+        )
+        == 0
+    )
+    assert (
+        _atoms(
+            tmp_path,
+            "type",
+            "proto-masa-madre",
+            "--model",
+            "AtomDoc",
+            "--content-field",
+            "answer",
+            "--data",
+            '{"five_wh_one_plus": "what"}',
+        )
+        == 0
+    )
 
     assert _tracked(store, "CrossroadDoc") == {"crossroad-pizzeria", "crossroad-pizzeria--carta"}
     assert _tracked(store, "ProtoAtomDoc") == {"proto-masa-madre"}
@@ -271,15 +340,61 @@ def test_an_atom_with_an_undeclared_namespace_is_an_sldb_finding(desk: Path, cap
 def test_tasks_and_pills_with_undeclared_namespaces_are_not_findings(desk: Path) -> None:
     """``tag_models`` limits the family to atoms and protoatoms: a pill keeps its ``pill-type:``
     tag (none declared) without a finding, and a task carries no flat copy of its model's tags."""
-    assert main([
-        "add", "pill", "--root", str(desk), "--title", "Una pill", "--summary", "s", "--what", "w",
-        "--why", "y", "--when", "n", "--where", "e", "--how", "h", "--how-not", "x",
-        "--tags", "workspace:desk", "pill-type:rule",  # workspace:desk restates the model: dropped
-    ]) == 0
-    assert main([
-        "add", "task", "--root", str(desk), "--title", "Una tarea", "--goal", "g", "--scope", "s",
-        "--implementation-path", "i", "--done-when", "d", "--validation", "pytest", "--task-type", "task.code",
-    ]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "pill",
+                "--root",
+                str(desk),
+                "--title",
+                "Una pill",
+                "--summary",
+                "s",
+                "--what",
+                "w",
+                "--why",
+                "y",
+                "--when",
+                "n",
+                "--where",
+                "e",
+                "--how",
+                "h",
+                "--how-not",
+                "x",
+                "--tags",
+                "workspace:desk",
+                "pill-type:rule",  # workspace:desk restates the model: dropped
+            ]
+        )
+        == 0
+    )
+    assert (
+        main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(desk),
+                "--title",
+                "Una tarea",
+                "--goal",
+                "g",
+                "--scope",
+                "s",
+                "--implementation-path",
+                "i",
+                "--done-when",
+                "d",
+                "--validation",
+                "pytest",
+                "--task-type",
+                "task.code",
+            ]
+        )
+        == 0
+    )
     texts = [path.read_text(encoding="utf-8") for path in (desk / "desk").rglob("*.md")]
     assert any("pill-type:rule" in text for text in texts)
     assert not any("artifact:task" in text or "workspace:desk" in text for text in texts)
@@ -296,10 +411,14 @@ def test_desk_update_apply_writes_the_tag_declaration_once(lifecycle_desk: Path,
     # today (declaration included), so drop the tag declaration to start from the old state.
     old = store.load_declaration()
     fields = type(old).model_fields
-    store.save_declaration(old.model_copy(update={
-        "tag_namespaces": fields["tag_namespaces"].get_default(call_default_factory=True),
-        "tag_models": fields["tag_models"].get_default(call_default_factory=True),
-    }))
+    store.save_declaration(
+        old.model_copy(
+            update={
+                "tag_namespaces": fields["tag_namespaces"].get_default(call_default_factory=True),
+                "tag_models": fields["tag_models"].get_default(call_default_factory=True),
+            }
+        )
+    )
     assert main(["desk", "update", "--root", str(root)]) == 1
     assert "- Tag namespace declaration: .sldb/store.yaml is not up to date" in capsys.readouterr().out
 
@@ -315,10 +434,26 @@ def test_desk_update_apply_writes_the_tag_declaration_once(lifecycle_desk: Path,
     assert (root / ".sldb" / "store.yaml").read_text(encoding="utf-8") == text
 
     # The file wins: a namespace added through deskops reaches the declaration.
-    assert main([
-        "atoms", "add-namespace", "pattern", "--root", str(root), "--meaning", "m", "--use-when", "u",
-        "--do-not-use-when", "d", "--example", "pattern:x",
-    ]) == 0
+    assert (
+        main(
+            [
+                "atoms",
+                "add-namespace",
+                "pattern",
+                "--root",
+                str(root),
+                "--meaning",
+                "m",
+                "--use-when",
+                "u",
+                "--do-not-use-when",
+                "d",
+                "--example",
+                "pattern:x",
+            ]
+        )
+        == 0
+    )
     assert "pattern" in {item["name"] for item in tag_namespaces(root / ".sldb")}
     capsys.readouterr()
     assert main(["desk", "update", "--root", str(root)]) == 0
@@ -329,16 +464,39 @@ def test_task_with_host_tag_raises_no_tag_alert(desk: Path) -> None:
     import subprocess
     import sys
 
-    assert main([
-        "add", "task", "--root", str(desk), "--title", "Host probe", "--why", "w", "--goal", "g",
-        "--scope", "s", "--implementation-path", "i", "--done-when", "d", "--validation", "v",
-    ]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(desk),
+                "--title",
+                "Host probe",
+                "--why",
+                "w",
+                "--goal",
+                "g",
+                "--scope",
+                "s",
+                "--implementation-path",
+                "i",
+                "--done-when",
+                "d",
+                "--validation",
+                "v",
+            ]
+        )
+        == 0
+    )
     (task,) = [p for p in (desk / "desk" / "tasks").glob("task-host-probe*.md")]
     text = task.read_text(encoding="utf-8")
     assert "\ntags: []\n" in text
     task.write_text(text.replace("\ntags: []\n", "\ntags:\n- host:robocop2\n", 1), encoding="utf-8")
     result = subprocess.run(
         [sys.executable, "-m", "sldb", "stores", "check", "--store", str(desk / ".sldb")],
-        capture_output=True, text=True, cwd=desk,
+        capture_output=True,
+        text=True,
+        cwd=desk,
     )
     assert "tag_namespace" not in result.stdout + result.stderr, result.stdout

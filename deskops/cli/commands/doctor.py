@@ -75,11 +75,15 @@ class DoctorCLI:
         return self._report(findings, repair)
 
     def _check_structure(self, root: Path, desk_dir: Path, inspection, repair: bool, findings: Findings) -> None:
-        missing = [rel for rel, exists in (
-            ("desk/tasks/Board.md", (desk_dir / "tasks" / "Board.md").exists()),
-            ("desk/drawer/", (desk_dir / "drawer").exists()),
-            ("desk/rituals/phase.md", (desk_dir / "rituals" / "phase.md").exists()),
-        ) if desk_dir.exists() and not exists]
+        missing = [
+            rel
+            for rel, exists in (
+                ("desk/tasks/Board.md", (desk_dir / "tasks" / "Board.md").exists()),
+                ("desk/drawer/", (desk_dir / "drawer").exists()),
+                ("desk/rituals/phase.md", (desk_dir / "rituals" / "phase.md").exists()),
+            )
+            if desk_dir.exists() and not exists
+        ]
         if missing and repair:
             seed_desk(root)
             findings.fixed.append(f"Scaffolded missing desk/ structure: {', '.join(missing)}")
@@ -105,7 +109,9 @@ class DoctorCLI:
             if rel not in task_paths
         ]
         docs = read_store_check(root, payload)
-        modeled = {p.resolve() for p in modeled_desk_markdown_docs(root, desk_dir) if p.name not in _IGNORED_MODELED_NAMES}
+        modeled = {
+            p.resolve() for p in modeled_desk_markdown_docs(root, desk_dir) if p.name not in _IGNORED_MODELED_NAMES
+        }
         untracked = sorted(p for p in modeled if p not in docs.tracked)
         moves, gone, untracked = moved_documents(root, docs.missing, untracked)
         findings.alerts += [f"Edited: {d}" for d in docs.changed]
@@ -113,7 +119,9 @@ class DoctorCLI:
         findings.alerts += [f"Not tracked yet: {p.relative_to(root)}" for p in untracked]
         findings.alerts += docs.store_alerts
         findings.lost += docs.lost_receipts
-        findings.errors += [f"Tracked document is gone: {p.relative_to(root)} (restore it, or untrack it with {REGISTER})" for p in gone]
+        findings.errors += [
+            f"Tracked document is gone: {p.relative_to(root)} (restore it, or untrack it with {REGISTER})" for p in gone
+        ]
         findings.errors += [f"Invalid desk document: {d}" for d in docs.unknown]
         findings.errors += docs.store_errors
         findings.errors += self._unreadable(root, docs.by_model)
@@ -254,7 +262,9 @@ class DoctorCLI:
             return 0
         print_findings(findings, repair=repair)
         if not findings.errors:
-            print(f"\nDesk is healthy{f', with {len(findings.alerts) + len(findings.lost)} alert(s)' if findings.alerts or findings.lost else ''}.")
+            print(
+                f"\nDesk is healthy{f', with {len(findings.alerts) + len(findings.lost)} alert(s)' if findings.alerts or findings.lost else ''}."
+            )
             return 0
         return 1
 

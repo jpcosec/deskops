@@ -4,6 +4,7 @@ Piloto UI-122 de MEPU: a UI task changes .ts/.tsx/.css files and a build directo
 declared-edge graph has no nodes for; an atom declared in ``atoms`` (or cited in ``references``)
 whose provenance or answer names those paths is the link.
 """
+
 from __future__ import annotations
 
 import json
@@ -114,7 +115,9 @@ def test_an_atom_that_does_not_cite_the_file_or_is_not_declared_is_no_link(tmp_p
     assert not gate["ok"]
     missing = [f for f in gate["findings"] if f["code"] == "missing_changed_file_link"]
     assert {f["path"] for f in missing} == {
-        "frontend/src/screens/ocs/OcsPanel.tsx", "frontend/src/screens/ocs/ocs.css",
-        "frontend/src/screens/ocs/vistas.test.ts", "src/frontend/v2",
+        "frontend/src/screens/ocs/OcsPanel.tsx",
+        "frontend/src/screens/ocs/ocs.css",
+        "frontend/src/screens/ocs/vistas.test.ts",
+        "src/frontend/v2",
     }
     assert "atoms or references whose provenance or text cites this path" in missing[0]["message"]

@@ -38,6 +38,4 @@ def _first_fenced_mermaid_block(markdown: str) -> str:
 def test_components_diagram_markdown_matches_mmd_source() -> None:
     source = _normalize(COMPONENTS_MMD.read_text(encoding="utf-8"))
     projection = _normalize(_first_fenced_mermaid_block(COMPONENTS_MD.read_text(encoding="utf-8")))
-    assert projection == source, (
-        f"{COMPONENTS_MD} fenced mermaid block drifted from {COMPONENTS_MMD}"
-    )
+    assert projection == source, f"{COMPONENTS_MD} fenced mermaid block drifted from {COMPONENTS_MMD}"

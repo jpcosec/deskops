@@ -117,21 +117,19 @@ def resolve_registered_repo_by_root(
     matches = [
         entry
         for entry in entries
-        if entry.repo_root is not None
-        and (candidate == entry.repo_root or _is_relative_to(candidate, entry.repo_root))
+        if entry.repo_root is not None and (candidate == entry.repo_root or _is_relative_to(candidate, entry.repo_root))
     ]
     if not matches:
         return None
     if len(matches) > 1:
         joined = ", ".join(f"{entry.id} ({entry.repo_root})" for entry in matches)
-        raise SLDBStoreError(
-            f"Repository root '{candidate}' is ambiguous in registry; matches: {joined}."
-        )
+        raise SLDBStoreError(f"Repository root '{candidate}' is ambiguous in registry; matches: {joined}.")
     return matches[0]
 
 
 class EcosystemIdentity:
     """Canonical resolution path answering 'what repository am I in right now' and 'how do I find another'."""
+
     def __init__(self, store_arg: str | None) -> None:
         self.store_path, self.ecosystem_root = resolve_store_context(store_arg)
         self.registry_desk_root = self.ecosystem_root / "desk"
@@ -185,13 +183,9 @@ class EcosystemIdentity:
                         f"Desk config project_identity '{config_identity}' disagrees with registry root match '{entry_by_root.id}' for '{repo_root}'."
                     )
                 return config_identity
-            repo_by_id = resolve_registered_repo(
-                self.entries, config_identity, registry_dir=self.registry_dir
-            )
+            repo_by_id = resolve_registered_repo(self.entries, config_identity, registry_dir=self.registry_dir)
             if entry_by_root is None:
-                raise SLDBStoreError(
-                    _unregistered_current_repo_message(repo_root, registry_dir=self.registry_dir)
-                )
+                raise SLDBStoreError(_unregistered_current_repo_message(repo_root, registry_dir=self.registry_dir))
             if repo_by_id.id != entry_by_root.id:
                 raise SLDBStoreError(
                     f"Desk config project_identity '{config_identity}' disagrees with registry root match '{entry_by_root.id}' for '{repo_root}'."

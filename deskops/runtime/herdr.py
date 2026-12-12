@@ -179,9 +179,13 @@ class HerdrProvider:
             pane_id = self._pane(handle, pane.parent)
             if pane.id != "root":
                 split = self.client.call(
-                    "pane", "split", pane_id,
-                    "--direction", pane.direction,
-                    "--cwd", str(pane.process.cwd if pane.process and pane.process.cwd else plan.cwd),
+                    "pane",
+                    "split",
+                    pane_id,
+                    "--direction",
+                    pane.direction,
+                    "--cwd",
+                    str(pane.process.cwd if pane.process and pane.process.cwd else plan.cwd),
                     "--no-focus",
                 )
                 pane_id = self._id(self._result(split), "pane", "pane_id")

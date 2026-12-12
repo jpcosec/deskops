@@ -57,7 +57,11 @@ def _format_record(data: dict[str, Any]) -> str:
         f"review: {data['review_id']}\n"
         f"evidence: {', '.join(data['evidence']) if data['evidence'] else '(none)'}\n"
         f"input_sha256: {data['input_sha256']}"
-        + (f"\nengine: human; operator: {data['operator']}; {data['no_model_reason']}" if data.get("no_model_reason") else "")
+        + (
+            f"\nengine: human; operator: {data['operator']}; {data['no_model_reason']}"
+            if data.get("no_model_reason")
+            else ""
+        )
     )
 
 

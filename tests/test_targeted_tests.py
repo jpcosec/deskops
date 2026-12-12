@@ -134,13 +134,7 @@ def _task(root: Path) -> None:
     tasks = root / "desk" / "tasks"
     tasks.mkdir(parents=True)
     (tasks / "task-x.md").write_text(
-        "---\n"
-        "id: task-x\n"
-        "files:\n"
-        "  - pkg/mod.py\n"
-        "validation:\n"
-        "  - pytest -q tests/test_other.py\n"
-        "---\n\n# Task X\n",
+        "---\nid: task-x\nfiles:\n  - pkg/mod.py\nvalidation:\n  - pytest -q tests/test_other.py\n---\n\n# Task X\n",
         encoding="utf-8",
     )
 
@@ -207,8 +201,16 @@ def test_cli_runs_targeted_tests_and_prints_the_receipt(sandbox: Path, capsys: p
 
     code = main(
         [
-            "test", "targeted", "--root", str(sandbox), "--base", "HEAD",
-            "--python", sys.executable, "--format", "json",
+            "test",
+            "targeted",
+            "--root",
+            str(sandbox),
+            "--base",
+            "HEAD",
+            "--python",
+            sys.executable,
+            "--format",
+            "json",
         ]
     )
     payload = json.loads(capsys.readouterr().out)
@@ -226,8 +228,16 @@ def test_cli_unmapped_code_exits_nonzero(sandbox: Path, capsys: pytest.CaptureFi
 
     code = main(
         [
-            "test", "targeted", "--root", str(sandbox), "--base", "HEAD",
-            "--python", sys.executable, "--format", "json",
+            "test",
+            "targeted",
+            "--root",
+            str(sandbox),
+            "--base",
+            "HEAD",
+            "--python",
+            sys.executable,
+            "--format",
+            "json",
         ]
     )
     payload = json.loads(capsys.readouterr().out)

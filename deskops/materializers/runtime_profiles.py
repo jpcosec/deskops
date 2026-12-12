@@ -104,7 +104,9 @@ def build_agent_spec_args(
 
     fallback_models = role_doc.get("fallback_models") or []
     if profile.get("fallback_models_flag") and fallback_models:
-        args += _join_flag(profile["fallback_models_flag"], fallback_models, profile.get("fallback_models_join", "comma"))
+        args += _join_flag(
+            profile["fallback_models_flag"], fallback_models, profile.get("fallback_models_join", "comma")
+        )
 
     tools = translate_tools(role_doc.get("tools") or [], profile.get("kind"))
     if profile.get("tools_flag") and tools:
@@ -157,7 +159,11 @@ def drift_check_runtime_bindings(root: Path) -> list[str]:
                 f"silent capability loss: role '{role_name}' sets tools but runtime '{kind}' has no tools_flag "
                 f"and does not list 'tools' in unsupported_role_fields"
             )
-        if role_doc.get("fallback_models") and not profile.get("fallback_models_flag") and "fallback_models" not in unsupported:
+        if (
+            role_doc.get("fallback_models")
+            and not profile.get("fallback_models_flag")
+            and "fallback_models" not in unsupported
+        ):
             findings.append(
                 f"silent capability loss: role '{role_name}' sets fallback_models but runtime '{kind}' has no "
                 f"fallback_models_flag and does not list 'fallback_models' in unsupported_role_fields"

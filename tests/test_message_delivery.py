@@ -26,9 +26,7 @@ from sldb.runtime.validation import render_model_markdown
 
 
 def _cli(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-m", "deskops", *argv], cwd=root, capture_output=True, text=True
-    )
+    return subprocess.run([sys.executable, "-m", "deskops", *argv], cwd=root, capture_output=True, text=True)
 
 
 def _init_repo(path: Path) -> Path:
@@ -57,9 +55,7 @@ def _register(repo: Path, repo_id: str, repo_path: str) -> None:
 def _store_snapshot(repo: Path) -> dict[str, bytes]:
     store = repo / ".sldb"
     return {
-        path.relative_to(store).as_posix(): path.read_bytes()
-        for path in sorted(store.rglob("*"))
-        if path.is_file()
+        path.relative_to(store).as_posix(): path.read_bytes() for path in sorted(store.rglob("*")) if path.is_file()
     }
 
 
@@ -255,8 +251,17 @@ def _identity(log: Path, *, wake: bool = True) -> dict:
 
 def _send(sender: Path, target: Path, *extra: str) -> subprocess.CompletedProcess[str]:
     return _cli(
-        sender, "message", "send", "Hay trabajo.", "--title", "Trabajo", "--root", str(target),
-        "--format", "json", *extra,
+        sender,
+        "message",
+        "send",
+        "Hay trabajo.",
+        "--title",
+        "Trabajo",
+        "--root",
+        str(target),
+        "--format",
+        "json",
+        *extra,
     )
 
 
@@ -300,8 +305,16 @@ def test_send_with_memory_gate_blocked_enqueues_wake_identity(tmp_path: Path, mo
     monkeypatch.setattr(queue, "wait_reason", lambda _config: "memoria baja")
     monkeypatch.chdir(sender)
     args = SimpleNamespace(
-        title="Trabajo", message="Hay trabajo.", kind="suggestion", root=str(target), desk_root=None,
-        repo=None, store=None, pythonpath=None, sender="sender-repo", format="json",
+        title="Trabajo",
+        message="Hay trabajo.",
+        kind="suggestion",
+        root=str(target),
+        desk_root=None,
+        repo=None,
+        store=None,
+        pythonpath=None,
+        sender="sender-repo",
+        format="json",
     )
 
     assert MessageCLI()._deliver_note(args) == 0

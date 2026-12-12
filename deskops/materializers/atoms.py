@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 
-def build_composed_doc_payload(
-    atoms: list[dict], *, title: str, body_intro: str = ""
-) -> dict:
+def build_composed_doc_payload(atoms: list[dict], *, title: str, body_intro: str = "") -> dict:
     sections = [body_intro.strip()] if body_intro.strip() else []
     for atom in atoms:
         sections.append(

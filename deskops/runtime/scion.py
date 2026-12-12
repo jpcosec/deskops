@@ -67,6 +67,8 @@ def model_alias_for(role_model: str | None) -> str | None:
         if needle in lowered:
             return alias
     return None
+
+
 DEFAULT_MAX_TURNS = 200
 DEFAULT_MAX_DURATION = "2h"
 #: A coordinator waits blocked on its children and Scion counts that idle time,
@@ -103,7 +105,8 @@ def _child_type(role_id: str) -> str:
     """The ``scion start --type`` of a child: its RoleDoc id without the ``role-`` prefix."""
     if not role_id.startswith("role-") or len(role_id) == len("role-"):
         raise ValueError(f"role id must be a full RoleDoc id with the 'role-' prefix, got '{role_id}'")
-    return role_id[len("role-"):]
+    return role_id[len("role-") :]
+
 
 #: The only keys a Scion runtime context may carry. Paths are absolute and inside
 #: ``workspace_root``; ``project`` is the Scion project slug or UUID, never a path.
@@ -114,7 +117,15 @@ SCION_CONTEXT_KEYS: tuple[str, ...] = ("project", "workspace_root", "desk_root",
 #: paths bound at the same path (e.g. ``/dev/shm``, so tests share the host's tmpfs and
 #: its lock files); ``env`` adds static variables (e.g. ``TMPDIR``). ``image``, ``kubernetes`` and
 #: ``telemetry`` pass through as-is to ``scion-env.yaml``. Omitted: no change.
-SCION_CONTEXT_OPTIONAL_KEYS: tuple[str, ...] = ("memory_limit", "cpu_limit", "shared_paths", "env", "image", "kubernetes", "telemetry")
+SCION_CONTEXT_OPTIONAL_KEYS: tuple[str, ...] = (
+    "memory_limit",
+    "cpu_limit",
+    "shared_paths",
+    "env",
+    "image",
+    "kubernetes",
+    "telemetry",
+)
 
 _PROJECT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _MEMORY_RE = re.compile(r"^[0-9]+(\.[0-9]+)?([KMGT]i?)?$")
@@ -122,8 +133,14 @@ _CPU_RE = re.compile(r"^[0-9]+(\.[0-9]+)?$")
 _ENV_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 #: Variables the context already derives; ``env`` may not redefine them.
 _DERIVED_ENV = frozenset(
-    {"DESKOPS_DESK_ROOT", "DESKOPS_SOURCE_ROOT", "DESKOPS_SLDB_SOURCE_ROOT", "DESKOPS_WORKSPACE_ROOT",
-     "DESKOPS_SCION_PROJECT", "PYTHONPATH"}
+    {
+        "DESKOPS_DESK_ROOT",
+        "DESKOPS_SOURCE_ROOT",
+        "DESKOPS_SLDB_SOURCE_ROOT",
+        "DESKOPS_WORKSPACE_ROOT",
+        "DESKOPS_SCION_PROJECT",
+        "PYTHONPATH",
+    }
 )
 
 
@@ -232,9 +249,13 @@ def validate_scion_context(context: dict[str, Any]) -> dict[str, Any]:
     if not (Path(resolved["desk_root"]) / "desk").is_dir():
         raise ValueError(f"context desk_root must be the repository root containing desk/: {resolved['desk_root']}")
     if not (Path(resolved["source_root"]) / "deskops").is_dir():
-        raise ValueError(f"context source_root must be the repository root containing the deskops package: {resolved['source_root']}")
+        raise ValueError(
+            f"context source_root must be the repository root containing the deskops package: {resolved['source_root']}"
+        )
     if not (Path(resolved["sldb_root"]) / "sldb").is_dir():
-        raise ValueError(f"context sldb_root must be the sldb src directory containing the sldb package: {resolved['sldb_root']}")
+        raise ValueError(
+            f"context sldb_root must be the sldb src directory containing the sldb package: {resolved['sldb_root']}"
+        )
     resolved.update(_validate_container_keys(context, workspace_root))
     return resolved
 
@@ -351,7 +372,9 @@ def pick_harness_config(runtime_kind: str) -> str:
         return HARNESS_BY_KIND[runtime_kind]
     except KeyError as exc:
         known = ", ".join(sorted(HARNESS_BY_KIND))
-        raise ValueError(f"no Scion harness-config is known for runtime kind '{runtime_kind}' (known: {known})") from exc
+        raise ValueError(
+            f"no Scion harness-config is known for runtime kind '{runtime_kind}' (known: {known})"
+        ) from exc
 
 
 def find_role_doc(root: Path, role_id: str) -> tuple[Path, dict[str, Any]]:
@@ -440,13 +463,13 @@ def scion_template_files(
         if model_alias is None:
             model_alias = DEFAULT_MODEL_ALIAS
             if role_doc.get("model"):
-                alias_note = (
-                    f"# model alias {DEFAULT_MODEL_ALIAS}: no mapping for RoleDoc.model {role_doc['model']}"
-                )
+                alias_note = f"# model alias {DEFAULT_MODEL_ALIAS}: no mapping for RoleDoc.model {role_doc['model']}"
     if model_alias not in MODEL_SIZE_ALIASES:
         raise ValueError(f"model alias must be one of {MODEL_SIZE_ALIASES}, got '{model_alias}'")
     if harness not in HARNESS_BY_KIND.values():
-        raise ValueError(f"unknown Scion harness-config '{harness}' (known: {', '.join(sorted(set(HARNESS_BY_KIND.values())))})")
+        raise ValueError(
+            f"unknown Scion harness-config '{harness}' (known: {', '.join(sorted(set(HARNESS_BY_KIND.values())))})"
+        )
 
     runtime_context = validate_scion_context(context) if context is not None else None
     _child_type(executor_role)
@@ -460,12 +483,7 @@ def scion_template_files(
         resolved_mode = "tester"
     elif role_name.endswith("-specialist") or role_id.endswith("-specialist"):
         resolved_mode = "specialist"
-    elif (
-        "supervisor" in role_name
-        or "coordinator" in role_name
-        or "supervisor" in role_id
-        or "coordinator" in role_id
-    ):
+    elif "supervisor" in role_name or "coordinator" in role_name or "supervisor" in role_id or "coordinator" in role_id:
         resolved_mode = "coordinator"
     else:
         resolved_mode = "executor"
@@ -526,7 +544,9 @@ def scion_template_files(
         for path in (runtime_context["workspace_root"], *(runtime_context.get("shared_paths") or [])):
             env_lines.append(f"  - source: {_yaml_scalar(path)}")
             env_lines.append(f"    target: {_yaml_scalar(path)}")
-        limits = [(key, runtime_context[f"{key}_limit"]) for key in ("cpu", "memory") if runtime_context.get(f"{key}_limit")]
+        limits = [
+            (key, runtime_context[f"{key}_limit"]) for key in ("cpu", "memory") if runtime_context.get(f"{key}_limit")
+        ]
         if limits:
             env_lines.append("resources:")
             env_lines.append("  limits:")
@@ -556,7 +576,9 @@ def scion_template_files(
         omitted.append(f"tools: {_yaml_scalar(list(tools))}  ({reason})")
     for key in ("system_prompt_mode", "inherit_project_context", "inherit_skills", "default_context"):
         if key in role_doc and role_doc.get(key) not in (None, ""):
-            omitted.append(f"{key}: {_yaml_scalar(role_doc[key])}  (pi agent setting; Scion templates have no equivalent)")
+            omitted.append(
+                f"{key}: {_yaml_scalar(role_doc[key])}  (pi agent setting; Scion templates have no equivalent)"
+            )
     if omitted:
         lines.append("# Omitted on purpose (nothing is dropped silently):")
         lines.extend(f"#   {item}" for item in omitted)
@@ -565,8 +587,13 @@ def scion_template_files(
     system_prompt = (body or f"# {role_name}") + "\n"
     if resolved_mode == "coordinator":
         agents_md = _render_coordinator_agents_md(
-            role_name, harness, task_repo, runtime_context, child_auth=auth_type or DEFAULT_HARNESS_AUTH,
-            executor_role=executor_role, tester_role=tester_role,
+            role_name,
+            harness,
+            task_repo,
+            runtime_context,
+            child_auth=auth_type or DEFAULT_HARNESS_AUTH,
+            executor_role=executor_role,
+            tester_role=tester_role,
         )
     elif resolved_mode == "tester":
         agents_md = _render_tester_agents_md(role_name, harness, task_repo, runtime_context)
@@ -675,14 +702,14 @@ def _render_coordinator_agents_md(
         "\n"
         "```bash\n"
         f"RUN_DIR={desk_root}/runs/subagents/<run>\n"
-        f"deskops runtime template {executor_role} --root {source_root} --out \"$RUN_DIR/scion-template\" \\\n"
+        f'deskops runtime template {executor_role} --root {source_root} --out "$RUN_DIR/scion-template" \\\n'
         f"  --mode executor --task <task-id> --agent deskops-e-<12hex> --task-root {desk_root} --run-dir runs/subagents/<run>\n"
-        f"scion start deskops-e-<12hex> \"<task prompt>\" --type {executor_type} --project {project} \\\n"
+        f'scion start deskops-e-<12hex> "<task prompt>" --type {executor_type} --project {project} \\\n'
         f"  --workspace {workspace} --harness-auth {child_auth} --non-interactive \\\n"
-        "  --config \"$RUN_DIR/scion-template/scion-env.yaml\" \\\n"
+        '  --config "$RUN_DIR/scion-template/scion-env.yaml" \\\n'
         "  --label deskops.task_id=<helper-task-label> --label deskops.contract_sha256=<helper-contract-label> \\\n"
         "  --label deskops.role=executor --label deskops.attempt=1\n"
-        f"sciontool status blocked \"waiting on deskops-e-<12hex>\"\n"
+        f'sciontool status blocked "waiting on deskops-e-<12hex>"\n'
         "```\n"
         "\n"
         "   One executor per repository at a time; different repositories may run in parallel.\n"
@@ -698,11 +725,11 @@ def _render_coordinator_agents_md(
         "\n"
         "```bash\n"
         f"TEST_RUN={desk_root}/runs/subagents/<run>-testing\n"
-        f"deskops runtime template {tester_role} --root {source_root} --out \"$TEST_RUN/scion-template\" \\\n"
+        f'deskops runtime template {tester_role} --root {source_root} --out "$TEST_RUN/scion-template" \\\n'
         f"  --mode tester --task <task-id> --agent deskops-t-<12hex> --task-root {desk_root} --run-dir runs/subagents/<run>-testing\n"
-        f"scion start deskops-t-<12hex> \"<test prompt>\" --type {tester_type} --project {project} \\\n"
+        f'scion start deskops-t-<12hex> "<test prompt>" --type {tester_type} --project {project} \\\n'
         f"  --workspace {workspace} --harness-auth {child_auth} --non-interactive \\\n"
-        "  --config \"$TEST_RUN/scion-template/scion-env.yaml\" \\\n"
+        '  --config "$TEST_RUN/scion-template/scion-env.yaml" \\\n'
         "  --label deskops.task_id=<helper-task-label> --label deskops.contract_sha256=<helper-contract-label> \\\n"
         "  --label deskops.role=tester --label deskops.attempt=1\n"
         "```\n"
@@ -723,13 +750,13 @@ def _render_coordinator_agents_md(
         "  blanket-surface every question. Escalate only unresolved owner decisions, real ownership conflicts,\n"
         "  external credentials/permissions, or genuine human decisions.\n"
         "- Waiting for a child uses Scion activity/completion notifications (already subscribed); do not poll in a\n"
-        "  loop. Only a genuine human decision uses `sciontool status ask_user \"<question>\"`.\n"
+        '  loop. Only a genuine human decision uses `sciontool status ask_user "<question>"`.\n'
         "\n"
         "## Completion\n"
         "\n"
         "- Only after all authorized work is closed, declared evidence verified and required phase integration/commit\n"
-        "  done, write the final evidence summary and call `sciontool status task_completed \"<one-line summary>\"`.\n"
-        "- If externally blocked, persist the exact blocker and signal `sciontool status blocked \"<blocker>\"`.\n"
+        '  done, write the final evidence summary and call `sciontool status task_completed "<one-line summary>"`.\n'
+        '- If externally blocked, persist the exact blocker and signal `sciontool status blocked "<blocker>"`.\n'
         "- Only an actual owner decision uses `ask_user`.\n"
         "\n"
         "## Never\n"
@@ -768,10 +795,7 @@ def _render_tester_agents_md(
         "- Confirm the incoming contract names the intended result, touched surfaces and guardrails to prove.\n"
         f"- Run every validation command from `{desk_root}`. `{source_root}` is the tool import source, not a task\n"
         "  write location. Persist evidence under the assigned `runs/subagents/<run>-testing/` directory.\n"
-        "\n"
-        + _render_python_env_section(desk_root, context)
-        +
-        "## Recover state first\n"
+        "\n" + _render_python_env_section(desk_root, context) + "## Recover state first\n"
         "\n"
         "```bash\n"
         f"cd {desk_root}\n"
@@ -796,7 +820,7 @@ def _render_tester_agents_md(
         "  guardrails proven, stale/missing tests and any follow-up.\n"
         "- Hand back to the coordinator. Do not run `deskops closeout`; the coordinator closes only after reviewing\n"
         "  your evidence and a passing independent test.\n"
-        "- Say you are done with `sciontool status task_completed \"<one-line pass/fail summary>\"`: Scion wakes the\n"
+        '- Say you are done with `sciontool status task_completed "<one-line pass/fail summary>"`: Scion wakes the\n'
         "  coordinator on that status.\n"
         f"\nProject: `{project}`. Runtime: `{harness}`.\n"
     )
@@ -825,12 +849,12 @@ def _render_specialist_agents_md(
         "\n"
         "```bash\n"
         f"cd {desk_root}\n"
-        "RUN_DIR=<run_dir from the start prompt>; mkdir -p \"$RUN_DIR\"\n"
-        "sldb stores check --store .sldb --format json > \"$RUN_DIR/stores-check-before.json\"\n"
-        "deskops doctor --root . > \"$RUN_DIR/doctor-before.txt\"\n"
+        'RUN_DIR=<run_dir from the start prompt>; mkdir -p "$RUN_DIR"\n'
+        'sldb stores check --store .sldb --format json > "$RUN_DIR/stores-check-before.json"\n'
+        'deskops doctor --root . > "$RUN_DIR/doctor-before.txt"\n'
         "```\n"
         "\n"
-        "## 2. Repair (only these four commands define \"mechanical\")\n"
+        '## 2. Repair (only these four commands define "mechanical")\n'
         "\n"
         "- `sldb docs track <path>`: a Markdown file under `desk/` the check reports as unregistered.\n"
         "- `sldb docs update <path>`: a registered document whose file changed outside the CLI. It registers the\n"
@@ -844,14 +868,14 @@ def _render_specialist_agents_md(
         "change a document's text) is not touched. Send one note per finding:\n"
         "\n"
         "```bash\n"
-        "deskops message send \"<finding verbatim and affected document>\" --kind unclear \\\n"
-        "  --title \"store: <document id, or file path if it has no id>\" --root .\n"
+        'deskops message send "<finding verbatim and affected document>" --kind unclear \\\n'
+        '  --title "store: <document id, or file path if it has no id>" --root .\n'
         "```\n"
         "\n"
         "## 4. Re-check and report\n"
         "\n"
         "```bash\n"
-        "sldb stores check --store .sldb --format json > \"$RUN_DIR/stores-check-after.json\"\n"
+        'sldb stores check --store .sldb --format json > "$RUN_DIR/stores-check-after.json"\n'
         "```\n"
         "\n"
         "Write `$RUN_DIR/result-summary.md` with: findings before, commands run, findings after, notes sent.\n"
@@ -864,16 +888,14 @@ def _render_specialist_agents_md(
         "\n"
         "## Completion\n"
         "\n"
-        "- Say you are done with `sciontool status task_completed \"<one-line summary>\"`.\n"
+        '- Say you are done with `sciontool status task_completed "<one-line summary>"`.\n'
         f"\nProject: `{project}`. Runtime: `{harness}`.\n"
     )
 
 
 def _render_python_env_section(desk_root: str, context: dict[str, str] | None) -> str:
     """Startup step: the container builds its own Python 3.12 venv (the workspace .venv does not run there)."""
-    sldb_pkg = (
-        str(Path(context["sldb_root"]).parent) if context is not None else "<sldb checkout>"
-    )
+    sldb_pkg = str(Path(context["sldb_root"]).parent) if context is not None else "<sldb checkout>"
     return (
         "## Python environment (run first)\n"
         "\n"
@@ -881,10 +903,10 @@ def _render_python_env_section(desk_root: str, context: dict[str, str] | None) -
         "venv from the task repo's `pyproject.toml` before any test (about 30 s) and put it first on `PATH`:\n"
         "\n"
         "```bash\n"
-        "export PATH=\"$HOME/.local/bin:$PATH\" TMPDIR=/tmp; unset PYTHONPATH\n"
+        'export PATH="$HOME/.local/bin:$PATH" TMPDIR=/tmp; unset PYTHONPATH\n'
         "uv venv /tmp/ws-venv --python 3.12\n"
-        f"VIRTUAL_ENV=/tmp/ws-venv uv pip install -e \"{desk_root}[dev]\" -e {sldb_pkg}\n"
-        "export VIRTUAL_ENV=/tmp/ws-venv PATH=\"/tmp/ws-venv/bin:$PATH\"\n"
+        f'VIRTUAL_ENV=/tmp/ws-venv uv pip install -e "{desk_root}[dev]" -e {sldb_pkg}\n'
+        'export VIRTUAL_ENV=/tmp/ws-venv PATH="/tmp/ws-venv/bin:$PATH"\n'
         "python -c 'import xdist'  # pytest-xdist comes with the [dev] extra\n"
         "python -m pytest -q -p no:cacheprovider <tests>\n"
         "python -m pytest -q -p no:cacheprovider -n 4  # full suite, always with -n 4\n"
@@ -917,10 +939,7 @@ def _render_agents_md(
         f"- Run implementation and validation from `{desk_root}`. `{source_root}` is the tool import source, not a\n"
         "  task write location.\n"
         "- The CLIs are `deskops` and `sldb`; learn them with `--help`. Never edit a tracked desk document by hand.\n"
-        "\n"
-        + _render_python_env_section(desk_root, context)
-        +
-        "## Recover state first\n"
+        "\n" + _render_python_env_section(desk_root, context) + "## Recover state first\n"
         "\n"
         "```bash\n"
         f"cd {desk_root}\n"
@@ -938,11 +957,11 @@ def _render_agents_md(
         "\n"
         "```bash\n"
         'RUN_DIR=runs/subagents/<assigned-run>; mkdir -p "$RUN_DIR"\n'
-        f"deskops show board Board --root {desk_root} > \"$RUN_DIR/board.txt\"\n"
-        f"deskops show task <task-id> --root {desk_root} > \"$RUN_DIR/task.txt\"\n"
-        f"deskops next <task-id> --root {desk_root} > \"$RUN_DIR/next.txt\"\n"
-        f"deskops graph missing --root {desk_root} > \"$RUN_DIR/graph.txt\"\n"
-        f"git status --short --branch > \"$RUN_DIR/git-status.txt\"\n"
+        f'deskops show board Board --root {desk_root} > "$RUN_DIR/board.txt"\n'
+        f'deskops show task <task-id> --root {desk_root} > "$RUN_DIR/task.txt"\n'
+        f'deskops next <task-id> --root {desk_root} > "$RUN_DIR/next.txt"\n'
+        f'deskops graph missing --root {desk_root} > "$RUN_DIR/graph.txt"\n'
+        f'git status --short --branch > "$RUN_DIR/git-status.txt"\n'
         "```\n"
         "\n"
         "- Then `validation.log` (the exact command and its exit code) and `result-summary.md`.\n"
@@ -962,11 +981,11 @@ def _render_agents_md(
         "  Run it once, right before `sciontool status task_completed`. The transition may run post-hooks the desk\n"
         "  declared (`deskops next` lists them). If `advance` is blocked or a hook fails (it exits non-zero and the task\n"
         "  stays where it was), put that finding line in `result-summary.md` and signal\n"
-        "  `sciontool status blocked \"<the finding line>\"` instead of `task_completed`.\n"
+        '  `sciontool status blocked "<the finding line>"` instead of `task_completed`.\n'
         "  Advancing is the only lifecycle step you take: never close the task, commit or touch other tasks.\n"
         "- If you end blocked or without changes, do NOT run `deskops advance task`: write the blocker in\n"
-        "  `result-summary.md` and finish with `sciontool status blocked \"<reason>\"`.\n"
-        "- Say you are done with `sciontool status task_completed \"<one-line summary>\"`: Scion wakes the coordinator\n"
+        '  `result-summary.md` and finish with `sciontool status blocked "<reason>"`.\n'
+        '- Say you are done with `sciontool status task_completed "<one-line summary>"`: Scion wakes the coordinator\n'
         "  on that status, not on `blocked`.\n"
         f"\nProject: `{project}`.\n"
     )
@@ -1061,10 +1080,8 @@ def record_scion_run(
     payload = {
         "id": run_id,
         "title": f"Scion agent {agent_slug} on {task_id}",
-        "summary": summary or (
-            f"Launch intent for `scion start {agent_slug}` from role {role_id} ({kind}); "
-            "intent, not proof of start."
-        ),
+        "summary": summary
+        or (f"Launch intent for `scion start {agent_slug}` from role {role_id} ({kind}); intent, not proof of start."),
         "task_id": task_id,
         "role_id": role_id,
         "kind": kind,

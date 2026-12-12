@@ -112,23 +112,15 @@ pointers: ⸢optrev,list•pointers⸥
 ⸢rev•answer⸥
 """.strip()
 
-    id: str = Field(
-        description="Stable, unique atom identifier, conventionally 'atom-<slug>'."
-    )
-    title: str = Field(
-        description="Short, descriptive title for the atomic knowledge unit."
-    )
+    id: str = Field(description="Stable, unique atom identifier, conventionally 'atom-<slug>'.")
+    title: str = Field(description="Short, descriptive title for the atomic knowledge unit.")
     five_wh_one_plus: AtomQuestion = Field(
         description=(
-            "The single 5WH1+ question this atom answers: one of "
-            "what, why, how, how_not, when, where, for_whom."
+            "The single 5WH1+ question this atom answers: one of what, why, how, how_not, when, where, for_whom."
         )
     )
     answer: str = Field(
-        description=(
-            "The curated raw answer to the selected 5WH1+ question, written as "
-            "one stable knowledge unit."
-        )
+        description=("The curated raw answer to the selected 5WH1+ question, written as one stable knowledge unit.")
     )
     tags: list[AtomTag] = Field(
         default_factory=list,

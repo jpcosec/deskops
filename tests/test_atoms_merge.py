@@ -300,7 +300,23 @@ def test_atoms_merge_rewrites_both_mention_forms(tmp_path: Path, capsys, store: 
     if store:
         assert main(["init", str(tmp_path)]) == 0
         for title in ("Source guidance", "Target guidance"):
-            assert main(["add", "atom", "--root", str(tmp_path), "--title", title, "--five-wh-one-plus", "how", "--answer", f"{title}."]) == 0
+            assert (
+                main(
+                    [
+                        "add",
+                        "atom",
+                        "--root",
+                        str(tmp_path),
+                        "--title",
+                        title,
+                        "--five-wh-one-plus",
+                        "how",
+                        "--answer",
+                        f"{title}.",
+                    ]
+                )
+                == 0
+            )
     else:
         _install_sandbox(tmp_path)
         _write_atoms(tmp_path)
@@ -310,7 +326,9 @@ def test_atoms_merge_rewrites_both_mention_forms(tmp_path: Path, capsys, store: 
     task_path.write_text("# Ref\n\nDepends on atom:atom-source-guidance today.\n", encoding="utf-8")
     capsys.readouterr()
 
-    assert main(["atoms", "merge", "atom-source-guidance", "--into", "atom-target-guidance", "--root", str(tmp_path)]) == 0
+    assert (
+        main(["atoms", "merge", "atom-source-guidance", "--into", "atom-target-guidance", "--root", str(tmp_path)]) == 0
+    )
     out = capsys.readouterr().out
 
     assert "Inbound references rewritten: 2" in out

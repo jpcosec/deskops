@@ -382,13 +382,19 @@ class ClosureService:
             )
         reason = " ".join((reason or "").split())
         if not reason:
-            return ClosureOutcome(1, ["Supersede needs a non-empty --reason saying why the tasks' subjects no longer exist."])
+            return ClosureOutcome(
+                1, ["Supersede needs a non-empty --reason saying why the tasks' subjects no longer exist."]
+            )
         cleaned_refs = [str(ref).strip() for ref in refs or [] if str(ref).strip()]
         if not cleaned_refs:
-            return ClosureOutcome(1, ["Supersede needs at least one --ref naming an ancestor commit or an existing path."])
+            return ClosureOutcome(
+                1, ["Supersede needs at least one --ref naming an ancestor commit or an existing path."]
+            )
         unresolved = [ref for ref in cleaned_refs if not self._ref_resolves(ref)]
         if unresolved:
-            return ClosureOutcome(1, [f"Unresolvable --ref: {', '.join(unresolved)} (need an ancestor commit or an existing path)."])
+            return ClosureOutcome(
+                1, [f"Unresolvable --ref: {', '.join(unresolved)} (need an ancestor commit or an existing path)."]
+            )
         task_paths: list[Path] = []
         for task_id in unique_ids:
             task_path = self._task_path(task_id)
@@ -420,8 +426,7 @@ class ClosureService:
                 self._record_uncommitted_task(task_path.stem, task_path, task_rel)
             with doc_access.desk_transaction(self.root) as tx:
                 routed_any = board_before is not None and any(
-                    self._board_routes(board_path, stem, task_path)
-                    for stem, task_path in zip(stems, task_paths)
+                    self._board_routes(board_path, stem, task_path) for stem, task_path in zip(stems, task_paths)
                 )
                 if routed_any:
                     board_payload = doc_access.read_doc(board_path, BoardDoc)
@@ -458,7 +463,9 @@ class ClosureService:
                             ["git", "rm", "-f", "--", task_rel], cwd=self.root, capture_output=True, text=True
                         )
                         if removed.returncode != 0:
-                            raise ClosureCommitError(removed.stderr.strip() or removed.stdout.strip() or f"git rm failed for {task_rel}")
+                            raise ClosureCommitError(
+                                removed.stderr.strip() or removed.stdout.strip() or f"git rm failed for {task_rel}"
+                            )
                         add_commit_path(task_rel)
                     else:
                         paths_to_remove.append(task_path)
@@ -587,7 +594,9 @@ class ClosureService:
         try:
             payload = extract_model_data(TaskDoc, task_path.read_text(encoding="utf-8"))
         except Exception as exc:  # noqa: BLE001 - an unreadable task cannot become a drawer task
-            return ClosureOutcome(1, [f"Task {task_id} cannot be deferred: its document does not extract as a task ({exc})."])
+            return ClosureOutcome(
+                1, [f"Task {task_id} cannot be deferred: its document does not extract as a task ({exc})."]
+            )
         payload["id"] = str(payload.get("id") or task_path.stem)
         payload["status"] = "deferred"
         payload["current_node"] = ""
@@ -750,8 +759,8 @@ class ClosureService:
                     f"Unresolvable --test: {', '.join(unresolved_tests)} "
                     "(need an existing test file the tests gate accepts: under a tests/ directory, "
                     "a Clojure *_test.clj[cs] under test/, a path matching the desk's declared "
-                    "closeout_test_patterns, or declared in the task's files)" +
-                    ("." if not validation_types else ", or a command from the task's Validation section.")
+                    "closeout_test_patterns, or declared in the task's files)"
+                    + ("." if not validation_types else ", or a command from the task's Validation section.")
                 ],
             )
         unresolved_validations = [
@@ -880,9 +889,7 @@ class ClosureService:
                 1,
                 ["Retire needs at least one --ref naming a commit that is HEAD or an ancestor."],
             )
-        unresolved = [
-            ref for ref in cleaned_refs if not self._ops.closeout_gates.reference_points_to_commit(ref)
-        ]
+        unresolved = [ref for ref in cleaned_refs if not self._ops.closeout_gates.reference_points_to_commit(ref)]
         if unresolved:
             return ClosureOutcome(
                 1,
@@ -1161,7 +1168,11 @@ class ClosureService:
         )
         paths_to_remove: list[Path] = []
         # The close deletes the task and unroutes it from the Board; what else names it is left as it is and reported.
-        dangling = dangling_referrers(self.root, task_path, excluded=(board_path,) if routed else ()) if task_bytes is not None else []
+        dangling = (
+            dangling_referrers(self.root, task_path, excluded=(board_path,) if routed else ())
+            if task_bytes is not None
+            else []
+        )
         # A deferral also takes the task out of every other task's depends_on (the macros
         # citing it): snapshot those files now, so a failure restores them byte for byte.
         defer_candidates: list[Path] = (
@@ -1283,7 +1294,11 @@ class ClosureService:
                     hint = "Pass --paths" if route == "manual" else "Pass --paths or record 'touched' in run.yaml"
                     raise _NothingStaged(
                         f"Nothing staged and no paths given. {hint}."
-                        + (f"\nModified paths (git status --porcelain):\n{modified}" if modified else "\nNo modified paths.")
+                        + (
+                            f"\nModified paths (git status --porcelain):\n{modified}"
+                            if modified
+                            else "\nNo modified paths."
+                        )
                     )
 
                 # Name the evidence receipts this close carries (desk/reviews/<task>),
@@ -1295,12 +1310,8 @@ class ClosureService:
                         trailers = [*trailers, trailer]
                 message = subject + "\n\n" + "\n".join(trailers) + "\n"
 
-                head_task_id = self._git(
-                    "log", "-1", "--format=%(trailers:key=Task-Id,valueonly)", check=False
-                )
-                head_mode = self._git(
-                    "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)", check=False
-                )
+                head_task_id = self._git("log", "-1", "--format=%(trailers:key=Task-Id,valueonly)", check=False)
+                head_mode = self._git("log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)", check=False)
                 # Without --paths the commit is still limited to what the close itself staged:
                 # a change somebody else already staged must not ride along.
                 pathspec = list(dict.fromkeys(commit_paths))
@@ -1359,9 +1370,7 @@ class ClosureService:
             # The depends_on references this deferral removed are not dangling any more.
             cleaned_paths = {location.split(" (", 1)[0] for location in self._deferred_cleaned}
             dangling = [
-                item
-                for item in dangling
-                if not (item.referrer.field == "depends_on" and item.path in cleaned_paths)
+                item for item in dangling if not (item.referrer.field == "depends_on" and item.path in cleaned_paths)
             ]
         alert_dangling(task_rel, dangling)
         commit = self._git("rev-parse", "HEAD")
@@ -1469,7 +1478,9 @@ class ClosureService:
         task_path = (
             Path(task_path).resolve()
             if task_path is not None
-            else doc_access.resolve_artifact_selector(self.root, "artifact.task", self.desk_root / "tasks", task_selector)
+            else doc_access.resolve_artifact_selector(
+                self.root, "artifact.task", self.desk_root / "tasks", task_selector
+            )
         )
         task_path, _, payload = self._ops.task_record(task_selector, path=task_path)
         reference_evidence = self._closeout_reference_evidence(payload)
@@ -1531,7 +1542,11 @@ class ClosureService:
                 CloseoutGateReport(
                     ok=bool(tests),
                     evidence=tests,
-                    findings=[] if tests else [{"code": "missing_tests_evidence", "message": "No resolvable test evidence reference found."}],
+                    findings=[]
+                    if tests
+                    else [
+                        {"code": "missing_tests_evidence", "message": "No resolvable test evidence reference found."}
+                    ],
                 ),
                 "tests" if tests else None,
             )
@@ -1560,7 +1575,10 @@ class ClosureService:
                     evidence=commits,
                     findings=[]
                     if commits
-                    else [{"code": "missing_commit_evidence", "message": "No resolvable commit reference found."}, *missing_roots],
+                    else [
+                        {"code": "missing_commit_evidence", "message": "No resolvable commit reference found."},
+                        *missing_roots,
+                    ],
                 ),
                 "commit" if commits else None,
             )
@@ -1571,7 +1589,14 @@ class ClosureService:
                 CloseoutGateReport(
                     ok=bool(documents),
                     evidence=documents,
-                    findings=[] if documents else [{"code": "missing_document_evidence", "message": "No existing document (a .md/.rst/.txt/.adoc/.yaml file outside tests/ and desk/tasks/) found in references or files."}],
+                    findings=[]
+                    if documents
+                    else [
+                        {
+                            "code": "missing_document_evidence",
+                            "message": "No existing document (a .md/.rst/.txt/.adoc/.yaml file outside tests/ and desk/tasks/) found in references or files.",
+                        }
+                    ],
                 ),
                 "document" if documents else None,
             )
@@ -1582,7 +1607,9 @@ class ClosureService:
                 CloseoutGateReport(
                     ok=bool(urls),
                     evidence=urls,
-                    findings=[] if urls else [{"code": "missing_external_evidence", "message": "No http(s) URL found in references."}],
+                    findings=[]
+                    if urls
+                    else [{"code": "missing_external_evidence", "message": "No http(s) URL found in references."}],
                 ),
                 "external" if urls else None,
             )
@@ -1675,7 +1702,8 @@ class ClosureService:
                         "created_at": now,
                         "disposed_at": now,
                         "disposed_by": actor,
-                        "summary": f"closeout verify checked {fact}: " + (", ".join(items) if items else "(nothing found)"),
+                        "summary": f"closeout verify checked {fact}: "
+                        + (", ".join(items) if items else "(nothing found)"),
                         "disposition": f"Verdict {verdict}: {reason}",
                         "tags": [],
                     },
@@ -1690,9 +1718,7 @@ class ClosureService:
                 tx.create("ReviewDoc", review_id, payload, doc_access.relative_path(self.root, path))
         return [review_id for review_id, _, _ in pending]
 
-    def _evidence_facts(
-        self, declared: list[str], gates: dict[str, Any]
-    ) -> list[tuple[str, str, list[str], str]]:
+    def _evidence_facts(self, declared: list[str], gates: dict[str, Any]) -> list[tuple[str, str, list[str], str]]:
         """``(fact, verdict, value items, reason)`` per declared kind, from the gates verify ran.
 
         Accepted when the kind's producer found evidence, rejected with the gate's finding
@@ -1762,7 +1788,9 @@ class ClosureService:
             elif item.startswith("atom-cites:"):
                 atoms.append(item.removeprefix("atom-cites:").split(" -> ", 1)[0])
             elif item.startswith("materialization:") and "->" in item:
-                materializations.append(item.removeprefix("materialization:").split("->", 1)[0].removeprefix("materialization:"))
+                materializations.append(
+                    item.removeprefix("materialization:").split("->", 1)[0].removeprefix("materialization:")
+                )
             elif reference_points_to_atom(self.root, item):
                 candidate = item.split("::", 1)[0].strip()
                 atoms.append(Path(candidate).stem if candidate.endswith(".md") else candidate.removeprefix("atom:"))
@@ -2287,7 +2315,11 @@ class ClosureService:
                 continue
             if in_depends and line[:1] not in ("-", " ", "\t") and line.strip():
                 in_depends = False
-            if in_depends and line.strip().lstrip("-").strip().strip("'\"") == task_id and line.lstrip().startswith("-"):
+            if (
+                in_depends
+                and line.strip().lstrip("-").strip().strip("'\"") == task_id
+                and line.lstrip().startswith("-")
+            ):
                 changed = True
                 continue
             kept.append(line)
@@ -2321,10 +2353,7 @@ class ClosureService:
         except Exception:
             return False
         task_rel = self._relative(task_path)
-        return any(
-            self._board_reference_matches(str(item), task_id, task_rel)
-            for item in payload.get("tasks") or []
-        )
+        return any(self._board_reference_matches(str(item), task_id, task_rel) for item in payload.get("tasks") or [])
 
     @staticmethod
     def _board_reference_matches(reference: str, task_id: str, task_rel: str) -> bool:
@@ -2384,11 +2413,14 @@ class ClosureService:
 
     def _in_head(self, path: str) -> bool:
         """Whether `path` is already committed in HEAD."""
-        return subprocess.run(
-            ["git", "cat-file", "-e", f"HEAD:{path}"],
-            cwd=self.root,
-            capture_output=True,
-        ).returncode == 0
+        return (
+            subprocess.run(
+                ["git", "cat-file", "-e", f"HEAD:{path}"],
+                cwd=self.root,
+                capture_output=True,
+            ).returncode
+            == 0
+        )
 
     def _record_uncommitted_task(self, task_id: str, task_path: Path, task_rel: str) -> None:
         """Commit the body of a task HEAD never saw, before the closing commit removes it.
@@ -2399,9 +2431,7 @@ class ClosureService:
         if self._in_head(task_rel):
             return
         message = f"desk: registra {task_path.stem}\n\nTask-Id: {task_id}\nCloseout-Mode: record\n"
-        added = subprocess.run(
-            ["git", "add", "--", task_rel], cwd=self.root, capture_output=True, text=True
-        )
+        added = subprocess.run(["git", "add", "--", task_rel], cwd=self.root, capture_output=True, text=True)
         if added.returncode != 0:
             raise ClosureCommitError(added.stderr.strip() or added.stdout.strip() or f"git add failed for {task_rel}")
         result = subprocess.run(
@@ -2415,8 +2445,9 @@ class ClosureService:
 
     def _git_ignores(self, path: str) -> bool:
         """Whether `path` is excluded by the project's ignore rules (a tracked file never is)."""
-        result = subprocess.run(["git", "check-ignore", "-q", "--", path], cwd=self.root,
-                                capture_output=True, text=True)
+        result = subprocess.run(
+            ["git", "check-ignore", "-q", "--", path], cwd=self.root, capture_output=True, text=True
+        )
         return result.returncode == 0
 
     def _unknown_registered_run_docs(self) -> list[str]:
@@ -2455,14 +2486,21 @@ class ClosureService:
         """Which of ``paths`` the project's ignore rules exclude, in one ``git check-ignore``."""
         if not paths:
             return set()
-        result = subprocess.run(["git", "check-ignore", "--stdin", "-z"], cwd=self.root, input="\0".join(paths) + "\0",
-                                capture_output=True, text=True)
+        result = subprocess.run(
+            ["git", "check-ignore", "--stdin", "-z"],
+            cwd=self.root,
+            input="\0".join(paths) + "\0",
+            capture_output=True,
+            text=True,
+        )
         return {path for path in result.stdout.split("\0") if path}
 
     def _git_knows(self, path: str) -> bool:
         """Whether `path` matches anything in the index or in HEAD."""
         for argv in (["ls-files", "--", path], ["ls-tree", "-r", "--name-only", "HEAD", "--", path]):
-            listed = subprocess.run(["git", "-c", "core.quotepath=false", *argv], cwd=self.root, capture_output=True, text=True)
+            listed = subprocess.run(
+                ["git", "-c", "core.quotepath=false", *argv], cwd=self.root, capture_output=True, text=True
+            )
             if listed.returncode == 0 and listed.stdout.strip():
                 return True
         return False

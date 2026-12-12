@@ -136,23 +136,29 @@ class SLDBBootstrap:
         try:
             owner = self._deskops_owner_store()
             if owner is None:
-                print(f"No deskops owner store at {Path(package_pythonpath()) / '.sldb'}; declaring the models from the installed package.")
+                print(
+                    f"No deskops owner store at {Path(package_pythonpath()) / '.sldb'}; declaring the models from the installed package."
+                )
                 wanted = [{"name": name, "model_ref": ref} for name, ref in MODEL_REFS.items()]
             else:
                 link_state = self._ensure_owner_link(store_path, owner)
                 if link_state is None:
                     # The name is already taken by another checkout. sldb cannot replace a
                     # link, so leave this store as it is instead of inheriting from it.
-                    print(
-                        f"Skipping model registration in {store_path}: '{DESKOPS_STORE_LINK}' is linked elsewhere."
-                    )
+                    print(f"Skipping model registration in {store_path}: '{DESKOPS_STORE_LINK}' is linked elsewhere.")
                     return 0
                 if link_state:
                     print(f"Linked {owner} as {DESKOPS_STORE_LINK} in {store_path}.")
                 self._convert_copies(store_path)
-                wanted = [{"name": name, "model_ref": ref, "origin": DESKOPS_STORE_LINK} for name, ref in MODEL_REFS.items()]
+                wanted = [
+                    {"name": name, "model_ref": ref, "origin": DESKOPS_STORE_LINK} for name, ref in MODEL_REFS.items()
+                ]
             for name in self._declare_models(store_path, wanted):
-                print(f"Inheriting {name} in {store_path}..." if owner is not None else f"Registering {name} in {store_path}...")
+                print(
+                    f"Inheriting {name} in {store_path}..."
+                    if owner is not None
+                    else f"Registering {name} in {store_path}..."
+                )
 
             # The builtin relation types come from sldb, not from deskops: a store that
             # already has the relation models keeps its relation types as they are.
@@ -233,14 +239,9 @@ class SLDBBootstrap:
                     return False
                 if existing["status"] != "ok":
                     link_store(store_path, owner, DESKOPS_STORE_LINK, replace=True)
-                    print(
-                        f"Replaced broken '{DESKOPS_STORE_LINK}' link to {target} with {owner}."
-                    )
+                    print(f"Replaced broken '{DESKOPS_STORE_LINK}' link to {target} with {owner}.")
                     return True
-                print(
-                    f"Warning: {store_path} already links '{DESKOPS_STORE_LINK}' to {target}, "
-                    f"not to {owner}."
-                )
+                print(f"Warning: {store_path} already links '{DESKOPS_STORE_LINK}' to {target}, not to {owner}.")
                 return None
             link_store(store_path, owner, DESKOPS_STORE_LINK)
         except Exception as exc:
@@ -276,7 +277,6 @@ class SLDBBootstrap:
         except Exception as exc:
             raise RuntimeError(str(exc))
 
-
     def _store_link_names(self, store_path: Path) -> set[str]:
         from sldb.store.io import load_store_index
 
@@ -286,9 +286,9 @@ class SLDBBootstrap:
         except Exception as exc:
             raise RuntimeError(str(exc))
 
-
     def _registered_model_names(self, store_path: Path) -> set[str]:
         from sldb.store.io import load_store_index
+
         try:
             idx = load_store_index(store_path)
             return {m.name for m in idx.models}

@@ -29,8 +29,6 @@ _MODELED_DESK_TOP_LEVEL_DIRS = {
 }
 
 
-
-
 @dataclass
 class DeskInspection:
     classification: DeskClassification
@@ -370,7 +368,9 @@ def _inspect_surface_store_health(root: Path, surface_docs: list[Path]) -> tuple
 
 #: A document the model rejects is broken (`store/doc-invalid`), but it is reported by its own
 #: listing (doctor's invalid task findings and sldb's finding), not as a legacy surface.
-_NOT_MALFORMED_NOTES = frozenset({"ok", "benign_mutation", "data_mutation", "contract_mutation", "missing", "doc_invalid"})
+_NOT_MALFORMED_NOTES = frozenset(
+    {"ok", "benign_mutation", "data_mutation", "contract_mutation", "missing", "doc_invalid"}
+)
 
 
 def _dedupe(items: list[str]) -> list[str]:

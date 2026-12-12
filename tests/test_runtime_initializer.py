@@ -59,8 +59,14 @@ def test_build_role_agent_panes_derives_specs_from_role_and_runtime_docs(tmp_pat
     all three get a pane, none of them hardcoded anywhere in the code."""
     write(tmp_path / "desk/runtimes/runtime-pi.md", RUNTIME_PI)
     write(tmp_path / "desk/roles/deskops-executor.md", role_doc("deskops-executor", kind="pi", model="exec/model"))
-    write(tmp_path / "desk/roles/deskops-supervisor.md", role_doc("deskops-supervisor", kind="pi", tools="\n- read\n- bash", model="sup/model"))
-    write(tmp_path / "desk/roles/deskops-tester.md", role_doc("deskops-tester", kind="pi", tools="\n- read", model="test/model"))
+    write(
+        tmp_path / "desk/roles/deskops-supervisor.md",
+        role_doc("deskops-supervisor", kind="pi", tools="\n- read\n- bash", model="sup/model"),
+    )
+    write(
+        tmp_path / "desk/roles/deskops-tester.md",
+        role_doc("deskops-tester", kind="pi", tools="\n- read", model="test/model"),
+    )
 
     panes = build_role_agent_panes(tmp_path)
 

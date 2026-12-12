@@ -38,8 +38,17 @@ def eco(tmp_path: Path, capsys) -> dict[str, Path]:
 def _add(desk: Path, capsys, task_id: str, files: list[str], task_type: str = "task.code") -> str:
     payload = desk / f"{task_id}.json"
     payload.write_text(
-        json.dumps({"id": task_id, "title": task_id, "goal": "g", "scope": "s", "validation": "pytest",
-                    "task_type": task_type, "files": files}),
+        json.dumps(
+            {
+                "id": task_id,
+                "title": task_id,
+                "goal": "g",
+                "scope": "s",
+                "validation": "pytest",
+                "task_type": task_type,
+                "files": files,
+            }
+        ),
         encoding="utf-8",
     )
     assert main(["add", "task", "--root", str(desk), str(payload.read_text())]) == 0

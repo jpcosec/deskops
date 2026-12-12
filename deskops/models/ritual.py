@@ -81,9 +81,7 @@ _Describe what completion looks like._
         default_factory=list,
         description="Common mistakes, drifts, or anti-patterns to avoid.",
     )
-    completion: str = Field(
-        description="What indicates that the ritual has been completed."
-    )
+    completion: str = Field(description="What indicates that the ritual has been completed.")
     tags: list[str] = Field(
         default_factory=list,
         description="Semantic tags placed at the end, using namespaced forms such as 'layer:workflow' or 'system:sldb'.",

@@ -58,7 +58,6 @@ def test_inbox_promotion_keeps_structured_sections_flat_in_drawer(tmp_path: Path
     assert "## Done When" not in _section(text, "Scope")
 
 
-
 def test_advance_task_keeps_nested_h3_sections_inside_scope(lifecycle_desk: Path) -> None:
     tmp_path = lifecycle_desk
     operations = DeskopsOperations(tmp_path)

@@ -44,7 +44,9 @@ def _run_kimun(cwd: Path, *args: str) -> dict:
         text=True,
         check=False,
     )
-    assert proc.returncode == 0, f"kimun {' '.join(args)} failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert proc.returncode == 0, (
+        f"kimun {' '.join(args)} failed ({proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    )
     return json.loads(proc.stdout)
 
 
@@ -134,11 +136,7 @@ def test_deskops_locked_plugins_extract_desk_facts_via_resident(tmp_path: Path) 
         encoding="utf-8",
     )
     (proj / "desk" / "tasks" / "Board.md").write_text(
-        "---\n"
-        "id: board-001\n"
-        "scope: desk\n"
-        "tasks: [desk/tasks/task-001.md]\n"
-        "---\n# Board\n",
+        "---\nid: board-001\nscope: desk\ntasks: [desk/tasks/task-001.md]\n---\n# Board\n",
         encoding="utf-8",
     )
 

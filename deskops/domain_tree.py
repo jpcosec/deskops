@@ -14,6 +14,7 @@ written parents of a domain path are sldb's rule family ``builtin:tag_namespace`
 What is checked here needs the file tree: the file name of a document and the
 target of ``typed_as``.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -122,8 +123,14 @@ class DomainTree:
         payload = validated(model, self._typed_payload(model, target_id, proto, content_field, data or {})).model_dump(
             mode="json"
         )
-        stub = validated(ProtoAtomDoc, {**proto, "typed_as": f"{model.__name__}:{target_id}",
-                                        "content": _redirect_content(model.__name__, target_id)})
+        stub = validated(
+            ProtoAtomDoc,
+            {
+                **proto,
+                "typed_as": f"{model.__name__}:{target_id}",
+                "content": _redirect_content(model.__name__, target_id),
+            },
+        )
         # Rendered before any write, so a stub that cannot be written never leaves a typed orphan.
         stub_text = render_model_markdown(ProtoAtomDoc, stub.model_dump(mode="json")) + "\n"
         target_path = self._typed_path(model, target_id, list(proto.get("tags") or []))
@@ -176,18 +183,22 @@ class DomainTree:
     def tree(self) -> dict[str, Any]:
         """Crossroads nested by path, with the atoms and protoatoms hanging from each one.
 
-        The tree, its nodes without a crossroad and the tags no crossroad anchors are sldb's
-        ``tag_tree`` of ``domain`` (each node's ``used_by``); deskops only adds the titles, read
-        from the index (``indexed_payloads``), and the documents without a domain tag. A store
-        that does not declare ``domain`` has no tree: its domain tags are all orphans; a desk without
-a store (``deskops desk install``) reads its atoms from their files to say so.
+                The tree, its nodes without a crossroad and the tags no crossroad anchors are sldb's
+                ``tag_tree`` of ``domain`` (each node's ``used_by``); deskops only adds the titles, read
+                from the index (``indexed_payloads``), and the documents without a domain tag. A store
+                that does not declare ``domain`` has no tree: its domain tags are all orphans; a desk without
+        a store (``deskops desk install``) reads its atoms from their files to say so.
         """
         from sldb.api import indexed_payloads
         from sldb.api import tag_tree
 
         store = tag_store(self.root)
         docs = (
-            {f"{row['model']}:{row['name']}": row for base in ("CrossroadDoc", "AtomDoc", "ProtoAtomDoc") for row in indexed_payloads(store, base)}
+            {
+                f"{row['model']}:{row['name']}": row
+                for base in ("CrossroadDoc", "AtomDoc", "ProtoAtomDoc")
+                for row in indexed_payloads(store, base)
+            }
             if store is not None
             else self._documents_without_store()
         )
@@ -196,7 +207,12 @@ a store (``deskops desk install``) reads its atoms from their files to say so.
         def item(ref: str, domain: str | None = None) -> dict[str, Any]:
             row = docs[ref]
             payload = row.get("payload") or {}
-            found = {"id": payload.get("id") or row["name"], "title": payload.get("title"), "model": row["model"], "typed_as": payload.get("typed_as")}
+            found = {
+                "id": payload.get("id") or row["name"],
+                "title": payload.get("title"),
+                "model": row["model"],
+                "typed_as": payload.get("typed_as"),
+            }
             return {**found, "domain": domain} if domain is not None else found
 
         def node(entry: dict[str, Any]) -> dict[str, Any]:
@@ -212,10 +228,29 @@ a store (``deskops desk install``) reads its atoms from their files to say so.
 
         # Without a declared ``domain`` nothing anchors a tag: every domain tag is an orphan.
         declared = store is not None and DOMAIN in declared_namespaces(store)
-        report = tag_tree(store, DOMAIN) if declared else {"roots": [], "orphans": [
-            {"tag": f"{DOMAIN}:{path}", "used_by": [ref]} for ref in hanging for path in domain_paths(list((docs[ref].get("payload") or {}).get("tags") or []))]}
-        orphans = [item(ref, orphan["tag"].removeprefix(f"{DOMAIN}:")) for orphan in report["orphans"] for ref in orphan["used_by"] if ref in hanging]
-        unplaced = [item(ref) for ref in sorted(hanging, key=lambda ref: docs[ref]["path"]) if not domain_paths(list((docs[ref].get("payload") or {}).get("tags") or []))]
+        report = (
+            tag_tree(store, DOMAIN)
+            if declared
+            else {
+                "roots": [],
+                "orphans": [
+                    {"tag": f"{DOMAIN}:{path}", "used_by": [ref]}
+                    for ref in hanging
+                    for path in domain_paths(list((docs[ref].get("payload") or {}).get("tags") or []))
+                ],
+            }
+        )
+        orphans = [
+            item(ref, orphan["tag"].removeprefix(f"{DOMAIN}:"))
+            for orphan in report["orphans"]
+            for ref in orphan["used_by"]
+            if ref in hanging
+        ]
+        unplaced = [
+            item(ref)
+            for ref in sorted(hanging, key=lambda ref: docs[ref]["path"])
+            if not domain_paths(list((docs[ref].get("payload") or {}).get("tags") or []))
+        ]
         return {"roots": [node(entry) for entry in report["roots"]], "orphans": orphans, "unplaced": unplaced}
 
     def _documents_without_store(self) -> dict[str, dict[str, Any]]:
@@ -229,7 +264,12 @@ a store (``deskops desk install``) reads its atoms from their files to say so.
                 payload = doc_access.read_doc(file, model)
             except Exception:
                 continue
-            found[f"{model.__name__}:{file.stem}"] = {"model": model.__name__, "name": file.stem, "path": str(file.relative_to(self.root)), "payload": payload}
+            found[f"{model.__name__}:{file.stem}"] = {
+                "model": model.__name__,
+                "name": file.stem,
+                "path": str(file.relative_to(self.root)),
+                "payload": payload,
+            }
         return found
 
     def _create(self, model: type[Any], payload: dict[str, Any], tags: list[str]) -> Created:
@@ -275,8 +315,12 @@ a store (``deskops desk install``) reads its atoms from their files to say so.
         self, model: type[Any], target_id: str, proto: dict[str, Any], content_field: str | None, data: dict[str, Any]
     ) -> dict[str, Any]:
         fields = model.model_fields
-        carried = {"id": target_id, "title": proto.get("title"),
-                   "tags": list(proto.get("tags") or []), "provenance": proto.get("provenance")}
+        carried = {
+            "id": target_id,
+            "title": proto.get("title"),
+            "tags": list(proto.get("tags") or []),
+            "provenance": proto.get("provenance"),
+        }
         payload = {name: value for name, value in carried.items() if name in fields and value is not None}
         content = str(proto.get("content") or "")
         target = content_field or ("content" if "content" in fields else None)
@@ -300,7 +344,9 @@ a store (``deskops desk install``) reads its atoms from their files to say so.
 
     def _check_crossroad(self, path: Path, unwritten: dict[str, list[str]]) -> tuple[str, list[str]]:
         try:
-            payload, errors = check_document(CrossroadDoc, path.read_text(encoding="utf-8"), invalid="crossroad is invalid")
+            payload, errors = check_document(
+                CrossroadDoc, path.read_text(encoding="utf-8"), invalid="crossroad is invalid"
+            )
         except Exception as exc:
             return path.stem, [f"crossroad is invalid: {_first_line(exc)}"]
         doc_id = str(payload.get("id") or path.stem)
@@ -313,7 +359,9 @@ a store (``deskops desk install``) reads its atoms from their files to say so.
 
     def _check_protoatom(self, path: Path, tag_errors: list[str]) -> tuple[str, list[str]]:
         try:
-            payload, errors = check_document(ProtoAtomDoc, path.read_text(encoding="utf-8"), invalid="protoatom is invalid")
+            payload, errors = check_document(
+                ProtoAtomDoc, path.read_text(encoding="utf-8"), invalid="protoatom is invalid"
+            )
         except Exception as exc:
             return path.stem, [f"protoatom is invalid: {_first_line(exc)}"]
         doc_id = str(payload.get("id") or path.stem)

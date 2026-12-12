@@ -23,7 +23,9 @@ def _fail_sldb_create(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(transaction_ops, "create_document", fail_tracking)
 
 
-def test_create_artifact_rolls_back_file_when_tracking_fails(lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_create_artifact_rolls_back_file_when_tracking_fails(
+    lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tmp_path = lifecycle_desk
     operations = DeskopsOperations(tmp_path)
     _fail_sldb_create(monkeypatch)
@@ -41,7 +43,9 @@ def test_create_artifact_rolls_back_file_when_tracking_fails(lifecycle_desk: Pat
     assert not list((tmp_path / "desk" / "atoms").glob("atom-rollback-atom.md"))
 
 
-def test_create_task_bundle_rolls_back_the_task_when_tracking_fails(lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_create_task_bundle_rolls_back_the_task_when_tracking_fails(
+    lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tmp_path = lifecycle_desk
     operations = DeskopsOperations(tmp_path)
     _fail_sldb_create(monkeypatch)
@@ -82,7 +86,9 @@ def test_create_task_bundle_writes_only_the_task(tmp_path: Path) -> None:
     assert not (tmp_path / "desk" / "primitives").exists()
 
 
-def test_create_task_bundle_restores_board_when_append_fails(lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_create_task_bundle_restores_board_when_append_fails(
+    lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tmp_path = lifecycle_desk
     operations = DeskopsOperations(tmp_path)
     operations.ensure_workspace()

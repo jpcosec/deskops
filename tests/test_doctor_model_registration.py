@@ -98,7 +98,11 @@ def test_init_registers_every_deskops_model(tmp_path: Path) -> None:
     names = {entry.name for entry in registered_models(root / ".sldb")}
     from deskops.bootstrap import MODEL_REFS
 
-    expected = set(MODEL_REFS) | {"RelationTypeDoc", "RelationDoc", "RuleDoc"}  # sldb models: lifecycle graph (CC31), activation rules (CC32)
+    expected = set(MODEL_REFS) | {
+        "RelationTypeDoc",
+        "RelationDoc",
+        "RuleDoc",
+    }  # sldb models: lifecycle graph (CC31), activation rules (CC32)
     assert names == expected
 
 

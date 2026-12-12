@@ -129,9 +129,9 @@ def test_list_reports_id_status_and_title(tmp_path: Path, capsys: pytest.Capture
     _write_issue(
         tmp_path,
         "issue-closed",
-        STATUS_LINE_ISSUE.replace("Line issue", "Closed issue").replace(
-            "ID: issue-line", "ID: issue-closed"
-        ).replace("Status: open", "Status: closed"),
+        STATUS_LINE_ISSUE.replace("Line issue", "Closed issue")
+        .replace("ID: issue-line", "ID: issue-closed")
+        .replace("Status: open", "Status: closed"),
     )
 
     code, out, err = _run(capsys, "issue", "list", "--root", str(tmp_path), "--status", "open")
@@ -151,9 +151,7 @@ def test_list_reports_id_status_and_title(tmp_path: Path, capsys: pytest.Capture
     assert "issue-closed" in out
 
 
-def test_close_refuses_already_closed_issue_unless_forced(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_close_refuses_already_closed_issue_unless_forced(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     text = SECTION_ISSUE.replace("open (blocked upstream)", "closed")
     path = _write_issue(tmp_path, "issue-already-closed", text)
 
@@ -186,22 +184,16 @@ def test_close_refuses_already_closed_issue_unless_forced(
 def test_close_unknown_selector_exits_one(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _write_issue(tmp_path, "issue-known", SECTION_ISSUE)
 
-    code, _out, err = _run(
-        capsys, "issue", "close", "issue-missing", "--root", str(tmp_path), "--reason", "Nope"
-    )
+    code, _out, err = _run(capsys, "issue", "close", "issue-missing", "--root", str(tmp_path), "--reason", "Nope")
 
     assert code == 1
     assert "issue-missing" in err
 
 
-def test_close_unreadable_status_names_the_file(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_close_unreadable_status_names_the_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = _write_issue(tmp_path, "issue-no-status", "# No status\n\n## Status\n\nnarrative text\n")
 
-    code, _out, err = _run(
-        capsys, "issue", "close", "issue-no-status", "--root", str(tmp_path), "--reason", "Nope"
-    )
+    code, _out, err = _run(capsys, "issue", "close", "issue-no-status", "--root", str(tmp_path), "--reason", "Nope")
 
     assert code == 1
     assert "No recognizable status" in err
@@ -212,9 +204,7 @@ def test_close_unreadable_status_names_the_file(
 def test_close_rejects_empty_reason(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = _write_issue(tmp_path, "issue-reason", SECTION_ISSUE)
 
-    code, _out, err = _run(
-        capsys, "issue", "close", "issue-reason", "--root", str(tmp_path), "--reason", "   "
-    )
+    code, _out, err = _run(capsys, "issue", "close", "issue-reason", "--root", str(tmp_path), "--reason", "   ")
 
     assert code == 1
     assert "non-empty --reason" in err
@@ -226,9 +216,7 @@ def test_close_finds_issue_under_desk_issues(tmp_path: Path, capsys: pytest.Capt
     path.parent.mkdir(parents=True)
     path.write_text(STATUS_LINE_ISSUE, encoding="utf-8")
 
-    code, out, err = _run(
-        capsys, "issue", "close", "issue-active", "--root", str(tmp_path), "--reason", "Done"
-    )
+    code, out, err = _run(capsys, "issue", "close", "issue-active", "--root", str(tmp_path), "--reason", "Done")
 
     assert code == 0, err
     assert f"Path: {path}" in out

@@ -105,7 +105,9 @@ class OperationsCLI:
             print(f"Created {record.kind} {record.doc_id}")
             print(f"Path: {record.path}")
             if args.subject == "repository":
-                print("Note: this is a local repository artifact. Use 'deskops repo register' for canonical ecosystem registration.")
+                print(
+                    "Note: this is a local repository artifact. Use 'deskops repo register' for canonical ecosystem registration."
+                )
             return 0
 
         if args.command == "edit":
@@ -227,7 +229,7 @@ class OperationsCLI:
                 print("Error: --reason only goes with --back.", file=sys.stderr)
                 return 2
             if back and not (reason or "").strip():
-                print("Error: --back needs --reason \"<text>\" (why the task goes back).", file=sys.stderr)
+                print('Error: --back needs --reason "<text>" (why the task goes back).', file=sys.stderr)
                 return 2
             try:
                 task, result = operations.advance_task(args.task_id, back_reason=reason.strip() if back else None)
@@ -268,13 +270,13 @@ class OperationsCLI:
         print(f"Title: {report['task']['title']}")
         print(f"Status: {report['task']['status']}")
         print(f"Current node: {report['task']['current_node']}")
-        if report['task'].get('task_type'):
+        if report["task"].get("task_type"):
             print(f"Task type: {report['task']['task_type']}")
-        if report['task'].get('host'):
+        if report["task"].get("host"):
             print(f"Host: {report['task']['host']}")
-        if report['task'].get('inherits_from'):
+        if report["task"].get("inherits_from"):
             print("Inherits from:")
-            for item in report['task']['inherits_from']:
+            for item in report["task"]["inherits_from"]:
                 print(f"- {item}")
         print(f"Phase: {report['phase']}")
         if report.get("ritual"):
@@ -376,9 +378,7 @@ class OperationsCLI:
             for gate in gates:
                 state = "open" if gate["holds"] else "closed"
                 condition = gate["condition"] or "(none)"
-                lines.append(
-                    f"- {gate['relation_type']} -> {gate['target']}: {state} [{condition}]"
-                )
+                lines.append(f"- {gate['relation_type']} -> {gate['target']}: {state} [{condition}]")
                 for hook in gate.get("hooks") or []:
                     lines.append(f"  post-hook {hook['name']}: {' '.join(hook['run'])}")
                 for finding in gate.get("findings") or []:

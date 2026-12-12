@@ -55,6 +55,7 @@ from deskops.atom_tags import axis_folder
 from deskops.atom_tags import folder_axis_value
 from deskops.atom_tags import load_namespaces
 from deskops.config import DeskConfig
+
 # CC35b-a3: untracked surface, resolved on disk
 from deskops.desk_paths import not_found_message
 from deskops.desk_paths import resolve_selector
@@ -513,7 +514,7 @@ def load_indexed_tasks(root: Path) -> list[tuple[Path, dict[str, Any]]]:
     by_path: dict[Path, dict[str, Any]] = {}
     for row in indexed_payloads(store, "TaskDoc"):
         rel = str(row["path"])
-        if not rel.startswith(prefix) or "/" in rel[len(prefix):]:
+        if not rel.startswith(prefix) or "/" in rel[len(prefix) :]:
             continue
         path = (root / rel).resolve()
         if not path.is_file():
@@ -700,7 +701,11 @@ def template_placeholders(model: type[Any]) -> dict[str, str]:
     """
     from sldb.api import template_anchors
 
-    return {name: text for name, text in template_anchors(model).items() if len(text) > 2 and text[0] in "_*" and text[-1] == text[0]}
+    return {
+        name: text
+        for name, text in template_anchors(model).items()
+        if len(text) > 2 and text[0] in "_*" and text[-1] == text[0]
+    }
 
 
 def _paragraph_text(node: Any) -> str:
@@ -798,7 +803,7 @@ def _tracked_surface(root: Path, directory: Path) -> bool:
 def _in_directory(rel_path: str, base_prefix: str, recursive: bool) -> str | None:
     if not rel_path.startswith(base_prefix):
         return None
-    tail = rel_path[len(base_prefix):]
+    tail = rel_path[len(base_prefix) :]
     if not tail or (not recursive and "/" in tail):
         return None
     return tail.rsplit("/", 1)[-1]
@@ -1103,13 +1108,10 @@ def edit_artifact_field(root: Path, subject: str, selector: str, field: str, raw
         raise ValueError("Cannot edit immutable field 'id'")
     if subject == "task" and field_name in _TASK_OWNED_FIELDS:
         raise ValueError(
-            f"{field_name} is not editable with edit task; "
-            f"it is written by {_TASK_OWNED_FIELDS[field_name]}."
+            f"{field_name} is not editable with edit task; it is written by {_TASK_OWNED_FIELDS[field_name]}."
         )
     if subject == "review" and field_name in {"verdict", "reason", "disposed_at", "disposed_by"}:
-        raise ValueError(
-            "verdict is written by deskops review dispose (GC03); a new review is a new document"
-        )
+        raise ValueError("verdict is written by deskops review dispose (GC03); a new review is a new document")
     payload = read_doc(path, model)
     payload[field_name] = strip_template_placeholders(
         model, field_name, _parse_field_value(model, field_name, raw_value)
@@ -1148,8 +1150,8 @@ def registered_repositories(root: Path) -> list[dict[str, Any]]:
             root / rel_path
             for rel_path in sorted(index_entries(root))
             if rel_path.startswith(base_prefix)
-            and "/" not in rel_path[len(base_prefix):]
-            and fnmatch.fnmatch(rel_path[len(base_prefix):], "repo-*.md")
+            and "/" not in rel_path[len(base_prefix) :]
+            and fnmatch.fnmatch(rel_path[len(base_prefix) :], "repo-*.md")
         ]
     else:
         # CC35b-a3: untracked surface, resolved on disk
@@ -1202,7 +1204,9 @@ def _task_route_summary(task_path: Path) -> dict[str, str]:
             if isinstance(frontmatter, dict):
                 payload = frontmatter
     title = next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), task_path.stem)
-    legacy_status = next((line.split(":", 1)[1].strip() for line in text.splitlines() if line.startswith("Status:")), "unknown")
+    legacy_status = next(
+        (line.split(":", 1)[1].strip() for line in text.splitlines() if line.startswith("Status:")), "unknown"
+    )
     task_id = str(payload.get("id") or task_path.stem)
     if not task_id.startswith("task-"):
         raise ValueError(f"Routed task id must start with 'task-': {task_id}")

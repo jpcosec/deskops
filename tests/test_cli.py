@@ -38,7 +38,10 @@ def test_cli_help_uses_deskops_name(capsys) -> None:
     captured = capsys.readouterr()
     assert result == 0
     assert "usage: deskops" in captured.out
-    assert "{about,doctor,status,faq,bootstrap,init,message,queue,dispatch,runs,integrate,review,promote,drawer,retire,issue,add,edit,bind,next,list,show,advance,repo,owner,desk,atoms,graph,materialize,tags,drift,closeout,view,runtime}" in captured.out
+    assert (
+        "{about,doctor,status,faq,bootstrap,init,message,queue,dispatch,runs,integrate,review,promote,drawer,retire,issue,add,edit,bind,next,list,show,advance,repo,owner,desk,atoms,graph,materialize,tags,drift,closeout,view,runtime}"
+        in captured.out
+    )
     assert "Typical flow:" in captured.out
     assert "deskops add task --root ." in captured.out
     assert "deskops faq" in captured.out
@@ -247,8 +250,7 @@ def test_doctor_accepts_a_repository_with_no_desk(tmp_path: Path, capsys) -> Non
     captured = capsys.readouterr()
     assert result == 0
     assert captured.out == (
-        f"No desk at {root.resolve()}: this repository has no desk/ "
-        "(run deskops init to create one).\n"
+        f"No desk at {root.resolve()}: this repository has no desk/ (run deskops init to create one).\n"
     )
     assert "Doctor Findings:" not in captured.out
     assert "Run with --repair" not in captured.out
@@ -334,9 +336,7 @@ def test_desk_migrate_patches_unrecognized_desk_format_without_overwriting_board
 
 def test_repo_register_fails_without_store(tmp_path: Path, monkeypatch, capsys) -> None:
     """repo register should fail preflight when no store is available."""
-    monkeypatch.setattr(
-        "deskops.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0
-    )
+    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0)
     monkeypatch.chdir(tmp_path)
     result = main(["repo", "register", "test-repo", str(tmp_path)])
     captured = capsys.readouterr()
@@ -346,9 +346,7 @@ def test_repo_register_fails_without_store(tmp_path: Path, monkeypatch, capsys) 
 
 def test_repo_register_fails_with_nonexistent_store(tmp_path: Path, monkeypatch, capsys) -> None:
     """repo register should fail preflight when --store points nowhere."""
-    monkeypatch.setattr(
-        "deskops.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0
-    )
+    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0)
     bad_store = str(tmp_path / "nonexistent" / "store")
     result = main(["repo", "register", "test-repo", str(tmp_path), "--store", bad_store])
     captured = capsys.readouterr()
@@ -480,14 +478,12 @@ def _write_repo_doc(registry_dir: Path, *, repo_id: str, repo_path: str, name: s
     )
 
 
-
 def _write_desk_config(repo_root: Path, project_identity: str) -> None:
     (repo_root / "desk").mkdir(parents=True, exist_ok=True)
     (repo_root / "desk" / "config.json").write_text(
         json.dumps({"project_identity": project_identity}, indent=2) + "\n",
         encoding="utf-8",
     )
-
 
 
 def _setup_inbox_identity_env(tmp_path: Path, monkeypatch) -> tuple[Path, Path, Path]:
@@ -513,7 +509,6 @@ def _setup_inbox_identity_env(tmp_path: Path, monkeypatch) -> tuple[Path, Path, 
     monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, tmp_path))
     monkeypatch.setattr("deskops.cli.commands.message.get_store_context", lambda _arg: (store_path, tmp_path))
     return sender_repo, target_repo, store_path
-
 
 
 def test_inbox_delivery_returns_verification_result_json(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -551,7 +546,6 @@ def test_inbox_delivery_returns_verification_result_json(tmp_path: Path, monkeyp
     assert "target_project: target-repo" in note_text
 
 
-
 def test_inbox_resolves_sender_project_from_repo_store(tmp_path: Path, monkeypatch) -> None:
     from deskops.cli.commands.message import MessageCLI
 
@@ -563,7 +557,6 @@ def test_inbox_resolves_sender_project_from_repo_store(tmp_path: Path, monkeypat
     args = SimpleNamespace(store=str(store_path), pythonpath=None, sender=None)
 
     assert MessageCLI()._sender_project(args) == "sender-repo"
-
 
 
 def test_inbox_fails_when_sender_identity_is_unresolvable(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -591,23 +584,25 @@ def test_inbox_fails_when_sender_identity_is_unresolvable(tmp_path: Path, monkey
     assert "Unable to resolve sender identity" in captured.out
 
 
-
 def test_inbox_ack_flips_status_and_records_metadata(tmp_path: Path, monkeypatch, capsys) -> None:
     sender_repo, target_repo, store_path = _setup_inbox_identity_env(tmp_path, monkeypatch)
     monkeypatch.chdir(sender_repo)
-    assert main(
-        [
-            "message",
-            "send",
-            "Please acknowledge this note.",
-            "--title",
-            "Ack me",
-            "--to",
-            "target-repo",
-            "--store",
-            str(store_path),
-        ]
-    ) == 0
+    assert (
+        main(
+            [
+                "message",
+                "send",
+                "Please acknowledge this note.",
+                "--title",
+                "Ack me",
+                "--to",
+                "target-repo",
+                "--store",
+                str(store_path),
+            ]
+        )
+        == 0
+    )
     capsys.readouterr()
 
     note = next((target_repo / "desk" / "inbox").glob("*.md"))
@@ -669,13 +664,15 @@ def test_promote_inbox_to_drawer_task_creates_candidate(tmp_path: Path, capsys) 
         encoding="utf-8",
     )
 
-    result = main([
-        "promote",
-        "inbox-to-drawer-task",
-        "need-cli-promotion",
-        "--root",
-        str(tmp_path),
-    ])
+    result = main(
+        [
+            "promote",
+            "inbox-to-drawer-task",
+            "need-cli-promotion",
+            "--root",
+            str(tmp_path),
+        ]
+    )
 
     captured = capsys.readouterr()
     drawer_task = tmp_path / "desk" / "drawer" / "tasks" / "task-need-cli-promotion.md"
@@ -733,9 +730,7 @@ def test_add_task_creates_actionable_bundle(tmp_path: Path, capsys) -> None:
     assert (tmp_path / "desk" / "tasks" / "task-ship-semantic-cli.md").exists()
     assert not (tmp_path / "desk" / "routines").exists(), "the lifecycle is the desk's graph, not per-task routines"
     assert not (tmp_path / "desk" / "primitives").exists()
-    task_text = (tmp_path / "desk" / "tasks" / "task-ship-semantic-cli.md").read_text(
-        encoding="utf-8"
-    )
+    task_text = (tmp_path / "desk" / "tasks" / "task-ship-semantic-cli.md").read_text(encoding="utf-8")
     assert "## Rationale" in task_text
     assert "Operators need explicit task intent." in task_text
 
@@ -1095,7 +1090,9 @@ def _create_host_tasks(tmp_path: Path, capsys) -> dict[str, str | None]:
         assert created == 0
         if tag:
             path = tmp_path / "desk" / "tasks" / f"{task_id}.md"
-            path.write_text(path.read_text(encoding="utf-8").replace("tags: []", f"tags:\n- {tag}", 1), encoding="utf-8")
+            path.write_text(
+                path.read_text(encoding="utf-8").replace("tags: []", f"tags:\n- {tag}", 1), encoding="utf-8"
+            )
     capsys.readouterr()
     return {task_id: (tag.split(":", 1)[1] if tag else None) for _title, tag, task_id in specs}
 
@@ -1447,9 +1444,11 @@ def test_edit_task_refuses_to_erase_undeclared_content(tmp_path: Path, capsys) -
     assert "## Out of scope" in output.out + output.err
     assert task_path.read_text(encoding="utf-8") == hand_written
 
-    with_key = task_path.read_text(encoding="utf-8").replace(
-        "## Out of scope\n\nNever touch prod.\n\n", "", 1
-    ).replace("\nid:", "\npriority: p0\nid:", 1)
+    with_key = (
+        task_path.read_text(encoding="utf-8")
+        .replace("## Out of scope\n\nNever touch prod.\n\n", "", 1)
+        .replace("\nid:", "\npriority: p0\nid:", 1)
+    )
     task_path.write_text(with_key, encoding="utf-8")
     capsys.readouterr()
 
@@ -1521,15 +1520,17 @@ def test_edit_task_updates_modeled_field_from_cli(tmp_path: Path, capsys) -> Non
     capsys.readouterr()
     assert created == 0
 
-    edited = main([
-        "edit",
-        "task",
-        "task-editable-task",
-        "implementation-path",
-        "Use the modeled edit command.",
-        "--root",
-        str(tmp_path),
-    ])
+    edited = main(
+        [
+            "edit",
+            "task",
+            "task-editable-task",
+            "implementation-path",
+            "Use the modeled edit command.",
+            "--root",
+            str(tmp_path),
+        ]
+    )
     edit_out = capsys.readouterr()
 
     assert edited == 0
@@ -1567,15 +1568,17 @@ def test_edit_pill_updates_modeled_field_from_cli(tmp_path: Path, capsys) -> Non
     capsys.readouterr()
     assert created == 0
 
-    edited = main([
-        "edit",
-        "pill",
-        "pill-guardrail-editable-pill",
-        "how-not",
-        "Do not edit raw Markdown for modeled fields.",
-        "--root",
-        str(tmp_path),
-    ])
+    edited = main(
+        [
+            "edit",
+            "pill",
+            "pill-guardrail-editable-pill",
+            "how-not",
+            "Do not edit raw Markdown for modeled fields.",
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
 
     assert edited == 0
@@ -1649,15 +1652,17 @@ def test_edit_ritual_accepts_frontmatter_id(tmp_path: Path, capsys) -> None:
     doc_access.track_created_document(tmp_path, RitualDoc, ritual_path, "ritual-closeout-like")
     capsys.readouterr()
 
-    edited = main([
-        "edit",
-        "ritual",
-        "ritual-closeout-like",
-        "purpose",
-        "Edited purpose.",
-        "--root",
-        str(tmp_path),
-    ])
+    edited = main(
+        [
+            "edit",
+            "ritual",
+            "ritual-closeout-like",
+            "purpose",
+            "Edited purpose.",
+            "--root",
+            str(tmp_path),
+        ]
+    )
     output = capsys.readouterr()
 
     assert edited == 0
@@ -1714,14 +1719,16 @@ def test_bind_pill_appends_task_pills_list_from_cli(tmp_path: Path, capsys) -> N
     capsys.readouterr()
     assert created_pill == 0
 
-    bound = main([
-        "bind",
-        "pill",
-        "task-bindable-task",
-        "pill-guardrail-bound-pill",
-        "--root",
-        str(tmp_path),
-    ])
+    bound = main(
+        [
+            "bind",
+            "pill",
+            "task-bindable-task",
+            "pill-guardrail-bound-pill",
+            "--root",
+            str(tmp_path),
+        ]
+    )
     bound_out = capsys.readouterr()
 
     assert bound == 0
@@ -1729,20 +1736,21 @@ def test_bind_pill_appends_task_pills_list_from_cli(tmp_path: Path, capsys) -> N
     task_text = (tmp_path / "desk" / "tasks" / "task-bindable-task.md").read_text(encoding="utf-8")
     assert "pills:\n- desk/contexts/pill-guardrail-bound-pill.md" in task_text
 
-    rebound = main([
-        "bind",
-        "pill",
-        "task-bindable-task",
-        "pill-guardrail-bound-pill",
-        "--root",
-        str(tmp_path),
-    ])
+    rebound = main(
+        [
+            "bind",
+            "pill",
+            "task-bindable-task",
+            "pill-guardrail-bound-pill",
+            "--root",
+            str(tmp_path),
+        ]
+    )
     rebound_out = capsys.readouterr()
 
     assert rebound == 0
     assert "Already bound pill desk/contexts/pill-guardrail-bound-pill.md to task task-bindable-task" in rebound_out.out
     assert task_text == (tmp_path / "desk" / "tasks" / "task-bindable-task.md").read_text(encoding="utf-8")
-
 
 
 def test_edit_rejects_unknown_task_field(tmp_path: Path, capsys) -> None:
@@ -1769,15 +1777,17 @@ def test_edit_rejects_unknown_task_field(tmp_path: Path, capsys) -> None:
     capsys.readouterr()
     assert created == 0
 
-    edited = main([
-        "edit",
-        "task",
-        "task-unknown-field-task",
-        "not-a-field",
-        "value",
-        "--root",
-        str(tmp_path),
-    ])
+    edited = main(
+        [
+            "edit",
+            "task",
+            "task-unknown-field-task",
+            "not-a-field",
+            "value",
+            "--root",
+            str(tmp_path),
+        ]
+    )
     edit_out = capsys.readouterr()
 
     assert edited == 1
@@ -1820,8 +1830,8 @@ def test_edit_rejects_ambiguous_task_selector(tmp_path: Path, capsys) -> None:
     tasks_dir.mkdir(parents=True)
     for task_id in ["task-shared-alpha", "task-shared-beta"]:
         (tasks_dir / f"{task_id}.md").write_text(
-            f"---\nid: {task_id}\nstatus: active\nreferences: []\ndepends_on: []\npills: []\nfiles: []\nroutine: \"\"\n"
-            "checklists: []\ncurrent_node: \"\"\nhistory: []\ntags: []\n---\n\n"
+            f'---\nid: {task_id}\nstatus: active\nreferences: []\ndepends_on: []\npills: []\nfiles: []\nroutine: ""\n'
+            'checklists: []\ncurrent_node: ""\nhistory: []\ntags: []\n---\n\n'
             f"# {task_id}\n\n## Rationale\n\nWhy.\n\n## Goal\n\nGoal.\n\n## Scope\n\nScope.\n\n"
             "## Implementation Path\n\nPath.\n\n## Validation\n\n- pytest\n\n## Done When\n\nDone.\n",
             encoding="utf-8",
@@ -1960,17 +1970,26 @@ def test_add_task_reports_invalid_json_without_creating_artifacts(tmp_path: Path
     [
         (
             [
-                "add", "pill",
-                "--what", "W", "--why", "Y", "--when", "T",
-                "--where", "L", "--how", "H", "--how-not", "N",
+                "add",
+                "pill",
+                "--what",
+                "W",
+                "--why",
+                "Y",
+                "--when",
+                "T",
+                "--where",
+                "L",
+                "--how",
+                "H",
+                "--how-not",
+                "N",
             ],
             "desk/contexts/*.md",
         ),
     ],
 )
-def test_add_surfaces_reject_non_mapping_yaml(
-    tmp_path: Path, capsys, args: list[str], created_glob: str
-) -> None:
+def test_add_surfaces_reject_non_mapping_yaml(tmp_path: Path, capsys, args: list[str], created_glob: str) -> None:
     # Note: pill args must provide all required fields (--what, --why, etc.).
     # --from-yaml comes at the end so str(payload) is its value.
     yaml_flag = "--from-yaml"
@@ -1990,10 +2009,11 @@ def test_add_surfaces_reject_non_mapping_yaml(
 def test_show_list_and_advance_task_uses_operational_runtime(lifecycle_desk: Path, capsys) -> None:
     tmp_path = lifecycle_desk
     import subprocess
-    subprocess.run(['git', 'init', '-q'], cwd=tmp_path)
-    subprocess.run(['git', 'config', 'user.email', 'test@example.com'], cwd=tmp_path)
-    subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=tmp_path)
-    subprocess.run(['git', 'commit', '--allow-empty', '-q', '-m', 'seed'], cwd=tmp_path)
+
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path)
+    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=tmp_path)
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=tmp_path)
+    subprocess.run(["git", "commit", "--allow-empty", "-q", "-m", "seed"], cwd=tmp_path)
     add_result = main(
         [
             "add",
@@ -2019,8 +2039,8 @@ def test_show_list_and_advance_task_uses_operational_runtime(lifecycle_desk: Pat
     capsys.readouterr()
     assert add_result == 0
     # The task is committed before work starts, as the desk workflow requires.
-    subprocess.run(['git', 'add', '-A'], cwd=tmp_path, check=True)
-    subprocess.run(['git', 'commit', '-q', '-m', 'add task'], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "add task"], cwd=tmp_path, check=True)
 
     list_result = main(["list", "tasks", "--root", str(tmp_path)])
     listed = capsys.readouterr()
@@ -2064,44 +2084,57 @@ def test_show_list_and_advance_task_uses_operational_runtime(lifecycle_desk: Pat
         ["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True, check=True
     ).stdout.strip()
 
-    evidence_edit = main([
-        "edit",
-        "task",
-        "task-advance-task-runtime",
-        "references",
-        f'["desk/atoms/atom-trackable-atom.md", "pytest tests/test_runtime.py::test_runtime", "{commit}"]',
-        "--root",
-        str(tmp_path),
-    ])
+    evidence_edit = main(
+        [
+            "edit",
+            "task",
+            "task-advance-task-runtime",
+            "references",
+            f'["desk/atoms/atom-trackable-atom.md", "pytest tests/test_runtime.py::test_runtime", "{commit}"]',
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
     assert evidence_edit == 0
-    files_edit = main([
-        "edit",
-        "task",
-        "task-advance-task-runtime",
-        "files",
-        '["desk/atoms/atom-trackable-atom.md"]',
-        "--root",
-        str(tmp_path),
-    ])
+    files_edit = main(
+        [
+            "edit",
+            "task",
+            "task-advance-task-runtime",
+            "files",
+            '["desk/atoms/atom-trackable-atom.md"]',
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
     assert files_edit == 0
 
     assert main(["closeout", "verify", "--root", str(tmp_path), "--task", "task-advance-task-runtime"]) == 0
     capsys.readouterr()
-    closed = main([
-        "closeout", "commit", "--root", str(tmp_path),
-        "--task", "task-advance-task-runtime",
-        "--no-run", "--reason", "Runtime smoke test",
-        "--paths", "desk/atoms/atom-trackable-atom.md", "tests/test_runtime.py",
-    ])
+    closed = main(
+        [
+            "closeout",
+            "commit",
+            "--root",
+            str(tmp_path),
+            "--task",
+            "task-advance-task-runtime",
+            "--no-run",
+            "--reason",
+            "Runtime smoke test",
+            "--paths",
+            "desk/atoms/atom-trackable-atom.md",
+            "tests/test_runtime.py",
+        ]
+    )
     close_out = capsys.readouterr()
     assert closed == 0
     assert "Closing commit " in close_out.out
     assert not (tmp_path / "desk" / "tasks" / "task-advance-task-runtime.md").exists()
     board_text = (tmp_path / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
     assert "desk/tasks/task-advance-task-runtime.md" not in board_text
-
 
 
 def test_list_and_show_task_support_json_output(lifecycle_desk: Path, capsys) -> None:
@@ -2149,7 +2182,6 @@ def test_list_and_show_task_support_json_output(lifecycle_desk: Path, capsys) ->
     assert [gate["relation_type"] for gate in show_payload["lifecycle_gates"]] == ["task_activates"]
 
 
-
 def test_list_and_show_artifact_support_json_output(tmp_path: Path, capsys) -> None:
     created = main(
         [
@@ -2191,14 +2223,14 @@ def test_list_and_show_artifact_support_json_output(tmp_path: Path, capsys) -> N
     assert show_payload["how_not"] == "Do not rely on text scraping."
 
 
-
 def test_advance_task_blocks_testing_and_closeout_without_required_evidence(lifecycle_desk: Path, capsys) -> None:
     tmp_path = lifecycle_desk
     import subprocess
-    subprocess.run(['git', 'init', '-q'], cwd=tmp_path)
-    subprocess.run(['git', 'config', 'user.email', 'test@example.com'], cwd=tmp_path)
-    subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=tmp_path)
-    subprocess.run(['git', 'commit', '--allow-empty', '-q', '-m', 'seed'], cwd=tmp_path)
+
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path)
+    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=tmp_path)
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=tmp_path)
+    subprocess.run(["git", "commit", "--allow-empty", "-q", "-m", "seed"], cwd=tmp_path)
     add_result = main(
         [
             "add",
@@ -2240,15 +2272,17 @@ def test_advance_task_blocks_testing_and_closeout_without_required_evidence(life
     blocked_test.parent.mkdir(parents=True, exist_ok=True)
     blocked_test.write_text("def test_blocked():\n    assert True\n", encoding="utf-8")
 
-    add_validation = main([
-        "edit",
-        "task",
-        "task-advance-blocked-task",
-        "validation",
-        '["pytest tests/test_blocked.py::test_blocked"]',
-        "--root",
-        str(tmp_path),
-    ])
+    add_validation = main(
+        [
+            "edit",
+            "task",
+            "task-advance-blocked-task",
+            "validation",
+            '["pytest tests/test_blocked.py::test_blocked"]',
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
     assert add_validation == 0
 
@@ -2267,15 +2301,17 @@ def test_advance_task_blocks_testing_and_closeout_without_required_evidence(life
     assert "Message: Gate ritual-closeout is blocked by its rules" in blocked_closeout_out.out
     assert "rules/rule-closeout-task-code" in blocked_closeout_out.out
 
-    add_invalid_evidence = main([
-        "edit",
-        "task",
-        "task-advance-blocked-task",
-        "references",
-        '["not-real-evidence"]',
-        "--root",
-        str(tmp_path),
-    ])
+    add_invalid_evidence = main(
+        [
+            "edit",
+            "task",
+            "task-advance-blocked-task",
+            "references",
+            '["not-real-evidence"]',
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
     assert add_invalid_evidence == 0
 
@@ -2286,15 +2322,17 @@ def test_advance_task_blocks_testing_and_closeout_without_required_evidence(life
     assert "Message: Gate ritual-closeout is blocked by its rules" in still_blocked_out.out
     assert "rules/rule-closeout-task-code" in still_blocked_out.out
 
-    add_evidence = main([
-        "edit",
-        "task",
-        "task-advance-blocked-task",
-        "references",
-        '["pytest tests/test_blocked.py::test_blocked"]',
-        "--root",
-        str(tmp_path),
-    ])
+    add_evidence = main(
+        [
+            "edit",
+            "task",
+            "task-advance-blocked-task",
+            "references",
+            '["pytest tests/test_blocked.py::test_blocked"]',
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
     assert add_evidence == 0
 
@@ -2313,26 +2351,30 @@ def test_advance_task_blocks_testing_and_closeout_without_required_evidence(life
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True, check=True
     ).stdout.strip()
-    full_evidence = main([
-        "edit",
-        "task",
-        "task-advance-blocked-task",
-        "references",
-        f'["desk/atoms/atom-trackable-atom.md", "pytest tests/test_blocked.py::test_blocked", "{commit}"]',
-        "--root",
-        str(tmp_path),
-    ])
+    full_evidence = main(
+        [
+            "edit",
+            "task",
+            "task-advance-blocked-task",
+            "references",
+            f'["desk/atoms/atom-trackable-atom.md", "pytest tests/test_blocked.py::test_blocked", "{commit}"]',
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
     assert full_evidence == 0
-    files_edit = main([
-        "edit",
-        "task",
-        "task-advance-blocked-task",
-        "files",
-        '["desk/atoms/atom-trackable-atom.md"]',
-        "--root",
-        str(tmp_path),
-    ])
+    files_edit = main(
+        [
+            "edit",
+            "task",
+            "task-advance-blocked-task",
+            "files",
+            '["desk/atoms/atom-trackable-atom.md"]',
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
     assert files_edit == 0
 
@@ -2343,12 +2385,22 @@ def test_advance_task_blocks_testing_and_closeout_without_required_evidence(life
     close_attempt = main(["advance", "task", "task-advance-blocked-task", "--root", str(tmp_path)])
     assert close_attempt == 1
     assert "deskops closeout commit" in capsys.readouterr().out
-    closed = main([
-        "closeout", "commit", "--root", str(tmp_path),
-        "--task", "task-advance-blocked-task",
-        "--no-run", "--reason", "Blocked gate smoke test",
-        "--paths", "desk/atoms/atom-trackable-atom.md", "tests/test_blocked.py",
-    ])
+    closed = main(
+        [
+            "closeout",
+            "commit",
+            "--root",
+            str(tmp_path),
+            "--task",
+            "task-advance-blocked-task",
+            "--no-run",
+            "--reason",
+            "Blocked gate smoke test",
+            "--paths",
+            "desk/atoms/atom-trackable-atom.md",
+            "tests/test_blocked.py",
+        ]
+    )
     close_out = capsys.readouterr()
     assert closed == 0
     assert "Closing commit " in close_out.out
@@ -2358,17 +2410,20 @@ def test_advance_task_blocks_testing_and_closeout_without_required_evidence(life
 def test_advance_task_accepts_atom_reference_as_closeout_evidence(lifecycle_desk: Path, capsys) -> None:
     tmp_path = lifecycle_desk
     import subprocess
-    subprocess.run(['git', 'init', '-q'], cwd=tmp_path)
-    subprocess.run(['git', 'config', 'user.email', 'test@example.com'], cwd=tmp_path)
-    subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=tmp_path)
-    subprocess.run(['git', 'commit', '--allow-empty', '-q', '-m', 'seed'], cwd=tmp_path)
-    add_atom = main([
-        "add",
-        "atom",
-        "--root",
-        str(tmp_path),
-        *ATOM_PAYLOAD_ARGS,
-    ])
+
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path)
+    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=tmp_path)
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=tmp_path)
+    subprocess.run(["git", "commit", "--allow-empty", "-q", "-m", "seed"], cwd=tmp_path)
+    add_atom = main(
+        [
+            "add",
+            "atom",
+            "--root",
+            str(tmp_path),
+            *ATOM_PAYLOAD_ARGS,
+        ]
+    )
     capsys.readouterr()
     assert add_atom == 0
 
@@ -2403,15 +2458,17 @@ def test_advance_task_accepts_atom_reference_as_closeout_evidence(lifecycle_desk
     assert main(["advance", "task", "task-advance-with-atom-evidence", "--root", str(tmp_path)]) == 0
     capsys.readouterr()
 
-    set_atom_reference = main([
-        "edit",
-        "task",
-        "task-advance-with-atom-evidence",
-        "references",
-        '["desk/atoms/atom-trackable-atom.md"]',
-        "--root",
-        str(tmp_path),
-    ])
+    set_atom_reference = main(
+        [
+            "edit",
+            "task",
+            "task-advance-with-atom-evidence",
+            "references",
+            '["desk/atoms/atom-trackable-atom.md"]',
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
     assert set_atom_reference == 0
 
@@ -2419,7 +2476,9 @@ def test_advance_task_accepts_atom_reference_as_closeout_evidence(lifecycle_desk
     # accepted atom receipt (the rule still asks for tests and commit, CC33b).
     main(["closeout", "verify", "--root", str(tmp_path), "--task", "task-advance-with-atom-evidence"])
     capsys.readouterr()
-    receipt = (tmp_path / "desk" / "reviews" / "task-advance-with-atom-evidence" / "evidence-atom-1.md").read_text(encoding="utf-8")
+    receipt = (tmp_path / "desk" / "reviews" / "task-advance-with-atom-evidence" / "evidence-atom-1.md").read_text(
+        encoding="utf-8"
+    )
     assert "verdict: accepted" in receipt and "atom-trackable-atom" in receipt
 
     atom_test = tmp_path / "tests" / "test_atom_evidence.py"
@@ -2428,26 +2487,30 @@ def test_advance_task_accepts_atom_reference_as_closeout_evidence(lifecycle_desk
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True, check=True
     ).stdout.strip()
-    full_evidence = main([
-        "edit",
-        "task",
-        "task-advance-with-atom-evidence",
-        "references",
-        f'["desk/atoms/atom-trackable-atom.md", "pytest tests/test_atom_evidence.py::test_atom_evidence", "{commit}"]',
-        "--root",
-        str(tmp_path),
-    ])
+    full_evidence = main(
+        [
+            "edit",
+            "task",
+            "task-advance-with-atom-evidence",
+            "references",
+            f'["desk/atoms/atom-trackable-atom.md", "pytest tests/test_atom_evidence.py::test_atom_evidence", "{commit}"]',
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
     assert full_evidence == 0
-    files_edit = main([
-        "edit",
-        "task",
-        "task-advance-with-atom-evidence",
-        "files",
-        '["desk/atoms/atom-trackable-atom.md"]',
-        "--root",
-        str(tmp_path),
-    ])
+    files_edit = main(
+        [
+            "edit",
+            "task",
+            "task-advance-with-atom-evidence",
+            "files",
+            '["desk/atoms/atom-trackable-atom.md"]',
+            "--root",
+            str(tmp_path),
+        ]
+    )
     capsys.readouterr()
     assert files_edit == 0
 
@@ -2458,16 +2521,25 @@ def test_advance_task_accepts_atom_reference_as_closeout_evidence(lifecycle_desk
     assert close_attempt == 1
     assert "deskops closeout commit" in close_attempt_out.out
     assert "is blocked by its rules" not in close_attempt_out.out
-    close_result = main([
-        "closeout", "commit", "--root", str(tmp_path),
-        "--task", "task-advance-with-atom-evidence",
-        "--no-run", "--reason", "Atom evidence smoke test",
-        "--paths", "desk/atoms/atom-trackable-atom.md", "tests/test_atom_evidence.py",
-    ])
+    close_result = main(
+        [
+            "closeout",
+            "commit",
+            "--root",
+            str(tmp_path),
+            "--task",
+            "task-advance-with-atom-evidence",
+            "--no-run",
+            "--reason",
+            "Atom evidence smoke test",
+            "--paths",
+            "desk/atoms/atom-trackable-atom.md",
+            "tests/test_atom_evidence.py",
+        ]
+    )
     close_out = capsys.readouterr()
     assert close_result == 0
     assert "Closing commit " in close_out.out
-
 
 
 def test_advance_task_allows_empty_implementation_path(lifecycle_desk: Path, capsys) -> None:
@@ -2689,17 +2761,20 @@ def test_add_atom_tracks_local_sldb_store_when_atomdoc_registered(tmp_path: Path
 
     store = tmp_path / ".sldb"
     assert sldb_main(["stores", "init", "--path", str(tmp_path)]) == 0
-    assert sldb_main(
-        [
-            "models",
-            "add",
-            "deskops.models:AtomDoc",
-            "--store",
-            str(store),
-            "--pythonpath",
-            str(ROOT),
-        ]
-    ) == 0
+    assert (
+        sldb_main(
+            [
+                "models",
+                "add",
+                "deskops.models:AtomDoc",
+                "--store",
+                str(store),
+                "--pythonpath",
+                str(ROOT),
+            ]
+        )
+        == 0
+    )
     capsys.readouterr()
 
     created = main(["add", "atom", "--root", str(tmp_path), *ATOM_PAYLOAD_ARGS])
@@ -2828,6 +2903,7 @@ def test_add_list_and_show_step_from_specs(tmp_path: Path, capsys) -> None:
     assert "Step: step-validate-draft" in show_out.out
     assert "action: Run validation" in show_out.out
 
+
 def test_fresh_init_scaffolds_every_ritual_the_doctor_requires(tmp_path: Path, capsys) -> None:
     """A freshly initialised desk must not report missing structure.
 
@@ -2856,13 +2932,14 @@ def test_doctor_reports_untracked_documents_and_missing_structure(tmp_path: Path
 
     root = tmp_path / "project"
     root.mkdir()
-    
+
     # Run init to get a valid store and desk scaffolding
     assert main(["init", str(root)]) == 0
     capsys.readouterr()
 
     # Now we break the desk structure
     import shutil
+
     shutil.rmtree(root / "desk" / "drawer")
 
     # Add an untracked document
@@ -2887,6 +2964,7 @@ def test_doctor_reports_untracked_documents_and_missing_structure(tmp_path: Path
     # Check if things were repaired
     assert (root / "desk" / "drawer").exists()
 
+
 def test_doctor_reports_invalid_documents(tmp_path: Path, capsys) -> None:
     from deskops.cli.main import main
 
@@ -2909,35 +2987,49 @@ def test_doctor_reports_invalid_documents(tmp_path: Path, capsys) -> None:
     assert "SLDB store check crashed" not in out
     assert len([line for line in out.splitlines() if "desk/tasks/task-foo.md" in line]) == 1  # not repeated
 
+
 def test_edit_pill_lifecycle_slots_including_drawer(tmp_path: Path, capsys) -> None:
     from sldb.runtime.validation import render_model_markdown
     from deskops.models.pill import PillDoc
-    
+
     # 1. Create a pill in desk/contexts
     ctx_path = tmp_path / "desk" / "contexts" / "pill-ctx-test.md"
     ctx_path.parent.mkdir(parents=True, exist_ok=True)
-    doc_ctx = PillDoc(id="pill-ctx-test", title="Context Pill", what="A", why="A", when="A", where="A", how="A", how_not="A", tags=[])
+    doc_ctx = PillDoc(
+        id="pill-ctx-test", title="Context Pill", what="A", why="A", when="A", where="A", how="A", how_not="A", tags=[]
+    )
     ctx_path.write_text(render_model_markdown(PillDoc, doc_ctx.render_payload()))
-    
+
     # 2. Create a pill in desk/drawer/pills
     drw_path = tmp_path / "desk" / "drawer" / "pills" / "pill-drawer-test.md"
     drw_path.parent.mkdir(parents=True, exist_ok=True)
-    doc_drw = PillDoc(id="pill-drawer-test", title="Drawer Pill", what="B", why="B", when="B", where="B", how="B", how_not="B", tags=[])
+    doc_drw = PillDoc(
+        id="pill-drawer-test",
+        title="Drawer Pill",
+        what="B",
+        why="B",
+        when="B",
+        where="B",
+        how="B",
+        how_not="B",
+        tags=[],
+    )
     drw_path.write_text(render_model_markdown(PillDoc, doc_drw.render_payload()))
-    
+
     from deskops.cli.main import main
-    
+
     # Edit the context pill's status
     assert main(["edit", "pill", "pill-ctx-test", "status", "active", "--root", str(tmp_path)]) == 0
-    
+
     # Edit the drawer pill's summary
     assert main(["edit", "pill", "pill-drawer-test", "summary", "A short summary", "--root", str(tmp_path)]) == 0
-    
+
     # Verify persistence
     from sldb.runtime.validation import Validator
+
     parsed_ctx = Validator(PillDoc).extract(ctx_path.read_text())
     assert parsed_ctx["status"] == "active"
-    
+
     parsed_drw = Validator(PillDoc).extract(drw_path.read_text())
     assert parsed_drw["summary"] == "A short summary"
 
@@ -3174,10 +3266,7 @@ def test_unexpected_error_exits_three_with_type_and_hint(capsys, monkeypatch) ->
 
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert (
-        "Unexpected error: RuntimeError: kaboom "
-        "(rerun with --debug for the traceback)"
-    ) in captured.err
+    assert ("Unexpected error: RuntimeError: kaboom (rerun with --debug for the traceback)") in captured.err
     assert "Traceback" not in captured.err
 
 
@@ -3192,9 +3281,7 @@ def test_unexpected_error_with_debug_prints_traceback_then_the_line(capsys, monk
     captured = capsys.readouterr()
     assert "Traceback (most recent call last):" in captured.err
     assert "Unexpected error: RuntimeError: kaboom" in captured.err
-    assert captured.err.index("Traceback (most recent call last):") < captured.err.index(
-        "Unexpected error:"
-    )
+    assert captured.err.index("Traceback (most recent call last):") < captured.err.index("Unexpected error:")
 
 
 def test_desk_update_exits_three_when_the_store_check_fails(tmp_path: Path, capsys, monkeypatch) -> None:
@@ -3209,9 +3296,7 @@ def test_desk_update_exits_three_when_the_store_check_fails(tmp_path: Path, caps
     assert "Could not check the store" in capsys.readouterr().err
 
 
-def test_desk_update_without_store_reports_divergence_and_apply_repairs(
-    tmp_path: Path, capsys
-) -> None:
+def test_desk_update_without_store_reports_divergence_and_apply_repairs(tmp_path: Path, capsys) -> None:
     assert main(["desk", "update", "--root", str(tmp_path)]) == 1
     captured = capsys.readouterr()
     assert "Desk divergence report:" in captured.out
@@ -3274,12 +3359,8 @@ def _capture_main(argv: list[str], capsys) -> tuple[int, str, str]:
 
 
 def test_status_alias_warns_and_matches_doctor(tmp_path: Path, capsys) -> None:
-    alias_result, alias_out, alias_err = _capture_main(
-        ["status", "--root", str(tmp_path)], capsys
-    )
-    canonical_result, canonical_out, canonical_err = _capture_main(
-        ["doctor", "--root", str(tmp_path)], capsys
-    )
+    alias_result, alias_out, alias_err = _capture_main(["status", "--root", str(tmp_path)], capsys)
+    canonical_result, canonical_out, canonical_err = _capture_main(["doctor", "--root", str(tmp_path)], capsys)
 
     assert alias_result == canonical_result
     assert alias_out == canonical_out
@@ -3291,12 +3372,8 @@ def test_atoms_list_alias_warns_and_matches_canonical(tmp_path: Path, capsys) ->
     assert main(["add", "atom", "--root", str(tmp_path), *ATOM_PAYLOAD_ARGS]) == 0
     capsys.readouterr()
 
-    alias_result, alias_out, alias_err = _capture_main(
-        ["atoms", "list", "--root", str(tmp_path)], capsys
-    )
-    canonical_result, canonical_out, canonical_err = _capture_main(
-        ["list", "atoms", "--root", str(tmp_path)], capsys
-    )
+    alias_result, alias_out, alias_err = _capture_main(["atoms", "list", "--root", str(tmp_path)], capsys)
+    canonical_result, canonical_out, canonical_err = _capture_main(["list", "atoms", "--root", str(tmp_path)], capsys)
 
     assert alias_result == canonical_result == 0
     assert alias_out == canonical_out
@@ -3330,9 +3407,7 @@ def test_desk_update_dry_run_is_clean_in_a_fresh_clone_and_the_first_receipt_cre
 
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(Path(__file__).resolve().parents[1]), env.get("PYTHONPATH"))))
-    env.update(
-        GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t"
-    )
+    env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
 
     def run(cwd: Path, *argv: str) -> subprocess.CompletedProcess[str]:
         result = subprocess.run([*argv], cwd=cwd, env=env, capture_output=True, text=True)
@@ -3357,8 +3432,19 @@ def test_desk_update_dry_run_is_clean_in_a_fresh_clone_and_the_first_receipt_cre
     assert not (clone / "desk" / "reviews").exists()
 
     deskops(
-        clone, "add", "task", "--title", "X", "--goal", "g", "--scope", "s", "--validation", "pytest",
-        "--task-type", "task.code",
+        clone,
+        "add",
+        "task",
+        "--title",
+        "X",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--validation",
+        "pytest",
+        "--task-type",
+        "task.code",
     )
     deskops(clone, "review", "record", "task-x", "--kind", "owner", "--reason", "owner check")
     assert (clone / "desk" / "reviews" / "task-x" / "owner-1.md").is_file()
@@ -3367,7 +3453,9 @@ def test_desk_update_dry_run_is_clean_in_a_fresh_clone_and_the_first_receipt_cre
 def test_add_task_from_yaml_rejects_unquoted_colon_list_item(tmp_path: Path, capsys) -> None:
     payload = tmp_path / "task.yaml"
     payload.write_text(
-        "title: T\\ngoal: G\\nvalidation:\\n  - Suite completa, bajo flock /dev/shm/x.lock: CMD foo\\n".replace("\\n", "\n"),
+        "title: T\\ngoal: G\\nvalidation:\\n  - Suite completa, bajo flock /dev/shm/x.lock: CMD foo\\n".replace(
+            "\\n", "\n"
+        ),
         encoding="utf-8",
     )
 

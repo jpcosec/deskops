@@ -37,9 +37,7 @@ RUN_ID = "run-golden-001"
 SESSION_SHA256 = "1" * 64
 
 POSITIONAL_ARGUMENT_RE = re.compile(r"^    (?P<name>\S+)(?:\s{2,}|$)")
-ISO_TIMESTAMP_RE = re.compile(
-    r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\b"
-)
+ISO_TIMESTAMP_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\b")
 COMMIT_SHA_RE = re.compile(r"\b[0-9a-f]{40}\b")
 TRAILER_RE = re.compile(r"^(?P<key>[A-Z][A-Za-z0-9-]+): (?P<value>.+)$")
 
@@ -55,9 +53,7 @@ def _env(home: Path | None = None) -> dict[str, str]:
     return env
 
 
-def _cli(
-    cwd: Path, *argv: str, home: Path | None = None
-) -> subprocess.CompletedProcess[str]:
+def _cli(cwd: Path, *argv: str, home: Path | None = None) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(
         [sys.executable, "-m", "deskops", *argv],
         cwd=cwd,
@@ -70,9 +66,7 @@ def _cli(
 
 
 def _git(cwd: Path, *argv: str) -> str:
-    result = subprocess.run(
-        ["git", *argv], cwd=cwd, capture_output=True, text=True, check=True
-    )
+    result = subprocess.run(["git", *argv], cwd=cwd, capture_output=True, text=True, check=True)
     return result.stdout.strip()
 
 
@@ -85,10 +79,7 @@ def _normalize_text(text: str, root: Path) -> str:
 
 def _normalize_json(value: Any, root: Path) -> Any:
     if isinstance(value, dict):
-        return {
-            key: "<sha>" if key == "commit" else _normalize_json(item, root)
-            for key, item in value.items()
-        }
+        return {key: "<sha>" if key == "commit" else _normalize_json(item, root) for key, item in value.items()}
     if isinstance(value, list):
         return [_normalize_json(item, root) for item in value]
     if isinstance(value, str):
@@ -145,9 +136,7 @@ def _unwrap_usage(text: str) -> str:
         ),
     ],
 )
-def test_unwrap_usage_normalizes_repeated_metavar_across_python_versions(
-    spelling_312: str, spelling_313: str
-) -> None:
+def test_unwrap_usage_normalizes_repeated_metavar_across_python_versions(spelling_312: str, spelling_313: str) -> None:
     # 3.12 repeats the metavar on every alias; 3.13 prints it only on the last one.
     # Both spellings must normalize to the 3.13 form so the goldens compare equal.
     assert _unwrap_usage(spelling_312) == spelling_313
@@ -250,30 +239,22 @@ def golden_outputs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     }
 
 
-def test_graph_snapshot_golden(
-    golden_outputs: dict[str, Any], request: pytest.FixtureRequest
-) -> None:
+def test_graph_snapshot_golden(golden_outputs: dict[str, Any], request: pytest.FixtureRequest) -> None:
     actual = _json_document(golden_outputs["graph_snapshot"], golden_outputs["root"])
     _check_golden("graph_snapshot.kg.json", actual, request)
 
 
-def test_graph_networkx_golden(
-    golden_outputs: dict[str, Any], request: pytest.FixtureRequest
-) -> None:
+def test_graph_networkx_golden(golden_outputs: dict[str, Any], request: pytest.FixtureRequest) -> None:
     actual = _json_document(golden_outputs["graph_networkx"], golden_outputs["root"])
     _check_golden("graph_snapshot.nx.json", actual, request)
 
 
-def test_self_reflection_golden(
-    golden_outputs: dict[str, Any], request: pytest.FixtureRequest
-) -> None:
+def test_self_reflection_golden(golden_outputs: dict[str, Any], request: pytest.FixtureRequest) -> None:
     actual = _json_document(golden_outputs["self_reflection"], golden_outputs["root"])
     _check_golden("self_reflection_findings.json", actual, request)
 
 
-def test_run_index_golden(
-    golden_outputs: dict[str, Any], request: pytest.FixtureRequest
-) -> None:
+def test_run_index_golden(golden_outputs: dict[str, Any], request: pytest.FixtureRequest) -> None:
     root = golden_outputs["root"]
     index_path = root / "runs" / "subagents" / "index.jsonl"
     entries = [
@@ -285,9 +266,7 @@ def test_run_index_golden(
     _check_golden("run_index.jsonl", actual, request)
 
 
-def test_closeout_trailers_golden(
-    golden_outputs: dict[str, Any], request: pytest.FixtureRequest
-) -> None:
+def test_closeout_trailers_golden(golden_outputs: dict[str, Any], request: pytest.FixtureRequest) -> None:
     actual = _json_document(golden_outputs["closeout_trailers"], golden_outputs["root"])
     _check_golden("closeout_trailers.json", actual, request)
 
@@ -668,9 +647,7 @@ def _collect_command_output_goldens(env: dict[str, Path]) -> dict[str, str]:
     return outputs
 
 
-def test_command_output_goldens(
-    output_golden_env: dict[str, Path], request: pytest.FixtureRequest
-) -> None:
+def test_command_output_goldens(output_golden_env: dict[str, Path], request: pytest.FixtureRequest) -> None:
     outputs = _collect_command_output_goldens(output_golden_env)
     update = request.config.getoption("--update-golden")
     if update:

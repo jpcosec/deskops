@@ -51,13 +51,24 @@ def project_graph_view(root: Path) -> GraphView:
     graph = desk_graph(Path(root).resolve())
     nodes: dict[str, Node] = {}
     for node in (*graph.nodes.documents, *graph.nodes.files):
-        nodes.setdefault(node.id, Node(id=node.id, kind=node.kind, path=node.path, identity=node.identity, label=getattr(node, "label", None) or node.id))
+        nodes.setdefault(
+            node.id,
+            Node(
+                id=node.id,
+                kind=node.kind,
+                path=node.path,
+                identity=node.identity,
+                label=getattr(node, "label", None) or node.id,
+            ),
+        )
     edges = [
         Edge(edge.source_id, edge.target_id, edge.role, edge.provenance_path, edge.provenance_locator, edge.extractor)
         for edge in graph.extraction().edges
         if edge.source_id in nodes
     ]
-    return GraphView(nodes=[nodes[node_id] for node_id in sorted(nodes)], edges=sorted(edges, key=lambda edge: edge.source))
+    return GraphView(
+        nodes=[nodes[node_id] for node_id in sorted(nodes)], edges=sorted(edges, key=lambda edge: edge.source)
+    )
 
 
 def graph_view(root: Path, graph_path: Path | None) -> GraphView:
@@ -149,9 +160,15 @@ def _read_edges(raw_edges: Any, path: Path, source: str | None = None) -> list[E
         target = _end(raw_edge, "target")
         if not target:
             raise GraphReadError(f"graph snapshot edge is missing its target: {path}")
-        direct_role = raw_edge.get("relation_type") if source is not None else raw_edge.get("role") or raw_edge.get("relation_type")
+        direct_role = (
+            raw_edge.get("relation_type")
+            if source is not None
+            else raw_edge.get("role") or raw_edge.get("relation_type")
+        )
         role = direct_role or metadata.get("role") or "related"
-        edges.append(Edge(edge_source, target, str(role), **_provenance(raw_edge, metadata, metadata_wins=source is None)))
+        edges.append(
+            Edge(edge_source, target, str(role), **_provenance(raw_edge, metadata, metadata_wins=source is None))
+        )
     return edges
 
 
@@ -167,7 +184,9 @@ def _provenance(raw_edge: dict[str, Any], metadata: dict[str, Any], *, metadata_
     for key in ("provenance_path", "provenance_locator", "extractor"):
         direct = raw_edge.get(key) if isinstance(raw_edge.get(key), str) else None
         meta = metadata.get(key) if isinstance(metadata.get(key), str) else None
-        values[key] = (meta if meta is not None else direct) if metadata_wins else (direct if direct is not None else meta)
+        values[key] = (
+            (meta if meta is not None else direct) if metadata_wins else (direct if direct is not None else meta)
+        )
     return values
 
 

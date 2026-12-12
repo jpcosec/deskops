@@ -80,7 +80,18 @@ def test_wait_repeats_until_flag_per_state(tmp_path: Path) -> None:
     provider = HerdrProvider(HerdrClient(runner=fake_runner))
     result = provider.wait("executor", until=("idle", "blocked"), timeout_ms=5000)
 
-    assert calls[0] == ["herdr", "agent", "wait", "executor", "--until", "idle", "--until", "blocked", "--timeout", "5000"]
+    assert calls[0] == [
+        "herdr",
+        "agent",
+        "wait",
+        "executor",
+        "--until",
+        "idle",
+        "--until",
+        "blocked",
+        "--timeout",
+        "5000",
+    ]
     assert result["agent"]["agent_status"] == "blocked"
 
 
@@ -172,7 +183,16 @@ def test_notify_sends_notification_show_with_body_and_sound() -> None:
     provider = HerdrProvider(HerdrClient(runner=fake_runner))
     result = provider.notify("executor blocked", body="waiting on input")
 
-    assert calls[0] == ["herdr", "notification", "show", "executor blocked", "--body", "waiting on input", "--sound", "request"]
+    assert calls[0] == [
+        "herdr",
+        "notification",
+        "show",
+        "executor blocked",
+        "--body",
+        "waiting on input",
+        "--sound",
+        "request",
+    ]
     assert result["result"]["shown"] is True
 
 

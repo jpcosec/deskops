@@ -69,7 +69,8 @@ _Operational notes such as authentication requirements or version pins._
     )
     binary: str = Field(description="Executable name or path Herdr invokes to start this runtime kind.")
     model_flag: str = Field(
-        default="", description="CLI flag used to pass the primary model id; empty means this runtime has no model flag."
+        default="",
+        description="CLI flag used to pass the primary model id; empty means this runtime has no model flag.",
     )
     fallback_models_flag: str = Field(
         default="", description="CLI flag used to pass fallback model ids; empty means unsupported."
@@ -82,7 +83,8 @@ _Operational notes such as authentication requirements or version pins._
         default="", description="CLI flag used to pass the tool allowlist; empty means unsupported."
     )
     tools_join: str = Field(
-        default="comma", description="How multiple tool values are combined for tools_flag: 'comma', 'space', or 'repeat'."
+        default="comma",
+        description="How multiple tool values are combined for tools_flag: 'comma', 'space', or 'repeat'.",
     )
     system_prompt_flag: str = Field(
         default="", description="CLI flag used to append or override the system prompt; empty means unsupported."
@@ -102,12 +104,14 @@ _Operational notes such as authentication requirements or version pins._
         description="CLI flag used to pass the session/transcript file path; empty means this runtime has no resumable session concept.",
     )
     extra_args: list[str] = Field(
-        default_factory=list, description="Static CLI arguments always appended for this runtime, independent of role fields."
+        default_factory=list,
+        description="Static CLI arguments always appended for this runtime, independent of role fields.",
     )
     unsupported_role_fields: list[str] = Field(
         default_factory=list,
         description="RoleDoc field names this runtime cannot honor; used to warn instead of silently dropping role settings.",
     )
     notes: str = Field(
-        default="", description="Operational notes such as authentication requirements or version pins for this runtime."
+        default="",
+        description="Operational notes such as authentication requirements or version pins for this runtime.",
     )

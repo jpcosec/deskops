@@ -125,12 +125,19 @@ def test_statuses_are_ones_sciontool_has_and_wake_the_coordinator(executor: dict
     assert yaml.safe_load(worker["scion-agent.yaml"])["max_duration"] == "2h"
 
 
-def test_the_executor_asks_to_advance_before_completing_and_the_coordinator_only_verifies(executor: dict, profiles: dict[str, dict]) -> None:
+def test_the_executor_asks_to_advance_before_completing_and_the_coordinator_only_verifies(
+    executor: dict, profiles: dict[str, dict]
+) -> None:
     _, supervisor = find_role_doc(ROOT, "role-deskops-supervisor")
-    coordinator = scion_template_files(supervisor, profiles["claude"], harness="claude", task_repo="deskops")["agents.md"]
+    coordinator = scion_template_files(supervisor, profiles["claude"], harness="claude", task_repo="deskops")[
+        "agents.md"
+    ]
     worker = scion_template_files(executor, profiles["claude"], harness="claude", task_repo="deskops")["agents.md"]
 
-    advance, done = worker.index("deskops advance task <task-id>"), worker.index('sciontool status task_completed "<one-line summary>"')
+    advance, done = (
+        worker.index("deskops advance task <task-id>"),
+        worker.index('sciontool status task_completed "<one-line summary>"'),
+    )
     assert advance < done
     assert "sciontool status blocked" in worker[advance:done] and "result-summary.md" in worker[advance:done]
     assert "never close the task, commit or touch other tasks" in worker
@@ -140,7 +147,15 @@ def test_the_executor_asks_to_advance_before_completing_and_the_coordinator_only
 
 
 def test_tools_fold_into_command_args_when_the_profile_has_a_flag(profiles: dict[str, dict]) -> None:
-    role = {"id": "role-x", "name": "x", "description": "d", "kind": "claude", "model": "", "tools": ["Read", "Bash"], "body": "# x"}
+    role = {
+        "id": "role-x",
+        "name": "x",
+        "description": "d",
+        "kind": "claude",
+        "model": "",
+        "tools": ["Read", "Bash"],
+        "body": "# x",
+    }
     agent = yaml.safe_load(scion_template_files(role, profiles["claude"], harness="claude")["scion-agent.yaml"])
     # One token per pair: Scion appends the prompt after command_args, and a variadic
     # flag (Claude's --allowedTools <tools...>) followed by a bare value would eat it.
@@ -148,7 +163,15 @@ def test_tools_fold_into_command_args_when_the_profile_has_a_flag(profiles: dict
 
 
 def test_pi_tools_are_option_and_value_as_separate_args(profiles: dict[str, dict]) -> None:
-    role = {"id": "role-x", "name": "x", "description": "d", "kind": "pi", "model": "", "tools": ["read", "grep", "bash"], "body": "# x"}
+    role = {
+        "id": "role-x",
+        "name": "x",
+        "description": "d",
+        "kind": "pi",
+        "model": "",
+        "tools": ["read", "grep", "bash"],
+        "body": "# x",
+    }
     agent = yaml.safe_load(scion_template_files(role, profiles["pi"], harness="pi")["scion-agent.yaml"])
     assert agent["command_args"] == ["--tools", "read,grep,bash"]
 
@@ -164,11 +187,26 @@ def test_materialize_writes_the_three_files(tmp_path: Path) -> None:
     target = materialize_scion_template(ROOT, "deskops-executor", harness="claude", out_dir=tmp_path / "t")
     assert target == tmp_path / "t"
     assert sorted(p.name for p in target.iterdir()) == sorted(TEMPLATE_FILES)
-    assert "Source: desk/roles/deskops-executor.md + desk/runtimes/runtime-claude.md" in (target / "scion-agent.yaml").read_text()
+    assert (
+        "Source: desk/roles/deskops-executor.md + desk/runtimes/runtime-claude.md"
+        in (target / "scion-agent.yaml").read_text()
+    )
 
 
 def test_cli_runtime_template(tmp_path: Path, capsys) -> None:
-    code = main(["runtime", "template", "role-deskops-executor", "--root", str(ROOT), "--harness", "claude", "--out", str(tmp_path / "t")])
+    code = main(
+        [
+            "runtime",
+            "template",
+            "role-deskops-executor",
+            "--root",
+            str(ROOT),
+            "--harness",
+            "claude",
+            "--out",
+            str(tmp_path / "t"),
+        ]
+    )
     out = capsys.readouterr().out
     assert code == 0, out
     assert "Scion template:" in out and "scion start" in out
@@ -178,30 +216,75 @@ def test_cli_runtime_template(tmp_path: Path, capsys) -> None:
 def test_cli_task_root_puts_the_rundoc_next_to_the_task(tmp_path: Path, capsys) -> None:
     task_root = tmp_path / "other-repo"
     task_root.mkdir()
-    code = main([
-        "runtime", "template", "role-deskops-executor", "--root", str(ROOT), "--harness", "claude",
-        "--out", str(tmp_path / "t"), "--task", "task-x", "--agent", "agent-x", "--task-root", str(task_root),
-    ])
+    code = main(
+        [
+            "runtime",
+            "template",
+            "role-deskops-executor",
+            "--root",
+            str(ROOT),
+            "--harness",
+            "claude",
+            "--out",
+            str(tmp_path / "t"),
+            "--task",
+            "task-x",
+            "--agent",
+            "agent-x",
+            "--task-root",
+            str(task_root),
+        ]
+    )
     out = capsys.readouterr().out
     assert code == 0, out
     runs = list((task_root / "runs" / "subagents").glob("*-task-x/run.md"))
     assert len(runs) == 1, out
 
     # An agent that already made its own evidence dir: the RunDoc points there.
-    code = main([
-        "runtime", "template", "role-deskops-executor", "--root", str(ROOT), "--harness", "claude",
-        "--out", str(tmp_path / "t"), "--task", "task-x", "--agent", "agent-y", "--task-root", str(task_root),
-        "--run-dir", "runs/subagents/20261029-000000-task-x",
-    ])
+    code = main(
+        [
+            "runtime",
+            "template",
+            "role-deskops-executor",
+            "--root",
+            str(ROOT),
+            "--harness",
+            "claude",
+            "--out",
+            str(tmp_path / "t"),
+            "--task",
+            "task-x",
+            "--agent",
+            "agent-y",
+            "--task-root",
+            str(task_root),
+            "--run-dir",
+            "runs/subagents/20261029-000000-task-x",
+        ]
+    )
     assert code == 0, capsys.readouterr().out
-    doc = extract_model_data(RunDoc, (task_root / "runs/subagents/20261029-000000-task-x/run.md").read_text(encoding="utf-8"))
+    doc = extract_model_data(
+        RunDoc, (task_root / "runs/subagents/20261029-000000-task-x/run.md").read_text(encoding="utf-8")
+    )
     assert doc["run_dir"] == "runs/subagents/20261029-000000-task-x" and doc["id"] == "run-agent-y"
     assert not list((ROOT / "runs" / "subagents").glob("*-task-x"))  # nothing written into the roles' repo
     assert extract_model_data(RunDoc, runs[0].read_text(encoding="utf-8"))["id"] == "run-agent-x"
 
 
 def test_cli_task_without_agent_is_an_error(tmp_path: Path, capsys) -> None:
-    code = main(["runtime", "template", "role-deskops-executor", "--root", str(ROOT), "--out", str(tmp_path / "t"), "--task", "task-x"])
+    code = main(
+        [
+            "runtime",
+            "template",
+            "role-deskops-executor",
+            "--root",
+            str(ROOT),
+            "--out",
+            str(tmp_path / "t"),
+            "--task",
+            "task-x",
+        ]
+    )
     captured = capsys.readouterr()
     assert code != 0
     assert "--task and --agent go together" in captured.out + captured.err
@@ -288,9 +371,10 @@ def test_identity_uses_the_canonical_sldb_contract_digest(tmp_path: Path) -> Non
     markdown = path.read_text(encoding="utf-8")
     _, fields = hash_fields_with_map(TaskDoc, markdown)
     expected_contract = contract_hash(TaskDoc, fields)
-    expected_name = "deskops-e-" + hashlib.sha256(
-        f"task-contract-identity\0{expected_contract}\0executor".encode("utf-8")
-    ).hexdigest()[:12]
+    expected_name = (
+        "deskops-e-"
+        + hashlib.sha256(f"task-contract-identity\0{expected_contract}\0executor".encode("utf-8")).hexdigest()[:12]
+    )
 
     identity = scion_child_identity(path, "executor")
     assert identity["contract_sha256"] == expected_contract
@@ -363,7 +447,11 @@ def test_start_argv_carries_explicit_project_workspace_auth_and_labels(tmp_path:
     assert "--workspace" in argv and argv[argv.index("--workspace") + 1] == "/workspace"
     assert "--harness-auth" in argv and argv[argv.index("--harness-auth") + 1] == "oauth-token"
     assert "--non-interactive" in argv
-    labels = {argv[index + 1].split("=", 1)[0]: argv[index + 1].split("=", 1)[1] for index, item in enumerate(argv) if item == "--label"}
+    labels = {
+        argv[index + 1].split("=", 1)[0]: argv[index + 1].split("=", 1)[1]
+        for index, item in enumerate(argv)
+        if item == "--label"
+    }
     assert labels == identity["labels"]
 
 
@@ -504,11 +592,27 @@ def test_harness_auth_selects_the_template_auth_type(tmp_path: Path) -> None:
         scion_template_files(executor_role, profile, harness="claude", harness_auth="password")
 
     out_dir = tmp_path / "tpl"
-    assert main(
-        ["runtime", "template", "role-deskops-executor", "--root", str(ROOT), "--harness", "claude",
-         "--out", str(out_dir), "--harness-auth", "auth-file"]
-    ) == 0
-    assert yaml.safe_load((out_dir / "scion-agent.yaml").read_text(encoding="utf-8"))["auth_selectedType"] == "auth-file"
+    assert (
+        main(
+            [
+                "runtime",
+                "template",
+                "role-deskops-executor",
+                "--root",
+                str(ROOT),
+                "--harness",
+                "claude",
+                "--out",
+                str(out_dir),
+                "--harness-auth",
+                "auth-file",
+            ]
+        )
+        == 0
+    )
+    assert (
+        yaml.safe_load((out_dir / "scion-agent.yaml").read_text(encoding="utf-8"))["auth_selectedType"] == "auth-file"
+    )
 
 
 def test_start_auth_follows_the_template_never_a_fixed_api_key(tmp_path: Path) -> None:
@@ -531,13 +635,31 @@ def test_start_auth_follows_the_template_never_a_fixed_api_key(tmp_path: Path) -
         assert "--harness-auth api-key" not in agents
 
     out_dir = tmp_path / "coordinator"
-    assert main(
-        ["runtime", "template", "role-deskops-supervisor", "--root", str(ROOT), "--harness", "claude",
-         "--mode", "coordinator", "--out", str(out_dir), "--harness-auth", "auth-file"]
-    ) == 0
+    assert (
+        main(
+            [
+                "runtime",
+                "template",
+                "role-deskops-supervisor",
+                "--root",
+                str(ROOT),
+                "--harness",
+                "claude",
+                "--mode",
+                "coordinator",
+                "--out",
+                str(out_dir),
+                "--harness-auth",
+                "auth-file",
+            ]
+        )
+        == 0
+    )
     written = (out_dir / "agents.md").read_text(encoding="utf-8")
     assert written.count("--harness-auth auth-file") == 2 and "api-key" not in written
-    assert yaml.safe_load((out_dir / "scion-agent.yaml").read_text(encoding="utf-8"))["auth_selectedType"] == "auth-file"
+    assert (
+        yaml.safe_load((out_dir / "scion-agent.yaml").read_text(encoding="utf-8"))["auth_selectedType"] == "auth-file"
+    )
 
 
 def test_context_rejects_bad_container_keys(tmp_path: Path) -> None:
@@ -569,10 +691,21 @@ def test_load_context_validates_json_and_cli_writes_nothing_on_failure(tmp_path:
     invalid = tmp_path / "invalid.json"
     invalid.write_text(json.dumps({key: value for key, value in context.items() if key != "project"}), encoding="utf-8")
     out_dir = tmp_path / "out"
-    code = main([
-        "runtime", "template", "role-deskops-executor", "--root", str(ROOT),
-        "--harness", "claude", "--out", str(out_dir), "--context-file", str(invalid),
-    ])
+    code = main(
+        [
+            "runtime",
+            "template",
+            "role-deskops-executor",
+            "--root",
+            str(ROOT),
+            "--harness",
+            "claude",
+            "--out",
+            str(out_dir),
+            "--context-file",
+            str(invalid),
+        ]
+    )
     captured = capsys.readouterr()
     assert code != 0
     assert "missing required key" in captured.out + captured.err
@@ -598,9 +731,18 @@ def test_tester_mode_is_autodetected_and_explicit_mode_wins() -> None:
     id_tester = {"id": "role-x-tester", "name": "custom reviewer", "description": "d", "kind": "claude", "body": "# t"}
     assert "independent tester" in scion_template_files(id_tester, profiles["claude"], harness="claude")["agents.md"]
     not_tester = {"id": "role-x", "name": "tester", "description": "d", "kind": "claude", "body": "# t"}
-    assert "You are a deskops executor" in scion_template_files(not_tester, profiles["claude"], harness="claude")["agents.md"]
+    assert (
+        "You are a deskops executor"
+        in scion_template_files(not_tester, profiles["claude"], harness="claude")["agents.md"]
+    )
 
-    id_coordinator = {"id": "role-x-coordinator", "name": "custom lead", "description": "d", "kind": "claude", "body": "# t"}
+    id_coordinator = {
+        "id": "role-x-coordinator",
+        "name": "custom lead",
+        "description": "d",
+        "kind": "claude",
+        "body": "# t",
+    }
     coordinator = scion_template_files(id_coordinator, profiles["claude"], harness="claude")
     assert "coordinator of the" in coordinator["agents.md"]
     explicit_executor = scion_template_files(id_coordinator, profiles["claude"], harness="claude", mode="executor")
@@ -662,10 +804,21 @@ def test_cli_tester_mode_and_context_file_are_available(tmp_path: Path, capsys) 
     context_file = tmp_path / "context.json"
     context_file.write_text(json.dumps(context), encoding="utf-8")
     out_dir = tmp_path / "tester-template"
-    code = main([
-        "runtime", "template", "role-deskops-tester", "--root", str(ROOT),
-        "--harness", "claude", "--out", str(out_dir), "--context-file", str(context_file),
-    ])
+    code = main(
+        [
+            "runtime",
+            "template",
+            "role-deskops-tester",
+            "--root",
+            str(ROOT),
+            "--harness",
+            "claude",
+            "--out",
+            str(out_dir),
+            "--context-file",
+            str(context_file),
+        ]
+    )
     out = capsys.readouterr().out
     assert code == 0, out
     assert "independent tester" in (out_dir / "agents.md").read_text(encoding="utf-8")
@@ -711,16 +864,32 @@ def test_native_labels_fit_scion_without_changing_canonical_identity(tmp_path, t
 
 def test_specialist_mode_writes_the_three_files_with_the_repair_contract(tmp_path: Path, capsys) -> None:
     out_dir = tmp_path / "t"
-    code = main([
-        "runtime", "template", "role-deskops-executor", "--root", str(ROOT), "--harness", "claude",
-        "--mode", "specialist", "--out", str(out_dir),
-    ])
+    code = main(
+        [
+            "runtime",
+            "template",
+            "role-deskops-executor",
+            "--root",
+            str(ROOT),
+            "--harness",
+            "claude",
+            "--mode",
+            "specialist",
+            "--out",
+            str(out_dir),
+        ]
+    )
     assert code == 0, capsys.readouterr().out
     assert sorted(p.name for p in out_dir.iterdir()) == sorted(TEMPLATE_FILES)
     agents = (out_dir / "agents.md").read_text(encoding="utf-8")
     for needle in (
-        "sldb stores check", "deskops doctor", "sldb docs track", "sldb docs update",
-        "sldb docs untrack", "sldb stores rebuild-index", "deskops message send",
+        "sldb stores check",
+        "deskops doctor",
+        "sldb docs track",
+        "sldb docs update",
+        "sldb docs untrack",
+        "sldb stores rebuild-index",
+        "deskops message send",
     ):
         assert needle in agents
     forbidden = agents.split("## Forbidden", 1)[1].split("## Completion", 1)[0]
@@ -770,12 +939,22 @@ def test_executor_and_tester_agents_md_build_their_own_py312_venv(
 
 def test_two_attempts_get_two_rundocs_with_intent_and_external_ref(tmp_path: Path) -> None:
     first = record_scion_run(
-        tmp_path, task_id="task-a", role_id="role-deskops-executor", kind="claude",
-        agent_slug="deskops-e-abc123abc123", run_dir="runs/subagents/exec-1", attempt=1,
+        tmp_path,
+        task_id="task-a",
+        role_id="role-deskops-executor",
+        kind="claude",
+        agent_slug="deskops-e-abc123abc123",
+        run_dir="runs/subagents/exec-1",
+        attempt=1,
     )
     second = record_scion_run(
-        tmp_path, task_id="task-a", role_id="role-deskops-executor", kind="claude",
-        agent_slug="deskops-e-abc123abc123", run_dir="runs/subagents/exec-2", attempt=2,
+        tmp_path,
+        task_id="task-a",
+        role_id="role-deskops-executor",
+        kind="claude",
+        agent_slug="deskops-e-abc123abc123",
+        run_dir="runs/subagents/exec-2",
+        attempt=2,
     )
     one = extract_model_data(RunDoc, first.read_text(encoding="utf-8"))
     two = extract_model_data(RunDoc, second.read_text(encoding="utf-8"))
@@ -791,8 +970,12 @@ def test_confirm_scion_dispatch_sets_the_confirmation_once(tmp_path: Path) -> No
 
     run_dir = "runs/subagents/exec-1"
     path = record_scion_run(
-        tmp_path, task_id="task-a", role_id="role-deskops-executor", kind="claude",
-        agent_slug="deskops-e-abc123abc123", run_dir=run_dir,
+        tmp_path,
+        task_id="task-a",
+        role_id="role-deskops-executor",
+        kind="claude",
+        agent_slug="deskops-e-abc123abc123",
+        run_dir=run_dir,
     )
     assert confirm_scion_dispatch(tmp_path, run_dir) is True
     assert confirm_scion_dispatch(tmp_path, run_dir) is False
@@ -836,11 +1019,15 @@ def test_model_alias_derived_from_role_model(executor: dict, profiles: dict[str,
     assert model_alias_for("gpt-5.4") is None
 
     def alias(role: dict, **kw) -> dict:
-        return yaml.safe_load(scion_template_files(role, profiles["claude"], harness="claude", **kw)["scion-agent.yaml"])
+        return yaml.safe_load(
+            scion_template_files(role, profiles["claude"], harness="claude", **kw)["scion-agent.yaml"]
+        )
 
     assert alias({**executor, "model": "anthropic/claude-opus-4-8"})["model"] == "large"
     assert alias({**executor, "model": "anthropic/claude-opus-4-8"}, model_alias="small")["model"] == "small"
-    text = scion_template_files({**executor, "model": "gpt-5.4"}, profiles["claude"], harness="claude")["scion-agent.yaml"]
+    text = scion_template_files({**executor, "model": "gpt-5.4"}, profiles["claude"], harness="claude")[
+        "scion-agent.yaml"
+    ]
     assert yaml.safe_load(text)["model"] == "medium"
     assert "# model alias medium: no mapping for RoleDoc.model gpt-5.4" in text
 
@@ -887,11 +1074,15 @@ def test_coordinator_agents_md_uses_config_and_the_given_child_roles() -> None:
     profile = load_runtime_profiles(ROOT)["claude"]
     default = scion_template_files(supervisor, profile, harness="claude", mode="coordinator")["agents.md"]
     assert "--type deskops-executor" in default and "--type deskops-tester" in default
-    assert "--config \"$RUN_DIR/scion-template/scion-env.yaml\"" in default
-    assert "--config \"$TEST_RUN/scion-template/scion-env.yaml\"" in default
+    assert '--config "$RUN_DIR/scion-template/scion-env.yaml"' in default
+    assert '--config "$TEST_RUN/scion-template/scion-env.yaml"' in default
     custom = scion_template_files(
-        supervisor, profile, harness="claude", mode="coordinator",
-        executor_role="role-ir-executor", tester_role="role-ir-tester",
+        supervisor,
+        profile,
+        harness="claude",
+        mode="coordinator",
+        executor_role="role-ir-executor",
+        tester_role="role-ir-tester",
     )["agents.md"]
     assert "template role-ir-executor " in custom and "--type ir-executor" in custom
     assert "template role-ir-tester " in custom and "--type ir-tester" in custom
@@ -902,10 +1093,21 @@ def test_coordinator_agents_md_uses_config_and_the_given_child_roles() -> None:
 
 def test_cli_executor_role_flag_reaches_agents_md(tmp_path: Path) -> None:
     out = tmp_path / "c"
-    code = main([
-        "runtime", "template", "role-deskops-supervisor", "--root", str(ROOT), "--out", str(out),
-        "--mode", "coordinator", "--executor-role", "role-ir-executor",
-    ])
+    code = main(
+        [
+            "runtime",
+            "template",
+            "role-deskops-supervisor",
+            "--root",
+            str(ROOT),
+            "--out",
+            str(out),
+            "--mode",
+            "coordinator",
+            "--executor-role",
+            "role-ir-executor",
+        ]
+    )
     assert code == 0
     agents = (out / "agents.md").read_text(encoding="utf-8")
     assert "--type ir-executor" in agents and "deskops-executor" not in agents

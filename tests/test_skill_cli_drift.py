@@ -44,9 +44,7 @@ def _collect_skill_files() -> list[Path]:
         if tree.is_dir():
             files.extend(sorted(tree.rglob("SKILL.md")))
     assert files, (
-        "no SKILL.md files collected under "
-        + ", ".join(SKILL_TREES)
-        + "; the drift guard must never pass vacuously"
+        "no SKILL.md files collected under " + ", ".join(SKILL_TREES) + "; the drift guard must never pass vacuously"
     )
     return files
 
@@ -71,6 +69,5 @@ def test_use_deskops_copies_document_the_from_drawer_authoring_path() -> None:
         copies.append(LOCAL_USE_DESKOPS_COPY)
     for copy in copies:
         assert AUTHORING_FLAG in copy.read_text(encoding="utf-8"), (
-            f"{copy.relative_to(ROOT)} does not document the "
-            "`deskops add task --from-drawer` authoring path"
+            f"{copy.relative_to(ROOT)} does not document the `deskops add task --from-drawer` authoring path"
         )

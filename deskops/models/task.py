@@ -8,24 +8,26 @@ from .task_lifecycle import lifecycle_errors
 # An absent `optrev` frontmatter key extracts as None, not as "missing": drop
 # those keys before validation so the field default applies and the re-rendered
 # document keeps the bytes it had before the marker existed.
-_ABSENT_FRONTMATTER_DEFAULTS = frozenset({
-    "status",
-    "summary",
-    "current_node",
-    "history",
-    "references",
-    "depends_on",
-    "pills",
-    "files",
-    "pointers",
-    "task_type",
-    "inherits_from",
-    "inherit_acceptance_context",
-    "atoms",
-    "from_drawer",
-    "closeout_evidence",
-    "tags",
-})
+_ABSENT_FRONTMATTER_DEFAULTS = frozenset(
+    {
+        "status",
+        "summary",
+        "current_node",
+        "history",
+        "references",
+        "depends_on",
+        "pills",
+        "files",
+        "pointers",
+        "task_type",
+        "inherits_from",
+        "inherit_acceptance_context",
+        "atoms",
+        "from_drawer",
+        "closeout_evidence",
+        "tags",
+    }
+)
 
 
 class TaskDoc(OperationalArtifactDoc):
@@ -139,9 +141,7 @@ _Name the observable condition that makes the task complete._
     def _apply_absent_frontmatter_defaults(cls, data: dict) -> dict:
         if isinstance(data, dict):
             return {
-                key: value
-                for key, value in data.items()
-                if not (value is None and key in _ABSENT_FRONTMATTER_DEFAULTS)
+                key: value for key, value in data.items() if not (value is None and key in _ABSENT_FRONTMATTER_DEFAULTS)
             }
         return data
 
@@ -181,9 +181,7 @@ _Name the observable condition that makes the task complete._
     def _pointers_are_well_formed(cls, value: object) -> object:
         return check_pointers(value)
 
-    implementation_path: str = Field(
-        description="Suggested implementation path for completing the task."
-    )
+    implementation_path: str = Field(description="Suggested implementation path for completing the task.")
     validation: list[str] = Field(
         default_factory=list,
         description="Tests, checks, or commands required before closure.",

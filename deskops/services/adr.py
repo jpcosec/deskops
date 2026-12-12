@@ -44,7 +44,9 @@ def create_adr(root: Path, raw_payload: dict[str, Any]) -> DocumentRecord:
             payload["status"] = "superseded"
             doc_access.write_doc(root, path, AtomAdrDoc, payload)
         for adr_id in [*full, *partial]:
-            _record_relation(root, record.doc_id, adr_id, None if adr_id in full else str(raw_payload["superseded_section"]))
+            _record_relation(
+                root, record.doc_id, adr_id, None if adr_id in full else str(raw_payload["superseded_section"])
+            )
     return record
 
 

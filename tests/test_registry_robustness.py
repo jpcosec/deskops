@@ -71,9 +71,16 @@ def test_repo_remove_then_register_same_path_under_correct_id(
     root = tmp_path / "ecosystem"
     store_path = _init_ecosystem(root)
 
-    register_wrong = main([
-        "repo", "register", "graph-ui", str(root), "--store", str(store_path),
-    ])
+    register_wrong = main(
+        [
+            "repo",
+            "register",
+            "graph-ui",
+            str(root),
+            "--store",
+            str(store_path),
+        ]
+    )
     capsys.readouterr()
     assert register_wrong == 0
 
@@ -94,16 +101,18 @@ def test_repo_remove_then_register_same_path_under_correct_id(
     assert "not-registered" in missing_out
     assert "(none)" in missing_out
 
-    register_right = main([
-        "repo",
-        "register",
-        "graph_ui",
-        str(root),
-        "--id",
-        "graph_ui",
-        "--store",
-        str(store_path),
-    ])
+    register_right = main(
+        [
+            "repo",
+            "register",
+            "graph_ui",
+            str(root),
+            "--id",
+            "graph_ui",
+            "--store",
+            str(store_path),
+        ]
+    )
     capsys.readouterr()
     assert register_right == 0
     assert (root / "desk" / "registry" / "repo-graph_ui.md").exists()
@@ -146,7 +155,6 @@ def test_resolve_registered_desk_reports_actionable_missing_registry_message(
         EcosystemIdentity(str(store_path)).how_do_i_find_another("deskops")
 
 
-
 def test_resolve_canonical_project_identity_reports_actionable_unregistered_root_message(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -163,7 +171,6 @@ def test_resolve_canonical_project_identity_reports_actionable_unregistered_root
     expected = f"Supported path: run 'deskops repo register <name> --path {repo_root.resolve()}'"
     with pytest.raises(SLDBStoreError, match=re.escape(expected)):
         EcosystemIdentity(str(store_path)).what_repository_am_i_in(repo_root, require_registry_match=True)
-
 
 
 def test_repo_register_accepts_optional_path_flag_and_does_not_crash_on_registry_scan(
@@ -190,15 +197,17 @@ def test_repo_register_accepts_optional_path_flag_and_does_not_crash_on_registry
     monkeypatch.setattr("deskops.cli.commands.repo.find_local_store", lambda: store_path)
 
     repo_root = (tmp_path / "external" / "deskops").resolve()
-    result = main([
-        "repo",
-        "register",
-        "deskops",
-        "--path",
-        str(repo_root),
-        "--store",
-        str(store_path),
-    ])
+    result = main(
+        [
+            "repo",
+            "register",
+            "deskops",
+            "--path",
+            str(repo_root),
+            "--store",
+            str(store_path),
+        ]
+    )
 
     captured = capsys.readouterr()
     output_path = registry_dir / "repo-deskops.md"

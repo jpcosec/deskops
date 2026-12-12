@@ -11,6 +11,7 @@ deskops only keeps and checks the shape; resolving a pointer is sldb's job.
   (``code:src/a.py::foo~2``); the whole module is ``code:<path>::`` (empty name). sldb refuses a
   code reference without ``::``, so this one does too.
 """
+
 from __future__ import annotations
 
 import re
@@ -33,9 +34,7 @@ def check_pointer(pointer: str) -> str:
     cls, sep, rest = pointer.partition(":")
     if not sep or cls not in _SHAPE:
         raise ValueError(
-            f"Invalid pointer '{pointer}': expected a class prefix, one of "
-            + ", ".join(_EXPECTED.values())
-            + "."
+            f"Invalid pointer '{pointer}': expected a class prefix, one of " + ", ".join(_EXPECTED.values()) + "."
         )
     if _SHAPE[cls].fullmatch(rest) is None:
         raise ValueError(f"Invalid {cls} pointer '{pointer}': expected {_EXPECTED[cls]}.")

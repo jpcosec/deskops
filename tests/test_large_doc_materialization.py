@@ -45,9 +45,7 @@ def test_composed_docs_declare_atom_frontmatter() -> None:
 
 
 def test_packaged_faq_is_a_projection_of_the_docs_faq() -> None:
-    assert (ROOT / "deskops" / "data" / "faq.md").read_bytes() == (
-        ROOT / "docs" / "faq.md"
-    ).read_bytes()
+    assert (ROOT / "deskops" / "data" / "faq.md").read_bytes() == (ROOT / "docs" / "faq.md").read_bytes()
 
 
 def test_composed_doc_frontmatter_emits_declared_atom_edges() -> None:

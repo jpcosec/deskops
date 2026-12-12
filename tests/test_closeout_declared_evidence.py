@@ -7,6 +7,7 @@ classes of task (code, docs, spec/design, external), the task without a type gat
 the never-silent .py alert, the 'esta tarea declaró X; encontré Y' line, and the add-task
 failure without a declaration.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -26,7 +27,9 @@ CLI = [sys.executable, "-m", "deskops"]
 TASK_ID = "task-x"
 TASK_REL = f"desk/tasks/{TASK_ID}.md"
 URL = "https://linear.app/example/issue/LIN-1"
-IMPLICIT_RULE = Path(__file__).resolve().parents[1] / "deskops" / "data" / "rules" / "rule-closeout-alert-implicit-code.md"
+IMPLICIT_RULE = (
+    Path(__file__).resolve().parents[1] / "deskops" / "data" / "rules" / "rule-closeout-alert-implicit-code.md"
+)
 
 
 @pytest.fixture
@@ -299,11 +302,27 @@ def test_add_task_type_leaves_closeout_evidence_to_the_type(desk_repo: Path, tas
 
 
 def test_evidence_can_only_add_to_the_type_floor(desk_repo: Path) -> None:
-    result = _cli(desk_repo, "add", "task", "--title", "Explicit", "--task-type", "task.code", "--evidence", "commit", "document")
+    result = _cli(
+        desk_repo, "add", "task", "--title", "Explicit", "--task-type", "task.code", "--evidence", "commit", "document"
+    )
     assert result.returncode == 1
     assert "--evidence removes closeout evidence the task type requires" in result.stdout
 
-    added = _cli(desk_repo, "add", "task", "--title", "Added", "--task-type", "task.code", "--evidence", "tests", "commit", "atom", "materialization", "document")
+    added = _cli(
+        desk_repo,
+        "add",
+        "task",
+        "--title",
+        "Added",
+        "--task-type",
+        "task.code",
+        "--evidence",
+        "tests",
+        "commit",
+        "atom",
+        "materialization",
+        "document",
+    )
     assert added.returncode == 0, added.stdout + added.stderr
     assert _declared(desk_repo, "task-added") == ["tests", "commit", "atom", "materialization", "document"]
 
@@ -454,7 +473,9 @@ def _generated_artifact_findings(root: Path, files: list[str]) -> list[str]:
     _git(root, "commit", "-q", "-m", "artifacts")
     _write_declared_task(root, task_type="task.code", references=[_git(root, "rev-parse", "HEAD")], files=files)
     report, _ = _verify(root)
-    return [item["path"] for item in report["findings"] if item["code"] == "generated_artifact_missing_declared_sources"]
+    return [
+        item["path"] for item in report["findings"] if item["code"] == "generated_artifact_missing_declared_sources"
+    ]
 
 
 def test_golden_json_with_a_yaml_sibling_under_tests_fixtures_is_not_a_generated_artifact(repo: Path) -> None:

@@ -4,6 +4,7 @@ A document invariant lives in its model as a pydantic validator; sldb applies it
 write. A service that needs to report the rejection prints the validator's own line, not
 pydantic's multi-line dump.
 """
+
 from __future__ import annotations
 
 from typing import Any

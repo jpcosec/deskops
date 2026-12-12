@@ -170,12 +170,19 @@ class _Projection:
             chosen.append(row)
         return chosen
 
-    def _pills(self, refs: list[tuple[str, str]], errors: list[dict[str, str]], *, detail: bool, task: str | None = None) -> list[dict[str, Any]]:
+    def _pills(
+        self, refs: list[tuple[str, str]], errors: list[dict[str, str]], *, detail: bool, task: str | None = None
+    ) -> list[dict[str, Any]]:
         pills = []
         for pill_id, source in refs:
             row = self._find(self.pill_rows, pill_id)
             if row is None:
-                _error(errors, pill_id, f"Pill referenced by the {source} does not resolve to a PillDoc.", task if source == "task" else None)
+                _error(
+                    errors,
+                    pill_id,
+                    f"Pill referenced by the {source} does not resolve to a PillDoc.",
+                    task if source == "task" else None,
+                )
                 continue
             doc = row["fields"]
             item = {"id": pill_id, "title": str(doc.get("title") or ""), "source": source}
@@ -184,7 +191,9 @@ class _Projection:
             pills.append(item)
         return pills
 
-    def _atoms(self, ids: list[str], errors: list[dict[str, str]], *, detail: bool, task: str | None = None) -> list[dict[str, Any]]:
+    def _atoms(
+        self, ids: list[str], errors: list[dict[str, str]], *, detail: bool, task: str | None = None
+    ) -> list[dict[str, Any]]:
         atoms = []
         for atom_id in ids:
             row = self._find(self.atom_rows, atom_id)
@@ -211,7 +220,11 @@ class _Projection:
     @staticmethod
     def _atom_ids(payload: dict[str, Any]) -> list[str]:
         ids = [str(item) for item in payload.get("effective_atoms") or payload.get("atoms") or []]
-        ids += [str(ref) for ref in payload.get("effective_references") or payload.get("references") or [] if str(ref).startswith("atom-")]
+        ids += [
+            str(ref)
+            for ref in payload.get("effective_references") or payload.get("references") or []
+            if str(ref).startswith("atom-")
+        ]
         return list(dict.fromkeys(ids))
 
     def _gates(self, stem: str, task_id: str, node: str, errors: list[dict[str, str]]) -> list[dict[str, Any]]:
@@ -228,7 +241,9 @@ class _Projection:
             _error(errors, task_id, cause)
         return [dict(gate) for gate in gates]
 
-    def _closeout(self, stem: str, node: str, errors: list[dict[str, str]], path: str | None = None) -> dict[str, Any] | None:
+    def _closeout(
+        self, stem: str, node: str, errors: list[dict[str, str]], path: str | None = None
+    ) -> dict[str, Any] | None:
         """H4: `verify_task_closeout` (read only), one evidence entry per gate."""
         try:
             report = self.ops.verify_task_closeout(stem, task_path=(self.root / path) if path else None)
@@ -239,7 +254,14 @@ class _Projection:
         evidence = []
         for name, gate in report.get("gates", {}).items():
             state = "holds" if gate.get("ok") else ("failing" if at_closeout else "pending")
-            evidence.append({"gate": name, "state": state, "evidence": list(gate.get("evidence") or []), "findings": list(gate.get("findings") or [])})
+            evidence.append(
+                {
+                    "gate": name,
+                    "state": state,
+                    "evidence": list(gate.get("evidence") or []),
+                    "findings": list(gate.get("findings") or []),
+                }
+            )
         for finding in report.get("findings", []):
             if finding.get("code") == "unknown_closeout_evidence":
                 evidence.append({"gate": "unknown", "state": "failing", "evidence": [], "findings": [finding]})
@@ -271,7 +293,9 @@ class _Projection:
         order = ("tests", "atom", "materialization", "commit", "document", "external")
         gates: dict[str, list[str]] = {}
         for fact in sorted(declared, key=lambda fact: order.index(fact) if fact in order else len(order)):
-            gates.setdefault("atom_or_materialization_link" if fact in ("atom", "materialization") else fact, []).append(fact)
+            gates.setdefault(
+                "atom_or_materialization_link" if fact in ("atom", "materialization") else fact, []
+            ).append(fact)
         at_closeout = node == "ritual-closeout"
         evidence, found, ok = [], [], True
         for gate, facts in gates.items():
@@ -280,7 +304,14 @@ class _Projection:
                 found.append("|".join(fact for fact in facts if fact in held))
             elif any(fact in type_facts for fact in facts):
                 ok = False
-            evidence.append({"gate": gate, "state": "holds" if receipts else ("failing" if at_closeout else "pending"), "evidence": receipts, "findings": []})
+            evidence.append(
+                {
+                    "gate": gate,
+                    "state": "holds" if receipts else ("failing" if at_closeout else "pending"),
+                    "evidence": receipts,
+                    "findings": [],
+                }
+            )
         return {
             "ok": ok,
             "declared": declared,
@@ -331,7 +362,9 @@ class _Projection:
             node = str(state.get("current_node") or "")
             if not node or node == lifecycle.COMPLETE:
                 continue
-            nodes.append({"node": node, "phase": str(state.get("phase") or ""), "purpose": str(state.get("purpose") or "")})
+            nodes.append(
+                {"node": node, "phase": str(state.get("phase") or ""), "purpose": str(state.get("purpose") or "")}
+            )
         known = {item["node"] for item in nodes}
         nodes += [{"node": node, "phase": "", "purpose": ""} for node in spec.rituals if node not in known]
         return nodes
@@ -344,7 +377,9 @@ class _Projection:
             fields[f"effective_{name}"] = list(fields.pop(f"{name}__effective", None) or [])
         return fields
 
-    def _row_gates(self, row: dict[str, Any], task_id: str, node: str, errors: list[dict[str, str]]) -> list[dict[str, Any]]:
+    def _row_gates(
+        self, row: dict[str, Any], task_id: str, node: str, errors: list[dict[str, str]]
+    ) -> list[dict[str, Any]]:
         """H1-H3 from the section's `transitions`: the edges sldb found holding, blocked by an error
         finding, or waiting on their condition, in the order the lifecycle declares them."""
         from types import SimpleNamespace
@@ -354,7 +389,10 @@ class _Projection:
         if not node or node == lifecycle.COMPLETE:
             return []
         try:
-            declared = [(t.relation_type, t.target) for t in lifecycle.transitions_from(self.root, node, snapshot=self.ops.snapshot)]
+            declared = [
+                (t.relation_type, t.target)
+                for t in lifecycle.transitions_from(self.root, node, snapshot=self.ops.snapshot)
+            ]
         except Exception as exc:
             _error(errors, task_id, f"Lifecycle gates unavailable: {exc}")
             return []
@@ -385,7 +423,9 @@ class _Projection:
         }
 
     # ------------------------------------------------ the card
-    def _card(self, row: dict[str, Any], errors: list[dict[str, str]], *, detail: bool = False) -> tuple[dict[str, Any], dict[str, Any]]:
+    def _card(
+        self, row: dict[str, Any], errors: list[dict[str, str]], *, detail: bool = False
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
         fields = row["fields"]
         stem = Path(row["path"]).stem
         payload = self._effective(stem, row["path"]) if detail else self._row_payload(row)
@@ -404,7 +444,9 @@ class _Projection:
             "gates": gates,
             "gates_holding": sum(1 for gate in gates if gate.get("holds")),
             "gates_total": len(gates),
-            "closeout": self._closeout(stem, node, errors, row["path"]) if detail else self._closeout_receipts(row["export_id"], payload, node),
+            "closeout": self._closeout(stem, node, errors, row["path"])
+            if detail
+            else self._closeout_receipts(row["export_id"], payload, node),
             "pills": self._pills(pill_refs, errors, detail=detail, task=task_id),
             "atoms": self._atoms(self._atom_ids(payload), errors, detail=detail, task=task_id),
         }
@@ -461,28 +503,36 @@ class _Projection:
                 fields = row["fields"]
                 node = str(fields.get("current_node") or "")
                 status = str(fields.get("status") or "")
-                tasks.append({
-                    "id": str(fields.get("id") or task_id),
-                    "title": str(fields.get("title") or ""),
-                    "status": status,
-                    "current_node": node,
-                    "complete": node == lifecycle.COMPLETE or status == "closed",
-                })
-            phases.append({
-                "id": phase_id,
-                "tasks": tasks,
-                "complete": bool(tasks) and all(task["complete"] for task in tasks),
-                "integration": {
-                    "validation": [str(command) for command in integration.get("validation") or []],
-                    "closing_commit": (str(integration["closing_commit"]) if integration.get("closing_commit") else None),
-                },
-            })
+                tasks.append(
+                    {
+                        "id": str(fields.get("id") or task_id),
+                        "title": str(fields.get("title") or ""),
+                        "status": status,
+                        "current_node": node,
+                        "complete": node == lifecycle.COMPLETE or status == "closed",
+                    }
+                )
+            phases.append(
+                {
+                    "id": phase_id,
+                    "tasks": tasks,
+                    "complete": bool(tasks) and all(task["complete"] for task in tasks),
+                    "integration": {
+                        "validation": [str(command) for command in integration.get("validation") or []],
+                        "closing_commit": (
+                            str(integration["closing_commit"]) if integration.get("closing_commit") else None
+                        ),
+                    },
+                }
+            )
         return phases
 
     # ------------------------------------------------ views
     def board(self) -> dict[str, Any]:
         errors: list[dict[str, str]] = []
-        columns = {item["node"]: {**item, "in_lifecycle": True, "count": 0, "tasks": []} for item in self._lifecycle_nodes()}
+        columns = {
+            item["node"]: {**item, "in_lifecycle": True, "count": 0, "tasks": []} for item in self._lifecycle_nodes()
+        }
         for row in self._board_task_rows(errors):
             try:
                 card, _ = self._card(row, errors)
@@ -492,7 +542,14 @@ class _Projection:
             node = card["current_node"]
             if node not in columns:
                 _error(errors, card["id"], f"current_node '{node}' is not a node of the task lifecycle.")
-                columns[node] = {"node": node, "phase": "", "purpose": "", "in_lifecycle": False, "count": 0, "tasks": []}
+                columns[node] = {
+                    "node": node,
+                    "phase": "",
+                    "purpose": "",
+                    "in_lifecycle": False,
+                    "count": 0,
+                    "tasks": [],
+                }
             columns[node]["tasks"].append(card)
             columns[node]["count"] += 1
         cards = [card for column in columns.values() for card in column["tasks"]]
@@ -500,7 +557,10 @@ class _Projection:
             "view": "board",
             "contract": CONTRACT_VERSION,
             "root": str(self.root),
-            "board": {"path": self.board_row["path"], "pills": self._pills([(p, "board") for p in self._board_pills()], errors, detail=False)},
+            "board": {
+                "path": self.board_row["path"],
+                "pills": self._pills([(p, "board") for p in self._board_pills()], errors, detail=False),
+            },
             "columns": list(columns.values()),
             "phases": self._board_phases(errors),
             "counts": {
@@ -570,7 +630,6 @@ def _view_paths(root: Path, view: str, section: str) -> list[Path]:
     return [root / row["path"] for row in sorted(rows, key=lambda row: row["path"]) if (root / row["path"]).is_file()]
 
 
-
 def _rel(root: Path, path: Path) -> str:
     try:
         return path.resolve().relative_to(root).as_posix()
@@ -613,10 +672,20 @@ def drawer_view(root: Path) -> dict[str, Any]:
                 "status": str(doc["status"]) if doc.get("status") else None,
                 "excerpt": lines[:EXCERPT_LINES],
                 "path": rel,
-                "command": "deskops add task --root . --from-drawer " + shlex.quote(rel) + " --title " + shlex.quote(text["title"]),
+                "command": "deskops add task --root . --from-drawer "
+                + shlex.quote(rel)
+                + " --title "
+                + shlex.quote(text["title"]),
             }
         )
-    return {"view": "drawer", "contract": CONTRACT_VERSION, "root": str(root), "tasks": entries, "count": len(entries), "errors": errors}
+    return {
+        "view": "drawer",
+        "contract": CONTRACT_VERSION,
+        "root": str(root),
+        "tasks": entries,
+        "count": len(entries),
+        "errors": errors,
+    }
 
 
 def inbox_view(root: Path) -> dict[str, Any]:
@@ -687,34 +756,48 @@ def render_text(view: dict[str, Any]) -> str:
         for column in view["columns"]:
             lines.append(f"{column['node']} ({column['count']})")
             for card in column["tasks"]:
-                lines.append(f"  {card['id']} [{card['status']}] gates {card['gates_holding']}/{card['gates_total']} - {card['title']}")
+                lines.append(
+                    f"  {card['id']} [{card['status']}] gates {card['gates_holding']}/{card['gates_total']} - {card['title']}"
+                )
         for phase in view.get("phases") or []:
             lines.append(f"phase {phase['id']} {'complete' if phase['complete'] else 'incomplete'}")
             for task in phase["tasks"]:
                 lines.append(f"  {task['id']} [{task['status']}] {task['current_node']} - {task['title']}")
     elif kind == "task":
         task = view["task"]
-        lines += [f"{task['id']} [{task['status']}] {task['current_node']}", task["title"], f"revision {view['revision']}"]
+        lines += [
+            f"{task['id']} [{task['status']}] {task['current_node']}",
+            task["title"],
+            f"revision {view['revision']}",
+        ]
         for gate in task["gates"]:
-            lines.append(f"  gate {gate['relation_type']} -> {gate['target']}: {'holds' if gate['holds'] else 'pending'} ({gate['condition'] or 'no condition'})")
+            lines.append(
+                f"  gate {gate['relation_type']} -> {gate['target']}: {'holds' if gate['holds'] else 'pending'} ({gate['condition'] or 'no condition'})"
+            )
         for item in (task.get("closeout") or {}).get("evidence", []):
             lines.append(f"  evidence {item['gate']}: {item['state']}")
         for receipt in task.get("receipts") or []:
-            lines.append(f"receipt {receipt['id']} {receipt['kind']} {receipt['verdict']} {receipt['anchor_state']} {receipt['created_at']}")
+            lines.append(
+                f"receipt {receipt['id']} {receipt['kind']} {receipt['verdict']} {receipt['anchor_state']} {receipt['created_at']}"
+            )
     elif kind == "drawer":
         for entry in view["tasks"]:
             lines.append(f"{entry['id']} [{entry['status'] or '-'}] {entry['title']}")
     elif kind == "inbox":
         for note in view["notes"]:
             alert = " [alert]" if note.get("kind") == "alert" else ""
-            lines.append(f"{note['id']} [{'ack' if note['acknowledged'] else 'open'}]{alert} {note['sender']} -> {note['target']}: {note['title']}")
+            lines.append(
+                f"{note['id']} [{'ack' if note['acknowledged'] else 'open'}]{alert} {note['sender']} -> {note['target']}: {note['title']}"
+            )
     elif kind == "agents":
         if view["workers"] is None:
             lines.append(f"workers unavailable: {view['workers_error']}")
         else:
             lines.append(f"live workers: {view['live_workers']}")
             for worker in view["workers"]:
-                lines.append(f"  {worker.get('pane')} | {worker.get('kind')} | {worker.get('status')} | {worker.get('cwd') or ''}")
+                lines.append(
+                    f"  {worker.get('pane')} | {worker.get('kind')} | {worker.get('status')} | {worker.get('cwd') or ''}"
+                )
         lines.append(f"runs (latest {len(view['runs'])} of {view['runs_total']}):")
         for run in view["runs"]:
             lines.append(f"  {run['task_id']} | {run['mode'] or '-'} | {run['run_dir'] or '-'}")

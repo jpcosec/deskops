@@ -6,6 +6,7 @@
 ``sldb fields update``, ``sldb docs update`` and ``sldb serve``'s ``/save`` reject an
 inconsistent task with the validator's message.
 """
+
 from __future__ import annotations
 
 import json
@@ -75,7 +76,11 @@ def test_a_drawer_task_outside_the_lifecycle_may_be_deferred() -> None:
     # The drawer candidates of the workspace-documental plan (CC37 c4, revisable).
     assert TaskDoc(**{**ENTRY, "status": "candidate", "current_node": ""}).status == "candidate"
     _rejects(TaskDoc, {**ENTRY, "status": "deferred"}, "status: 'deferred' is not an entry status")
-    _rejects(TaskDoc, {**ENTRY, "status": "active", "current_node": ""}, "status: 'active' is not an entry status; a task with an empty history and no current_node has status 'cancelled', 'candidate', 'closed', 'complete', 'deferred', 'done', 'draft', 'resolved'")
+    _rejects(
+        TaskDoc,
+        {**ENTRY, "status": "active", "current_node": ""},
+        "status: 'active' is not an entry status; a task with an empty history and no current_node has status 'cancelled', 'candidate', 'closed', 'complete', 'deferred', 'done', 'draft', 'resolved'",
+    )
 
 
 @pytest.mark.parametrize("status", ["resolved", "closed", "done", "complete", "cancelled"])
@@ -162,7 +167,12 @@ def test_closeout_status_needs_its_own_record() -> None:
 def test_closed_needs_the_terminal_transition_and_the_complete_node() -> None:
     _rejects(
         TaskCodeDoc,
-        {**BASE, "status": "closed", "current_node": "ritual-closeout", "history": ["task_activates", "task_completes"]},
+        {
+            **BASE,
+            "status": "closed",
+            "current_node": "ritual-closeout",
+            "history": ["task_activates", "task_completes"],
+        },
         "current_node: 'ritual-closeout' does not follow history 'task_completes'; expected 'complete'",
     )
 
@@ -221,7 +231,9 @@ def _current_payload(root: Path) -> dict:
 def test_sldb_fields_update_of_status_to_closed_at_ritual_execution_is_rejected(task_desk, capsys) -> None:
     root, task = task_desk
     before = task.read_text(encoding="utf-8")
-    code, message = _sldb_run(["fields", "update", "docs/TaskCodeDoc/task-probe/status", '"closed"', *_store_args(root)])
+    code, message = _sldb_run(
+        ["fields", "update", "docs/TaskCodeDoc/task-probe/status", '"closed"', *_store_args(root)]
+    )
     out = capsys.readouterr()
     assert code != 0
     assert ENTRY_ERROR in message + out.out + out.err
@@ -281,7 +293,13 @@ def test_sldb_serve_save_with_the_inconsistent_payload_is_rejected(task_desk, ba
     current = _current_payload(root)
     payload = {**current, "status": "closed"}
     if batched:
-        change = {"id": "task-probe", "action": "update", "model": "TaskCodeDoc", "payload": payload, "expected": current}
+        change = {
+            "id": "task-probe",
+            "action": "update",
+            "model": "TaskCodeDoc",
+            "payload": payload,
+            "expected": current,
+        }
         request = {"changes": [change]}
     else:
         request = {"doc": "task-probe", "payload": payload}

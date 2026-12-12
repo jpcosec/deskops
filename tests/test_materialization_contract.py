@@ -38,7 +38,6 @@ def test_materialization_contract_doc_roundtrips() -> None:
     assert "target_identity: docs/knowledge-materialization-model.md" in rendered
 
 
-
 def test_materialization_contract_spec_and_workspace_scaffold(tmp_path: Path) -> None:
     assert MaterializationContractDoc.__artifact__["id_pattern"] == "materialization-{slug}"
     for field in ("source_atoms", "target_kind", "target_identity", "intent", "provenance"):
@@ -48,7 +47,6 @@ def test_materialization_contract_spec_and_workspace_scaffold(tmp_path: Path) ->
     operations.ensure_workspace()
 
     assert (tmp_path / "desk" / "materializations").exists()
-
 
 
 def test_cli_add_list_and_show_materialization(tmp_path: Path, capsys) -> None:
@@ -84,14 +82,15 @@ def test_cli_add_list_and_show_materialization(tmp_path: Path, capsys) -> None:
     assert listed == 0
     assert "materialization-knowledge-materialization-model | Knowledge materialization model" in listed_out.out
 
-    shown = main(["show", "materialization", "materialization-knowledge-materialization-model", "--root", str(tmp_path)])
+    shown = main(
+        ["show", "materialization", "materialization-knowledge-materialization-model", "--root", str(tmp_path)]
+    )
     shown_out = capsys.readouterr()
     assert shown == 0
     assert "Materialization: materialization-knowledge-materialization-model" in shown_out.out
     assert "source_atoms: atom-knowledge-a, atom-knowledge-b" in shown_out.out
     assert "target_kind: doc" in shown_out.out
     assert "target_identity: docs/knowledge-materialization-model.md" in shown_out.out
-
 
 
 def test_materialization_graph_checks_accept_resolved_source_atoms_and_target_identity(tmp_path: Path) -> None:
@@ -120,7 +119,6 @@ Project the atom into the guide.
     )
 
     assert find_missing_graph_references(tmp_path) == []
-
 
 
 def test_graph_missing_reports_materialization_reference_failures(tmp_path: Path, capsys) -> None:
@@ -155,11 +153,9 @@ Project the atom into the guide.
     assert "provenance: desk/materializations/materialization-guide.md:frontmatter" in captured.out
 
 
-
 def write(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
-
 
 
 def write_atom(path: Path, atom_id: str, title: str) -> None:

@@ -17,9 +17,7 @@ from tests.test_dispatch import (  # noqa: F401  (env: fixture reutilizada)
 )
 
 
-def test_reap_integrates_executor_branch_when_scion_no_longer_lists_the_agent(
-    env, monkeypatch, capsys
-) -> None:
+def test_reap_integrates_executor_branch_when_scion_no_longer_lists_the_agent(env, monkeypatch, capsys) -> None:
     _declare_tester_job(env)
     name = _start_executor(env)
     worktree = env.root / ".worktrees" / name

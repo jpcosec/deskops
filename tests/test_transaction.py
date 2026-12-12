@@ -159,8 +159,12 @@ def test_merge_failure_at_the_source_write_leaves_desk_and_store_as_they_were(
     the target atom written: the transaction puts every file and index entry back."""
     root = lifecycle_desk
     operations = DeskopsOperations(root)
-    source_path = _create_atom(operations, "atom-source-guidance", "Source Guidance", answer="Prefer explicit redirects.")
-    target_path = _create_atom(operations, "atom-target-guidance", "Target Guidance", answer="Keep canonical guidance here.")
+    source_path = _create_atom(
+        operations, "atom-source-guidance", "Source Guidance", answer="Prefer explicit redirects."
+    )
+    target_path = _create_atom(
+        operations, "atom-target-guidance", "Target Guidance", answer="Keep canonical guidance here."
+    )
     _task_id, referrer_path = _create_task(operations, "Referrer", goal="Depends on atom:atom-source-guidance today.")
     target_before = target_path.read_text(encoding="utf-8")
     referrer_before = referrer_path.read_text(encoding="utf-8")
@@ -234,7 +238,9 @@ def test_a_document_the_store_rewrote_after_deskops_read_it_is_refused(lifecycle
         tx.update(task_id, {**payload, "summary": "Written by another process."})
 
     payload["summary"] = "Written by deskops after its read."
-    with pytest.raises(DomainError, match=f"Error: desk/tasks/{task_id}.md changed since deskops read it; nothing was written"):
+    with pytest.raises(
+        DomainError, match=f"Error: desk/tasks/{task_id}.md changed since deskops read it; nothing was written"
+    ):
         doc_access.write_doc(root, task_path, TaskDoc, payload)
     assert "Written by another process." in task_path.read_text(encoding="utf-8")
     assert "after its read" not in task_path.read_text(encoding="utf-8")
@@ -297,8 +303,12 @@ def test_merge_restores_referrers_and_atoms_when_the_target_update_fails(
 ) -> None:
     root = lifecycle_desk
     operations = DeskopsOperations(root)
-    source_path = _create_atom(operations, "atom-source-guidance", "Source Guidance", answer="Prefer explicit redirects.")
-    target_path = _create_atom(operations, "atom-target-guidance", "Target Guidance", answer="Keep canonical guidance here.")
+    source_path = _create_atom(
+        operations, "atom-source-guidance", "Source Guidance", answer="Prefer explicit redirects."
+    )
+    target_path = _create_atom(
+        operations, "atom-target-guidance", "Target Guidance", answer="Keep canonical guidance here."
+    )
     _task_id, referrer_path = _create_task(operations, "Referrer", goal="Depends on atom:atom-source-guidance today.")
 
     originals = {path: path.read_bytes() for path in (source_path, target_path, referrer_path)}
@@ -358,7 +368,9 @@ def test_closeout_commit_includes_the_store_delta_it_causes(lifecycle_desk: Path
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "task")
 
-    atom_path = _create_atom(operations, "atom-closeout-store-delta-evidence", "Closeout store delta evidence", answer="Evidence.")
+    atom_path = _create_atom(
+        operations, "atom-closeout-store-delta-evidence", "Closeout store delta evidence", answer="Evidence."
+    )
     atom_rel = atom_path.relative_to(root).as_posix()
     commit = _git(root, "rev-parse", "HEAD").stdout.strip()
     operations.edit_artifact_field(

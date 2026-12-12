@@ -232,7 +232,10 @@ def test_clojure_test_in_third_party_tree_is_not_evidence(repo: Path) -> None:
     relative = "vendor/test/foo_test.cljc"
     _touch(repo, relative)
     _touch(repo, "web/node_modules/test/foo_test.cljc")
-    assert _tests_evidence(repo, ["web/node_modules/test/foo_test.cljc"], files=["web/node_modules/test/foo_test.cljc"]) == []
+    assert (
+        _tests_evidence(repo, ["web/node_modules/test/foo_test.cljc"], files=["web/node_modules/test/foo_test.cljc"])
+        == []
+    )
 
 
 # Patterns declared by the desk -------------------------------------------------------
@@ -265,4 +268,6 @@ def test_escaping_or_absolute_patterns_widen_nothing(repo: Path, pattern: str) -
 
 def test_jsx_test_declared_in_files_is_evidence(repo: Path) -> None:
     _touch(repo, "surface/src/x.test.jsx")
-    assert _tests_evidence(repo, ["surface/src/x.test.jsx"], files=["surface/src/x.test.jsx"]) == ["surface/src/x.test.jsx"]
+    assert _tests_evidence(repo, ["surface/src/x.test.jsx"], files=["surface/src/x.test.jsx"]) == [
+        "surface/src/x.test.jsx"
+    ]

@@ -495,14 +495,15 @@ class ReviewService:
         ids = list(dict.fromkeys(item for item in ids if item and item != node_id))
         gates_ids = list(node.get("requires") or [])
         gates_ids += [
-            gate for gate, value in (dag.get("gates") or {}).items()
+            gate
+            for gate, value in (dag.get("gates") or {}).items()
             if isinstance(value, dict) and value.get("produced_by") == node_id
         ]
-        gates_ids += [
-            gate for gate in (dag.get("gates") or {}) if gate in str(ReviewService._contract(node))
-        ]
+        gates_ids += [gate for gate in (dag.get("gates") or {}) if gate in str(ReviewService._contract(node))]
         return [nodes[item] for item in ids if item in nodes], {
-            gate: (dag.get("gates") or {})[gate] for gate in dict.fromkeys(gates_ids) if gate in (dag.get("gates") or {})
+            gate: (dag.get("gates") or {})[gate]
+            for gate in dict.fromkeys(gates_ids)
+            if gate in (dag.get("gates") or {})
         }
 
     def _node_input(self, plan_dir: Path, dag: dict, nodes: dict, node: dict) -> tuple[bytes, list[dict], list[dict]]:
@@ -516,12 +517,24 @@ class ReviewService:
                 bundle.omit(f"{plan_rel}/{rel}", "missing")
 
         node_id = node["id"]
-        bundle.add(f"{plan_rel}/dag.yaml#node:{node_id}", yaml.safe_dump(self._contract(node), allow_unicode=True, sort_keys=False), "node_contract")
+        bundle.add(
+            f"{plan_rel}/dag.yaml#node:{node_id}",
+            yaml.safe_dump(self._contract(node), allow_unicode=True, sort_keys=False),
+            "node_contract",
+        )
         neighbours, gates = self._neighbours(dag, nodes, node)
         for neighbour in neighbours:
-            bundle.add(f"{plan_rel}/dag.yaml#edge:{neighbour['id']}", yaml.safe_dump(self._contract(neighbour), allow_unicode=True, sort_keys=False), "edge_contract")
+            bundle.add(
+                f"{plan_rel}/dag.yaml#edge:{neighbour['id']}",
+                yaml.safe_dump(self._contract(neighbour), allow_unicode=True, sort_keys=False),
+                "edge_contract",
+            )
         if gates:
-            bundle.add(f"{plan_rel}/dag.yaml#gates", yaml.safe_dump(gates, allow_unicode=True, sort_keys=False), "gate_contracts")
+            bundle.add(
+                f"{plan_rel}/dag.yaml#gates",
+                yaml.safe_dump(gates, allow_unicode=True, sort_keys=False),
+                "gate_contracts",
+            )
 
         is_aggregate = node_id == "ROOT" or node_id.startswith("PK")
         instruction = (
@@ -605,13 +618,9 @@ class ReviewService:
         start = _now()
         try:
             if command["stdin"] is None:
-                result = subprocess.run(
-                    argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout
-                )
+                result = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
             else:
-                result = subprocess.run(
-                    argv, input=command["stdin"], capture_output=True, text=True, timeout=timeout
-                )
+                result = subprocess.run(argv, input=command["stdin"], capture_output=True, text=True, timeout=timeout)
             stdout, stderr, returncode = result.stdout, result.stderr, result.returncode
         except subprocess.TimeoutExpired as exc:
             detail = ""
@@ -721,7 +730,9 @@ class ReviewService:
     ) -> tuple[str, Path]:
         if node_id is not None:
             node_lower = node_id.lower()
-            plan_id = plan_id or (subject_ref.split("/dag.yaml#node:", 1)[0].rsplit("/", 1)[-1] if "/" in subject_ref else "")
+            plan_id = plan_id or (
+                subject_ref.split("/dag.yaml#node:", 1)[0].rsplit("/", 1)[-1] if "/" in subject_ref else ""
+            )
             review_dir = self._reviews_dir() / f"{plan_id}-{node_lower}"
             n = self._next_review_number(review_dir, kind, node=True)
             review_id = f"review-{plan_id}-{node_lower}-node-{n}"
@@ -848,7 +859,9 @@ class ReviewService:
         path = self._resolve_review_path(review_id)
         payload = doc_access.read_doc(path, ReviewDoc)
         if (payload.get("verdict") or "pending") != "pending":
-            raise DomainError(f"Review '{review_id}' already has verdict '{payload.get('verdict')}'; only a pending review can be disposed.")
+            raise DomainError(
+                f"Review '{review_id}' already has verdict '{payload.get('verdict')}'; only a pending review can be disposed."
+            )
         payload["verdict"] = verdict
         payload["reason"] = reason
         payload["disposed_at"] = _now()
@@ -910,11 +923,7 @@ class ReviewService:
         that digest equals ``contract_sha``; an older receipt without it keeps the whole-input
         ``input_sha256`` comparison. The verdict priority among current receipts is unchanged."""
         current_sha = _sha(input_data)
-        records = [
-            record
-            for record in self._review_records()
-            if self._record_key(record) == key
-        ]
+        records = [record for record in self._review_records() if self._record_key(record) == key]
 
         def is_current(record: dict[str, Any]) -> bool:
             recorded = str(record.get("contract_sha256") or "")
@@ -936,8 +945,7 @@ class ReviewService:
             elif "pending" in verdicts:
                 state = "reviewed"
             elif "incomplete" in verdicts and not any(
-                record.get("verdict") == "incomplete"
-                and str(record.get("reason") or "") == "technical"
+                record.get("verdict") == "incomplete" and str(record.get("reason") or "") == "technical"
                 for record in current
             ):
                 # A receipt disposed ``incomplete`` by a human (reason is not ``technical``).

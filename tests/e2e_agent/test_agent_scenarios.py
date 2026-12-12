@@ -37,10 +37,15 @@ def test_checks_need_the_work(scenario):
         shutil.rmtree(box.root.parent, ignore_errors=True)
 
 
-@pytest.mark.skipif(os.environ.get("DESKOPS_AGENT_E2E") != "1" or shutil.which("pi") is None, reason="set DESKOPS_AGENT_E2E=1 (needs pi and a DeepSeek key)")
+@pytest.mark.skipif(
+    os.environ.get("DESKOPS_AGENT_E2E") != "1" or shutil.which("pi") is None,
+    reason="set DESKOPS_AGENT_E2E=1 (needs pi and a DeepSeek key)",
+)
 @pytest.mark.parametrize("scenario", SCENARIOS, ids=IDS)
 def test_agent_scenarios(scenario):
     model = os.environ.get("DESKOPS_AGENT_E2E_MODEL", "deepseek/deepseek-flash")
     result = run_scenario(scenario, *model.split("/", 1))
     assert result["verdict"]["works"], f"harness checks failed; see {result['run_dir']}/summary.md"
-    assert result["verdict"]["docs_ok"], f"the agent could not get there from the docs; see {result['run_dir']}/summary.md"
+    assert result["verdict"]["docs_ok"], (
+        f"the agent could not get there from the docs; see {result['run_dir']}/summary.md"
+    )

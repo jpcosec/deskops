@@ -19,13 +19,21 @@ def _cli(root: Path, *argv: str, env: dict[str, str] | None = None) -> subproces
     full_env["PYTHONPATH"] = str(ROOT) + os.pathsep + full_env.get("PYTHONPATH", "")
     return subprocess.run(
         [sys.executable, "-m", "deskops", *argv],
-        cwd=root, capture_output=True, text=True, env=full_env,
+        cwd=root,
+        capture_output=True,
+        text=True,
+        env=full_env,
     )
 
 
 def _configure(root: Path, jobs: dict, **extra) -> None:
-    config = {"project_identity": "queue-test", "queue_jobs": jobs, "queue_min_available_gb": 0,
-              "queue_max_psi_avg60": 101, **extra}
+    config = {
+        "project_identity": "queue-test",
+        "queue_jobs": jobs,
+        "queue_min_available_gb": 0,
+        "queue_max_psi_avg60": 101,
+        **extra,
+    }
     (root / "desk" / "config.json").write_text(json.dumps(config), encoding="utf-8")
 
 
@@ -74,8 +82,14 @@ def test_add_reads_environment(desk: Path) -> None:
 
 
 def test_run_success_writes_log_with_variables(desk: Path) -> None:
-    _configure(desk, {"suite": _sh(
-        'echo hello; echo "$DESKOPS_ROOT|$DESKOPS_TASK_ID|$DESKOPS_TRANSITION|$DESKOPS_JOB_ID|$DESKOPS_JOB_KIND"; pwd')})
+    _configure(
+        desk,
+        {
+            "suite": _sh(
+                'echo hello; echo "$DESKOPS_ROOT|$DESKOPS_TASK_ID|$DESKOPS_TRANSITION|$DESKOPS_JOB_ID|$DESKOPS_JOB_KIND"; pwd'
+            )
+        },
+    )
     job_id = _add(desk, "suite")
     result = _cli(desk, "queue", "run", "--root", ".")
     assert result.returncode == 0, result.stderr
@@ -119,10 +133,13 @@ def test_retry_exit_code_leaves_job_pending(desk: Path) -> None:
 
 
 def test_retry_job_is_skipped_and_queue_continues(desk: Path) -> None:
-    _configure(desk, {
-        "a": {**_sh("exit 3"), "retry_exit_codes": [3]},
-        "b": _sh("exit 0"),
-    })
+    _configure(
+        desk,
+        {
+            "a": {**_sh("exit 3"), "retry_exit_codes": [3]},
+            "b": _sh("exit 0"),
+        },
+    )
     a = _add(desk, "a", "task-1")
     _add(desk, "b", "task-2")
     _add(desk, "b", "task-3")
@@ -201,8 +218,13 @@ def test_run_all_drains_in_order(desk: Path) -> None:
 def test_interrupted_running_job_is_failed(desk: Path) -> None:
     _configure(desk, {"suite": _sh("true")})
     (desk / "runs" / "queue" / "running").mkdir(parents=True)
-    job = {"id": "20260101T000000Z-suite-task-a", "kind": "suite", "task_id": "task-a",
-           "transition": "", "enqueued_at": "2026-01-01T00:00:00Z"}
+    job = {
+        "id": "20260101T000000Z-suite-task-a",
+        "kind": "suite",
+        "task_id": "task-a",
+        "transition": "",
+        "enqueued_at": "2026-01-01T00:00:00Z",
+    }
     (desk / "runs" / "queue" / "running" / f"{job['id']}.json").write_text(json.dumps(job))
     result = _cli(desk, "queue", "run", "--root", ".")
     assert result.returncode == 0, result.stderr
@@ -224,7 +246,8 @@ def test_list_json_has_four_states(desk: Path) -> None:
     assert text.returncode == 0 and "pending (1)" in text.stdout
 
 
-@pytest.mark.parametrize("argv", [("queue", "--help"), ("queue", "add", "--help"),
-                                  ("queue", "run", "--help"), ("queue", "list", "--help")])
+@pytest.mark.parametrize(
+    "argv", [("queue", "--help"), ("queue", "add", "--help"), ("queue", "run", "--help"), ("queue", "list", "--help")]
+)
 def test_help_exits_zero(desk: Path, argv: tuple[str, ...]) -> None:
     assert _cli(desk, *argv).returncode == 0

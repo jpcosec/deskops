@@ -54,7 +54,9 @@ def _dispatch_config(root: Path) -> DispatchConfig:
         raise UsageError("falta el campo dispatch en desk/config.json")
     missing = config.dispatch.missing_runtime_fields()
     if missing:
-        raise UsageError(f"dispatch con runtime {config.dispatch.runtime}: faltan {', '.join(missing)} (las de máquina van en desk/config.local.json: deskops config set)")
+        raise UsageError(
+            f"dispatch con runtime {config.dispatch.runtime}: faltan {', '.join(missing)} (las de máquina van en desk/config.local.json: deskops config set)"
+        )
     return config.dispatch
 
 
@@ -168,8 +170,12 @@ def _git(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
     # Messages are parsed (e.g. "would be overwritten"), so git must not localize them.
     env = {**os.environ, "LC_ALL": "C", "LANGUAGE": ""}
     return subprocess.run(
-        ["git", "-c", "core.quotepath=false", *argv], cwd=root, capture_output=True, text=True,
-        stdin=subprocess.DEVNULL, env=env,
+        ["git", "-c", "core.quotepath=false", *argv],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        stdin=subprocess.DEVNULL,
+        env=env,
     )
 
 
@@ -227,7 +233,9 @@ def _ignore_worktrees(root: Path) -> None:
     if line in current.splitlines():
         return
     exclude.parent.mkdir(parents=True, exist_ok=True)
-    exclude.write_text(current + ("" if not current or current.endswith("\n") else "\n") + line + "\n", encoding="utf-8")
+    exclude.write_text(
+        current + ("" if not current or current.endswith("\n") else "\n") + line + "\n", encoding="utf-8"
+    )
 
 
 def _dirty_worktree_message(root: Path, name: str) -> str | None:
@@ -348,7 +356,10 @@ def _integrate_branch(root: Path, name: str, task_id: str = "") -> tuple[int, st
         if tip.returncode != 0:
             return EXIT_WORKTREE, f"git rev-parse {branch}: {_git_error(tip)}"
         if _git(root, "merge-base", "--is-ancestor", branch, base).returncode != 0:
-            return EXIT_WORKTREE, f"no se borra {branch}: su punta {tip.stdout.strip()} no esta en {base} y no se conto ningun commit"
+            return (
+                EXIT_WORKTREE,
+                f"no se borra {branch}: su punta {tip.stdout.strip()} no esta en {base} y no se conto ningun commit",
+            )
     if commits:
         failure = _commit_run_store(root, [name])
         if failure:
@@ -482,7 +493,7 @@ def _pytest_tmp_text(name: str, runtime: str = "scion") -> str:
     return (
         "\n## Temporales de pytest\n\n"
         f"Antes de cualquier pytest exporta, para que sus temporales caigan {where}:\n\n"
-        f"    export PYTEST_ADDOPTS=\"--basetemp=/tmp/pytest-{name}\"\n"
+        f'    export PYTEST_ADDOPTS="--basetemp=/tmp/pytest-{name}"\n'
     )
 
 
@@ -528,8 +539,13 @@ def _paseo_role_text(role: str, task_id: str, run_dir: str, root: Path, role_bod
 
 
 def _role_instructions(
-    role: str, task_id: str, quick_gates: list[str] | None = None,
-    worktree: Path | None = None, root: Path | None = None, name: str = "", runtime: str = "scion",
+    role: str,
+    task_id: str,
+    quick_gates: list[str] | None = None,
+    worktree: Path | None = None,
+    root: Path | None = None,
+    name: str = "",
+    runtime: str = "scion",
 ) -> str:
     return (
         _base_instructions(role, task_id)
@@ -546,7 +562,7 @@ def _base_instructions(role: str, task_id: str) -> str:
             "Al terminar, commitea solo los archivos que cambiaste para la tarea, nombrados uno por uno "
             "(los mismos que listas en result-summary.md):\n\n"
             "    git add <ruta> <ruta> ...\n"
-            f"    git commit -m \"<resumen>\" -m \"Task-Id: {task_id}\"\n\n"
+            f'    git commit -m "<resumen>" -m "Task-Id: {task_id}"\n\n'
             "Nunca uses `git add -A`, `git add -u` sobre todo el arbol ni `git stash`: puede haber trabajo "
             "ajeno sin commitear. No hagas push. Recien despues ejecuta `deskops advance task`.\n"
         )
@@ -554,7 +570,7 @@ def _base_instructions(role: str, task_id: str) -> str:
         return (
             "## Como probar (tester)\n\n"
             "Ubica el trabajo del ejecutor:\n\n"
-            f"    git log -1 --format=%H --grep \"Task-Id: {task_id}\"   # commit del ejecutor\n"
+            f'    git log -1 --format=%H --grep "Task-Id: {task_id}"   # commit del ejecutor\n'
             "    git show --name-only <commit>                           # sus archivos\n\n"
             "Los tests a correr son los archivos tests/*.py de ese commit, mas tests/test_<modulo>.py "
             "cuando exista para cada modulo de codigo tocado; de a uno, con `TMPDIR=/tmp python -m pytest -q <archivo>`. "
@@ -663,7 +679,11 @@ def start(root: Path, role: str, task_id: str) -> int:
 
     doc_access.untrack_doc(root, f"run-{_slug(name)}")
     # Store files with no local change before the run: an undone launch puts them back as they were.
-    clean_store = [rel for rel in _STORE_RUN_PATHS if (root / rel).exists() and not _git(root, "status", "--porcelain", "--", rel).stdout.strip()]
+    clean_store = [
+        rel
+        for rel in _STORE_RUN_PATHS
+        if (root / rel).exists() and not _git(root, "status", "--porcelain", "--", rel).stdout.strip()
+    ]
     try:
         record_scion_run(
             root,
@@ -697,7 +717,9 @@ def start(root: Path, role: str, task_id: str) -> int:
         if not paseo_mode:
             sync = _scion(["scion", "templates", "sync", str(target.resolve()), "--project", cfg.project])
             if sync.returncode != 0:
-                return technical_failure(f"scion templates sync fallo ({sync.returncode}): {sync.stderr.strip()}", sync.returncode)
+                return technical_failure(
+                    f"scion templates sync fallo ({sync.returncode}): {sync.stderr.strip()}", sync.returncode
+                )
 
         shown = io.StringIO()
         with contextlib.redirect_stdout(shown):
@@ -731,8 +753,13 @@ def start(root: Path, role: str, task_id: str) -> int:
             from deskops.runtime import paseo
 
             argv = paseo.run_argv(
-                name, prompt, cwd=str(worktree or root), provider=str(role_cfg.provider),
-                labels=dict(identity["labels"]), model=role_cfg.model, mode=role_cfg.mode,
+                name,
+                prompt,
+                cwd=str(worktree or root),
+                provider=str(role_cfg.provider),
+                labels=dict(identity["labels"]),
+                model=role_cfg.model,
+                mode=role_cfg.mode,
             )
             started = _paseo(argv)
         else:
@@ -756,7 +783,9 @@ def start(root: Path, role: str, task_id: str) -> int:
     agent = next((item for item in _list_agents(cfg) if str(item.get("name")) == name), None)
     if agent is not None and str(agent.get("phase", "")) in FAILED_PHASES:
         _delete_failed_agent(cfg, name)
-        return technical_failure(f"el agente {name} quedo en fase {agent.get('phase')} tras {cfg.runtime} start", EXIT_SCION_ERROR)
+        return technical_failure(
+            f"el agente {name} quedo en fase {agent.get('phase')} tras {cfg.runtime} start", EXIT_SCION_ERROR
+        )
     if agent is not None:
         from deskops.runtime.scion import confirm_scion_dispatch
 
@@ -807,7 +836,9 @@ def _undo_start(root: Path, name: str, run_dir: str, run_commit: str, clean_stor
                 _git(root, "checkout", "-q", "HEAD", "--", *clean_store)
             return ""
     _git(root, "add", "-A", "--", *paths)
-    done = _git(root, "commit", "-q", "-m", f"run: {name} deshecho (fallo tecnico de scion)", "-m", "[skip ci]", "--", *paths)
+    done = _git(
+        root, "commit", "-q", "-m", f"run: {name} deshecho (fallo tecnico de scion)", "-m", "[skip ci]", "--", *paths
+    )
     if done.returncode != 0:
         return f" (aviso: no se pudo commitear el borrado del RunDoc: {_git_error(done)})"
     return f" (commit 'run: {name} deshecho')"
@@ -859,7 +890,9 @@ def _delivered(root: Path, task_id: str, role: str, name: str) -> int:
     must not retry the start that discovered the delivery.
     """
     print(f"entrega hecha: {name} ({role}) dejo result-summary.md; no se lanza otro intento de {task_id}")
-    if "dispatch-reap" in DeskConfig.load(root / "desk").queue_jobs and not _kind_queued(root, task_id, "dispatch-reap"):
+    if "dispatch-reap" in DeskConfig.load(root / "desk").queue_jobs and not _kind_queued(
+        root, task_id, "dispatch-reap"
+    ):
         from deskops import queue
 
         queue.enqueue(root, "dispatch-reap", task_id, None)
@@ -1032,7 +1065,12 @@ def reap(root: Path, task_id: str) -> int:
             conflict = True
         elif "integrado" in message:
             integrated = True
-    if integrated and not tester_alive and "dispatch-tester" in DeskConfig.load(root / "desk").queue_jobs and not _tester_queued(root, task_id):
+    if (
+        integrated
+        and not tester_alive
+        and "dispatch-tester" in DeskConfig.load(root / "desk").queue_jobs
+        and not _tester_queued(root, task_id)
+    ):
         from deskops import queue
 
         queue.enqueue(root, "dispatch-tester", task_id, "reap")
@@ -1054,7 +1092,7 @@ def _role_body(role_path: Path) -> str:
     if text.startswith("---"):
         end = text.find("\n---", 3)
         if end >= 0:
-            text = text[end + 4:]
+            text = text[end + 4 :]
     return text.strip()
 
 

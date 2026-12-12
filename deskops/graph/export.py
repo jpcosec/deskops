@@ -51,8 +51,11 @@ def build_graph_snapshot(root: Path) -> dict[str, Any]:
                 "target_id": edge.target_id,
                 "relation_type": edge.role,
                 "metadata": {
-                    "role": edge.role, "source_kind": edge.source_kind, "confidence": edge.confidence,
-                    "provenance_path": edge.provenance_path, "provenance_locator": edge.provenance_locator,
+                    "role": edge.role,
+                    "source_kind": edge.source_kind,
+                    "confidence": edge.confidence,
+                    "provenance_path": edge.provenance_path,
+                    "provenance_locator": edge.provenance_locator,
                     "extractor": edge.extractor,
                 },
             }
@@ -61,7 +64,11 @@ def build_graph_snapshot(root: Path) -> dict[str, Any]:
         {
             "identity": {"node_id": node_id, "node_type": node["kind"]},
             "edges": by_source.get(node_id, []),
-            "semantics": {key: value for key, value in node.items() if key not in {"id", "kind", "provenance"} and value is not None},
+            "semantics": {
+                key: value
+                for key, value in node.items()
+                if key not in {"id", "kind", "provenance"} and value is not None
+            },
             "source": {"extractor": SNAPSHOT_EXTRACTOR, "provenance": node["provenance"]},
         }
         for node_id, node in sorted(nodes.items())
@@ -73,7 +80,11 @@ def build_graph_snapshot(root: Path) -> dict[str, Any]:
             "schema": SNAPSHOT_SCHEMA,
             "extractor": SNAPSHOT_EXTRACTOR,
             "runtime_output_path": DEFAULT_SNAPSHOT_PATH.as_posix(),
-            "source_extractors": [graph.config.document_extractor, graph.config.file_extractor, graph.config.edge_extractor],
+            "source_extractors": [
+                graph.config.document_extractor,
+                graph.config.file_extractor,
+                graph.config.edge_extractor,
+            ],
             "node_count": len(snapshot_nodes),
             "edge_count": len(edges),
         },

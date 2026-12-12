@@ -49,12 +49,35 @@ def _register(root: Path, capsys, name: str, path: str) -> Path:
 
 def _set_path(doc: Path, value: str) -> None:
     lines = doc.read_text(encoding="utf-8").splitlines()
-    doc.write_text("\n".join(f"path: {value}" if ln.startswith("path:") else ln for ln in lines) + "\n", encoding="utf-8")
+    doc.write_text(
+        "\n".join(f"path: {value}" if ln.startswith("path:") else ln for ln in lines) + "\n", encoding="utf-8"
+    )
 
 
 def _task(root: Path, capsys, title: str, files: list[str], references: list[str] | None = None) -> Path:
-    assert main(["add", "task", "--root", str(root), "--title", title, "--why", "w", "--goal", "g",
-                 "--scope", "s", "--implementation-path", "i", "--done-when", "d"]) == 0
+    assert (
+        main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(root),
+                "--title",
+                title,
+                "--why",
+                "w",
+                "--goal",
+                "g",
+                "--scope",
+                "s",
+                "--implementation-path",
+                "i",
+                "--done-when",
+                "d",
+            ]
+        )
+        == 0
+    )
     capsys.readouterr()
     (path,) = [p for p in (root / "desk" / "tasks").glob("task-*.md") if p.name.startswith("task-" + title.split()[0])]
     text = path.read_text(encoding="utf-8")
@@ -125,8 +148,13 @@ def test_a_path_that_names_no_neighbour_is_left_with_its_reason(tmp_path: Path, 
 
 def test_a_path_of_the_own_repo_is_relative_to_its_root_without_prefix(tmp_path: Path, capsys) -> None:
     root = _eco(tmp_path, capsys)
-    task = _task(root, capsys, "delta", [str(root / "src" / "a.py"), f"{OTHER}/project/b.py"],
-                 references=[f"{OTHER}/project/docs/c.md"])
+    task = _task(
+        root,
+        capsys,
+        "delta",
+        [str(root / "src" / "a.py"), f"{OTHER}/project/b.py"],
+        references=[f"{OTHER}/project/docs/c.md"],
+    )
     code, _out_ = _doctor(root, capsys, "--repair")
     assert code == 0
     payload = read_doc(task, TaskDoc)
@@ -153,7 +181,10 @@ def test_a_registry_with_two_repos_resolves_after_repair(tmp_path: Path, capsys)
     code, out = _doctor(root, capsys, "--repair")
     assert code == 0 and _abs_lines(out) == []
     after = {e.id: e.repo_root for e in load_repository_registry(root / "desk", root)}
-    assert after == {"sldb": (tmp_path / "eco" / "sldb").resolve(), "spec2viz": (tmp_path / "eco" / "spec2viz").resolve()}
+    assert after == {
+        "sldb": (tmp_path / "eco" / "sldb").resolve(),
+        "spec2viz": (tmp_path / "eco" / "spec2viz").resolve(),
+    }
     assert read_doc(task, TaskDoc)["files"] == ["sldb:a.py", "spec2viz:b.py"]
 
 
@@ -167,8 +198,10 @@ def test_the_exit_code_does_not_change_and_repair_is_idempotent(tmp_path: Path, 
     assert code == 0 and "Absolute path" not in out
 
 
-@pytest.mark.parametrize("value, absolute", [("/loop", False), ("//host/x", False), ("a/b", False),
-                                              ("/home/jp/x/y", True), ("two words /a/b", False)])
+@pytest.mark.parametrize(
+    "value, absolute",
+    [("/loop", False), ("//host/x", False), ("a/b", False), ("/home/jp/x/y", True), ("two words /a/b", False)],
+)
 def test_what_counts_as_an_absolute_path(value: str, absolute: bool) -> None:
     assert absolute_paths.looks_absolute(value) is absolute
 
@@ -194,10 +227,15 @@ def test_doctor_alerts_on_absolute_paths_and_credentials_in_the_versioned_config
     assert "desk/config.json integrate.push_env.GIT_CONFIG_KEY_0: credential.helper belongs" in out
     assert "secreto" not in out  # the credential value is never echoed
     # The same keys in the unversioned local file are where they belong: no alert.
-    (root / "desk" / "config.local.json").write_text(json.dumps({
-        "sandbox": {"sandbox_root": "/mnt/ssd/proyectos/SLDB_1/sandbox"},
-        "integrate": {"push_env": {"GIT_CONFIG_KEY_0": "credential.helper"}},
-    }), encoding="utf-8")
+    (root / "desk" / "config.local.json").write_text(
+        json.dumps(
+            {
+                "sandbox": {"sandbox_root": "/mnt/ssd/proyectos/SLDB_1/sandbox"},
+                "integrate": {"push_env": {"GIT_CONFIG_KEY_0": "credential.helper"}},
+            }
+        ),
+        encoding="utf-8",
+    )
     clean_versioned = json.loads(config.read_text(encoding="utf-8"))
     clean_versioned["sandbox"]["sandbox_root"] = ".tmp/deskops-sandbox"
     del clean_versioned["integrate"]["push_env"]
@@ -208,7 +246,9 @@ def test_doctor_alerts_on_absolute_paths_and_credentials_in_the_versioned_config
     assert "credential.helper belongs" not in out
 
 
-def test_build_neighbours_resolves_tilde_and_relative_entries_like_repository_root(tmp_path: Path, capsys, monkeypatch) -> None:
+def test_build_neighbours_resolves_tilde_and_relative_entries_like_repository_root(
+    tmp_path: Path, capsys, monkeypatch
+) -> None:
     from deskops.doc_access import repository_root
 
     root = _eco(tmp_path, capsys)

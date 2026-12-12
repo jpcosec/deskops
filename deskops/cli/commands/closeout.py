@@ -40,18 +40,18 @@ def _task_root(args: Any) -> Path:
 class CloseoutCLI:
     """Tool-made closing commits, linked to run evidence or marked manual.
 
-    The closing commit is created by ``ClosureService``, not by agent
-    discretion. With --run-dir the commit message carries immutable trailers
-    linking it to the run evidence directory; with --no-run it carries
-    Closeout-Mode: manual and the stated reason instead. ``supersede`` closes a
-    task whose subject no longer exists, with a reason and a resolvable ref
-    instead of run evidence; ``retire`` removes a task that was already resolved
-    before the ritual lifecycle, keeping its status; ``resolved-by`` closes a task
-whose work already entered the history, with an ancestor commit and an accepted
-test instead of an atom per file. Either way an append-only
-    index records the task
-    and run, committed together with the closing commit; the commit hash is
-    resolved from its Task-Id trailer.
+        The closing commit is created by ``ClosureService``, not by agent
+        discretion. With --run-dir the commit message carries immutable trailers
+        linking it to the run evidence directory; with --no-run it carries
+        Closeout-Mode: manual and the stated reason instead. ``supersede`` closes a
+        task whose subject no longer exists, with a reason and a resolvable ref
+        instead of run evidence; ``retire`` removes a task that was already resolved
+        before the ritual lifecycle, keeping its status; ``resolved-by`` closes a task
+    whose work already entered the history, with an ancestor commit and an accepted
+    test instead of an atom per file. Either way an append-only
+        index records the task
+        and run, committed together with the closing commit; the commit hash is
+        resolved from its Task-Id trailer.
     """
 
     def run(self, args: Any) -> int:
@@ -164,7 +164,7 @@ test instead of an atom per file. Either way an append-only
         if not run_dir_arg and not no_run:
             print(
                 "Closing a task needs one of two routes: --run-dir <runs/subagents/dir> to link the "
-                "commit to a subagent run, or --no-run --reason \"<why>\" to close it manually."
+                'commit to a subagent run, or --no-run --reason "<why>" to close it manually.'
             )
             return 1
         if no_run:
@@ -176,7 +176,9 @@ test instead of an atom per file. Either way an append-only
 
     def _commit_manual(self, args: Any, reason: str | None) -> int:
         root = _task_root(args)
-        run_only = [flag for flag, attr in (("--run-id", "run_id"), ("--session", "session")) if getattr(args, attr, None)]
+        run_only = [
+            flag for flag, attr in (("--run-id", "run_id"), ("--session", "session")) if getattr(args, attr, None)
+        ]
         if run_only:
             print(f"{', '.join(run_only)} applies only to --run-dir; a --no-run closeout has no run to record.")
             return 1

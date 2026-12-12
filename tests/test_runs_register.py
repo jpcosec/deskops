@@ -17,9 +17,7 @@ from deskops.runtime.desk_agents import agents_view
 def _root(tmp_path: Path) -> Path:
     root = tmp_path / "repo"
     (root / "desk" / "tasks").mkdir(parents=True)
-    (root / "desk" / "tasks" / "task-x.md").write_text(
-        "---\nid: task-x\n---\n\n# Task X\n", encoding="utf-8"
-    )
+    (root / "desk" / "tasks" / "task-x.md").write_text("---\nid: task-x\n---\n\n# Task X\n", encoding="utf-8")
     (root / "desk" / "tasks" / "Board.md").write_text(
         "---\nid: board-001\nscope: desk\ntasks:\n- desk/tasks/task-x.md\npills: []\nrituals: []\n---\n\n# Board\n",
         encoding="utf-8",
@@ -45,9 +43,22 @@ def test_register_and_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
 
     registered = _cli_json(
         capsys,
-        "runs", "register", "--task", "task-x", "--run-dir", "runs/subagents/tmux-task-x",
-        "--mode", "tmux", "--host", "robocop2", "--started-at", "2026-12-01T10:00:00+00:00",
-        "--root", str(root), "--format", "json",
+        "runs",
+        "register",
+        "--task",
+        "task-x",
+        "--run-dir",
+        "runs/subagents/tmux-task-x",
+        "--mode",
+        "tmux",
+        "--host",
+        "robocop2",
+        "--started-at",
+        "2026-12-01T10:00:00+00:00",
+        "--root",
+        str(root),
+        "--format",
+        "json",
     )
     entry = registered["run"]
     assert entry["task_id"] == "task-x"
@@ -61,7 +72,10 @@ def test_register_and_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     # Visible en el listado (filtrado por host) y en la vista agents del mismo checkout.
     listed = _cli_json(capsys, "runs", "list", "--host", "robocop2", "--root", str(root), "--format", "json")
     assert [run["run_id"] for run in listed["runs"]] == [entry["run_id"]]
-    assert _cli_json(capsys, "runs", "list", "--host", "otra-maquina", "--root", str(root), "--format", "json")["runs"] == []
+    assert (
+        _cli_json(capsys, "runs", "list", "--host", "otra-maquina", "--root", str(root), "--format", "json")["runs"]
+        == []
+    )
 
     agents = agents_view(root, workers_provider=lambda: [])
     [run] = agents["runs"]
@@ -76,11 +90,22 @@ def test_register_and_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     assert listed_other["runs"][0]["task_id"] == "task-x"
 
 
-def test_register_defaults_create_run_dir_and_refuse_duplicates(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_register_defaults_create_run_dir_and_refuse_duplicates(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = _root(tmp_path)
     registered = _cli_json(
-        capsys, "runs", "register", "--task", "task-x", "--host", "mepu",
-        "--root", str(root), "--format", "json",
+        capsys,
+        "runs",
+        "register",
+        "--task",
+        "task-x",
+        "--host",
+        "mepu",
+        "--root",
+        str(root),
+        "--format",
+        "json",
     )
     entry = registered["run"]
     assert entry["run_dir"].startswith("runs/subagents/")
@@ -88,17 +113,46 @@ def test_register_defaults_create_run_dir_and_refuse_duplicates(tmp_path: Path, 
     assert entry["mode"] == "external"
     assert entry["started_at"]  # timestamp present by default
 
-    assert main([
-        "runs", "register", "--task", "task-x", "--run-dir", entry["run_dir"], "--run-id", entry["run_id"],
-        "--host", "mepu", "--root", str(root),
-    ]) != 0
+    assert (
+        main(
+            [
+                "runs",
+                "register",
+                "--task",
+                "task-x",
+                "--run-dir",
+                entry["run_dir"],
+                "--run-id",
+                entry["run_id"],
+                "--host",
+                "mepu",
+                "--root",
+                str(root),
+            ]
+        )
+        != 0
+    )
     assert _index_entries(root) == [entry]
 
 
-def test_register_refuses_unknown_task_and_run_dir_outside_subagents(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_register_refuses_unknown_task_and_run_dir_outside_subagents(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = _root(tmp_path)
     assert main(["runs", "register", "--task", "task-nope", "--root", str(root)]) != 0
-    assert main([
-        "runs", "register", "--task", "task-x", "--run-dir", "runs/elsewhere/x", "--root", str(root),
-    ]) != 0
+    assert (
+        main(
+            [
+                "runs",
+                "register",
+                "--task",
+                "task-x",
+                "--run-dir",
+                "runs/elsewhere/x",
+                "--root",
+                str(root),
+            ]
+        )
+        != 0
+    )
     assert not (root / "runs" / "subagents" / "index.jsonl").exists()

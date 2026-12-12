@@ -1,6 +1,7 @@
 """Document invariants are validators of the model (DK6): the model rejects the bad payload,
 and sldb, which applies the model on every write, rejects it through ``fields update`` and
 ``docs update`` too."""
+
 from __future__ import annotations
 
 import json
@@ -41,26 +42,42 @@ def test_atom_id_follows_the_slug_convention() -> None:
 
 def test_atom_tags_are_namespaced() -> None:
     _rejects(AtomDoc, {**ATOM, "tags": ["deskops"]}, "Invalid atom tag 'deskops'. Expected namespace:value.")
-    _rejects(AtomDoc, {**ATOM, "tags": ["system:deskops", "bad tag"]}, "Invalid atom tag 'bad tag'. Expected namespace:value.")
+    _rejects(
+        AtomDoc,
+        {**ATOM, "tags": ["system:deskops", "bad tag"]},
+        "Invalid atom tag 'bad tag'. Expected namespace:value.",
+    )
     assert AtomDoc(**{**ATOM, "tags": ["system:deskops", "topic:atoms"]}).tags == ["system:deskops", "topic:atoms"]
 
 
 def test_atom_domain_tag_is_a_domain_path() -> None:
-    _rejects(AtomDoc, {**ATOM, "tags": ["domain:a..b"]}, "Invalid domain path 'a..b': use lowercase segments separated by dots.")
-    _rejects(AtomDoc, {**ATOM, "tags": ["domain:a."]}, "Invalid domain path 'a.': use lowercase segments separated by dots.")
+    _rejects(
+        AtomDoc,
+        {**ATOM, "tags": ["domain:a..b"]},
+        "Invalid domain path 'a..b': use lowercase segments separated by dots.",
+    )
+    _rejects(
+        AtomDoc, {**ATOM, "tags": ["domain:a."]}, "Invalid domain path 'a.': use lowercase segments separated by dots."
+    )
     assert AtomDoc(**{**ATOM, "tags": ["domain:pizzeria.carta"]}).tags == ["domain:pizzeria.carta"]
 
 
 # ------------------------------------------------------------------ ProtoAtomDoc
 def test_protoatom_id_follows_the_slug_convention() -> None:
-    _rejects(ProtoAtomDoc, {**PROTO, "id": "badproto"}, "Protoatom id must follow slug convention proto-<slug>: badproto")
+    _rejects(
+        ProtoAtomDoc, {**PROTO, "id": "badproto"}, "Protoatom id must follow slug convention proto-<slug>: badproto"
+    )
     _rejects(ProtoAtomDoc, {**PROTO, "id": "proto-"}, "Protoatom id must follow slug convention proto-<slug>: proto-")
     assert ProtoAtomDoc(**PROTO).id == "proto-masa"
 
 
 def test_protoatom_tags_are_namespaced_domain_paths() -> None:
     _rejects(ProtoAtomDoc, {**PROTO, "tags": ["bad tag"]}, "Invalid atom tag 'bad tag'. Expected namespace:value.")
-    _rejects(ProtoAtomDoc, {**PROTO, "tags": ["domain:a..b"]}, "Invalid domain path 'a..b': use lowercase segments separated by dots.")
+    _rejects(
+        ProtoAtomDoc,
+        {**PROTO, "tags": ["domain:a..b"]},
+        "Invalid domain path 'a..b': use lowercase segments separated by dots.",
+    )
 
 
 def test_protoatom_hangs_from_one_place() -> None:
@@ -87,7 +104,9 @@ def test_crossroad_id_names_its_path() -> None:
 
 
 def test_crossroad_content_is_written() -> None:
-    _rejects(CrossroadDoc, {**CROSSROAD, "content": "   "}, "a crossroad must describe its children: content cannot be empty")
+    _rejects(
+        CrossroadDoc, {**CROSSROAD, "content": "   "}, "a crossroad must describe its children: content cannot be empty"
+    )
 
 
 # ------------------------------------------------------------------ reporting
@@ -130,12 +149,32 @@ def tracked_desk(tmp_path: Path) -> Path:
     assert _sldb(["stores", "init", "--path", str(tmp_path)]) == 0
     store = tmp_path / ".sldb"
     for model in ("AtomDoc", "ProtoAtomDoc", "CrossroadDoc"):
-        assert _sldb(["models", "add", f"deskops.models:{model}", "--store", str(store), "--pythonpath", str(ROOT)]) == 0
-    assert main(["atoms", "crossroad", "pizzeria", "--title", "Pizzería", "--content", "All.", "--root", str(tmp_path)]) == 0
-    assert main([
-        "add", "atom", "--root", str(tmp_path), "--title", "Oven", "--five-wh-one-plus", "what",
-        "--answer", "450 degrees.", "--tags", "domain:pizzeria",
-    ]) == 0
+        assert (
+            _sldb(["models", "add", f"deskops.models:{model}", "--store", str(store), "--pythonpath", str(ROOT)]) == 0
+        )
+    assert (
+        main(["atoms", "crossroad", "pizzeria", "--title", "Pizzería", "--content", "All.", "--root", str(tmp_path)])
+        == 0
+    )
+    assert (
+        main(
+            [
+                "add",
+                "atom",
+                "--root",
+                str(tmp_path),
+                "--title",
+                "Oven",
+                "--five-wh-one-plus",
+                "what",
+                "--answer",
+                "450 degrees.",
+                "--tags",
+                "domain:pizzeria",
+            ]
+        )
+        == 0
+    )
     return tmp_path
 
 
@@ -146,7 +185,9 @@ def _store_args(root: Path) -> list[str]:
 def test_sldb_fields_update_rejects_an_atom_id_off_the_slug_convention(tracked_desk: Path, capsys) -> None:
     atom = tracked_desk / "desk" / "atoms" / "pizzeria" / "atom-oven.md"
     before = atom.read_text(encoding="utf-8")
-    code, message = _sldb_run(["fields", "update", "docs/AtomDoc/atom-oven/id", '"bad-atom"', *_store_args(tracked_desk)])
+    code, message = _sldb_run(
+        ["fields", "update", "docs/AtomDoc/atom-oven/id", '"bad-atom"', *_store_args(tracked_desk)]
+    )
     out = capsys.readouterr()
     assert code != 0
     assert "atom id must follow slug convention atom-<slug>: bad-atom" in message + out.out + out.err
@@ -156,7 +197,9 @@ def test_sldb_fields_update_rejects_an_atom_id_off_the_slug_convention(tracked_d
 def test_sldb_fields_update_rejects_a_crossroad_path_that_is_not_a_domain_path(tracked_desk: Path, capsys) -> None:
     crossroad = tracked_desk / "desk" / "atoms" / "pizzeria" / "crossroad-pizzeria.md"
     before = crossroad.read_text(encoding="utf-8")
-    code, message = _sldb_run(["fields", "update", "docs/CrossroadDoc/crossroad-pizzeria/path", '"Bad.Path"', *_store_args(tracked_desk)])
+    code, message = _sldb_run(
+        ["fields", "update", "docs/CrossroadDoc/crossroad-pizzeria/path", '"Bad.Path"', *_store_args(tracked_desk)]
+    )
     out = capsys.readouterr()
     assert code != 0
     assert "Invalid domain path 'Bad.Path': use lowercase segments separated by dots." in message + out.out + out.err

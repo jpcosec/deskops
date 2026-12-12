@@ -26,6 +26,7 @@ class FAQCLI:
         if not faq_path.exists():
             if args.faq_path != "docs/faq.md":
                 import sys
+
                 print(f"Warning: FAQ path {args.faq_path} not found. Falling back to default.", file=sys.stderr)
             repo_faq = data_path("data", "faq.md")
             if repo_faq.exists():
@@ -75,22 +76,14 @@ class FAQCLI:
 
         normalized = raw.strip().lower()
         exact = next(
-            (
-                entry
-                for entry in entries
-                if normalized == entry.slug.lower() or normalized == entry.question.lower()
-            ),
+            (entry for entry in entries if normalized == entry.slug.lower() or normalized == entry.question.lower()),
             None,
         )
         if exact is not None:
             return exact
 
         return next(
-            (
-                entry
-                for entry in entries
-                if normalized in entry.slug.lower() or normalized in entry.question.lower()
-            ),
+            (entry for entry in entries if normalized in entry.slug.lower() or normalized in entry.question.lower()),
             None,
         )
 

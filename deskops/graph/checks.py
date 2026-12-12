@@ -174,7 +174,11 @@ def find_atom_reference_violations(root: Path) -> list[AtomReferenceFinding]:
     """
     project_root = Path(root)
     findings: list[AtomReferenceFinding] = []
-    paths = {node.path for node in extract_doc_nodes(project_root) if node.path.endswith(".md") and node.path.split("/", 1)[0] in ("desk", "docs")}
+    paths = {
+        node.path
+        for node in extract_doc_nodes(project_root)
+        if node.path.endswith(".md") and node.path.split("/", 1)[0] in ("desk", "docs")
+    }
     for relative_path in sorted(paths):
         if any(part.startswith(".") for part in Path(relative_path).parts):
             continue
@@ -212,9 +216,7 @@ def _atom_reference_findings(mapping: dict[Any, Any], path: str) -> list[AtomRef
             fields.append((field_name, mapping[field_name]))
     materialization = mapping.get("materialization")
     if isinstance(materialization, dict) and MATERIALIZATION_FIELD in materialization:
-        fields.append(
-            (f"materialization.{MATERIALIZATION_FIELD}", materialization[MATERIALIZATION_FIELD])
-        )
+        fields.append((f"materialization.{MATERIALIZATION_FIELD}", materialization[MATERIALIZATION_FIELD]))
 
     for field_name, value in fields:
         for index, item in enumerate(iter_atom_reference_values(value)):
