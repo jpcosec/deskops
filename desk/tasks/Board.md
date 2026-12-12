@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T18:25:10Z'
+  at: '2026-12-12T18:50:35Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -51,7 +51,6 @@ tasks:
 - desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
 - desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md
 - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
-- desk/tasks/task-desk-migrate-adopta-o-quita-los-routinedoc-viejos-un-store-que-declara-deskops-models-routinedoc-no.md
 - desk/tasks/task-un-documento-retirado-con-deskops-retire-no-vuelve-a-escribirse-en-el-siguiente-add-task-o-drawer-re.md
 # List of pill-xxx paths
 pills:
@@ -136,5 +135,4 @@ _Generated from the task references above._
 - Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
 - Borrar las referencias de ReviewDoc a tareas que ya no existen en el desk de deskops [draft] - Las aristas subject y references rotas salen de desk/reviews/ y de las tareas que las citan, usando la CLI de deskops, y `sldb edges unresolved` deja de listarlas en este checkout.
 - Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
-- desk migrate adopta o quita los RoutineDoc viejos: un store que declara deskops.models:RoutineDoc no deja inaccesible el desk [draft] - deskops desk migrate abre un store que declara modelos de deskops ya retirados (RoutineDoc), los quita de la declaración o los adopta en su sucesor y deja el desk usable; doctor propone ese mismo comando.
 - Un documento retirado con deskops retire no vuelve a escribirse en el siguiente add task o drawer remove [draft] - Lo que deskops siembra por defecto (contexts, runtimes) no se resiembra si fue retirado: el retiro queda registrado y ensure_workspace lo respeta.
