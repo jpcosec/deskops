@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T13:26:21Z'
+  at: '2026-12-12T15:09:49Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -53,7 +53,6 @@ tasks:
 - desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md
 - desk/tasks/task-queue-job-set-puede-crear-un-kind-nuevo-y-el-tope-de-intentos-de-review-avisa-en-vez-de-salir-en-sil.md
 - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
-- desk/tasks/task-limpieza-masiva-de-desks-retire-sin-revalidar-tags-ajenos-cierre-por-lotes-skip-ci-namespaces-con-gu.md
 # List of pill-xxx paths
 pills:
 - pill-001-task-closure-commit
@@ -139,4 +138,3 @@ _Generated from the task references above._
 - Borrar las referencias de ReviewDoc a tareas que ya no existen en el desk de deskops [draft] - Las aristas subject y references rotas salen de desk/reviews/ y de las tareas que las citan, usando la CLI de deskops, y `sldb edges unresolved` deja de listarlas en este checkout.
 - queue job set puede crear un kind nuevo y el tope de intentos de review avisa en vez de salir en silencio [draft] - `deskops queue job set <kind-nuevo> …` crea la entrada validándola como QueueJob, el manual lo dice, y agotar --max-attempts en review termina con un mensaje que nombra el tope y cómo seguir (--force o subir el tope).
 - Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
-- Limpieza masiva de desks: retire sin revalidar tags ajenos, cierre por lotes, skip ci, namespaces con guion, razón en atoms delete y recibos con la tarea [draft] - Al quitar una referencia solo se valida el campo editado; supersede acepta varias tareas con un solo commit con los trailers de cada una; el commit de solo-desk lleva [skip ci] por regla u opción; add-namespace acepta guiones o existe `tags rename`; atoms delete acepta --reason/--ref y retire deja registro; cerrar una tarea retira sus recibos o los nombra.
