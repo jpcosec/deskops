@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `deskops desk update` (dry-run y `--apply`) también recorre `desk/drawer/tasks/*.md`: una tarea del drawer con un estado legacy (p. ej. `deferred` con `current_node` puesto) se migra en su sitio, igual que las de `desk/tasks`, y también se le retiran las claves legacy de frontmatter (`checklists`, `routine`) (`tests/test_legacy_task_states.py`).
+
 - `deskops dispatch reap`, ante un agente en `activity:limits_exceeded`, lee la línea `[LIMITS_EXCEEDED]` del log del agente por scion (`scion logs`, antes de borrarlo), imprime el motivo (`activity:limits_exceeded:max_turns` o `:max_duration`) y lo guarda en el RunDoc (`limits_exceeded_reason` en `deskops/models/run.py`); sin línea legible no añade sufijo ni motivo (`tests/test_dispatch.py`).
 
 - `dispatch reap` integra la rama del ejecutor con `.sldb` fuera de git (`.sldb/` en `.gitignore`): commitea el RunDoc salteando los paths ignorados y sin trackear, en vez de fallar con «paths are ignored» y dejar el `run.md` staged a medias (`tests/test_dispatch.py`).

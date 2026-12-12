@@ -368,6 +368,47 @@ def test_desk_update_apply_on_a_fully_migratable_desk_leaves_a_store_that_checks
     assert "Migrating legacy task states" not in capsys.readouterr().out
 
 
+def test_desk_update_apply_migrates_a_legacy_drawer_task_in_place(lifecycle_desk: Path, capsys) -> None:
+    """A drawer task left deferred at a node (the 33 of the 26-11 reconciliation) is migrated
+    where it lies: ``desk update --apply`` walks ``desk/drawer/tasks`` too, leaves it deferred
+    with an empty node, and removes its legacy frontmatter keys there as well."""
+    root = lifecycle_desk
+    created = _make_tasks(root, [("Aparcada en el drawer heredada", "deferred", "ritual-execution", [])])
+    source = next(iter(created.values()))
+    drawer_path = root / "desk" / "drawer" / "tasks" / source.name
+    drawer_path.parent.mkdir(parents=True, exist_ok=True)
+    drawer_path.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    source.unlink()
+    _with_frontmatter_lines(drawer_path, _legacy_keys_block(drawer_path.stem))
+    drawer_rel = drawer_path.relative_to(root).as_posix()
+    before = drawer_path.read_text(encoding="utf-8")
+    capsys.readouterr()
+
+    assert main(["desk", "update", "--root", str(root)]) == 1  # dry-run lists, writes nothing
+    out = capsys.readouterr().out
+    assert "- Legacy task states to migrate: 1 task(s)" in out
+    assert f"  - {drawer_rel}: current_node ritual-execution -> ''\n" in out
+    assert f"{drawer_rel}: legacy frontmatter key checklists" in out
+    assert drawer_path.read_text(encoding="utf-8") == before
+
+    assert main(["desk", "update", "--root", str(root), "--apply"]) == 0
+    out = capsys.readouterr().out
+    assert f"- {drawer_rel}: current_node ritual-execution -> ''" in out
+    assert f'- {drawer_rel}: removed routine = "routine-{drawer_path.stem}"' in out
+    assert drawer_path.exists() and not source.exists()  # repaired in place, not moved
+    after = drawer_path.read_text(encoding="utf-8")
+    data = extract_model_data(TaskDoc, after)  # the model reads it now
+    assert data["status"] == "deferred"
+    assert data["current_node"] == ""
+    assert "checklists" not in after and "routine" not in after
+
+    assert main(["desk", "update", "--root", str(root), "--apply"]) == 0
+    second = capsys.readouterr().out
+    assert "Migrating legacy task states" not in second
+    assert "Removing legacy task frontmatter keys" not in second
+    assert drawer_path.read_text(encoding="utf-8") == after
+
+
 def test_desk_update_apply_repairs_everything_with_an_invalid_document(lifecycle_desk: Path, capsys, sldb_cache) -> None:
     """g2/g4b: with sldb naming the invalid task and going on, --apply keeps repairing the desk:
     the missing structure is scaffolded and the derived indexes are updated (no skipped repairs)."""

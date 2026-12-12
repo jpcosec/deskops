@@ -268,7 +268,7 @@ def migrate_task_types(root: Path) -> list[str]:
 
 @dataclass(frozen=True)
 class LegacyTaskState:
-    """One task under ``desk/tasks`` whose lifecycle TaskDoc's validator rejects."""
+    """One task under ``desk/tasks`` or ``desk/drawer/tasks`` whose lifecycle TaskDoc's validator rejects."""
 
     path: Path
     rel: str
@@ -306,10 +306,12 @@ def _state_value(value: Any) -> str:
 
 
 def _task_files(root: Path) -> list[Path]:
-    tasks_dir = root / "desk" / "tasks"
-    if not tasks_dir.is_dir():
-        return []
-    return [p for p in sorted(tasks_dir.glob("*.md")) if p.name != "Board.md" and not p.name.startswith("board-")]
+    """Every task file, active or deferred: ``desk/tasks`` and ``desk/drawer/tasks``."""
+    files: list[Path] = []
+    for tasks_dir in (root / "desk" / "tasks", root / "desk" / "drawer" / "tasks"):
+        if tasks_dir.is_dir():
+            files.extend(p for p in tasks_dir.glob("*.md") if p.name != "Board.md" and not p.name.startswith("board-"))
+    return sorted(files)
 
 
 def _model_errors(text: str) -> list[str]:
@@ -451,7 +453,7 @@ LEGACY_FRONTMATTER_KEYS = ("checklists", "routine")
 
 @dataclass(frozen=True)
 class LegacyFrontmatterKey:
-    """One legacy key in the frontmatter of a task under ``desk/tasks``."""
+    """One legacy key in the frontmatter of a task under ``desk/tasks`` or ``desk/drawer/tasks``."""
 
     path: Path
     rel: str
