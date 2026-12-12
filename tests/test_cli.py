@@ -973,6 +973,68 @@ def test_next_diagram_renders_workflow_graph_from_the_desk_graph(tmp_path: Path,
     assert "closeout_gate -->|" in output.out and "| complete" in output.out
 
 
+def _create_macro_and_micro(tmp_path: Path, capsys) -> tuple[str, str]:
+    for title, extra in (
+        ("Macro plan umbrella", []),
+        ("Micro step one", ["--depends-on", "task-macro-plan-umbrella"]),
+    ):
+        created = main(
+            [
+                "add",
+                "task",
+                "--root",
+                str(tmp_path),
+                "--title",
+                title,
+                "--task-type",
+                "task.code",
+                "--goal",
+                "Exercise dependency naming.",
+                "--scope",
+                "Read-only dependency output.",
+                "--implementation-path",
+                "No implementation.",
+                "--done-when",
+                "Dependency is named by id and title.",
+                "--validation",
+                "pytest",
+                *extra,
+            ]
+        )
+        assert created == 0
+    capsys.readouterr()
+    return "task-macro-plan-umbrella", "task-micro-step-one"
+
+
+def test_next_names_open_dependency_by_id_and_title(tmp_path: Path, capsys) -> None:
+    macro_id, micro_id = _create_macro_and_micro(tmp_path, capsys)
+
+    result = main(["next", micro_id, "--root", str(tmp_path)])
+    output = capsys.readouterr()
+
+    assert result == 0
+    assert "Open dependencies:" in output.out
+    assert f"- {macro_id} | draft | Macro plan umbrella" in output.out
+
+
+def test_list_tasks_shows_title_and_depends_on(tmp_path: Path, capsys) -> None:
+    macro_id, micro_id = _create_macro_and_micro(tmp_path, capsys)
+
+    result = main(["list", "tasks", "--root", str(tmp_path)])
+    output = capsys.readouterr()
+
+    assert result == 0
+    assert f"{macro_id} | draft | ritual-execution | Macro plan umbrella | depends_on: -" in output.out
+    assert f"{micro_id} | draft | ritual-execution | Micro step one | depends_on: {macro_id}" in output.out
+
+    listed = main(["list", "tasks", "--root", str(tmp_path), "--format", "json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert listed == 0
+    by_id = {task["id"]: task for task in payload["tasks"]}
+    assert by_id[micro_id]["title"] == "Micro step one"
+    assert by_id[micro_id]["depends_on"] == [macro_id]
+
+
 def test_list_tasks_warns_on_malformed_artifact(tmp_path: Path, capsys) -> None:
     main(["init", str(tmp_path)])
     task_dir = tmp_path / "desk" / "tasks"

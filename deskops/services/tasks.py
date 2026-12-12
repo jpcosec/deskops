@@ -283,6 +283,7 @@ class TasksService:
         findings = self._transition_findings(task_path, dict(payload)) if payload.get("current_node") else []
         hooks = self._transition_hooks(str(payload.get("current_node") or ""))
         pills = list(dict.fromkeys([*self._board_pills(board_path), *list(payload.get("effective_pills") or payload.get("pills") or [])]))
+        open_dependencies = self._open_dependencies(payload)
         sources = {
             "task": str(task_path.relative_to(self.root)),
             "board": str(board_path.relative_to(self.root)),
@@ -306,7 +307,9 @@ class TasksService:
                 "current_node": payload.get("current_node", ""),
                 "task_type": payload.get("task_type", ""),
                 "inherits_from": list(payload.get("inherits_from") or []),
+                "depends_on": [str(dep) for dep in payload.get("depends_on") or []],
             },
+            "open_dependencies": open_dependencies,
             "phase": state["phase"],
             "ritual": state.get("ritual", ""),
             "pills": pills,
@@ -317,6 +320,40 @@ class TasksService:
             "why": why,
             "sources": sources,
         }
+
+    def _open_dependencies(self, payload: dict[str, Any]) -> list[dict[str, str]]:
+        """The task's ``depends_on`` entries not yet closed, by id and title.
+
+        The activation rules require ``all(depends_on: status = "closed")``, so a
+        dependency whose status is not ``closed`` (or that no longer resolves) is
+        what holds the task back; naming it here is what ``next`` prints.
+        """
+        open_dependencies: list[dict[str, str]] = []
+        seen: set[str] = set()
+        for raw_dep in payload.get("depends_on") or []:
+            dep = str(raw_dep).strip()
+            if not dep or dep in seen:
+                continue
+            seen.add(dep)
+            selector = Path(dep).stem if dep.endswith(".md") else dep
+            try:
+                path = doc_access.resolve_artifact_selector(
+                    self.root, "artifact.task", self.desk_root / "tasks", selector
+                )
+                dep_payload = doc_access.read_doc(path, TaskDoc)
+            except Exception:
+                open_dependencies.append({"id": selector, "title": "", "status": "missing"})
+                continue
+            status = str(dep_payload.get("status") or "")
+            if status != "closed":
+                open_dependencies.append(
+                    {
+                        "id": str(dep_payload.get("id") or path.stem),
+                        "title": str(dep_payload.get("title") or ""),
+                        "status": status,
+                    }
+                )
+        return open_dependencies
 
     # ---------------------------------------------------------------- advance
     def advance_task(self, task_id: str, back_reason: str | None = None) -> tuple[Task | None, TransitionResult | None]:

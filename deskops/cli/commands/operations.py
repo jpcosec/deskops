@@ -296,6 +296,13 @@ class OperationsCLI:
                 print(f"- {relation_type}:")
                 for hook in hooks:
                     print(f"  - {hook['name']}: {' '.join(hook['run'])}")
+        if report.get("open_dependencies"):
+            print("Open dependencies:")
+            for dep in report["open_dependencies"]:
+                if dep.get("title"):
+                    print(f"- {dep['id']} | {dep.get('status', '')} | {dep['title']}")
+                else:
+                    print(f"- {dep['id']} | {dep.get('status', '')}")
         if report.get("findings"):
             print("Blocked by:")
             for finding in report["findings"]:
@@ -306,7 +313,11 @@ class OperationsCLI:
 
     @staticmethod
     def _format_task_list(tasks: Any, repo_routes: Any) -> str:
-        lines = [f"{task.id} | {task.status} | {task.current_node}" for task in tasks]
+        lines = [
+            f"{task.id} | {task.status} | {task.current_node} | {task.title} "
+            f"| depends_on: {','.join(task.depends_on) if task.depends_on else '-'}"
+            for task in tasks
+        ]
         lines.extend(
             f"{route.repo_id}:{route.task_id} | {route.status} | {route.title} | {route.task_path}"
             for route in repo_routes
