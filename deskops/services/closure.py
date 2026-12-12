@@ -66,6 +66,48 @@ EVIDENCE_ENGINE = "deskops-closeout"
 CLOSEOUT_NODE = "ritual-closeout"
 
 
+def _normalize_validation_command(value: Any) -> str:
+    """A Validation command as written, for comparison: whitespace collapsed, bullet and
+    backtick quoting dropped. Two citations of the same command compare equal."""
+    text = " ".join(str(value or "").split())
+    if text.startswith("- "):
+        text = text[2:].lstrip()
+    return text.strip("`")
+
+
+def _validation_commands(task_path: Path, payload: dict[str, Any]) -> list[str]:
+    """The commands of the task's ``## Validation`` section, from its model field.
+
+    A task the model rejects is read from its frontmatter, which has no validation field:
+    then the section is read from the body, bullet by bullet, skipping the template's
+    italic instructions.
+    """
+    declared = payload.get("validation")
+    if declared:
+        items = declared if isinstance(declared, (list, tuple)) else [declared]
+        return [_normalize_validation_command(item) for item in items if _normalize_validation_command(item)]
+    try:
+        lines = task_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    commands: list[str] = []
+    in_validation = False
+    for line in lines:
+        if line.startswith("## "):
+            if in_validation:
+                break
+            in_validation = line[3:].strip().lower() == "validation"
+            continue
+        if not in_validation:
+            continue
+        text = line.strip()
+        if text.startswith("- "):
+            text = text[2:].strip()
+        if text and not text.startswith("_"):
+            commands.append(_normalize_validation_command(text))
+    return commands
+
+
 def _normalize_target_path(value: str) -> str:
     """A repo-relative POSIX path as written: no ``./`` prefix, no trailing slash, no symlink resolution."""
     text = str(value or "").strip()
@@ -420,6 +462,7 @@ class ClosureService:
         tests: list[str] | None,
         paths: list[str] | None = None,
         message: str | None = None,
+        validations: list[str] | None = None,
     ) -> ClosureOutcome:
         """Close a task whose work already entered the history, for example through a PR.
 
@@ -427,17 +470,21 @@ class ClosureService:
         evidence is a reason, at least one ``--ref`` that is HEAD or an ancestor
         commit (further refs may be ancestor commits or http(s) URLs, such as the
         PR) and at least one ``--test`` the tests gate accepts for the task's
-        ``files``. Every ref and test must resolve; a refusal writes nothing.
-        The task is marked ``resolved`` and the closing commit says
-        ``Closeout-Mode: resolved-by``.
+        ``files``. A ``task.docs`` or ``task.decision`` instead may cite its
+        Validation: a ``--validation`` (or a ``--test``) naming a command of the
+        task's ``## Validation`` section counts as its test evidence, because a
+        document task has no test file of its own to name. Every ref, test and
+        validation must resolve; a refusal writes nothing. The task is marked
+        ``resolved`` and the closing commit says ``Closeout-Mode: resolved-by``.
 
         A ref or test may be qualified by a repository of the desk's registry,
         ``<repo-id>:<sha>`` or ``<repo-id>:<test path>``, when the work entered
         another repository: it is checked in that repository's registered root
-        (a commit that is its HEAD or an ancestor; a .py file under one of its
-        tests/ directories, which the task's ``files`` do not widen) and kept as
-        written in the trailers. A registered root missing on this machine
-        refuses the close.
+        (a commit that is its HEAD or an ancestor; a test file of that
+        repository's toolchain under one of its test locations or matching its
+        desk's declared patterns, which the task's ``files`` do not widen) and
+        kept as written in the trailers. A registered root missing on this
+        machine refuses the close.
         """
         gates = self._ops.closeout_gates
         reason = " ".join((reason or "").split())
@@ -449,6 +496,7 @@ class ClosureService:
 
         cleaned_refs = [str(ref).strip() for ref in refs or [] if str(ref).strip()]
         cleaned_tests = [str(test).strip() for test in tests or [] if str(test).strip()]
+        cleaned_validations = [str(v).strip() for v in validations or [] if str(v).strip()]
         try:
             qualified = self._repository_references([*cleaned_refs, *cleaned_tests])
         except SLDBStoreError as exc:
@@ -477,12 +525,6 @@ class ClosureService:
                 ["Resolved-by needs at least one --ref naming a commit that is HEAD or an ancestor."],
             )
 
-        if not cleaned_tests:
-            return ClosureOutcome(
-                1,
-                ["Resolved-by needs at least one --test naming a test file the tests gate accepts."],
-            )
-
         task_path = self._task_path(task_id)
         if not task_path.is_file():
             return ClosureOutcome(1, [f"Task not found: {task_id}"])
@@ -492,6 +534,12 @@ class ClosureService:
         # below use its declared files all the same.
         payload, _ = self._read_closing_task(task_path)
         task_files = list(payload.get("files") or [])
+        # A task.docs/task.decision has document evidence instead of a test file: citing
+        # one of its Validation commands is its test evidence (the closeout-evidence
+        # table gives both types [commit, document], never tests).
+        task_type = canonical_task_type_name(str(payload.get("task_type") or ""))
+        validation_types = task_type in {"task.docs", "task.decision"}
+        declared_validations = {_normalize_validation_command(cmd) for cmd in _validation_commands(task_path, payload)}
         if refusal := self._missing_registered_root(qualified, cleaned_tests):
             return refusal
 
@@ -502,14 +550,55 @@ class ClosureService:
                 return qualified.gates(entry).reference_points_to_test(value)
             return gates.reference_points_to_test(value, files=task_files)
 
-        unresolved_tests = [test for test in cleaned_tests if not test_is_accepted(test)]
+        accepted_tests: list[str] = []
+        validation_tests: list[str] = []
+        unresolved_tests: list[str] = []
+        for test in cleaned_tests:
+            if test_is_accepted(test):
+                accepted_tests.append(test)
+            elif validation_types and _normalize_validation_command(test) in declared_validations:
+                validation_tests.append(test)
+            else:
+                unresolved_tests.append(test)
         if unresolved_tests:
             return ClosureOutcome(
                 1,
                 [
                     f"Unresolvable --test: {', '.join(unresolved_tests)} "
-                    "(need an existing .py file under a tests/ directory or declared in the task's files)."
+                    "(need an existing test file the tests gate accepts: under a tests/ directory, "
+                    "a Clojure *_test.clj[cs] under test/, a path matching the desk's declared "
+                    "closeout_test_patterns, or declared in the task's files)" +
+                    ("." if not validation_types else ", or a command from the task's Validation section.")
                 ],
+            )
+        unresolved_validations = [
+            v for v in cleaned_validations if _normalize_validation_command(v) not in declared_validations
+        ]
+        if unresolved_validations:
+            return ClosureOutcome(
+                1,
+                [
+                    f"Unresolvable --validation: {', '.join(unresolved_validations)} "
+                    "(need a command from the task's Validation section)."
+                ],
+            )
+        if not accepted_tests and not validation_tests and not cleaned_validations:
+            if validation_types:
+                return ClosureOutcome(
+                    1,
+                    [
+                        "Resolved-by needs at least one --test naming a test file the tests gate "
+                        "accepts, or a --validation citing a command from the task's Validation section."
+                    ],
+                )
+            return ClosureOutcome(
+                1,
+                ["Resolved-by needs at least one --test naming a test file the tests gate accepts."],
+            )
+        if not validation_types and not accepted_tests:
+            return ClosureOutcome(
+                1,
+                ["Resolved-by needs at least one --test naming a test file the tests gate accepts."],
             )
 
         trailers = [
@@ -517,7 +606,8 @@ class ClosureService:
             "Closeout-Mode: resolved-by",
             f"Closeout-Reason: {reason}",
             *[f"Closeout-Ref: {ref}" for ref in cleaned_refs],
-            *[f"Closeout-Test: {test}" for test in cleaned_tests],
+            *[f"Closeout-Test: {test}" for test in accepted_tests],
+            *[f"Closeout-Validation: {v}" for v in [*validation_tests, *cleaned_validations]],
         ]
         try:
             outcome = self._close(

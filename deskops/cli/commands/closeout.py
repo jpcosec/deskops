@@ -84,6 +84,12 @@ test instead of an atom per file. Either way an append-only
         return outcome.exit_code
 
     def _resolved_by(self, args: Any) -> int:
+        # --test is not required at parse time: a task.docs/task.decision may close
+        # citing a --validation command instead. With neither flag, fail as a
+        # missing argument (exit 2), as argparse did when --test was required.
+        if not getattr(args, "test", None) and not getattr(args, "validation", None):
+            print("deskops closeout resolved-by: error: --test/--validation required", file=sys.stderr)
+            return 2
         root = Path(args.root).resolve()
         service = ClosureService(root, DeskopsOperations(root))
         outcome = service.close_resolved_by(
@@ -93,6 +99,7 @@ test instead of an atom per file. Either way an append-only
             tests=getattr(args, "test", None),
             paths=getattr(args, "paths", None),
             message=getattr(args, "message", None),
+            validations=getattr(args, "validation", None),
         )
         for message in outcome.messages:
             print(message)

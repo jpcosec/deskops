@@ -1111,7 +1111,11 @@ example merged through a PR, before anyone ran its closeout. It does not ask for
 an atom per changed file. Its evidence is a `--reason`, at least one `--ref`
 that is a commit at HEAD or an ancestor (further refs may be ancestor commits or
 http(s) URLs, such as the PR), and at least one `--test` that the tests gate
-accepts for the task's `files`. A ref or test that does not resolve is refused
+accepts for the task's `files` (a test file of the repository's toolchain: under
+a `tests/` directory, a Clojure `*_test.clj[cs]` under `test/`, or a path
+matching the desk's `closeout_test_patterns` in `desk/config.json`). A
+`task.docs` or `task.decision` instead may cite a `--validation` command from
+its Validation section as its evidence. A ref, test or validation that does not resolve is refused
 and nothing is written. It makes exactly one closing commit with
 `Closeout-Mode: resolved-by`, `Closeout-Reason`, one `Closeout-Ref` per ref and
 one `Closeout-Test` per test; the commit deletes the task as it is (its state
@@ -1143,8 +1147,9 @@ The id is looked up in the desk's own registry, `desk/registry/repo-*.md`,
 written by `deskops repo register`. The reference is cut at its first `:`: when
 what comes before it is a registered id, the rest is checked in that
 repository's registered root, with the same rules as a local reference (a
-lowercase commit id that is its HEAD or an ancestor; an existing `.py` file
-under one of its `tests/` directories, optionally with a pytest `::node`). The
+lowercase commit id that is its HEAD or an ancestor; an existing test file of
+that repository's toolchain under one of its test locations, optionally with a
+pytest `::node`). The
 task's `files` do not widen where another repository's tests live. A prefix
 that is not a registered id (or a reference without `:`) is checked locally as
 before, and a prefix naming the desk itself (its `project_identity`, or a

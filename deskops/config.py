@@ -134,6 +134,14 @@ class DeskConfig(BaseModel):
         default=None,
         description="Registered repo id that receives `message send --to unowned` (what no repo owns).",
     )
+    closeout_test_patterns: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Repo-relative glob patterns naming this repository's test files for the closeout "
+            "evidence gate, e.g. 'test/**/*_test.cljc' for a Clojure suite. A pattern widens "
+            "where tests may live; the file must still exist inside the repository."
+        ),
+    )
     queue_min_available_gb: int = Field(default=8, description="Minimum MemAvailable (GB) to start a queued job.")
     queue_max_psi_avg60: float = Field(default=10, description="Memory PSI some avg60 at or above which jobs wait.")
     load_warnings: list[str] = Field(default_factory=list, exclude=True)

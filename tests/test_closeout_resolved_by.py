@@ -573,3 +573,121 @@ def test_resolved_by_leaves_a_foreign_untracked_sldb_file_untracked(
     rel = ".sldb/core/documents/foreign.yaml"
     assert _git(repo, "status", "--porcelain", "--untracked-files=all", "--", ".sldb") == f"?? {rel}"
     assert rel not in _git(repo, "show", "--name-only", "--format=", "HEAD")
+
+
+# Other toolchains and task.docs/task.decision validation evidence --------------------
+
+
+def test_resolved_by_closes_a_code_task_with_a_clojure_test_under_test(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(repo / "test" / "kimun" / "foo_test.cljc", "(ns kimun.foo-test)\n")
+
+    rc = _resolved_by(
+        repo,
+        "--reason",
+        "Merged through PR 42",
+        "--ref",
+        _work_commit(repo),
+        "--test",
+        "test/kimun/foo_test.cljc",
+    )
+
+    assert rc == 0, capsys.readouterr().out
+    message = _git(repo, "log", "-1", "--format=%B")
+    assert "Closeout-Test: test/kimun/foo_test.cljc" in message
+
+
+def _docs_task_text() -> str:
+    return (
+        _task(["docs/guide.md"])
+        .replace("task_type: task.code", "task_type: task.docs")
+        .replace("- pytest\n", "- bb test test/kimun/foo_test.cljc\n")
+    )
+
+
+def test_resolved_by_closes_a_docs_task_citing_its_validation_command(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _make_repo(tmp_path / "repo", task_text=_docs_task_text())
+    _write(root / "test" / "kimun" / "foo_test.cljc", "(ns kimun.foo-test)\n")
+
+    rc = _resolved_by(
+        root,
+        "--reason",
+        "Merged through PR 42",
+        "--ref",
+        _work_commit(root),
+        "--validation",
+        "bb test test/kimun/foo_test.cljc",
+    )
+
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    message = _git(root, "log", "-1", "--format=%B")
+    assert "Closeout-Validation: bb test test/kimun/foo_test.cljc" in message
+    assert "Closeout-Test:" not in message
+    assert not (root / "desk" / "tasks" / "task-x.md").exists()
+
+
+def test_resolved_by_accepts_a_validation_command_cited_as_test_for_a_docs_task(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _make_repo(tmp_path / "repo", task_text=_docs_task_text())
+
+    rc = _resolved_by(
+        root,
+        "--reason",
+        "Merged through PR 42",
+        "--ref",
+        _work_commit(root),
+        "--test",
+        "bb test test/kimun/foo_test.cljc",
+    )
+
+    assert rc == 0, capsys.readouterr().out
+    message = _git(root, "log", "-1", "--format=%B")
+    assert "Closeout-Validation: bb test test/kimun/foo_test.cljc" in message
+
+
+def test_resolved_by_refuses_a_validation_the_docs_task_does_not_declare(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _make_repo(tmp_path / "repo", task_text=_docs_task_text())
+    before = _snapshot(root)
+
+    rc = _resolved_by(
+        root,
+        "--reason",
+        "Merged through PR 42",
+        "--ref",
+        _work_commit(root),
+        "--validation",
+        "bb test test/kimun/other_test.cljc",
+    )
+
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "Unresolvable --validation: bb test test/kimun/other_test.cljc" in out
+    assert _snapshot(root) == before
+
+
+def test_resolved_by_validation_alone_does_not_close_a_code_task(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = _snapshot(repo)
+
+    rc = _resolved_by(
+        repo,
+        "--reason",
+        "Merged through PR 42",
+        "--ref",
+        _work_commit(repo),
+        "--validation",
+        "pytest",
+    )
+
+    out = capsys.readouterr().out
+    assert rc == 1, out
+    assert "at least one --test" in out
+    assert _snapshot(repo) == before

@@ -1,13 +1,15 @@
 """Closeout evidence gates.
 
 Closeout verification accepts only real evidence: a lowercase commit id naming
-a commit in HEAD's history, and a Python test file inside the repository's
-``tests/`` directory. A front-matter string that merely looks like evidence is
-not evidence.
+a commit in HEAD's history, and a test file of the repository's toolchain
+inside the repository (``tests/`` by default; Clojure tests under ``test/`` and
+the patterns a desk declares in ``closeout_test_patterns`` count too). A
+front-matter string that merely looks like evidence is not evidence.
 """
 
 from __future__ import annotations
 
+import fnmatch
 from pathlib import Path
 import re
 import subprocess
@@ -91,23 +93,69 @@ TEST_FILE_SUFFIXES = (
     ".py",
     ".test.ts",
     ".test.tsx",
+    ".test.jsx",
     ".spec.ts",
     ".spec.tsx",
+    ".spec.jsx",
     ".test.mjs",
     ".test.js",
+    ".test.cjs",
     ".spec.mjs",
     ".spec.js",
+    ".spec.cjs",
 )
+
+#: Clojure/ClojureScript test files (``*_test.clj[cs]``), the native tests of a
+#: ``test/`` tree such as kimun's ``test/kimun/**/*_test.cljc`` (run with ``bb test``).
+CLOJURE_TEST_SUFFIXES = ("_test.clj", "_test.cljc", "_test.cljs")
 
 
 def _has_test_suffix_hint(text: str) -> bool:
     path_text = text.split("::", 1)[0]
-    return ".py" in text or path_text.endswith(TEST_FILE_SUFFIXES)
+    return ".py" in text or path_text.endswith(TEST_FILE_SUFFIXES) or path_text.endswith(CLOJURE_TEST_SUFFIXES)
+
+
+def _normalize_test_pattern(pattern: Any) -> str | None:
+    """A desk-declared test glob as a repo-relative POSIX pattern, or ``None`` when it cannot
+    name a file inside the repository (empty, absolute, or escaping through ``..``)."""
+    text = str(pattern or "").strip().replace("\\", "/")
+    while text.startswith("./"):
+        text = text[2:]
+    if not text or text.startswith("/") or ".." in Path(text).parts:
+        return None
+    return text
 
 
 class CloseoutGatesService:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, test_patterns: Any = None) -> None:
         self.root = root.resolve()
+        if test_patterns is None:
+            test_patterns = self._configured_test_patterns()
+        patterns = (test_patterns,) if isinstance(test_patterns, str) else (test_patterns or [])
+        self.test_patterns: tuple[str, ...] = tuple(
+            normalized for pattern in patterns if (normalized := _normalize_test_pattern(pattern)) is not None
+        )
+
+    def _configured_test_patterns(self) -> list[str]:
+        """The ``closeout_test_patterns`` of the desk at ``<root>/desk/config.json``, if readable."""
+        try:
+            from deskops.config import DeskConfig
+
+            return list(DeskConfig.load(self.root / "desk").closeout_test_patterns)
+        except Exception:  # noqa: BLE001 - an unreadable desk config widens nothing; the built-in suffixes stand
+            return []
+
+    def _matches_test_pattern(self, relative_path: str) -> bool:
+        """True when a repo-relative path matches a desk-declared ``closeout_test_patterns`` glob."""
+        return any(fnmatch.fnmatchcase(relative_path, pattern) for pattern in self.test_patterns)
+
+    def _has_test_hint(self, text: str) -> bool:
+        if _has_test_suffix_hint(text):
+            return True
+        path_text = text.split("::", 1)[0].strip().strip("\"'")
+        while path_text.startswith("./"):
+            path_text = path_text[2:]
+        return bool(path_text) and not Path(path_text).is_absolute() and self._matches_test_pattern(path_text)
 
     def closeout_reference_evidence(
         self,
@@ -185,19 +233,26 @@ class CloseoutGatesService:
         """True only for an existing test file inside the repository that is a test location.
 
         A test file is a ``.py`` file, a TypeScript test (``.test.ts``, ``.test.tsx``,
-        ``.spec.ts``, ``.spec.tsx``) or a node test (``.test.mjs``, ``.test.js``,
-        ``.spec.mjs``, ``.spec.js``).
+        ``.test.jsx``, ``.spec.ts``, ``.spec.tsx``, ``.spec.jsx``), a node test
+        (``.test.mjs``, ``.test.js``, ``.test.cjs``, ``.spec.mjs``, ``.spec.js``,
+        ``.spec.cjs``), a Clojure test (``*_test.clj``, ``*_test.cljc``, ``*_test.cljs``)
+        or a file matching a pattern the desk declares in ``closeout_test_patterns``
+        (``desk/config.json``), the way a repository declares the tests of its own
+        toolchain (p. ej. ``test/**/*_test.cljc``).
 
         After dropping an optional ``::node`` suffix (the node is not validated) and the
-        ``pytest <path>`` form, the reference must name an existing file, relative to the
-        root, whose suffix is exactly ``.py`` and which resolves inside the root. It counts
-        when one of its directories (relative to the root) is named ``tests`` (``tests/``,
-        ``runtime/foo/tests/``, ``ops/tests/sub/``) or when its path is declared in
-        ``files``, the evaluated TaskDoc's ``files``: they widen where tests may live but
-        are not evidence by themselves. Absolute paths, paths that leave the root through
-        ``..`` or a symlink, and files under a directory starting with ``.`` or named
-        ``site-packages`` or ``node_modules`` (third-party code) are not evidence. Each
-        reference is checked on its own; the disk is not walked.
+        ``pytest <path>`` form (a command form such as ``bb test <path>`` cites its path
+        the same way), the reference must name an existing file, relative to the root,
+        which resolves inside the root. A built-in test file counts when one of its
+        directories (relative to the root) is named ``tests`` (``tests/``,
+        ``runtime/foo/tests/``, ``ops/tests/sub/``), when it is a Clojure test under a
+        directory named ``test``, when its path matches a declared pattern, or when its
+        path is declared in ``files``, the evaluated TaskDoc's ``files``: they widen where
+        tests may live but are not evidence by themselves. Absolute paths, paths that
+        leave the root through ``..`` or a symlink, and files under a directory starting
+        with ``.`` or named ``site-packages`` or ``node_modules`` (third-party code) are
+        not evidence, even for a declared pattern. Each reference is checked on its own;
+        the disk is not walked.
         """
         for candidate in self._test_path_candidates(reference):
             path_text = candidate.split("::", 1)[0]
@@ -205,14 +260,21 @@ class CloseoutGatesService:
             if not path_text or path.is_absolute():
                 continue
             resolved = (self.root / path).resolve()
-            if not self._is_test_suffix(resolved.name) or not resolved.is_file():
+            if not resolved.is_file():
                 continue
             if not resolved.is_relative_to(self.root):
                 continue
-            directories = resolved.relative_to(self.root).parts[:-1]
+            relative = resolved.relative_to(self.root)
+            directories = relative.parts[:-1]
             if any(part.startswith(".") or part in {"site-packages", "node_modules"} for part in directories):
                 continue
+            if self._matches_test_pattern(relative.as_posix()):
+                return True
+            if not self._is_test_suffix(resolved.name):
+                continue
             if "tests" in directories:
+                return True
+            if "test" in directories and resolved.name.endswith(CLOJURE_TEST_SUFFIXES):
                 return True
             for entry in files or []:
                 declared = str(entry).strip()
@@ -280,7 +342,7 @@ class CloseoutGatesService:
 
     @staticmethod
     def _is_test_suffix(name: str) -> bool:
-        return name.endswith(TEST_FILE_SUFFIXES)
+        return name.endswith(TEST_FILE_SUFFIXES) or name.endswith(CLOJURE_TEST_SUFFIXES)
 
     def _test_path_candidates(self, reference: str) -> list[str]:
         candidates: list[str] = []
@@ -290,9 +352,18 @@ class CloseoutGatesService:
                 token = token.strip("\"'")
                 if token.startswith("-"):
                     continue
-                if _has_test_suffix_hint(token):
+                if self._has_test_hint(token):
                     candidates.append(token)
-        elif _has_test_suffix_hint(stripped):
+        elif " " in stripped:
+            # A command form of another toolchain (``bb test <path>``, ``go test <path>``)
+            # cites its test path token by token, like the ``pytest <path>`` form.
+            for token in stripped.split():
+                token = token.strip("\"'")
+                if token.startswith("-"):
+                    continue
+                if self._has_test_hint(token):
+                    candidates.append(token)
+        elif self._has_test_hint(stripped):
             candidates.append(stripped)
         return candidates
 

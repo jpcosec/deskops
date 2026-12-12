@@ -1904,8 +1904,15 @@ ref, and the run index entry is marked legacy-resolved.
                 A(
                     "--test",
                     action="append",
-                    required=True,
                     help="Test file the tests gate accepts; repeat for more tests.",
+                ),
+                A(
+                    "--validation",
+                    action="append",
+                    help=(
+                        "Command from the task's Validation section; evidence of a "
+                        "task.docs/task.decision instead of a --test; repeat for more."
+                    ),
                 ),
                 A(("-m", "--message"), help="Commit message subject."),
                 A("--paths", nargs="*", default=None, help="Extra paths to stage into the closing commit."),
@@ -1922,12 +1929,15 @@ Example:
 Resolved-by closes a task whose work is already committed, so it does not ask
 for an atom per changed file. At least one --ref must be a commit that is HEAD
 or an ancestor; the others may be ancestor commits or http(s) URLs. At least
-one --test is required, and every test must be an existing .py file the tests
-gate accepts (under a tests/ directory or declared in the task's files). A
-refusal writes nothing. It makes exactly one closing commit: status `resolved`
-and history `resolved-by`, the commit carries Closeout-Mode: resolved-by with
-Closeout-Reason, one Closeout-Ref per ref and one Closeout-Test per test, the
-task leaves the Board, and the run index entry is marked resolved-by.
+one --test is required, and every test must be an existing test file the tests
+gate accepts (under a tests/ directory, a Clojure *_test.clj[cs] under test/,
+a path matching the desk's closeout_test_patterns, or declared in the task's
+files); a task.docs/task.decision may instead cite a --validation command from
+its Validation section. A refusal writes nothing. It makes exactly one closing
+commit: status `resolved` and history `resolved-by`, the commit carries
+Closeout-Mode: resolved-by with Closeout-Reason, one Closeout-Ref per ref, one
+Closeout-Test per test and one Closeout-Validation per validation, the task
+leaves the Board, and the run index entry is marked resolved-by.
 """.strip(),
             raw_text=True,
         ),

@@ -197,3 +197,72 @@ def test_plain_mjs_is_not_evidence(repo: Path) -> None:
     for relative in ("ui/tests/helper.mjs", "ui/src/helper.mjs", "ui/tests/helper.js"):
         _touch(repo, relative)
         assert _tests_evidence(repo, [relative], files=[relative]) == []
+
+
+# Clojure tests (another toolchain) ---------------------------------------------------
+
+
+@pytest.mark.parametrize("suffix", [".clj", ".cljc", ".cljs"])
+def test_clojure_test_under_test_directory_is_evidence(repo: Path, suffix: str) -> None:
+    relative = f"test/kimun/foo_test{suffix}"
+    _touch(repo, relative)
+    assert CloseoutGatesService(repo).reference_points_to_test(relative)
+    assert _tests_evidence(repo, [relative]) == [relative]
+
+
+def test_clojure_test_outside_test_and_not_declared_is_not_evidence(repo: Path) -> None:
+    relative = "src/kimun/foo_test.cljc"
+    _touch(repo, relative)
+    assert _tests_evidence(repo, [relative]) == []
+    assert _tests_evidence(repo, [relative], files=[relative]) == [relative]
+
+
+def test_clojure_helper_is_not_evidence_under_test(repo: Path) -> None:
+    relative = "test/kimun/helper.cljc"
+    _touch(repo, relative)
+    assert _tests_evidence(repo, [relative], files=[relative]) == []
+
+
+def test_bb_test_command_form_is_evidence(repo: Path) -> None:
+    _touch(repo, "test/kimun/foo_test.cljc")
+    assert _tests_evidence(repo, ["bb test test/kimun/foo_test.cljc"]) == ["bb test test/kimun/foo_test.cljc"]
+
+
+def test_clojure_test_in_third_party_tree_is_not_evidence(repo: Path) -> None:
+    relative = "vendor/test/foo_test.cljc"
+    _touch(repo, relative)
+    _touch(repo, "web/node_modules/test/foo_test.cljc")
+    assert _tests_evidence(repo, ["web/node_modules/test/foo_test.cljc"], files=["web/node_modules/test/foo_test.cljc"]) == []
+
+
+# Patterns declared by the desk -------------------------------------------------------
+
+
+def test_pattern_declared_in_desk_config_is_evidence(repo: Path) -> None:
+    _touch(repo, "specs/kimun/foo_check.cljc")
+    _touch(repo, "desk/config.json")
+    (repo / "desk" / "config.json").write_text(
+        '{"closeout_test_patterns": ["specs/**/*_check.cljc"]}', encoding="utf-8"
+    )
+    reference = "specs/kimun/foo_check.cljc"
+    assert _tests_evidence(repo, [reference]) == [reference]
+
+
+def test_pattern_passed_to_the_service_is_evidence(repo: Path) -> None:
+    _touch(repo, "specs/foo_check.cljc")
+    service = CloseoutGatesService(repo, test_patterns=["specs/*_check.cljc"])
+    assert service.reference_points_to_test("specs/foo_check.cljc")
+    assert not service.reference_points_to_test("specs/other.cljc")
+
+
+@pytest.mark.parametrize("pattern", ["../outside/*.cljc", "/abs/*_test.cljc", ""])
+def test_escaping_or_absolute_patterns_widen_nothing(repo: Path, pattern: str) -> None:
+    _touch(repo, "specs/foo_check.cljc")
+    service = CloseoutGatesService(repo, test_patterns=[pattern])
+    assert not service.reference_points_to_test("specs/foo_check.cljc")
+    assert service.test_patterns == ()
+
+
+def test_jsx_test_declared_in_files_is_evidence(repo: Path) -> None:
+    _touch(repo, "surface/src/x.test.jsx")
+    assert _tests_evidence(repo, ["surface/src/x.test.jsx"], files=["surface/src/x.test.jsx"]) == ["surface/src/x.test.jsx"]
