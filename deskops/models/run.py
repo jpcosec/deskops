@@ -13,7 +13,9 @@ class RunDoc(StructuredNLDoc):
     ``confirm_scion_dispatch`` sets ``dispatch_confirmed_at`` once the agent is
     observed in Scion. ``deskops dispatch reap`` sets ``limits_exceeded_reason``
     (``max_turns`` or ``max_duration``, from the agent's ``[LIMITS_EXCEEDED]`` log
-    line) when it reaps an agent stopped by a limit. ``deskops closeout commit --run-dir`` updates the RunDoc
+    line) when it reaps an agent stopped by a limit, and leaves outcome ``aborted``
+    (stopped, not failed) when it reaps an agent scion reports with exit 255 and
+    crash=false (a requested stop). ``deskops closeout commit --run-dir`` updates the RunDoc
     whose ``run_dir`` matches (outcome, commit_sha, ended_at); ``resolved-by``
     and ``--no-run`` have no run dir and never touch a RunDoc.
 

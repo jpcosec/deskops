@@ -24,7 +24,7 @@ if sys.argv[1:2] == ["logs"] and os.environ.get("FAKE_SCION_LOGS_FILE"):
     with open(os.environ["FAKE_SCION_LOGS_FILE"]) as handle:
         sys.stdout.write(handle.read())
 if sys.argv[1:2] == ["stop"] and sys.argv[2:3] == [os.environ.get("FAKE_SCION_FAIL_STOP")]:
-    sys.exit(9)
+    sys.exit(int(os.environ.get("FAKE_SCION_FAIL_STOP_CODE", "9")))
 if sys.argv[1:2] == ["start"] and os.environ.get("FAKE_SCION_FAIL") == "start":
     sys.exit(7)
 if sys.argv[1:3] == ["templates", "sync"] and os.environ.get("FAKE_SCION_FAIL") == "sync":
@@ -371,6 +371,39 @@ def test_reap_scion_error_continues_and_fails(env: Env) -> None:
     assert result.returncode != 0
     assert result.stdout.splitlines() == ["deskops-e-bad executor error:9", "deskops-e-ok executor phase:stopped"]
     assert ["delete", "deskops-e-ok", "--project", "proj", "--yes"] in env.calls()
+
+
+def test_reap_requested_stop_exit_255_is_stopped_not_failed(env: Env) -> None:
+    name = _start_executor(env)
+    env.log.unlink()
+    env.env["FAKE_SCION_FAIL_STOP"] = name
+    env.env["FAKE_SCION_FAIL_STOP_CODE"] = "255"
+    env.agents({"name": name, "phase": "stopped", "exitCode": 255, "crash": False,
+                "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    result = env.cli("dispatch", "reap", "--task", TASK)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.splitlines()[0] == f"{name} executor phase:stopped"
+    assert ["delete", name, "--project", "proj", "--yes"] in env.calls()
+    text = (env.root / f"runs/subagents/exec-{name}/run.md").read_text()
+    front_matter = yaml.safe_load(text.split("---", 2)[1])
+    assert front_matter["outcome"] == "aborted"
+    assert front_matter["ended_at"]
+
+
+def test_reap_crash_exit_255_still_fails(env: Env) -> None:
+    name = _start_executor(env)
+    env.log.unlink()
+    env.env["FAKE_SCION_FAIL_STOP"] = name
+    env.env["FAKE_SCION_FAIL_STOP_CODE"] = "255"
+    env.agents({"name": name, "phase": "stopped", "exitCode": 255, "crash": True,
+                "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    result = env.cli("dispatch", "reap", "--task", TASK)
+    assert result.returncode == 6, result.stdout + result.stderr
+    assert result.stdout.splitlines()[0] == f"{name} executor error:255"
+    assert ["delete", name, "--project", "proj", "--yes"] not in env.calls()
+    text = (env.root / f"runs/subagents/exec-{name}/run.md").read_text()
+    front_matter = yaml.safe_load(text.split("---", 2)[1])
+    assert front_matter["outcome"] == "in_progress"
 
 
 @pytest.mark.parametrize("reason", ["max_turns", "max_duration"])

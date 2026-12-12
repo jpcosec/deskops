@@ -16,6 +16,7 @@ import os
 import shlex
 import shutil
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,8 @@ WORKTREES_DIR = ".worktrees"
 DONE_ACTIVITIES = ("completed", "blocked", "limits_exceeded")
 LIMITS_REASONS = ("max_turns", "max_duration")  # causes named by the agent's [LIMITS_EXCEEDED] log line
 FAILED_PHASES = ("error", "failed")  # an agent scion created that never got to run
+REQUESTED_STOP_EXIT = 255  # exit scion reports when the container ends after a requested SIGTERM, with crash=false
+CRASH_EXIT_REASONS = ("crashed", "crash")
 SCION_PYTEST_TMP = "/dev/shm/pytest-of-scion"  # patchable in tests
 
 
@@ -104,8 +107,47 @@ def _list_paseo_agents() -> list[dict[str, Any]]:
     return [paseo.normalize(item) for item in data if isinstance(item, dict)]
 
 
+def _agent_exit_code(agent: dict[str, Any]) -> int | None:
+    for key in ("exitCode", "exit_code"):
+        value = agent.get(key)
+        if isinstance(value, bool):
+            continue
+        if isinstance(value, int):
+            return value
+        if isinstance(value, str) and value.strip().lstrip("-").isdigit():
+            return int(value)
+    return None
+
+
+def _agent_crashed(agent: dict[str, Any]) -> bool | None:
+    """True/False when scion reports a crash, None when it does not say."""
+    crash = agent.get("crash")
+    if isinstance(crash, bool):
+        return crash
+    reason = str(agent.get("exitReason") or agent.get("exit_reason") or "")
+    if reason:
+        return reason.lower() in CRASH_EXIT_REASONS
+    return None
+
+
+def _requested_stop(agent: dict[str, Any], code: int | None = None) -> bool:
+    """Requested stop, not a fall: exit 255 after a SIGTERM from outside, with crash=false.
+
+    ``code`` is a ``scion stop`` return code (reap's own stop); without it, the
+    exit scion reports for the agent in ``scion list``. A reported crash
+    (``crash=true`` or a crashed exit reason) keeps it a failure.
+    """
+    exit_code = code if code is not None else _agent_exit_code(agent)
+    return exit_code == REQUESTED_STOP_EXIT and _agent_crashed(agent) is not True
+
+
 def _stop_and_delete(cfg: DispatchConfig, agent: dict[str, Any]) -> tuple[str, int]:
-    """Stop and delete one agent: ("", 0) or (the failing step, its code)."""
+    """Stop and delete one agent: ("", 0) or (the failing step, its code).
+
+    A requested stop (``scion stop`` exits 255 because the container ended
+    after the SIGTERM, crash=false) is not a failure: the agent is stopped,
+    so the delete goes ahead.
+    """
     name = str(agent.get("name"))
     if cfg.runtime == "paseo":
         from deskops.runtime import paseo
@@ -113,7 +155,7 @@ def _stop_and_delete(cfg: DispatchConfig, agent: dict[str, Any]) -> tuple[str, i
         deleted = _paseo(paseo.delete_argv(str(agent.get("id") or name)))
         return ("", 0) if deleted.returncode == 0 else ("delete", deleted.returncode)
     stopped = _scion(["scion", "stop", name, "--project", cfg.project])
-    if stopped.returncode != 0:
+    if stopped.returncode != 0 and not _requested_stop(agent, stopped.returncode):
         return "stop", stopped.returncode
     deleted = _scion(["scion", "delete", name, "--project", cfg.project, "--yes"])
     return ("", 0) if deleted.returncode == 0 else ("delete", deleted.returncode)
@@ -864,6 +906,32 @@ def _record_limits_reason(root: Path, name: str, role: str, reason: str) -> None
         print(f"aviso: no se pudo guardar el motivo de limits_exceeded de {name}: {exc}")
 
 
+def _record_requested_stop(root: Path, name: str, role: str, requested: bool) -> None:
+    """Leave the RunDoc of ``name`` as aborted (stopped, not failed) after a requested stop.
+
+    A missing or unreadable RunDoc is skipped, and a RunDoc that already has
+    an outcome (e.g. success from a closeout) is never rewritten.
+    """
+    if not requested:
+        return
+    from deskops import doc_access
+    from deskops.models.run import RunDoc
+
+    path = root / _run_dir_for(name, role) / "run.md"
+    if not path.is_file():
+        return
+    try:
+        payload = doc_access.read_doc(path, RunDoc)
+        if payload.get("outcome") not in ("", "in_progress"):
+            return
+        payload["outcome"] = "aborted"
+        if not payload.get("ended_at"):
+            payload["ended_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+        doc_access.write_doc(root, path, RunDoc, payload)
+    except Exception as exc:  # noqa: BLE001 - recording the stopped run must not block the reap
+        print(f"aviso: no se pudo guardar la parada pedida de {name}: {exc}")
+
+
 def reap(root: Path, task_id: str) -> int:
     from deskops.runtime.scion import _scion_task_label
 
@@ -920,6 +988,7 @@ def reap(root: Path, task_id: str) -> int:
             failed = True
             continue
         _record_limits_reason(root, name, role, limits_reason)
+        _record_requested_stop(root, name, role, _requested_stop(agent))
         if cfg.runtime == "paseo":
             shutil.rmtree(f"/tmp/pytest-{name}", ignore_errors=True)
         print(f"{name} {role} {reason}:{limits_reason}" if limits_reason else f"{name} {role} {reason}")
