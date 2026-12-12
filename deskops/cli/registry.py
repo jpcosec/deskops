@@ -705,7 +705,7 @@ read/ack selector: filename, stem, or unique slug fragment.
                 A("--title", help="Short title for the message"),
                 A(
                     "--kind",
-                    choices=("unclear", "suggestion"),
+                    choices=("unclear", "suggestion", "alert"),
                     default="suggestion",
                     help="Type of message to send",
                 ),

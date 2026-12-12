@@ -1,4 +1,4 @@
-usage: deskops message send [-h] [--title TITLE] [--kind {unclear,suggestion}]
+usage: deskops message send [-h] [--title TITLE] [--kind {unclear,suggestion,alert}]
                             [--to REPO] [--conv CONVERSATION_REF]
                             [--from SENDER] [--root ROOT]
                             [--desk-root DESK_ROOT] [--store STORE]
@@ -14,7 +14,7 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --title TITLE         Short title for the message
-  --kind {unclear,suggestion}
+  --kind {unclear,suggestion,alert}
                         Type of message to send
   --to REPO             Target a registered repository name in the ecosystem
   --conv CONVERSATION_REF

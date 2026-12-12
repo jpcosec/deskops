@@ -225,7 +225,7 @@ deskops message list
 deskops message read readme-install-examples
 ```
 
-Use `--kind unclear` for unresolved confusion and `--kind suggestion` for proposed improvements.
+Use `--kind unclear` for unresolved confusion, `--kind suggestion` for proposed improvements, and `--kind alert` for a system notice (aviso) to the desk, which the inbox view marks as an alert.
 
 ## How do I target another repo's desk?
 

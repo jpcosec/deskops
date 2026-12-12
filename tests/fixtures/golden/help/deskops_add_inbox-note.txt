@@ -1,5 +1,5 @@
 usage: deskops add inbox-note [-h] [--root ROOT] [--from-yaml FROM_YAML]
-                              [--kind {unclear,suggestion}]
+                              [--kind {unclear,suggestion,alert}]
                               [--sender-project SENDER_PROJECT]
                               [--target-project TARGET_PROJECT]
                               [--created-at CREATED_AT]
@@ -17,9 +17,9 @@ options:
   --root ROOT           Target repository root.
   --from-yaml FROM_YAML
                         Load the inbox-note payload from a YAML file.
-  --kind {unclear,suggestion}
-                        Inbox note type indicating unresolved confusion or an
-                        improvement proposal.
+  --kind {unclear,suggestion,alert}
+                        Inbox note type: unresolved confusion, an improvement
+                        proposal, or a system alert to the desk.
   --sender-project SENDER_PROJECT
                         Project that sent the inbox message, resolved from the
                         repo registry when possible.

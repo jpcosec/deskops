@@ -629,7 +629,8 @@ def render_text(view: dict[str, Any]) -> str:
             lines.append(f"{entry['id']} [{entry['status'] or '-'}] {entry['title']}")
     elif kind == "inbox":
         for note in view["notes"]:
-            lines.append(f"{note['id']} [{'ack' if note['acknowledged'] else 'open'}] {note['sender']} -> {note['target']}: {note['title']}")
+            alert = " [alert]" if note.get("kind") == "alert" else ""
+            lines.append(f"{note['id']} [{'ack' if note['acknowledged'] else 'open'}]{alert} {note['sender']} -> {note['target']}: {note['title']}")
     elif kind == "agents":
         if view["workers"] is None:
             lines.append(f"workers unavailable: {view['workers_error']}")

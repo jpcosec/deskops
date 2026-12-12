@@ -18,7 +18,7 @@ class InboxNoteDoc(StructuredNLDoc):
         "workspace": ["desk", "inbox"],
     }
     __template__ = """---
-# unclear | suggestion
+# unclear | suggestion | alert
 kind: ⸢rev•kind⸥
 # e.g., other_repo
 sender_project: ⸢optrev•sender_project⸥
@@ -45,8 +45,8 @@ _Describe the incoming message with enough evidence to triage._
 ⸢rev,markdown•body⸥
 """
 
-    kind: Literal["unclear", "suggestion"] = Field(
-        description="Inbox note type indicating unresolved confusion or an improvement proposal."
+    kind: Literal["unclear", "suggestion", "alert"] = Field(
+        description="Inbox note type: unresolved confusion, an improvement proposal, or a system alert to the desk."
     )
     sender_project: Optional[str] = Field(
         default=None,

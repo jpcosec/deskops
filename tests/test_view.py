@@ -196,6 +196,21 @@ def test_a_new_note_and_a_new_drawer_item_show_in_their_views_without_desk_updat
     assert entry["path"] not in (root / ".sldb" / "store.yaml").read_text(encoding="utf-8")
 
 
+def test_an_alert_note_is_sent_and_shows_as_an_alert_in_the_inbox_view(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
+    """D5: `message send --kind alert` creates a valid note that the inbox view marks as an alert."""
+    root = desk["root"]
+    assert main(["message", "send", "--root", str(root), "--title", "Disk almost full", "--kind", "alert", "Alert body"]) == 0
+    capsys.readouterr()
+    inbox = inbox_view(root)
+    assert inbox["errors"] == []
+    [note] = [item for item in inbox["notes"] if item["title"] == "Disk almost full"]
+    assert note["kind"] == "alert"
+    assert "kind: alert" in (root / note["path"]).read_text(encoding="utf-8")
+    assert main(["view", "inbox", "--root", str(root)]) == 0
+    line = next(item for item in capsys.readouterr().out.splitlines() if "Disk almost full" in item)
+    assert "alert" in line
+
+
 def test_desk_update_writes_the_drawer_glob_on_a_desk_that_tracked_its_candidates_by_path(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
     from sldb.api import DeclaredStore
 
