@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T06:30:44Z'
+  at: '2026-12-12T07:07:09Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -56,7 +56,6 @@ tasks:
 - desk/tasks/task-las-rutas-y-credenciales-de-maquina-de-dispatch-e-integrate-salen-de-desk-config-json-a-config-local.md
 - desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
 - desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md
-- desk/tasks/task-el-indice-de-corridas-se-puede-consultar-entre-maquinas-y-una-corrida-lanzada-fuera-de-dispatch-se-p.md
 - desk/tasks/task-queue-job-set-puede-crear-un-kind-nuevo-y-el-tope-de-intentos-de-review-avisa-en-vez-de-salir-en-sil.md
 - desk/tasks/task-una-task-docs-ya-integrada-se-puede-cerrar-sin-preflight-previo.md
 - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
@@ -150,7 +149,6 @@ _Generated from the task references above._
 - Las rutas y credenciales de máquina de dispatch e integrate salen de desk/config.json a config.local.json [draft] - Un comando de deskops escribe una clave en config.local.json validando con DeskConfig (p. ej. `deskops config set --local <ruta.de.clave> <valor> --root .`); en deskops (y sldb por su coordinador) las claves de máquina de dispatch e integrate pasan a config.local.json y config.json queda con lo versionable (branch, mode, remote_url sin credenciales, timeouts, retry_exit_codes); doctor avisa si el config.json versionado contiene rutas absolutas o un credential.helper.
 - Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
 - Borrar las referencias de ReviewDoc a tareas que ya no existen en el desk de deskops [draft] - Las aristas subject y references rotas salen de desk/reviews/ y de las tareas que las citan, usando la CLI de deskops, y `sldb edges unresolved` deja de listarlas en este checkout.
-- El índice de corridas se puede consultar entre máquinas y una corrida lanzada fuera de dispatch se puede registrar [draft] - El índice de corridas (qué corrió, para qué tarea, en qué máquina/estado) es consultable desde otra máquina o está versionado, y hay un comando para registrar una corrida externa asociándola a una tarea.
 - queue job set puede crear un kind nuevo y el tope de intentos de review avisa en vez de salir en silencio [draft] - `deskops queue job set <kind-nuevo> …` crea la entrada validándola como QueueJob, el manual lo dice, y agotar --max-attempts en review termina con un mensaje que nombra el tope y cómo seguir (--force o subir el tope).
 - Una task.docs ya integrada se puede cerrar sin preflight previo [draft] - Existe una vía declarada para cerrar una task.docs integrada sin preflight (dispose aceptado con motivo, o resolved-by con la evidencia de Validation), sin pasar por supersede.
 - Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
