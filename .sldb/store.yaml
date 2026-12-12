@@ -3622,7 +3622,6 @@ include:
   - desk/tasks/task-queue-job-set-puede-crear-un-kind-nuevo-y-el-tope-de-intentos-de-review-avisa-en-vez-de-salir-en-sil.md
   - desk/tasks/task-la-compuerta-de-evidencia-de-closeout-acepta-los-tests-del-toolchain-del-repo-no-solo-py-bajo-tests.md
   - desk/tasks/task-una-task-docs-ya-integrada-se-puede-cerrar-sin-preflight-previo.md
-  - desk/tasks/task-deskops-desk-update-apply-tambien-recorre-desk-drawer-tasks.md
   - desk/tasks/task-limpieza-masiva-de-desks-retire-sin-revalidar-tags-ajenos-cierre-por-lotes-skip-ci-namespaces-con-gu.md
 - model: TaskDebugDoc
   paths:

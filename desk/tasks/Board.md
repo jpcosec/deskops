@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T03:48:04Z'
+  at: '2026-12-12T04:08:37Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -64,7 +64,6 @@ tasks:
 - desk/tasks/task-queue-job-set-puede-crear-un-kind-nuevo-y-el-tope-de-intentos-de-review-avisa-en-vez-de-salir-en-sil.md
 - desk/tasks/task-la-compuerta-de-evidencia-de-closeout-acepta-los-tests-del-toolchain-del-repo-no-solo-py-bajo-tests.md
 - desk/tasks/task-una-task-docs-ya-integrada-se-puede-cerrar-sin-preflight-previo.md
-- desk/tasks/task-deskops-desk-update-apply-tambien-recorre-desk-drawer-tasks.md
 - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
 - desk/tasks/task-limpieza-masiva-de-desks-retire-sin-revalidar-tags-ajenos-cierre-por-lotes-skip-ci-namespaces-con-gu.md
 - desk/tasks/task-deskops-doctor-no-marca-layout-viejo-por-sldb-runtime-ni-falla-al-importar-las-clases-del-desk-en-un.md
@@ -164,7 +163,6 @@ _Generated from the task references above._
 - queue job set puede crear un kind nuevo y el tope de intentos de review avisa en vez de salir en silencio [draft] - `deskops queue job set <kind-nuevo> …` crea la entrada validándola como QueueJob, el manual lo dice, y agotar --max-attempts en review termina con un mensaje que nombra el tope y cómo seguir (--force o subir el tope).
 - La compuerta de evidencia de closeout acepta los tests del toolchain del repo, no solo .py bajo tests/ [draft] - La compuerta acepta tests de otros toolchains declarados por el desk (p. ej. *_test.clj[cs] bajo test/, patrón en config) y resolved-by acepta la evidencia de Validation de una task.docs además de un --test.
 - Una task.docs ya integrada se puede cerrar sin preflight previo [draft] - Existe una vía declarada para cerrar una task.docs integrada sin preflight (dispose aceptado con motivo, o resolved-by con la evidencia de Validation), sin pasar por supersede.
-- deskops desk update --apply también recorre desk/drawer/tasks [draft] - `deskops desk update --apply` incluye desk/drawer/tasks/*.md en la migración y deja esas tareas con current_node vacío y status deferred.
 - Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
 - Limpieza masiva de desks: retire sin revalidar tags ajenos, cierre por lotes, skip ci, namespaces con guion, razón en atoms delete y recibos con la tarea [draft] - Al quitar una referencia solo se valida el campo editado; supersede acepta varias tareas con un solo commit con los trailers de cada una; el commit de solo-desk lleva [skip ci] por regla u opción; add-namespace acepta guiones o existe `tags rename`; atoms delete acepta --reason/--ref y retire deja registro; cerrar una tarea retira sus recibos o los nombra.
 - deskops doctor no marca layout viejo por .sldb/runtime ni falla al importar las clases del desk en un worktree limpio [draft] - doctor --root . en un worktree limpio de dev termina sin error: .sldb/runtime/ no es señal de layout viejo, las clases del desk se importan desde el checkout correcto y un cambio de contrato de modelo no se reporta como documento editado en masa.
