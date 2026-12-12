@@ -48,6 +48,13 @@ jobs:
           ruff check deskops tests
           ruff format --check deskops tests
 
+      - name: Architecture guards
+        # AST ratchet over the deskops package (tests/arquitectura): fails fast on a
+        # new hand-parsed frontmatter, a subprocess to sldb, include_linked=False,
+        # a test importing a private function, or a public module without a
+        # docstring, beyond the dated exception list in the guard itself.
+        run: python -m pytest -q -p no:cacheprovider tests/arquitectura
+
       - name: Run tests
         # -n 2: two xdist workers on the standard 16 GB GitHub runner (pyproject
         # caps the full suite at 4 workers); the serial run took over an hour.
