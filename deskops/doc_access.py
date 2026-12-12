@@ -1093,7 +1093,8 @@ def create_artifact(root: Path, artifact_id: str, raw_payload: dict[str, Any]) -
 
 
 def edit_artifact_field(root: Path, subject: str, selector: str, field: str, raw_value: str) -> DocumentRecord:
-    ensure_workspace(root)
+    # No ``ensure_workspace(root)``: an edit touches only the field it names, so it does not
+    # seed the desk (that recreated desk/lifecycle/*.md files nobody asked for).
     model, path, kind = editable_artifact(root, subject, selector)
     field_name = field.replace("-", "_")
     if field_name not in model.model_fields:
