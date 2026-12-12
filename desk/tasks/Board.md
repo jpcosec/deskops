@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T12:29:23Z'
+  at: '2026-12-12T12:56:54Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -38,7 +38,6 @@ tasks:
 - desk/tasks/task-agents-md-sin-contradicciones.md
 - desk/tasks/task-los-docs-de-deskops-son-materializaciones-de-atomos-con-una-pagina-por-capa.md
 - desk/tasks/task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada.md
-- desk/tasks/task-se-retira-deskops-atoms-split.md
 - desk/tasks/task-cada-capacidad-del-cli-de-deskops-tiene-un-test-de-aceptacion-de-caja-negra-antes-de-mover-codigo.md
 - desk/tasks/task-se-borra-la-copia-de-reglas-de-ciclo-de-vida-en-cada-desk-las-aplica-sldb-desde-el-paquete-enlazado.md
 - desk/tasks/task-advance-y-el-cierre-toman-la-transicion-con-la-primitiva-de-sldb-y-se-borra-lifecycle-advance.md
@@ -126,7 +125,6 @@ _Generated from the task references above._
 - AGENTS.md sin contradicciones [draft] - AGENTS.md rutea a lo que existe: sin spec2viz como dueño, sin kgdb, sin skills inexistentes o ignoradas, con las tres capas.
 - Los docs de deskops son materializaciones de átomos, con una página por capa [draft] - operator-manual.md, quickstart.md, faq.md, workflow-policy-reference.md y README.md se reescriben desde átomos, cada sección cita su átomo, y hay una página que explica núcleo, operación y uso.
 - Migrar los repos que consumen deskops a la versión refactorizada [draft] - Cada repo del registro de deskops usa la versión refactorizada y pasa deskops doctor.
-- Se retira deskops atoms split [draft] - deskops atoms split no existe: se borran el comando, split_atom de services/atoms.py, sus tests y sus menciones en docs y skill.
 - Cada capacidad del CLI de deskops tiene un test de aceptación de caja negra antes de mover código [draft] - tests/acceptance/ tiene un test por capacidad del CLI que corre deskops como subproceso contra un desk temporal con git y comprueba el efecto (documentos en el store, archivos, commits), no el texto de salida; esta tarea crea desk/drawer/plans/deskops-plugin-de-sldb/capacidades.md con una fila por capacidad: verbo, efecto observable y test.
 - Se borra la copia de reglas de ciclo de vida en cada desk: las aplica sldb desde el paquete enlazado [draft] - desk update e init dejan de sembrar RuleDoc de ciclo de vida y un desk sin copias locales aplica las reglas del paquete.
 - advance y el cierre toman la transición con la primitiva de sldb y se borra lifecycle.advance [draft] - deskops advance y closeout llaman a la primitiva de sldb para tomar una arista y lifecycle.advance no existe.
