@@ -145,3 +145,30 @@ def test_desk_migrate_on_a_current_desk_removes_nothing(tmp_path: Path, capsys) 
     assert main(["desk", "migrate", "--root", str(root)]) == 0
     capsys.readouterr()
     assert _registered_names(root) == before
+
+
+def test_desk_migrate_removes_a_retired_model_the_declaration_names_but_sldb_skipped(tmp_path: Path, capsys) -> None:
+    """The real case of UIs/marcado: `.sldb/store.yaml` still declares the retired model,
+    and sldb skips it on the next rebuild (`build/model-missing`), so it is declared without
+    being registered. Migrate must find it in the declaration and drop it from there."""
+    import yaml
+
+    from deskops.cli.main import main
+
+    root = tmp_path / "project"
+    root.mkdir()
+    assert main(["init", str(root)]) == 0
+    capsys.readouterr()
+    declaration_path = root / ".sldb" / "store.yaml"
+    declaration = yaml.safe_load(declaration_path.read_text(encoding="utf-8"))
+    declaration["models"].append({"name": "ChecklistDoc", "model_ref": "deskops.models:ChecklistDoc"})
+    declaration.setdefault("include", []).append({"model": "ChecklistDoc", "glob": "desk/primitives/checklists/*.md"})
+    declaration_path.write_text(yaml.safe_dump(declaration, sort_keys=False), encoding="utf-8")
+    assert "ChecklistDoc" not in _registered_names(root)
+
+    assert main(["desk", "migrate", "--root", str(root)]) == 0
+    assert "removed ChecklistDoc" in capsys.readouterr().out
+    after = yaml.safe_load(declaration_path.read_text(encoding="utf-8"))
+    assert all(m.get("name") != "ChecklistDoc" for m in after["models"])
+    assert all(rule.get("model") != "ChecklistDoc" for rule in after.get("include", []))
+    assert main(["doctor", "--root", str(root)]) == 0

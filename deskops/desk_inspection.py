@@ -146,6 +146,26 @@ def retired_deskops_models(entries: dict[str, object]) -> list[str]:
     return retired
 
 
+def _declared_model_entries(store_dir: Path) -> dict[str, object]:
+    """`{name: entry}` of the models `.sldb/store.yaml` declares, read through sldb's
+    `StoreDeclaration`; empty when there is no declaration or it cannot be read."""
+    from types import SimpleNamespace
+
+    import yaml
+    from sldb.api import StoreDeclaration
+
+    path = store_dir / "store.yaml"
+    try:
+        declaration = StoreDeclaration.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    except Exception:
+        return {}
+    return {
+        str(m["name"]): SimpleNamespace(name=str(m["name"]), model_ref=str(m.get("model_ref", "")), models_index=None)
+        for m in declaration.models
+        if m.get("name")
+    }
+
+
 def migrate_retired_deskops_models(root: Path) -> tuple[list[str], list[str]]:
     """Remove retired deskops models from the store declaration, untracking their documents.
 
@@ -167,6 +187,9 @@ def migrate_retired_deskops_models(root: Path) -> tuple[list[str], list[str]]:
         entries = bootstrap._registered_model_entries(store_dir)
     except Exception as exc:
         return [], [f"could not read the store's registered models: {exc}"]
+    # sldb skips a declared model whose class no longer imports (`build/model-missing`), so a
+    # retired model can be declared without being registered: read the declaration too.
+    entries = {**_declared_model_entries(store_dir), **entries}
 
     pythonpath = package_pythonpath()
     changes: list[str] = []
@@ -175,6 +198,8 @@ def migrate_retired_deskops_models(root: Path) -> tuple[list[str], list[str]]:
         entry = entries[name]
         doc_paths: list[str] = []
         try:
+            if not getattr(entry, "models_index", None):
+                raise LookupError("declared only")
             models_index = load_models_index(root / entry.models_index)
             doc_paths = [doc.path for doc in load_documents_index(root / models_index.documents_index).documents]
         except Exception:
