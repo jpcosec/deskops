@@ -1078,6 +1078,7 @@ def record_scion_run(
         "started_at": now,
         "ended_at": "" if outcome == "in_progress" else now,
         "outcome": outcome,
+        "limits_exceeded_reason": "",
         "commit_sha": "",
         "tags": ["system:deskops", "runtime:scion"],
     }

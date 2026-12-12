@@ -20,6 +20,9 @@ with open(os.environ["FAKE_SCION_LOG"], "a") as log:
 if sys.argv[1:2] == ["list"]:
     with open(os.environ["FAKE_SCION_LIST"]) as handle:
         sys.stdout.write(handle.read())
+if sys.argv[1:2] == ["logs"] and os.environ.get("FAKE_SCION_LOGS_FILE"):
+    with open(os.environ["FAKE_SCION_LOGS_FILE"]) as handle:
+        sys.stdout.write(handle.read())
 if sys.argv[1:2] == ["stop"] and sys.argv[2:3] == [os.environ.get("FAKE_SCION_FAIL_STOP")]:
     sys.exit(9)
 if sys.argv[1:2] == ["start"] and os.environ.get("FAKE_SCION_FAIL") == "start":
@@ -340,6 +343,49 @@ def test_reap_scion_error_continues_and_fails(env: Env) -> None:
     assert result.returncode != 0
     assert result.stdout.splitlines() == ["deskops-e-bad executor error:9", "deskops-e-ok executor phase:stopped"]
     assert ["delete", "deskops-e-ok", "--project", "proj", "--yes"] in env.calls()
+
+
+@pytest.mark.parametrize("reason", ["max_turns", "max_duration"])
+def test_reap_limits_exceeded_records_and_prints_the_reason(env: Env, tmp_path: Path, reason: str) -> None:
+    from deskops.dispatch import _limits_reason_from_log
+
+    assert _limits_reason_from_log(f"noise\n[LIMITS_EXCEEDED] stopped: {reason}\n") == reason
+    name = _start_executor(env)
+    logs = tmp_path / "agent.log"
+    logs.write_text(f"working\n[LIMITS_EXCEEDED] stopped: {reason}\n")
+    env.env["FAKE_SCION_LOGS_FILE"] = str(logs)
+    env.log.unlink()
+    env.agents({"name": name, "phase": "running", "activity": "limits_exceeded",
+                "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    result = env.cli("dispatch", "reap", "--task", TASK)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.splitlines() == [f"{name} executor activity:limits_exceeded:{reason}", *result.stdout.splitlines()[1:]]
+    calls = env.calls()
+    # the log is read before the agent (and its log) is stopped and deleted
+    assert calls.index(["logs", name, "--project", "proj", "-n", "1000"]) < calls.index(["stop", name, "--project", "proj"])
+    text = (env.root / f"runs/subagents/exec-{name}/run.md").read_text()
+    front_matter = yaml.safe_load(text.split("---", 2)[1])
+    assert front_matter["limits_exceeded_reason"] == reason
+
+
+def test_reap_limits_exceeded_without_a_cause_in_the_log(env: Env, tmp_path: Path) -> None:
+    from deskops.dispatch import _limits_reason_from_log
+
+    assert _limits_reason_from_log("working\nno cause here\n") == ""
+    assert _limits_reason_from_log("[LIMITS_EXCEEDED] stopped: max_turns\n[LIMITS_EXCEEDED] stopped: max_duration\n") == "max_duration"
+    name = _start_executor(env)
+    logs = tmp_path / "agent.log"
+    logs.write_text("working\n")
+    env.env["FAKE_SCION_LOGS_FILE"] = str(logs)
+    env.agents({"name": name, "phase": "running", "activity": "limits_exceeded",
+                "labels": {"deskops.task_id": TASK, "deskops.role": "executor"}})
+    result = env.cli("dispatch", "reap", "--task", TASK)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"activity:limits_exceeded:{name}" not in result.stdout
+    assert f"{name} executor activity:limits_exceeded" in result.stdout.splitlines()
+    text = (env.root / f"runs/subagents/exec-{name}/run.md").read_text()
+    front_matter = yaml.safe_load(text.split("---", 2)[1])
+    assert front_matter.get("limits_exceeded_reason") in (None, "")
 
 
 def test_executor_prompt_asks_for_named_commit_with_task_id(env: Env) -> None:

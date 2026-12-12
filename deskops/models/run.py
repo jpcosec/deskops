@@ -11,7 +11,9 @@ class RunDoc(StructuredNLDoc):
     ``deskops dispatch start``) creates the RunDoc at ``<run_dir>/run.md`` with
     outcome ``in_progress`` and ``intent_at`` set: intent, not proof of start.
     ``confirm_scion_dispatch`` sets ``dispatch_confirmed_at`` once the agent is
-    observed in Scion. ``deskops closeout commit --run-dir`` updates the RunDoc
+    observed in Scion. ``deskops dispatch reap`` sets ``limits_exceeded_reason``
+    (``max_turns`` or ``max_duration``, from the agent's ``[LIMITS_EXCEEDED]`` log
+    line) when it reaps an agent stopped by a limit. ``deskops closeout commit --run-dir`` updates the RunDoc
     whose ``run_dir`` matches (outcome, commit_sha, ended_at); ``resolved-by``
     and ``--no-run`` have no run dir and never touch a RunDoc.
 
@@ -23,7 +25,8 @@ class RunDoc(StructuredNLDoc):
     ``scion://agent/<slug>``. Scion's API does not expose the execution run id
     (``Agent.RunID``/``PreviousRunIDs`` are ``json:"-"``), so only this internal
     identity is used. Documents written before ``intent_at``,
-    ``dispatch_confirmed_at`` and ``external_ref`` existed read with them empty.
+    ``dispatch_confirmed_at``, ``external_ref`` and ``limits_exceeded_reason``
+    existed read with them empty.
     """
 
     __references__ = ["task_id", "role_id"]
@@ -57,6 +60,8 @@ external_ref: ⸢rev•external_ref⸥
 ended_at: ⸢rev•ended_at⸥
 # in_progress | success | failure | aborted
 outcome: ⸢rev•outcome⸥
+# max_turns | max_duration when the run stopped with limits_exceeded, empty otherwise
+limits_exceeded_reason: ⸢rev•limits_exceeded_reason⸥
 # Closeout commit hash, empty until closeout completes
 commit_sha: ⸢rev•commit_sha⸥
 # e.g. system:deskops
@@ -97,6 +102,10 @@ _Summarize what this run attempted and its result._
     external_ref: str = Field(default="", description="External reference of the run, e.g. 'scion://agent/<slug>'.")
     ended_at: str = Field(default="", description="ISO 8601 timestamp when the run ended; empty while the run is in progress.")
     outcome: str = Field(default="in_progress", description="Run outcome: in_progress, success, failure, or aborted.")
+    limits_exceeded_reason: str = Field(
+        default="",
+        description="max_turns or max_duration when the run stopped with limits_exceeded (read from the agent's [LIMITS_EXCEEDED] log line); empty if not applicable or not recorded.",
+    )
     commit_sha: str = Field(
         default="", description="Git commit hash of the closeout commit linked to this run; empty until closeout completes."
     )
@@ -104,7 +113,7 @@ _Summarize what this run attempted and its result._
         default_factory=list, description="Semantic tags placed at the end, using namespaced forms such as 'system:deskops'."
     )
 
-    @field_validator("intent_at", "dispatch_confirmed_at", "external_ref", mode="before")
+    @field_validator("intent_at", "dispatch_confirmed_at", "external_ref", "limits_exceeded_reason", mode="before")
     @classmethod
     def _absent_means_empty(cls, value: object) -> object:
         """RunDocs written before these fields existed read them as empty, not as a validation error."""

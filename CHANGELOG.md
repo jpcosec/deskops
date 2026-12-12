@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `deskops dispatch reap`, ante un agente en `activity:limits_exceeded`, lee la línea `[LIMITS_EXCEEDED]` del log del agente por scion (`scion logs`, antes de borrarlo), imprime el motivo (`activity:limits_exceeded:max_turns` o `:max_duration`) y lo guarda en el RunDoc (`limits_exceeded_reason` en `deskops/models/run.py`); sin línea legible no añade sufijo ni motivo (`tests/test_dispatch.py`).
+
 - `dispatch reap` integra la rama del ejecutor con `.sldb` fuera de git (`.sldb/` en `.gitignore`): commitea el RunDoc salteando los paths ignorados y sin trackear, en vez de fallar con «paths are ignored» y dejar el `run.md` staged a medias (`tests/test_dispatch.py`).
 
 - `deskops closeout defer --task <id> --reason <why> [--ref <commit|path>]` defers a task to the drawer in one commit instead of closing it: the task moves to `desk/drawer/tasks/<id>.md` with status `deferred` (no `current_node`, no `history`; promoting it back stays `add task --from-drawer`), leaves the Board, and every other task whose `depends_on` named it (a macro citing it) loses that entry in the same commit. No evidence gates run; the commit subject carries `[skip ci]` and the trailers `Closeout-Mode: deferred`, `Closeout-Reason`, one `Closeout-Ref` per ref and `Drawer-Path` (`tests/test_closeout.py`).

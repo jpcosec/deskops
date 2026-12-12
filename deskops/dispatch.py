@@ -29,6 +29,7 @@ EXIT_SCION_ERROR = 6
 EXIT_WORKTREE = 8
 WORKTREES_DIR = ".worktrees"
 DONE_ACTIVITIES = ("completed", "blocked", "limits_exceeded")
+LIMITS_REASONS = ("max_turns", "max_duration")  # causes named by the agent's [LIMITS_EXCEEDED] log line
 FAILED_PHASES = ("error", "failed")  # an agent scion created that never got to run
 SCION_PYTEST_TMP = "/dev/shm/pytest-of-scion"  # patchable in tests
 
@@ -796,6 +797,48 @@ def _tester_queued(root: Path, task_id: str) -> bool:
     return False
 
 
+def _limits_reason_from_log(text: str) -> str:
+    """Cause named in the last ``[LIMITS_EXCEEDED]`` line of an agent log, or ""."""
+    reason = ""
+    for line in text.splitlines():
+        if "[LIMITS_EXCEEDED]" not in line:
+            continue
+        for candidate in LIMITS_REASONS:
+            if candidate in line:
+                reason = candidate
+    return reason
+
+
+def _scion_limits_reason(cfg: DispatchConfig, name: str) -> str:
+    """Why scion stopped ``name`` for a limit, read from its log before it is deleted."""
+    if cfg.runtime != "scion":
+        return ""
+    result = _scion(["scion", "logs", name, "--project", cfg.project, "-n", "1000"])
+    if result.returncode != 0:
+        return ""
+    return _limits_reason_from_log(result.stdout or "")
+
+
+def _record_limits_reason(root: Path, name: str, role: str, reason: str) -> None:
+    """Store ``reason`` in the RunDoc of ``name``; a missing or unreadable RunDoc is skipped."""
+    if not reason:
+        return
+    from deskops import doc_access
+    from deskops.models.run import RunDoc
+
+    path = root / _run_dir_for(name, role) / "run.md"
+    if not path.is_file():
+        return
+    try:
+        payload = doc_access.read_doc(path, RunDoc)
+        if payload.get("limits_exceeded_reason") == reason:
+            return
+        payload["limits_exceeded_reason"] = reason
+        doc_access.write_doc(root, path, RunDoc, payload)
+    except Exception as exc:  # noqa: BLE001 - recording the cause must not block the reap
+        print(f"aviso: no se pudo guardar el motivo de limits_exceeded de {name}: {exc}")
+
+
 def reap(root: Path, task_id: str) -> int:
     from deskops.runtime.scion import _scion_task_label
 
@@ -839,14 +882,17 @@ def reap(root: Path, task_id: str) -> int:
                 print(waiting)
                 busy = True
                 continue
+        # Read the cause before deleting the agent: its log goes away with it.
+        limits_reason = _scion_limits_reason(cfg, name) if reason == "activity:limits_exceeded" else ""
         step, code = _stop_and_delete(cfg, agent)
         if step:
             print(f"{name} {role} error:{code}")
             failed = True
             continue
+        _record_limits_reason(root, name, role, limits_reason)
         if cfg.runtime == "paseo":
             shutil.rmtree(f"/tmp/pytest-{name}", ignore_errors=True)
-        print(f"{name} {role} {reason}")
+        print(f"{name} {role} {reason}:{limits_reason}" if limits_reason else f"{name} {role} {reason}")
         reaped.add(name)
         if role == "executor":
             code, message = _integrate_branch(root, name, task_id)
