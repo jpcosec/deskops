@@ -319,3 +319,4 @@
 {"task_id": "task-integrate-por-lote-una-sola-integracion-por-desk-con-todo-lo-cerrado-pendiente-un-tip-una-suite-un-g", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-desk-migrate-adopta-o-quita-los-routinedoc-viejos-un-store-que-declara-deskops-models-routinedoc-no", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-un-documento-retirado-con-deskops-retire-no-vuelve-a-escribirse-en-el-siguiente-add-task-o-drawer-re", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-el-ci-de-deskops-vuelve-a-verde-y-baja-de-1h30-a-menos-de-20-minutos", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}

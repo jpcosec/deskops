@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T18:50:39Z'
+  at: '2026-12-12T19:34:53Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -12,7 +12,6 @@ scope: desk
 tasks:
 - desk/tasks/task-traderbot-y-sldb-migran-sus-task-type-viejos-con-deskops-desk-update-apply.md
 - desk/tasks/task-borrar-la-migracion-de-task-type-viejo-legacy-task-type-keys-y-migrate-task-types-y-sus-tests.md
-- desk/tasks/task-el-ci-de-deskops-vuelve-a-verde-y-baja-de-1h30-a-menos-de-20-minutos.md
 - desk/tasks/task-deskops-se-ordena-en-paquetes-por-capa-core-ops-runtime-operations-surfaces-con-contratos-de-imports.md
 - desk/tasks/task-verificar-fastmcp-call-generate-cli-inspect-e-install-contra-sldb-mcp-con-una-extension-de-deskops.md
 - desk/tasks/task-las-operaciones-de-deskops-se-definen-una-sola-vez-como-herramientas-mcp-en-una-extension-del-servid.md
@@ -95,7 +94,6 @@ _Generated from the task references above._
 
 - TraderBot y sldb migran sus task_type viejos con deskops desk update --apply [draft] - En los desks de TraderBot y sldb, `deskops desk update --apply` migro los task_type viejos y quedo commiteado; ninguna tarea de esos desks usa ya code/implementation/test/docs/spec/design/external sin prefijo task.
 - Borrar la migracion de task_type viejo (LEGACY_TASK_TYPE_KEYS y migrate_task_types) y sus tests [draft] - Se borra el camino de migracion de task_type del desk: en deskops/workspace.py LEGACY_TASK_TYPE_KEYS, _task_type_migration_plan, pending_task_type_migration, _task_type_migration_line y migrate_task_types; en deskops/cli/commands/desk.py el import y el uso de pending_task_type_migration (alrededor de las lineas 25 y 375) y la llamada a la migracion (alrededor de 452); y los tests que ejercitan esas funciones. Se conservan LEGACY_TASK_TYPE_MAP y canonical_task_type_name de deskops/models/task_types.py, porque los usan add task (deskops/services/tasks.py:102) y closeout (deskops/services/closure.py:1222); no son parte de esta tarea. TaskDoc generico sigue aceptando cualquier task_type como hoy (test_generic_task_doc_accepts_empty_legacy_or_any_task_type no cambia); lo unico que deja de existir es que desk update proponga o aplique la migracion. En docs/workflow-policy-reference.md (linea 75) se quita la parte 'and migrates legacy task_type strings (...)' y la oracion termina en 'registers them'.
-- El CI de deskops vuelve a verde y baja de 1h30 a menos de 20 minutos [draft] - El workflow tests de main pasa en 3.12 y 3.13 y tarda menos de 20 minutos.
 - deskops se ordena en paquetes por capa (core, ops, runtime, operations, surfaces) con contratos de imports [draft] - El código de deskops/ vive en cinco paquetes (core, ops, runtime, operations, surfaces) según la tabla de desk/drawer/plans/deskops-plugin-de-sldb/capas.md, y import-linter hace cumplir tres contratos: (1) core no importa ops, runtime, operations, surfaces ni subprocess; (2) runtime no importa ops, operations ni surfaces, y ops no importa operations ni surfaces; (3) surfaces importa solo operations y core.models.
 - Verificar fastmcp call, generate-cli, inspect e install contra sldb mcp con una extensión de deskops [draft] - Saber con una prueba real si las herramientas cliente de FastMCP v3 funcionan contra el servidor de sldb (SDK oficial mcp>=2.2) con una extensión de prueba de deskops, y qué limitaciones tienen.
 - Las operaciones de deskops se definen una sola vez como herramientas MCP en una extensión del servidor de sldb [draft] - Una sola capa de operaciones (deskops/operations) expuesta como herramientas MCP con la API de extensión de sldb (build_server, extensions), con su guard, niveles y señales; CLI, MCP y UI la consumen.
