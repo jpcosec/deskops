@@ -26,6 +26,7 @@ EXIT_BUSY = 3
 EXIT_ALIVE = 4
 EXIT_NO_ATTEMPTS = 5
 EXIT_SCION_ERROR = 6
+EXIT_DELIVERED = 7
 EXIT_WORKTREE = 8
 WORKTREES_DIR = ".worktrees"
 DONE_ACTIVITIES = ("completed", "blocked", "limits_exceeded")
@@ -569,9 +570,13 @@ def start(root: Path, role: str, task_id: str) -> int:
 
     run_dir = _run_dir_for(identity["name"], role)
     if (root / run_dir).exists():
+        if (root / run_dir / "result-summary.md").exists():
+            return _delivered(root, task_id, role, identity["name"])
         identity = scion_child_identity(task_path, role, 2)
         run_dir = _run_dir_for(identity["name"], role)
         if (root / run_dir).exists():
+            if (root / run_dir / "result-summary.md").exists():
+                return _delivered(root, task_id, role, identity["name"])
             print(f"sin intentos: {task_id} {role}")
             return EXIT_NO_ATTEMPTS
     name = identity["name"]
@@ -781,8 +786,8 @@ def _clean_scion_pytest_tmp(cfg: DispatchConfig, reaped: set[str]) -> bool:
     return True
 
 
-def _tester_queued(root: Path, task_id: str) -> bool:
-    """True when a dispatch-tester job of the task is pending or running, whatever the attempt."""
+def _kind_queued(root: Path, task_id: str, kind: str) -> bool:
+    """True when a job of ``kind`` for the task is pending or running, whatever the attempt."""
     from deskops import queue
 
     base = queue.queue_dir(root)
@@ -792,9 +797,29 @@ def _tester_queued(root: Path, task_id: str) -> bool:
                 job = queue._read_job(path)
             except (OSError, ValueError):
                 continue
-            if job.get("kind") == "dispatch-tester" and job.get("task_id") == task_id:
+            if job.get("kind") == kind and job.get("task_id") == task_id:
                 return True
     return False
+
+
+def _tester_queued(root: Path, task_id: str) -> bool:
+    return _kind_queued(root, task_id, "dispatch-tester")
+
+
+def _delivered(root: Path, task_id: str, role: str, name: str) -> int:
+    """An attempt left result-summary.md: its delivery is done, so no further attempt is launched.
+
+    Enqueues the reap (when the desk declares a dispatch-reap job and none is queued)
+    and exits with EXIT_DELIVERED, which is in no job's retry_exit_codes: the queue
+    must not retry the start that discovered the delivery.
+    """
+    print(f"entrega hecha: {name} ({role}) dejo result-summary.md; no se lanza otro intento de {task_id}")
+    if "dispatch-reap" in DeskConfig.load(root / "desk").queue_jobs and not _kind_queued(root, task_id, "dispatch-reap"):
+        from deskops import queue
+
+        queue.enqueue(root, "dispatch-reap", task_id, None)
+        print("encolado: dispatch-reap")
+    return EXIT_DELIVERED
 
 
 def _limits_reason_from_log(text: str) -> str:

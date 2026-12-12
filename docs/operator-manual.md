@@ -809,7 +809,11 @@ a `mode` (e.g. `bypass` for claude):
   the TaskDoc) and runs `scion start`; it prints `agente <name> run_dir <run_dir>`
   and exits with scion's code. The run_dir is `runs/subagents/exec-<name>` (the
   tester adds `-testing`); if it exists the attempt-2 identity is used, and if
-  that exists too it exits 5 (`sin intentos: <task> <role>`).
+  that exists too it exits 5 (`sin intentos: <task> <role>`). If an existing
+  attempt's run_dir already holds `result-summary.md`, the delivery is done: it
+  launches no further attempt, enqueues `dispatch-reap` (when declared and not
+  already queued) and exits 7 (`entrega hecha: ...`), which no seeded job
+  retries (`retry_exit_codes: [3]`).
 - **Worktree per executor.** `start executor` creates the branch
   `deskops/<name>` (from the local `integrate.branch`, `main` without an
   `integrate` block) and the worktree `<root>/.worktrees/<name>`, and adds

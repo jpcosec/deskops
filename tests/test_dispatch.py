@@ -214,6 +214,34 @@ def test_attempts_then_no_more(env: Env) -> None:
     assert len([c for c in env.calls() if c[0] == "start"]) == 2
 
 
+def test_start_attempt_2_not_launched_when_attempt_1_delivered(env: Env) -> None:
+    config_path = env.root / "desk" / "config.json"
+    config = json.loads(config_path.read_text())
+    config["queue_jobs"] = {
+        "dispatch-executor": {"run": ["true"], "timeout": 600, "retry_exit_codes": [3]},
+        "dispatch-reap": {"run": ["true"], "timeout": 600, "retry_exit_codes": [3]},
+    }
+    config_path.write_text(json.dumps(config))
+    first = env.cli("dispatch", "start", "executor", "--task", TASK)
+    assert first.returncode == 0, first.stdout + first.stderr
+    name = _start_call(env)[1]
+    (env.root / "runs" / "subagents" / f"exec-{name}" / "result-summary.md").write_text("done")
+    env.log.unlink()
+    result = env.cli("dispatch", "start", "executor", "--task", TASK)
+    assert result.returncode == 7, result.stdout + result.stderr
+    assert "entrega hecha" in result.stdout
+    assert not any(call[0] == "start" for call in env.calls())
+    pending = list((env.root / "runs" / "queue" / "pending").glob("*.json"))
+    assert len(pending) == 1
+    job = json.loads(pending[0].read_text())
+    assert job["kind"] == "dispatch-reap" and job["task_id"] == TASK
+    # A second start does not launch -a2 either, nor enqueue a second reap.
+    again = env.cli("dispatch", "start", "executor", "--task", TASK)
+    assert again.returncode == 7
+    assert not any(call[0] == "start" for call in env.calls())
+    assert len(list((env.root / "runs" / "queue" / "pending").glob("*.json"))) == 1
+
+
 def test_start_returns_scion_start_exit_code(env: Env) -> None:
     env.env["FAKE_SCION_START_CODE"] = "7"
     result = env.cli("dispatch", "start", "executor", "--task", TASK)
