@@ -7,6 +7,7 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `deskops dispatch reap` integra también la rama `deskops/<ejecutor>` de la tarea (intentos 1 y 2) aunque scion ya no liste al agente —p. ej. un reap anterior lo borró y falló antes de integrar—, con el mismo manejo de códigos que la integración normal (busy/conflicto) y encolando `dispatch-tester` como hoy; sin TaskDoc legible no deriva identidad y salta la rama (`deskops/dispatch.py`; `tests/test_reap_orphan_branch.py`).
 - `deskops dispatch start`, cuando el run_dir de un intento ya tiene `result-summary.md`, no lanza el intento siguiente (-a2): imprime `entrega hecha: ...`, encola `dispatch-reap` (si está declarado y no hay uno encolado para la tarea) y sale con 7 (`EXIT_DELIVERED`), fuera de los `retry_exit_codes: [3]` sembrados, así la cola no reintenta ese start (`deskops/dispatch.py`; `tests/test_dispatch.py`).
 - `deskops about` y el FAQ nombran cada carpeta de `desk/` y para qué sirve —incluida `desk/hitl/`, solo para el humano—, desde el dato `DESK_FOLDERS` de `deskops/about.py` (un test lo mantiene igual a las carpetas que declara `desk_declaration.yaml` más `lifecycle/` y `hitl/`); `deskops doctor` añade una alerta por cada entrada de `desk/hitl/` que no es para el humano según el criterio declarado como dato (`HITL_FOR_HUMAN_SUFFIXES`: solo una nota Markdown en el nivel superior; una bandeja de agente o un artefacto `.json`/`.log` alerta, sin mover ni borrar nada; los borradores van al drawer) (`tests/test_doctor_alerts.py`, `tests/test_cli.py`).
 

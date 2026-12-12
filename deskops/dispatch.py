@@ -871,6 +871,7 @@ def reap(root: Path, task_id: str) -> int:
     label = _scion_task_label(task_id)  # no TaskDoc read: the task may be closed already
     alive = 0
     reaped: set[str] = set()
+    alive_names: set[str] = set()  # listados y no cosechados: nunca se integran como huérfanos
     failed = False
     conflict = False
     busy = False
@@ -893,6 +894,7 @@ def reap(root: Path, task_id: str) -> int:
             reason = "result-summary"
         if not reason:
             print(f"{name} {role} vivo")
+            alive_names.add(name)
             alive += 1
             if role == "tester":
                 tester_alive = True
@@ -900,11 +902,13 @@ def reap(root: Path, task_id: str) -> int:
         if role == "executor":
             if reason == "result-summary" and phase == "running" and activity not in ("completed", "stopped", "exited"):
                 print(f"en espera: {name} sigue vivo")
+                alive_names.add(name)
                 busy = True
                 continue
             waiting = _dirty_worktree_message(root, name)
             if waiting:
                 print(waiting)
+                alive_names.add(name)
                 busy = True
                 continue
         # Read the cause before deleting the agent: its log goes away with it.
@@ -912,6 +916,7 @@ def reap(root: Path, task_id: str) -> int:
         step, code = _stop_and_delete(cfg, agent)
         if step:
             print(f"{name} {role} error:{code}")
+            alive_names.add(name)
             failed = True
             continue
         _record_limits_reason(root, name, role, limits_reason)
@@ -929,6 +934,32 @@ def reap(root: Path, task_id: str) -> int:
                 conflict = True
             else:
                 integrated = True
+    # Huérfanas: un reap anterior pudo borrar al agente y fallar (p. ej. index.lock)
+    # antes de integrar, dejando la rama deskops/<ejecutor> con commits fuera de la
+    # base y ningún agente que scion liste. Sin TaskDoc legible no hay identidad que
+    # derivar y la rama no se puede atribuir a esta tarea: se salta.
+    orphan_names: list[str] = []
+    try:
+        from deskops.runtime.scion import scion_child_identity
+
+        task_path = _task_path(root, task_id)
+        orphan_names = [scion_child_identity(task_path, "executor", attempt)["name"] for attempt in (1, 2)]
+    except Exception:  # noqa: BLE001 - derivar la identidad no debe bloquear el reap
+        orphan_names = []
+    for name in orphan_names:
+        if name in reaped or name in alive_names:
+            continue
+        if not _branch_exists(root, _agent_branch(name)):
+            continue
+        code, message = _integrate_branch(root, name, task_id)
+        if message:
+            print(f"{name} {message}")
+        if code == EXIT_BUSY:
+            busy = True
+        elif code:
+            conflict = True
+        elif "integrado" in message:
+            integrated = True
     if integrated and not tester_alive and "dispatch-tester" in DeskConfig.load(root / "desk").queue_jobs and not _tester_queued(root, task_id):
         from deskops import queue
 
