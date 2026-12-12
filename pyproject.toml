@@ -31,6 +31,11 @@ include = ["deskops*"]
 deskops = ["spec/**/*.yaml", "data/faq.md", "data/templates/**/*", "data/lifecycle/**/*", "data/rules/**/*", "data/views/**/*", "data/desk_declaration.yaml"]
 
 [tool.pytest.ini_options]
+# Full-suite rule (machine-independent, versioned on purpose): run the whole suite on a
+# machine with at least `queue_min_available_gb` free (desk/config.json) and at most 4
+# xdist workers (`-n 4`); the concrete host and any machine paths belong in the
+# unversioned desk/config.local.json, never here. Measure per-worker RSS growth with
+# `--rss-report=<path>` (tests/conftest.py); the -n 4 total must stay under 3 GB.
 pythonpath = ["."]
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]

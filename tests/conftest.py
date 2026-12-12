@@ -45,6 +45,53 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=False,
         help="Rewrite the committed golden output fixtures from the current behavior.",
     )
+    parser.addoption(
+        "--rss-report",
+        nargs="?",
+        const="rss-report.jsonl",
+        default=None,
+        metavar="PATH",
+        help="Measure per-test RSS growth (VmRSS at each test teardown) and append JSONL rows to PATH.",
+    )
+
+
+def _rss_mb() -> float:
+    """Current VmRSS of this process in MB (Linux); ru_maxrss fallback elsewhere."""
+    try:
+        for line in Path("/proc/self/status").read_text(encoding="utf-8").splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) / 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    import resource
+
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+
+
+_RSS_ROWS: list[tuple[str, float]] = []
+
+
+def pytest_runtest_teardown(item: pytest.Item) -> None:
+    if item.config.getoption("rss_report") is not None:
+        _RSS_ROWS.append((item.nodeid, _rss_mb()))
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    path = session.config.getoption("rss_report")
+    if path is None or not _RSS_ROWS:
+        return
+    import json
+
+    peak = max(rss for _, rss in _RSS_ROWS)
+    previous = 0.0
+    rows = []
+    for nodeid, rss in _RSS_ROWS:
+        rows.append({"nodeid": nodeid, "rss_mb": round(rss, 1), "growth_mb": round(rss - previous, 1), "pid": os.getpid()})
+        previous = rss
+    with Path(path).open("a", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row) + "\n")
+        handle.write(json.dumps({"summary": True, "pid": os.getpid(), "tests": len(rows), "final_mb": round(rows[-1]["rss_mb"], 1), "peak_mb": round(peak, 1)}) + "\n")
 
 
 @pytest.fixture(autouse=True)
@@ -66,17 +113,21 @@ def _isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return home
 
 
-@pytest.fixture(autouse=True)
-def _clear_global_caches():
-    """Empty the process-global sldb and deskops caches after each test.
+def _clear_global_caches_now() -> None:
+    """Empty every process-global cache keyed by a test's throwaway store.
 
-    Without it a whole-suite run in one process keeps every test's store alive and grows to GBs.
+    The doc_access caches added after the autouse fixture existed
+    (_MODEL_BASES/_INDEXED_PAYLOADS, c9e179245) and the service caches keyed by
+    per-test paths (_TARGET_IDENTITIES/_ATOM_STEMS) must be listed here too:
+    an unlisted cache keeps each test's store payloads alive for the whole
+    worker process, which is how a -n 4 run reached ~6 GB of RSS.
     """
-    yield
     from sldb.cli import alert_sink
     from sldb.store import built_cache, io as store_io, runtime_cache
 
     from deskops import doc_access
+    from deskops.services import atoms as atoms_service
+    from deskops.services import closure as closure_service
 
     runtime_cache.invalidate_runtime_cache()
     store_io.invalidate_index_cache()
@@ -85,6 +136,20 @@ def _clear_global_caches():
     doc_access._DOC_PAYLOADS.clear()
     doc_access._READ_HASHES.clear()
     doc_access._INDEX_ENTRIES.clear()
+    doc_access._MODEL_BASES.clear()
+    doc_access._INDEXED_PAYLOADS.clear()
+    closure_service._TARGET_IDENTITIES.clear()
+    atoms_service._ATOM_STEMS.clear()
+
+
+@pytest.fixture(autouse=True)
+def _clear_global_caches():
+    """Empty the process-global sldb and deskops caches after each test.
+
+    Without it a whole-suite run in one process keeps every test's store alive and grows to GBs.
+    """
+    yield
+    _clear_global_caches_now()
 
 
 def _git(root: Path, *argv: str) -> None:
