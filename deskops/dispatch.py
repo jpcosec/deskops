@@ -334,14 +334,33 @@ def _run_store_paths(root: Path, name: str) -> list[str]:
     return [rel for rel in (*_STORE_RUN_PATHS, *run_docs) if (root / rel).exists()]
 
 
+def _committable_store_paths(root: Path, paths: list[str]) -> list[str]:
+    """``paths`` minus the ignored-and-untracked ones: a repo that keeps ``.sldb`` fuera
+    de git (``.sldb/`` in .gitignore, store.yaml never tracked) must not be force-versioned
+    by reap, and ``git add`` on such a path fails the whole commit ("paths are ignored"),
+    leaving the run.md half-staged. Tracked files stay committable even when a pattern
+    also matches them."""
+    if not paths:
+        return paths
+    tracked = _git(root, "ls-files", "--", *paths)
+    ignored = _git(root, "check-ignore", "--", *paths)
+    if tracked.returncode != 0 or ignored.returncode not in (0, 1):
+        return paths
+    tracked_paths = set(tracked.stdout.splitlines())
+    ignored_paths = set(ignored.stdout.splitlines())
+    return [p for p in paths if p in tracked_paths or p not in ignored_paths]
+
+
 def _commit_run_store(root: Path, names: list[str]) -> str:
     """Commit, with pathspec, the RunDoc store files and run.md of ``names`` that are still uncommitted.
 
     Returns "" on success or nothing to do, else the git error. Other dirty files are untouched.
+    Ignored-and-untracked paths (``.sldb`` fuera de git) are skipped, not force-added.
     """
     paths: list[str] = []
     for name in names:
         paths += [p for p in _run_store_paths(root, name) if p not in paths]
+    paths = _committable_store_paths(root, paths)
     if not paths:
         return ""
     dirty = _git(root, "status", "--porcelain", "--", *paths)

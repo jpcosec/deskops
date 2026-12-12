@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `dispatch reap` integra la rama del ejecutor con `.sldb` fuera de git (`.sldb/` en `.gitignore`): commitea el RunDoc salteando los paths ignorados y sin trackear, en vez de fallar con «paths are ignored» y dejar el `run.md` staged a medias (`tests/test_dispatch.py`).
+
 - `deskops closeout defer --task <id> --reason <why> [--ref <commit|path>]` defers a task to the drawer in one commit instead of closing it: the task moves to `desk/drawer/tasks/<id>.md` with status `deferred` (no `current_node`, no `history`; promoting it back stays `add task --from-drawer`), leaves the Board, and every other task whose `depends_on` named it (a macro citing it) loses that entry in the same commit. No evidence gates run; the commit subject carries `[skip ci]` and the trailers `Closeout-Mode: deferred`, `Closeout-Reason`, one `Closeout-Ref` per ref and `Drawer-Path` (`tests/test_closeout.py`).
 
 - The task lifecycle is sldb's state machine (`TaskDoc.__state_machine__`): `deskops advance` takes the edge with sldb's `take_transition` (rules, `sets`, `current_node`, `history` and the write in one call) and `lifecycle.advance` is gone. sldb refuses any other write that moves `current_node` or `history`, and CI runs `sldb edges states-check` over the pushed range. `closeout supersede` and `resolved-by` no longer write a closing status and history into the task they delete: the closing commit's trailers record the mode, and a task with undeclared legacy keys closes without `desk update`. Requires `structuredLanguageDB>=0.1.16`.

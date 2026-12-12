@@ -627,6 +627,26 @@ def test_start_commits_the_run_md_with_the_rundoc_and_the_store_gate_passes(env:
             _git(env.root, "cat-file", "-e", f"HEAD:{path.rstrip('/') or '.'}")
 
 
+def test_reap_integrates_when_sldb_is_gitignored(env: Env) -> None:
+    # `.sldb/` fuera de git: store.yaml is ignored and untracked, so committing the
+    # RunDoc pathspec must skip it instead of failing with "paths are ignored" and
+    # leaving the executor branch unintegrated (cherry-pick by hand).
+    (env.root / ".gitignore").write_text(".sldb/\n.sldb_cache/\n")
+    _git(env.root, "add", ".gitignore", "desk")
+    _git(env.root, "commit", "-q", "-m", "desk sin .sldb")
+    name = _start_executor(env)
+    assert _git(env.root, "ls-files", ".sldb/store.yaml") == ""  # not force-versioned
+    assert _git(env.root, "show", "--name-only", "--format=", "HEAD") != ""
+    worktree = env.root / ".worktrees" / name
+    sha = _commit_in(worktree, "mine.txt", "m")
+    _finished(env, name)
+    result = env.cli("dispatch", "reap", "--task", TASK)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _git(env.root, "rev-parse", "main") == sha
+    assert (env.root / "mine.txt").is_file()
+    assert not worktree.exists()
+
+
 def test_reap_names_the_files_when_local_changes_block_the_pick(env: Env) -> None:
     _git(env.root, "add", ".sldb", "desk")
     _git(env.root, "commit", "-q", "-m", "desk")
