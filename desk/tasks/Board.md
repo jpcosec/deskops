@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T02:16:31Z'
+  at: '2026-12-12T03:07:39Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -61,7 +61,6 @@ tasks:
 - desk/tasks/task-about-faq-y-doctor-documentan-cada-carpeta-del-desk-incluida-hitl-y-doctor-avisa-si-hitl-tiene-archi.md
 - desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
 - desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md
-- desk/tasks/task-deskops-edit-task-solo-toca-el-campo-pedido-no-vacia-tags-ni-deja-archivos-de-lifecycle-sin-commitea.md
 - desk/tasks/task-el-indice-de-corridas-se-puede-consultar-entre-maquinas-y-una-corrida-lanzada-fuera-de-dispatch-se-p.md
 - desk/tasks/task-queue-job-set-puede-crear-un-kind-nuevo-y-el-tope-de-intentos-de-review-avisa-en-vez-de-salir-en-sil.md
 - desk/tasks/task-la-compuerta-de-evidencia-de-closeout-acepta-los-tests-del-toolchain-del-repo-no-solo-py-bajo-tests.md
@@ -164,7 +163,6 @@ _Generated from the task references above._
 - about, faq y doctor documentan cada carpeta del desk, incluida hitl/, y doctor avisa si hitl/ tiene archivos de agentes [draft] - `deskops about` y `deskops faq` describen cada carpeta de desk/ (incluida hitl/), con el criterio de «para el humano» declarado como dato, y doctor emite una alerta cuando desk/hitl/ contiene archivos que no son para el humano.
 - Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
 - Borrar las referencias de ReviewDoc a tareas que ya no existen en el desk de deskops [draft] - Las aristas subject y references rotas salen de desk/reviews/ y de las tareas que las citan, usando la CLI de deskops, y `sldb edges unresolved` deja de listarlas en este checkout.
-- deskops edit task solo toca el campo pedido: no vacía tags ni deja archivos de lifecycle sin commitear [draft] - Editar un campo de una tarea cambia solo ese campo (tags intactos, y reponer tags funciona), y un edit no deja archivos de lifecycle sin commitear ni reescribe modelos sin decirlo.
 - El índice de corridas se puede consultar entre máquinas y una corrida lanzada fuera de dispatch se puede registrar [draft] - El índice de corridas (qué corrió, para qué tarea, en qué máquina/estado) es consultable desde otra máquina o está versionado, y hay un comando para registrar una corrida externa asociándola a una tarea.
 - queue job set puede crear un kind nuevo y el tope de intentos de review avisa en vez de salir en silencio [draft] - `deskops queue job set <kind-nuevo> …` crea la entrada validándola como QueueJob, el manual lo dice, y agotar --max-attempts en review termina con un mensaje que nombra el tope y cómo seguir (--force o subir el tope).
 - La compuerta de evidencia de closeout acepta los tests del toolchain del repo, no solo .py bajo tests/ [draft] - La compuerta acepta tests de otros toolchains declarados por el desk (p. ej. *_test.clj[cs] bajo test/, patrón en config) y resolved-by acepta la evidencia de Validation de una task.docs además de un --test.
