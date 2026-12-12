@@ -560,14 +560,14 @@ class ReviewService:
     ) -> Path | None:
         attempts = self._key_attempts(key)
         prior = [attempt for attempt in attempts if attempt.parent.name == input_sha256]
-        if prior and any(_technical_ok(attempt) for attempt in prior) and not force:
-            return None  # unchanged input already reviewed
         good = sum(1 for attempt in attempts if _technical_ok(attempt))
-        if not prior and good >= max_attempts and not force:
+        if good >= max_attempts and not force:
             raise DomainError(
                 f"{key}: {good} intentos ya; tope --max-attempts {max_attempts} "
-                "(usa --force con --reason si el input cambió de verdad)"
+                "(usa --force con --reason para re-revisar o sube --max-attempts)"
             )
+        if prior and any(_technical_ok(attempt) for attempt in prior) and not force:
+            return None  # unchanged input already reviewed
         out = self._evidence_root(run_name) / key / input_sha256 / f"attempt-{len(prior) + 1}"
         out.mkdir(parents=True, exist_ok=True)
         return out

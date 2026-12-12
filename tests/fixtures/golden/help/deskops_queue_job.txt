@@ -1,11 +1,12 @@
 usage: deskops queue job [-h] {set} ...
 
-Edit the queue_jobs declared in desk/config.json.
+Edit a queue_jobs entry in desk/config.json; an undeclared kind is created.
 
 positional arguments:
   {set}
     set       Set one field (run, timeout, retry_exit_codes) of a queue job in
-              desk/config.json.
+              desk/config.json; an undeclared kind is created and validated as
+              a whole.
 
 options:
   -h, --help  show this help message and exit

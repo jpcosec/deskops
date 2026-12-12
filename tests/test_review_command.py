@@ -386,6 +386,30 @@ def test_third_good_attempt_on_the_same_key_fails_without_force(
     assert _pi_calls(log) == 2
 
 
+def test_unchanged_input_at_the_cap_warns_without_running_another_review(
+    lifecycle_desk: Path, fake_pi: tuple[Path, Path]
+) -> None:
+    root = lifecycle_desk
+    _add_task(root, title="X")
+    log = fake_pi[1]
+
+    assert _deskops(root, "review", "preflight", "task-x", "--run", "test-run").returncode == 0
+    assert _deskops(root, "edit", "task", "task-x", "goal", "goal changed").returncode == 0
+    assert _deskops(root, "review", "preflight", "task-x", "--run", "test-run").returncode == 0
+    assert _pi_calls(log) == 2
+
+    # Same input again, but the key already has the default cap (2) of good attempts:
+    # it must warn naming the cap and how to continue, not exit silently as "unchanged".
+    third = _deskops(root, "review", "preflight", "task-x", "--run", "test-run")
+    combined = third.stdout + third.stderr
+    assert third.returncode == 1, combined
+    assert "tope --max-attempts 2" in combined
+    assert "--force con --reason" in combined
+    assert "sube --max-attempts" in combined
+    assert _pi_calls(log) == 2
+    assert len(_attempt_dirs(root, "task-x/preflight")) == 2
+
+
 def test_transport_failure_leaves_technical_failure_and_incomplete(
     lifecycle_desk: Path, fake_pi: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:

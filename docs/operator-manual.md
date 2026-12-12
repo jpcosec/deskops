@@ -699,6 +699,10 @@ Declare job kinds in `desk/config.json`:
 - Edit a job with `deskops queue job set <job> <field> <value> --root .` (for example
   `deskops queue job set dispatch-reap retry_exit_codes '[3]' --root .`): the value is JSON or a
   plain string, the job is validated and only that entry of `desk/config.json` changes.
+  A kind that is not declared yet is created by `job set` (for example
+  `deskops queue job set dispatch-new run '["sh", "-c", "..."]' --root .`), validated as a whole
+  `QueueJob`, so a new kind must start with the required `run` field; an entry that does not
+  validate is rejected and `desk/config.json` is left untouched.
 - `queue_min_available_gb` (default 8) and `queue_max_psi_avg60` (default 10)
   are the memory gates: `queue run` leaves the job pending and prints
   `en espera: ...` when `MemAvailable` is below the first or the `some avg60`
@@ -1633,7 +1637,11 @@ See [the source atom](../desk/atoms/workflow-model/atom-review-status-preserves-
 
 `--max-attempts` (default 2) caps the good
 attempts per key; `--force --reason` is the only way to re-review a key whose
-input already has a good attempt. A transport failure (non-zero exit, timeout,
+input already has a good attempt. Reaching the cap ends the command with an
+error naming the cap instead of silently skipping the review: use
+`--force --reason` to re-review, or raise `--max-attempts`. Below the cap, an
+unchanged input is still reported as `unchanged` without calling the model.
+A transport failure (non-zero exit, timeout,
 or output without `REFORMULACION`) is recorded with `technical_ok: false` and a
 `verdict: incomplete` / `reason: technical` receipt, kept separate from
 comprehension findings.

@@ -30,6 +30,30 @@ def test_job_set_changes_only_that_job(lifecycle_desk: Path) -> None:
     assert DeskConfig.load(desk / "desk").queue_jobs["dispatch-reap"].retry_exit_codes == [3]
 
 
+def test_job_set_creates_a_new_kind(lifecycle_desk: Path) -> None:
+    desk = lifecycle_desk
+    _configure(desk, {"a": _sh("true")})
+    before = _read(desk)
+    result = _cli(desk, "queue", "job", "set", "dispatch-new", "run", '["sh", "-c", "true"]', "--root", ".")
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert result.stdout.strip() == 'dispatch-new.run = ["sh", "-c", "true"]'
+    after = _read(desk)
+    assert after["queue_jobs"]["dispatch-new"] == {"run": ["sh", "-c", "true"]}
+    assert after["queue_jobs"]["a"] == before["queue_jobs"]["a"]
+    assert DeskConfig.load(desk / "desk").queue_jobs["dispatch-new"].run == ["sh", "-c", "true"]
+
+    result = _cli(desk, "queue", "job", "set", "dispatch-new", "timeout", "600", "--root", ".")
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert _read(desk)["queue_jobs"]["dispatch-new"] == {"run": ["sh", "-c", "true"], "timeout": 600}
+
+    # An incomplete new kind (QueueJob requires `run`) is rejected and leaves the file untouched.
+    raw = (desk / "desk" / "config.json").read_text(encoding="utf-8")
+    bad = _cli(desk, "queue", "job", "set", "incomplete", "timeout", "5", "--root", ".")
+    assert bad.returncode == 2, bad.stdout + bad.stderr
+    assert (desk / "desk" / "config.json").read_text(encoding="utf-8") == raw
+    assert "incomplete" not in _read(desk)["queue_jobs"]
+
+
 def test_job_set_rejects_bad_input_and_leaves_file(lifecycle_desk: Path) -> None:
     desk = lifecycle_desk
     _configure(desk, {"a": _sh("true")})

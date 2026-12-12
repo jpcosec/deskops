@@ -285,7 +285,8 @@ def set_job_field(root: Path, job: str, field: str, raw_value: str) -> str:
     """Set one field of a queue_jobs entry in ``desk/config.json``; nothing else in the file changes.
 
     ``raw_value`` is parsed as JSON (``[3]``, ``600``, ``["sh", "-c", "x"]``) and falls back to a plain string.
-    The edited config must still validate as a DeskConfig, otherwise the file is left untouched.
+    An undeclared kind is created: the resulting entry must validate as a QueueJob (so a new kind
+    starts with ``run``), otherwise the file is left untouched.
     """
     from pydantic import ValidationError
 
@@ -298,25 +299,36 @@ def set_job_field(root: Path, job: str, field: str, raw_value: str) -> str:
         data = json.loads(config_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         raise UsageError(f"desk/config.json is not valid JSON: {exc.msg}") from exc
-    jobs = data.get("queue_jobs") if isinstance(data, dict) else None
-    if not isinstance(jobs, dict) or job not in jobs or not isinstance(jobs[job], dict):
-        declared = ", ".join(sorted(jobs)) if isinstance(jobs, dict) else "(none)"
-        raise UsageError(f"Unknown queue job '{job}' in desk/config.json. Declared: {declared or '(none)'}")
+    if not isinstance(data, dict):
+        raise UsageError("desk/config.json is not a JSON object")
+    jobs = data.get("queue_jobs")
+    if jobs is None:
+        jobs = {}
+    elif not isinstance(jobs, dict):
+        raise UsageError("queue_jobs in desk/config.json is not an object")
     fields = sorted(QueueJob.model_fields)
     if field not in fields:
         raise UsageError(f"Unknown queue job field '{field}'. Valid fields: {', '.join(fields)}")
+    existing = jobs.get(job)
+    if existing is None:
+        updated: dict[str, Any] = {}
+    elif isinstance(existing, dict):
+        updated = dict(existing)
+    else:
+        raise UsageError(f"Queue job '{job}' in desk/config.json is not an object")
     try:
         value = json.loads(raw_value)
     except json.JSONDecodeError:
         value = raw_value
-    updated = dict(jobs[job])
     updated[field] = value
     try:
         QueueJob.model_validate(updated)
     except ValidationError as exc:
         first = exc.errors()[0]
-        raise UsageError(f"Invalid value for {job}.{field}: {first['msg']}") from exc
+        loc = ".".join(str(part) for part in first["loc"]) or field
+        raise UsageError(f"Invalid value for {job}.{loc}: {first['msg']}") from exc
     jobs[job] = updated
+    data["queue_jobs"] = jobs
     config_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return f"{job}.{field} = {json.dumps(value, ensure_ascii=False)}"
 

@@ -6,7 +6,8 @@ positional arguments:
   {add,run,job,list}
     add               Enqueue one job of a kind declared in queue_jobs.
     run               Run at most one pending job (all of them with --all).
-    job               Edit the queue_jobs declared in desk/config.json.
+    job               Edit a queue_jobs entry in desk/config.json; an
+                      undeclared kind is created.
     list              List queued jobs grouped by state.
 
 options:

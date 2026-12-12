@@ -851,7 +851,7 @@ Examples:
         ),
         Command(
             path=("queue", "job"),
-            help="Edit the queue_jobs declared in desk/config.json.",
+            help="Edit a queue_jobs entry in desk/config.json; an undeclared kind is created.",
             args=(),
             handler="deskops.queue:QueueCLI",
             mutates=True,
@@ -859,9 +859,9 @@ Examples:
         ),
         Command(
             path=("queue", "job", "set"),
-            help="Set one field (run, timeout, retry_exit_codes) of a queue job in desk/config.json.",
+            help="Set one field (run, timeout, retry_exit_codes) of a queue job in desk/config.json; an undeclared kind is created and validated as a whole.",
             args=(
-                A("job", help="Job kind declared in queue_jobs"),
+                A("job", help="Job kind in queue_jobs, or a new kind to create"),
                 A("field", help="Field of the job: run, timeout or retry_exit_codes"),
                 A("value", help="JSON value (e.g. '[3]', 600, '[\"sh\", \"-c\", \"x\"]'); anything else is a string"),
                 ROOT_ARG,
