@@ -999,10 +999,11 @@ named in the receipt. Suitable as a local pre-commit hook:
         ),
         Command(
             path=("integrate",),
-            help="Run the gates of a closed task in a clean copy and push its code commit and closing tip.",
+            help="Run the gates of a closed task, or of every closed task in a Board phase (--phase), in a clean copy and push.",
             args=(
                 A("--task", default=None, help="Closed task id"),
                 A("--task-from-env", action="store_true", help="Take the task id from $DESKOPS_TASK_ID"),
+                A("--phase", default=None, help="Board phase id: integrate all its closed tasks in one pass"),
                 A("--dry-run", action="store_true", help="Run every gate but print the pushes instead of running them"),
                 ROOT_ARG,
             ),
@@ -1012,6 +1013,7 @@ named in the receipt. Suitable as a local pre-commit hook:
 Examples:
   deskops integrate --task task-x --root . --dry-run
   deskops integrate --task-from-env --root .
+  deskops integrate --phase p1 --root .
 """.strip(),
             raw_text=True,
         ),

@@ -152,6 +152,58 @@ def _events(root: Path) -> list[str]:
     return (root / "runs" / "hooks" / "events.log").read_text(encoding="utf-8").splitlines()
 
 
+PHASE = "p1"
+TASK2 = "task-bar"
+
+
+def _phase_repo(root: Path, *, close_second: bool = True) -> str:
+    """Second closed task on top of TASK plus a Board phase declaring both tasks; returns the phase tip.
+
+    The second task closes the synthetic way ``load_closed_task`` reads: its recorded version names the
+    code commit in ``references`` and a ``closeout: task-bar`` commit deletes its document. With
+    ``close_second=False`` the document stays live and unclosed instead.
+    """
+    _write(root / "feature2.py", "VALUE = 2\n")
+    _git(root, "add", "feature2.py")
+    _git(root, "commit", "-q", "-m", "feature2")
+    code2 = _git(root, "rev-parse", "HEAD")
+    _write(
+        root / "desk" / "tasks" / f"{TASK2}.md",
+        f"---\nid: {TASK2}\nreferences:\n- {code2}\n---\n\n# Bar\n",
+    )
+    _git(root, "add", "desk/tasks")
+    _git(root, "commit", "-q", "-m", f"record {TASK2}")
+    board = root / "desk" / "tasks" / "Board.md"
+    text = board.read_text(encoding="utf-8")
+    assert "phases: []" in text
+    marker = root.parent / "fase-marker.txt"
+    phases = (
+        "phases:\n"
+        f"- id: {PHASE}\n"
+        "  tasks:\n"
+        f"  - {TASK}\n"
+        f"  - desk/tasks/{TASK2}.md\n"
+        "  integration:\n"
+        "    validation:\n"
+        f'    - sh -c "echo fase >> {marker}"\n'
+        '    closing_commit: "phase: p1 integracion"\n'
+    )
+    board.write_text(text.replace("phases: []", phases.rstrip("\n")), encoding="utf-8")
+    _git(root, "add", "desk/tasks/Board.md")
+    if close_second:
+        _git(root, "rm", "-q", f"desk/tasks/{TASK2}.md")
+        _git(root, "commit", "-q", "-m", f"closeout: {TASK2}")
+    else:
+        _git(root, "commit", "-q", "-m", f"board phase with {TASK2} open")
+    return _git(root, "rev-parse", "HEAD")
+
+
+def _integrate_phase(root: Path, *extra: str) -> subprocess.CompletedProcess[str]:
+    tmp = root.parent / "tmpdir"
+    tmp.mkdir(exist_ok=True)
+    return _cli(root, "integrate", "--phase", PHASE, "--root", ".", *extra, env={"TMPDIR": str(tmp)}, check=False)
+
+
 def test_green_gates_push_code_and_tip(closed: Path, tmp_path: Path) -> None:
     root = closed
     tip = _git(root, "rev-parse", "HEAD")
@@ -338,6 +390,8 @@ def test_missing_integrate_field_exits_2(closed: Path, tmp_path: Path) -> None:
         ([], {}),
         (["--task", TASK, "--task-from-env"], {"DESKOPS_TASK_ID": TASK}),
         (["--task-from-env"], {"DESKOPS_TASK_ID": ""}),
+        (["--phase", PHASE, "--task", TASK], {}),
+        (["--phase", PHASE, "--task-from-env"], {"DESKOPS_TASK_ID": TASK}),
     ],
 )
 def test_task_selection_errors_exit_2(closed: Path, argv: list[str], env: dict[str, str]) -> None:
@@ -671,3 +725,68 @@ def test_integrate_keeps_failed_not_in_origin(closed: Path) -> None:
     assert job.exists()
     assert not (root / "runs" / "queue" / "done" / "job-new.json").exists()
     assert (root / "runs" / "queue" / "logs" / "job-new.log").read_text(encoding="utf-8") == "fallo: suite\n"
+
+
+# --- integrate --phase: la unidad de integracion es la fase del Board ---------------------
+
+
+def test_phase_dry_run_runs_one_suite_one_validation_and_one_push(closed: Path) -> None:
+    root = closed
+    tip = _phase_repo(root)
+    before = _remote_head(root)
+    suite_marker = root.parent / "suite-marker.txt"
+    _configure(root, suite=["sh", "-c", f"echo suite >> {suite_marker}"])
+    result = _integrate_phase(root, "--dry-run")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert suite_marker.read_text(encoding="utf-8").splitlines() == ["suite"]
+    assert (root.parent / "fase-marker.txt").read_text(encoding="utf-8").splitlines() == ["fase"]
+    pushes = [line for line in result.stdout.splitlines() if line.startswith("dry-run: git push origin")]
+    assert len(pushes) == 1
+    assert "commit de cierre de fase:" in result.stdout
+    assert pushes[0].split()[4].split(":")[1] == BRANCH
+    assert _remote_head(root) == before
+    assert f" {PHASE} integrate dry-run " in _events(root)[-1]
+    assert _leftovers(root) == []
+    assert tip != before
+
+
+def test_phase_pushes_one_closing_commit_holding_both_code_commits(closed: Path) -> None:
+    root = closed
+    tip = _phase_repo(root)
+    suite_marker = root.parent / "suite-marker.txt"
+    _configure(root, suite=["sh", "-c", f"echo suite >> {suite_marker}"])
+    result = _integrate_phase(root)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert suite_marker.read_text(encoding="utf-8").splitlines() == ["suite"]
+    head = _remote_head(root)
+    assert head and head != tip
+    remote = root.parent / "remote.git"
+    assert _git(remote, "log", "-1", "--format=%s", head) == "phase: p1 integracion"
+    assert _git(remote, "rev-parse", f"{head}^") == tip
+    for code in (_find(root, "feature"), _find(root, "feature2")):
+        assert _git(remote, "merge-base", "--is-ancestor", code, head) == ""
+    assert result.stdout.strip().splitlines()[-1].endswith(f" {head[:12]} en {BRANCH}")
+    assert _events(root)[-1].endswith(f" {PHASE} integrate ok {head[:12]}")
+    assert _leftovers(root) == []
+
+
+def test_phase_with_an_open_task_fails_clearly_before_any_gate(closed: Path) -> None:
+    root = closed
+    _phase_repo(root, close_second=False)
+    before = _remote_head(root)
+    suite_marker = root.parent / "suite-marker.txt"
+    _configure(root, suite=["sh", "-c", f"echo suite >> {suite_marker}"])
+    result = _integrate_phase(root)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert PHASE in result.stdout and TASK2 in result.stdout and "no esta cerrada" in result.stdout
+    assert _remote_head(root) == before
+    assert not suite_marker.exists()
+    assert list((root.parent / "tmpdir").iterdir()) == []
+
+
+def test_undeclared_phase_exits_2(closed: Path) -> None:
+    root = closed
+    result = _integrate_phase(root)
+    assert result.returncode == 2
+    assert f"la fase {PHASE} no esta declarada" in result.stdout
+

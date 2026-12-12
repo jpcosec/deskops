@@ -155,6 +155,71 @@ def load_closed_task(root: Path, task_id: str) -> tuple[str, str]:
     return tip, code
 
 
+def _task_ref_id(ref: Any) -> str:
+    """Task id of a Board phase entry: a plain id, a ``desk/tasks/<id>.md`` path or a dict naming either."""
+    if isinstance(ref, dict):
+        ref = ref.get("id") or ref.get("path") or ""
+    text = str(ref).strip()
+    if text.endswith(".md"):
+        text = text[: -len(".md")]
+    return text.rsplit("/", 1)[-1]
+
+
+def _is_ancestor(root: Path, ancestor: str, descendant: str) -> bool:
+    return _run(["git", "merge-base", "--is-ancestor", ancestor, descendant], root).returncode == 0
+
+
+def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str, list[str], str | None]:
+    """(tasks, code commits, tip, validation, closing commit) of a Board phase.
+
+    The phase comes from ``phases`` in ``desk/tasks/Board.md`` at HEAD (the working file when the
+    Board is not committed yet). Every task of the phase must be closed (``load_closed_task``);
+    the tip is the one closing commit that contains all the others, and every code commit must be
+    contained in it, so the whole phase travels in a single push of that tip.
+    """
+    board_rel = "desk/tasks/Board.md"
+    text = _show(root, "HEAD", board_rel)
+    if text is None:
+        board_path = root / board_rel
+        text = board_path.read_text(encoding="utf-8") if board_path.is_file() else None
+    if text is None:
+        raise UsageError(f"falta el Board ({board_rel}) para resolver la fase {phase_id}")
+    phases = [p for p in _split_frontmatter(text).get("phases") or [] if isinstance(p, dict)]
+    matches = [p for p in phases if str(p.get("id")) == phase_id]
+    if not matches:
+        raise UsageError(f"la fase {phase_id} no esta declarada en el Board ({board_rel})")
+    if len(matches) > 1:
+        raise UsageError(f"la fase {phase_id} esta declarada mas de una vez en el Board ({board_rel})")
+    phase = matches[0]
+    task_ids = [_task_ref_id(item) for item in phase.get("tasks") or []]
+    task_ids = [task_id for task_id in task_ids if task_id]
+    if not task_ids:
+        raise UsageError(f"la fase {phase_id} no declara tareas en el Board ({board_rel})")
+    closed = []
+    for task_id in task_ids:
+        try:
+            closed.append((task_id, *load_closed_task(root, task_id)))
+        except UsageError as exc:
+            raise UsageError(f"la fase {phase_id} no esta lista: {exc}") from exc
+    tip = next(
+        (candidate for _, candidate, _ in closed if all(_is_ancestor(root, other, candidate) for _, other, _ in closed)),
+        None,
+    )
+    if tip is None:
+        raise UsageError(
+            f"la fase {phase_id}: ningun commit de cierre contiene a los demas ({', '.join(t[:SHORT] for _, t, _ in closed)})"
+        )
+    codes = []
+    for task_id, _, code in closed:
+        if not _is_ancestor(root, code, tip):
+            raise UsageError(f"la fase {phase_id}: el codigo de {task_id} ({code[:SHORT]}) no esta contenido en el tip de la fase ({tip[:SHORT]})")
+        codes.append(code)
+    integration = phase.get("integration") if isinstance(phase.get("integration"), dict) else {}
+    validation = [str(command) for command in integration.get("validation") or []]
+    closing = integration.get("closing_commit")
+    return task_ids, codes, tip, validation, (str(closing) if closing else None)
+
+
 def _collect_paths(node: Any) -> Iterator[str]:
     if isinstance(node, dict):
         for key, value in node.items():
@@ -297,7 +362,7 @@ def extend_tip(root: Path, tip: str, remote: str | None = None, branch: str | No
     return head_sha
 
 
-def integrate(root: Path, task_id: str, dry_run: bool) -> int:
+def integrate(root: Path, task_id: str, dry_run: bool, phase_id: str | None = None) -> int:
     config = DeskConfig.load(root / "desk")
     cfg = config.integrate
     if cfg is None:
@@ -305,13 +370,25 @@ def integrate(root: Path, task_id: str, dry_run: bool) -> int:
     if not cfg.suite:
         raise UsageError("falta integrate.suite (es de máquina: deskops config set integrate.suite '[...]' en desk/config.local.json)")
     repo = root
-    if cfg.mode == "pr":
-        from deskops.dispatch import pr_task_root
+    validation: list[str] = []
+    closing_commit: str | None = None
+    if phase_id:
+        if cfg.mode == "pr":
+            raise UsageError("--phase no aplica con integrate en modo pr: la fase se integra con un push directo")
+        label = phase_id
+        task_ids, codes, tip, validation, closing_commit = resolve_phase(root, phase_id)
+        print(f"fase {phase_id}: {', '.join(task_ids)}")
+    else:
+        label = task_id
+        task_ids = [task_id]
+        if cfg.mode == "pr":
+            from deskops.dispatch import pr_task_root
 
-        repo = pr_task_root(root, task_id)  # task/<id> lives in its own worktree, not in the main checkout
-        if repo != root:
-            print(f"modo pr: rama task/{task_id} en el worktree {repo}")
-    tip, code = load_closed_task(repo, task_id)
+            repo = pr_task_root(root, task_id)  # task/<id> lives in its own worktree, not in the main checkout
+            if repo != root:
+                print(f"modo pr: rama task/{task_id} en el worktree {repo}")
+        tip, code = load_closed_task(repo, task_id)
+        codes = [code]
     extended = extend_tip(repo, tip, cfg.remote_url, cfg.branch)
     if extended != tip:
         tip = extended
@@ -321,12 +398,15 @@ def integrate(root: Path, task_id: str, dry_run: bool) -> int:
     result = "ok"
     try:
         try:
-            _steps(repo, config, cfg, task_id, tip, code, dry_run, temps, log_root=root)
+            tip = _steps(
+                repo, config, cfg, label, task_ids, tip, codes, dry_run, temps,
+                log_root=root, validation=validation, closing_commit=closing_commit, phase_id=phase_id,
+            )
         except AlreadyIntegrated:
             result = "ya-integrado"
             print(f"ya integrado: {tip[:SHORT]}")
             if not dry_run:
-                _resolve_failed(root, cfg, task_id)
+                _resolve_failed(root, cfg, label)
             return 0
         except StepFailed as exc:
             result = f"fallo:{exc.step}"
@@ -335,12 +415,12 @@ def integrate(root: Path, task_id: str, dry_run: bool) -> int:
     finally:
         for temp in temps:
             shutil.rmtree(temp, ignore_errors=True)
-        _append_event(root, task_id, result if not (dry_run and result == "ok") else "dry-run", tip)
+        _append_event(root, label, result if not (dry_run and result == "ok") else "dry-run", tip)
     if not dry_run and cfg.mode != "pr":
-        _resolve_failed(root, cfg, task_id)
+        _resolve_failed(root, cfg, label)
     verb = "simulado" if dry_run else "integrado"
     where = f"en PR a {cfg.branch}" if cfg.mode == "pr" else f"en {cfg.branch}"
-    print(f"{verb} {code[:SHORT]} {tip[:SHORT]} {where}")
+    print(f"{verb} {' '.join(code[:SHORT] for code in codes)} {tip[:SHORT]} {where}")
     return 0
 
 
@@ -381,10 +461,14 @@ def _resolve_failed(root: Path, cfg: IntegrateConfig, current: str) -> None:
 
 
 def _steps(
-    root: Path, config: DeskConfig, cfg: IntegrateConfig, task_id: str, tip: str, code: str,
-    dry_run: bool, temps: list[Path], log_root: Path | None = None,
-) -> None:
-    """The gates and pushes; ``root`` is the repo holding the tip, ``log_root`` where runs/ logs go."""
+    root: Path, config: DeskConfig, cfg: IntegrateConfig, label: str, task_ids: list[str], tip: str,
+    codes: list[str], dry_run: bool, temps: list[Path], log_root: Path | None = None,
+    validation: list[str] | None = None, closing_commit: str | None = None, phase_id: str | None = None,
+) -> str:
+    """The gates and pushes; ``root`` is the repo holding the tip, ``log_root`` where runs/ logs go.
+
+    Returns the pushed sha: ``tip``, or the phase closing commit created over it when the phase
+    declares one. ``label`` names the suite log and the event (a task id, or a phase id)."""
     branch = cfg.branch
     remote_ref = f"origin/{branch}"
 
@@ -408,8 +492,14 @@ def _steps(
         raise StepFailed("fast-forward", f"{remote_ref} no es ancestro de {tip[:SHORT]}")
 
     changed = _git(copy, "diff", "--name-only", remote_ref, "HEAD", step="suite").splitlines()
+    logs = (log_root or root) / "runs" / "queue" / "logs"
     if any(not path.startswith(DESK_ONLY_PREFIXES) for path in changed if path):
-        _run_suite(cfg, copy, (log_root or root) / "runs" / "queue" / "logs" / f"integrate-{task_id}.log")
+        _run_suite(cfg, copy, logs / f"integrate-{label}.log")
+    for index, command in enumerate(validation or []):
+        try:
+            _run_suite(cfg.model_copy(update={"suite": ["sh", "-c", command]}), copy, logs / f"integrate-{label}-fase-{index}.log")
+        except StepFailed as exc:
+            raise StepFailed("validacion", f"{command}: {exc.detail}") from exc
 
     store_text = _show(copy, "HEAD", ".sldb/store.yaml")
     if store_text is None:
@@ -436,19 +526,40 @@ def _steps(
     if tip_missing > base_missing:
         raise StepFailed("graph", f"faltantes {tip_missing} en el tip > {base_missing} en {remote_ref}")
 
+    pushed_tip = tip
+    if closing_commit:
+        name = _run(["git", "config", "--get", "user.name"], root).stdout.strip() or _run(
+            ["git", "log", "-1", "--format=%an", tip], root
+        ).stdout.strip()
+        email = _run(["git", "config", "--get", "user.email"], root).stdout.strip() or _run(
+            ["git", "log", "-1", "--format=%ae", tip], root
+        ).stdout.strip()
+        body = "\n".join([f"Fase: {phase_id}", *[f"Task-Id: {task_id}" for task_id in task_ids]])
+        _git(
+            copy, "-c", f"user.name={name}", "-c", f"user.email={email}", "commit", "-q", "--allow-empty",
+            "-m", closing_commit, "-m", body, step="commit-fase",
+        )
+        pushed_tip = _git(copy, "rev-parse", "HEAD", step="commit-fase")
+        print(f"commit de cierre de fase: {pushed_tip[:SHORT]}")
+
     env = dict(os.environ)
     env.update(cfg.push_env)
     if cfg.mode == "pr":
-        _open_pr(root, copy, cfg, task_id, tip, code, env, dry_run)
-        return
-    code_in_origin = _run(["git", "merge-base", "--is-ancestor", code, remote_ref], copy).returncode == 0
-    if code_in_origin:
-        print(f"código ya en origin: {code[:SHORT]}")
-    code_ff = not code_in_origin and _run(["git", "merge-base", "--is-ancestor", remote_ref, code], copy).returncode == 0
-    if not code_in_origin and not code_ff:
-        print(f"código va con el tip: {code[:SHORT]}")
-    pushes = [f"git push origin {code}:{branch}"] if code_ff else []
-    pushes.append(f"git push origin {tip}:{branch}")
+        _open_pr(root, copy, cfg, task_ids[0], tip, codes[0], env, dry_run)
+        return tip
+    if phase_id is None:
+        code = codes[0]
+        code_in_origin = _run(["git", "merge-base", "--is-ancestor", code, remote_ref], copy).returncode == 0
+        if code_in_origin:
+            print(f"código ya en origin: {code[:SHORT]}")
+        code_ff = not code_in_origin and _run(["git", "merge-base", "--is-ancestor", remote_ref, code], copy).returncode == 0
+        if not code_in_origin and not code_ff:
+            print(f"código va con el tip: {code[:SHORT]}")
+        pushes = [f"git push origin {code}:{branch}"] if code_ff else []
+    else:
+        # A phase travels in one push: every code commit is already contained in its tip.
+        pushes = []
+    pushes.append(f"git push origin {pushed_tip}:{branch}")
     if dry_run:
         for line in pushes:
             print(f"dry-run: {line}")
@@ -460,6 +571,7 @@ def _steps(
         tools = Path(cfg.tools_checkout)
         _git(tools, "fetch", "origin", step="herramientas")
         _git(tools, "checkout", "--detach", remote_ref, step="herramientas")
+    return pushed_tip
 
 
 def _task_title(root: Path, tip: str, task_id: str) -> str:
@@ -512,17 +624,20 @@ def _open_pr(
 
 
 class IntegrateCLI:
-    """`deskops integrate --task <id> | --task-from-env [--dry-run] [--root .]`."""
+    """`deskops integrate --task <id> | --task-from-env | --phase <id> [--dry-run] [--root .]`."""
 
     def run(self, args: Any) -> int:
         root = Path(args.root).resolve()
         task = getattr(args, "task", None)
         from_env = bool(getattr(args, "task_from_env", False))
-        if task and from_env:
-            raise UsageError("--task y --task-from-env son excluyentes.")
+        phase = (getattr(args, "phase", None) or "").strip()
+        if sum([bool(task and str(task).strip()), from_env, bool(phase)]) > 1:
+            raise UsageError("--task, --task-from-env y --phase son excluyentes.")
+        if phase:
+            return integrate(root, "", bool(getattr(args, "dry_run", False)), phase_id=phase)
         if from_env:
             task = os.environ.get("DESKOPS_TASK_ID", "")
         task = (task or "").strip()
         if not task:
-            raise UsageError("integrate necesita --task <id> o --task-from-env con DESKOPS_TASK_ID no vacia.")
+            raise UsageError("integrate necesita --task <id>, --task-from-env con DESKOPS_TASK_ID no vacia o --phase <id>.")
         return integrate(root, task, bool(getattr(args, "dry_run", False)))

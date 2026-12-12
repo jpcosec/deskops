@@ -17,7 +17,7 @@ positional arguments:
     dispatch            Launch and reap the executor and tester of one task (scion or paseo).
     runs                Register runs launched outside dispatch and list the run index.
     test                Run only the tests that cover what changed (the step before CI).
-    integrate           Run the gates of a closed task in a clean copy and push its code commit and closing tip.
+    integrate           Run the gates of a closed task, or of every closed task in a Board phase (--phase), in a clean copy and push.
     review              Run and dispose cold context reviews (node, preflight, bundle, status, dispose).
     promote             Promote inbox notes into loose drawer candidates. Drawer items become tasks only by authoring them with `deskops add task`.
     drawer              Manage deferred drawer entries.
