@@ -307,6 +307,27 @@ def test_retire_refuses_an_open_drawer_issue(tmp_path: Path, capsys) -> None:
     assert issue.exists()
 
 
+def test_a_retired_seeded_document_is_not_reseeded_by_add_task_or_drawer_remove(tmp_path: Path, capsys) -> None:
+    root = _repo(tmp_path)
+    seeded = ("desk/contexts/pills.md", "desk/runtimes/runtime-pi-deepseek-flash.md")
+    for relative in seeded:
+        assert (root / relative).is_file()
+        assert _retire(root, relative, "--ref", _git(root, "rev-parse", "HEAD"), "--force") == 0
+        assert not (root / relative).exists()
+    capsys.readouterr()
+
+    assert main(["add", "task", "--root", str(root), "--title", "After retire", "--task-type", "task.docs"]) == 0
+    for relative in seeded:
+        assert not (root / relative).exists(), relative
+
+    entry = root / "desk" / "drawer" / "tasks" / "task-loose-idea.md"
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    entry.write_text("# Loose idea\n", encoding="utf-8")
+    assert main(["drawer", "remove", "loose-idea", "--root", str(root)]) == 0
+    for relative in seeded:
+        assert not (root / relative).exists(), relative
+
+
 def test_retire_takes_an_archived_record_issue(tmp_path: Path, capsys) -> None:
     root = _repo(tmp_path)
     record = root / "desk" / "drawer" / "issues" / "diagnosis-archive.md"

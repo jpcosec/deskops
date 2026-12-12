@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from dataclasses import field
 import functools
+import json
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +39,30 @@ DESK_TEMPLATES_PATH = DESK_DATA_PATH / "templates"
 #: The document seed whose ``system_prompt`` is code (``deskops.services.review.SYSTEM``), not
 #: declaration data (CC36, f3).
 _REVIEW_RUNTIME_SEED = "runtime-pi-deepseek-flash"
+
+#: Where ``deskops retire`` (and ``atoms delete``) records each removal; a seeded path
+#: recorded here is never seeded again (mirror of ``deskops.services.retire.RETIREMENTS_LOG``,
+#: kept here so the seeding does not import the retiring service).
+RETIREMENTS_LOG = Path("desk") / "retirements.jsonl"
+
+
+def retired_paths(target_path: Path) -> set[str]:
+    """The project-relative paths recorded in ``desk/retirements.jsonl`` under ``target_path``.
+
+    A missing log means nothing was retired; a malformed line is skipped rather than
+    refusing the scaffold (the log is a record, not a gate)."""
+    log_path = Path(target_path) / RETIREMENTS_LOG
+    if not log_path.is_file():
+        return set()
+    paths = set()
+    for line in log_path.read_text(encoding="utf-8").splitlines():
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(entry, dict) and isinstance(entry.get("path"), str):
+            paths.add(entry["path"])
+    return paths
 
 
 def desk_declaration(name: str) -> Any:
@@ -113,12 +138,18 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
     lifecycle is never undone silently. ``created_paths`` are the absolute paths of what was
     created, folders first and then seeds in declaration order; with ``apply=False`` nothing is
     written and both lists are what a run would do. A rewritten document the store tracks is
-    reindexed (sldb's scaffold writes the file but does not rehash it).
+    reindexed (sldb's scaffold writes the file but does not rehash it). A seed whose path
+    ``desk/retirements.jsonl`` records as retired is left out altogether: a retirement
+    persists, so the next scaffold (``ensure_workspace`` on ``add task``, ``doctor
+    --repair``, ``desk update --apply``) does not write the file again.
     """
     from sldb.api import Seed
     from sldb.api import scaffold_store
 
     declaration = desk_declaration(target_path.name)
+    retired = retired_paths(target_path)
+    if retired:
+        declaration = declaration.model_copy(update={"seeds": [seed for seed in declaration.seeds if seed.path not in retired]})
     if restore_managed:
         declaration = _keep_desk_hooks(target_path, declaration)
     if not restore_managed:
