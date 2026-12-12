@@ -31,7 +31,13 @@ from deskops.constants import SKILL_TREE_PREFIXES
 from deskops.identity import load_ecosystem_registry, load_repository_registry
 from deskops.models import BoardDoc, TaskDoc
 from deskops.models.task_lifecycle import DRAWER_STATUSES, LEGACY_RESOLVED_STATUSES, _frontmatter
-from deskops.models.task_types import canonical_task_type_name, closeout_evidence_kinds, declared_evidence_list
+from deskops.models.task_types import (
+    LEGACY_TASK_TYPE_MAP,
+    TASK_TYPE_MODELS,
+    canonical_task_type_name,
+    closeout_evidence_kinds,
+    declared_evidence_list,
+)
 from deskops.services import closeout_gates as closeout_gates_module
 from deskops.services.atoms import reference_points_to_atom
 from deskops.services.drawer import DrawerService
@@ -499,8 +505,6 @@ class ClosureService:
             raise
         for task_rel in task_rels:
             alert_dangling(task_rel, dangling_by_rel.get(task_rel, []))
-        commit = self._git("rev-parse", "HEAD")
-        messages = [f"Closing commit {commit[:12]} made in superseded mode for {len(stems)} tasks: {reason}"]
         index_path = self.root / "runs" / "subagents" / "index.jsonl"
         index_rel = index_path.relative_to(self.root).as_posix()
         index_path.parent.mkdir(parents=True, exist_ok=True)
@@ -527,7 +531,13 @@ class ClosureService:
                 index_path.write_bytes(index_before)
             self._git("restore", "--staged", "--", index_rel, check=False)
             raise
-        messages.append(f"Index: {index_path}")
+        # Read HEAD after the index amend above: amending made a new commit, so a sha read
+        # before it would name a commit that is no longer HEAD.
+        commit = self._git("rev-parse", "HEAD")
+        messages = [
+            f"Closing commit {commit[:12]} made in superseded mode for {len(stems)} tasks: {reason}",
+            f"Index: {index_path}",
+        ]
         return ClosureOutcome(0, messages)
 
     def defer_task(
@@ -632,6 +642,36 @@ class ClosureService:
             task_path.write_bytes(original)
         return outcome
 
+    def _resolved_by_declared_evidence(self, payload: dict[str, Any]) -> set[str]:
+        """Declared closeout-evidence kinds of a task, for the resolved-by test rule.
+
+        A factory or legacy type name resolves through the evidence table alone,
+        without reading the store (reading it can leave derived index files the
+        close would otherwise have to account for); only a desk-local type name
+        goes through the registered-types registry, as ``_declared_closeout_evidence`` does.
+        """
+        raw_type = str(payload.get("task_type") or "").strip().lower()
+        if raw_type in TASK_TYPE_MODELS or raw_type in LEGACY_TASK_TYPE_MAP:
+            kinds = closeout_evidence_kinds(TASK_TYPE_MODELS[canonical_task_type_name(raw_type)]) or ()
+            return set(kinds) | set(declared_evidence_list(payload.get("closeout_evidence")))
+        type_kinds, evidence_extras, _implicit = self._declared_closeout_evidence(payload)
+        return set(type_kinds) | set(evidence_extras)
+
+    def resolved_by_requires_test_or_validation(self, task_id: str) -> bool:
+        """Whether ``close_resolved_by`` needs a ``--test``/``--validation`` for this task.
+
+        True when the task type's declared closeout evidence (plus what the task
+        adds) includes ``tests`` or ``document``; a type with neither (e.g.
+        ``task.aggregate``) closes on the commit ref alone. A task that cannot be
+        found counts as requiring one, so the CLI keeps its missing-argument exit.
+        """
+        task_path = self._task_path(task_id)
+        if not task_path.is_file():
+            return True
+        payload, _ = self._read_closing_task(task_path)
+        declared_evidence = self._resolved_by_declared_evidence(payload)
+        return "tests" in declared_evidence or "document" in declared_evidence
+
     def close_resolved_by(  # noqa: C901  funcion legada compleja
         self,
         task_id: str,
@@ -648,8 +688,10 @@ class ClosureService:
         The per-file atom gate does not run: the work is already committed. The
         evidence is a reason, at least one ``--ref`` that is HEAD or an ancestor
         commit (further refs may be ancestor commits or http(s) URLs, such as the
-        PR) and at least one ``--test`` the tests gate accepts for the task's
-        ``files``. A ``task.docs`` or ``task.decision`` instead may cite its
+        PR) and, only when the task type declares ``tests`` as closeout evidence,
+        at least one ``--test`` the tests gate accepts for the task's ``files``
+        (a ``task.aggregate``, whose evidence is only the commit, needs none). A
+        type that declares ``document`` evidence instead may cite its
         Validation: a ``--validation`` (or a ``--test``) naming a command of the
         task's ``## Validation`` section counts as its test evidence, because a
         document task has no test file of its own to name. Every ref, test and
@@ -713,11 +755,15 @@ class ClosureService:
         # below use its declared files all the same.
         payload, _ = self._read_closing_task(task_path)
         task_files = list(payload.get("files") or [])
-        # A task.docs/task.decision has document evidence instead of a test file: citing
-        # one of its Validation commands is its test evidence (the closeout-evidence
-        # table gives both types [commit, document], never tests).
-        task_type = canonical_task_type_name(str(payload.get("task_type") or ""))
-        validation_types = task_type in {"task.docs", "task.decision"}
+        # --test is required only when the type (plus what the task adds) declares
+        # tests evidence; a type with neither tests nor document evidence (e.g.
+        # task.aggregate, [commit]) closes on the ref alone.
+        declared_evidence = self._resolved_by_declared_evidence(payload)
+        tests_declared = "tests" in declared_evidence
+        # A type with document evidence instead of tests (task.docs/task.decision,
+        # [commit, document]) has no test file of its own to name: citing one of its
+        # Validation commands is its test evidence.
+        validation_types = "document" in declared_evidence
         declared_validations = {_normalize_validation_command(cmd) for cmd in _validation_commands(task_path, payload)}
         if refusal := self._missing_registered_root(qualified, cleaned_tests):
             return refusal
@@ -761,23 +807,19 @@ class ClosureService:
                     "(need a command from the task's Validation section)."
                 ],
             )
-        if not accepted_tests and not validation_tests and not cleaned_validations:
-            if validation_types:
+        if tests_declared:
+            if not accepted_tests:
                 return ClosureOutcome(
                     1,
-                    [
-                        "Resolved-by needs at least one --test naming a test file the tests gate "
-                        "accepts, or a --validation citing a command from the task's Validation section."
-                    ],
+                    ["Resolved-by needs at least one --test naming a test file the tests gate accepts."],
                 )
+        elif validation_types and not accepted_tests and not validation_tests and not cleaned_validations:
             return ClosureOutcome(
                 1,
-                ["Resolved-by needs at least one --test naming a test file the tests gate accepts."],
-            )
-        if not validation_types and not accepted_tests:
-            return ClosureOutcome(
-                1,
-                ["Resolved-by needs at least one --test naming a test file the tests gate accepts."],
+                [
+                    "Resolved-by needs at least one --test naming a test file the tests gate "
+                    "accepts, or a --validation citing a command from the task's Validation section."
+                ],
             )
 
         trailers = [

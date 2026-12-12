@@ -175,6 +175,7 @@ def test_resolved_by_closes_with_an_ancestor_commit_and_an_accepted_test(
     out = capsys.readouterr().out
     assert rc == 0, out
     assert "resolved-by mode: Merged through PR 42" in out
+    assert f"Closing commit {_git(repo, 'rev-parse', 'HEAD')[:12]} made in resolved-by mode" in out
 
     assert seen["route"] == "resolved-by"
     # The task closes as it is: the closing commit deletes it, and its trailers record the mode;
@@ -667,6 +668,24 @@ def test_resolved_by_refuses_a_validation_the_docs_task_does_not_declare(
     assert rc == 1
     assert "Unresolvable --validation: bb test test/kimun/other_test.cljc" in out
     assert _snapshot(root) == before
+
+
+def test_resolved_by_closes_an_aggregate_task_without_a_test(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """task.aggregate declares only [commit] as closeout evidence: no --test is required."""
+    aggregate = _task([]).replace("task_type: task.code", "task_type: task.aggregate")
+    root = _make_repo(tmp_path / "repo", task_text=aggregate)
+
+    rc = _resolved_by(root, "--reason", "Children closed it", "--ref", _work_commit(root))
+
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert f"Closing commit {_git(root, 'rev-parse', 'HEAD')[:12]} made in resolved-by mode" in out
+    message = _git(root, "log", "-1", "--format=%B")
+    assert "Closeout-Mode: resolved-by" in message
+    assert "Closeout-Test:" not in message
+    assert not (root / "desk" / "tasks" / "task-x.md").exists()
 
 
 def test_resolved_by_validation_alone_does_not_close_a_code_task(

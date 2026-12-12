@@ -845,7 +845,9 @@ def test_closeout_supersede_closes_two_tasks_in_one_commit(tmp_path: Path, capsy
         ]
     )
 
-    assert rc == 0, capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert f"Closing commit {_git(root, 'rev-parse', 'HEAD')[:12]} made in superseded mode for 2 tasks" in out
     assert _git(root, "rev-list", "--count", f"{before}..HEAD") == "1"
     message = _git(root, "log", "-1", "--format=%B")
     assert message.splitlines()[0] == "closeout: task-x+task-y [skip ci]"
@@ -1353,7 +1355,9 @@ def test_closeout_retire_default_subject_names_the_task_file(
         ]
     )
 
-    assert rc == 0, capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert f"Closing commit {_git(root, 'rev-parse', 'HEAD')[:12]} made in legacy-resolved mode" in out
     message = _git(root, "log", "-1", "--format=%B")
     assert message.splitlines()[0] == "closeout: 001-some-title [skip ci]"
     assert "Task-Id: 001" in message

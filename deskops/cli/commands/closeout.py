@@ -84,14 +84,20 @@ class CloseoutCLI:
         return outcome.exit_code
 
     def _resolved_by(self, args: Any) -> int:
-        # --test is not required at parse time: a task.docs/task.decision may close
-        # citing a --validation command instead. With neither flag, fail as a
+        # --test is not required at parse time: a type with document evidence may
+        # close citing a --validation command instead, and a type declaring neither
+        # tests nor document evidence (e.g. task.aggregate) needs neither flag.
+        # When the type does require one and neither flag is given, fail as a
         # missing argument (exit 2), as argparse did when --test was required.
-        if not getattr(args, "test", None) and not getattr(args, "validation", None):
-            print("deskops closeout resolved-by: error: --test/--validation required", file=sys.stderr)
-            return 2
         root = Path(args.root).resolve()
         service = ClosureService(root, DeskopsOperations(root))
+        if (
+            not getattr(args, "test", None)
+            and not getattr(args, "validation", None)
+            and service.resolved_by_requires_test_or_validation(args.task)
+        ):
+            print("deskops closeout resolved-by: error: --test/--validation required", file=sys.stderr)
+            return 2
         outcome = service.close_resolved_by(
             args.task,
             reason=getattr(args, "reason", "") or "",

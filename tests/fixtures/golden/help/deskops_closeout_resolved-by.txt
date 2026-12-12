@@ -31,7 +31,9 @@ Example:
 Resolved-by closes a task whose work is already committed, so it does not ask
 for an atom per changed file. At least one --ref must be a commit that is HEAD
 or an ancestor; the others may be ancestor commits or http(s) URLs. At least
-one --test is required, and every test must be an existing test file the tests
+one --test is required only when the task type declares tests as closeout
+evidence (a task.aggregate needs none), and every test given must be an
+existing test file the tests
 gate accepts (under a tests/ directory, a Clojure *_test.clj[cs] under test/,
 a path matching the desk's closeout_test_patterns, or declared in the task's
 files); a task.docs/task.decision may instead cite a --validation command from
