@@ -325,8 +325,9 @@ class TasksService:
         """The task's ``depends_on`` entries not yet closed, by id and title.
 
         The activation rules require ``all(depends_on: status = "closed")``, so a
-        dependency whose status is not ``closed`` (or that no longer resolves) is
-        what holds the task back; naming it here is what ``next`` prints.
+        dependency whose status is not ``closed`` is what holds the task back;
+        naming it here is what ``next`` prints. A closed task's file is removed
+        at closeout, so one that no longer resolves is not listed.
         """
         open_dependencies: list[dict[str, str]] = []
         seen: set[str] = set()
@@ -342,7 +343,8 @@ class TasksService:
                 )
                 dep_payload = doc_access.read_doc(path, TaskDoc)
             except Exception:
-                open_dependencies.append({"id": selector, "title": "", "status": "missing"})
+                # Closing a task removes its file, so a dependency that no longer
+                # resolves is closed, not open (a typo'd id is doctor's to report).
                 continue
             status = str(dep_payload.get("status") or "")
             if status != "closed":

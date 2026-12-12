@@ -1017,6 +1017,18 @@ def test_next_names_open_dependency_by_id_and_title(tmp_path: Path, capsys) -> N
     assert f"- {macro_id} | draft | Macro plan umbrella" in output.out
 
 
+def test_next_does_not_list_a_dependency_whose_file_closeout_removed(tmp_path: Path, capsys) -> None:
+    """Closing a task removes its file: a dependency that no longer resolves is closed, not open."""
+    macro_id, micro_id = _create_macro_and_micro(tmp_path, capsys)
+    (tmp_path / "desk" / "tasks" / f"{macro_id}.md").unlink()
+
+    result = main(["next", micro_id, "--root", str(tmp_path)])
+    output = capsys.readouterr()
+
+    assert result == 0
+    assert "Open dependencies:" not in output.out
+
+
 def test_list_tasks_shows_title_and_depends_on(tmp_path: Path, capsys) -> None:
     macro_id, micro_id = _create_macro_and_micro(tmp_path, capsys)
 
