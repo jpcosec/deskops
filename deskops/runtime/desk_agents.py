@@ -97,6 +97,9 @@ def agents_view(
                     "run_dir": entry.get("run_dir"),
                     "commit": entry.get("commit"),
                     "mode": entry.get("mode"),
+                    "host": entry.get("host"),
+                    "outcome": entry.get("outcome"),
+                    "started_at": entry.get("started_at"),
                     "on_board": task_id in board_ids,
                 }
             )

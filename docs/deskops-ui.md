@@ -196,7 +196,9 @@ extra con `in_lifecycle: false` y además en `errors`.
   solo este desk). Si Herdr no responde: `workers: null`, `live_workers: null`,
   `workers_error` con la causa y una entrada en `errors`; nunca una lista vacía muda.
 - `runs`: las últimas `--runs` (20 por omisión) líneas de `runs/subagents/index.jsonl`, la
-  más nueva primero; `on_board` dice si la tarea sigue en el Board.
+  más nueva primero; `on_board` dice si la tarea sigue en el Board. Cada entrada expone
+  además `host`, `outcome` y `started_at` cuando el índice los registra (las corridas
+  externas entran con `deskops runs register`, que los escribe junto al host).
 
 ## Fuentes de cada campo (CC34)
 

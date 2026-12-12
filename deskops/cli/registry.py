@@ -879,6 +879,50 @@ Examples:
             mutates=True,
         ),
         Command(
+            path=("runs",),
+            help="Register runs launched outside dispatch and list the run index.",
+            args=(),
+            handler="deskops.cli.commands.runs:RunsCLI",
+            mutates=True,
+            epilog="""
+Examples:
+  deskops runs register --task task-x --mode tmux --root .
+  deskops runs register --task task-x --run-dir runs/subagents/my-run --host robocop2 --root .
+  deskops runs list --host robocop2 --root . --format json
+""".strip(),
+            raw_text=True,
+            subcommand_dest="runs_command",
+        ),
+        Command(
+            path=("runs", "register"),
+            help="Append one run launched outside dispatch to runs/subagents/index.jsonl.",
+            args=(
+                A("--task", required=True, help="Task id the run executed against"),
+                A("--run-dir", default=None, help="Evidence directory under runs/subagents/ (created when missing; default a new timestamped dir)."),
+                A("--run-id", default=None, help="Run id (default run-<run-dir name>)."),
+                A("--mode", default="external", help="How it was launched: external, herdr, tmux, manual..."),
+                A("--host", default=None, help="Machine the run executes on (default this machine's hostname)."),
+                A("--outcome", choices=("in_progress", "success", "failure", "aborted"), default="in_progress", help="Run outcome."),
+                A("--started-at", default=None, help="ISO 8601 start timestamp (default now)."),
+                ROOT_ARG,
+                OUTPUT_FORMAT_ARG,
+            ),
+            handler="deskops.cli.commands.runs:RunsCLI",
+            mutates=True,
+        ),
+        Command(
+            path=("runs", "list"),
+            help="List the run index of this checkout, newest first.",
+            args=(
+                A("--task", default=None, help="Only runs of this task id."),
+                A("--host", default=None, help="Only runs recorded on this host."),
+                ROOT_ARG,
+                OUTPUT_FORMAT_ARG,
+            ),
+            handler="deskops.cli.commands.runs:RunsCLI",
+            mutates=False,
+        ),
+        Command(
             path=("integrate",),
             help="Run the gates of a closed task in a clean copy and push its code commit and closing tip.",
             args=(

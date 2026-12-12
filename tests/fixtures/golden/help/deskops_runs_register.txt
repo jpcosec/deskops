@@ -1,0 +1,23 @@
+usage: deskops runs register [-h] --task TASK [--run-dir RUN_DIR]
+                             [--run-id RUN_ID] [--mode MODE] [--host HOST]
+                             [--outcome {in_progress,success,failure,aborted}]
+                             [--started-at STARTED_AT] [--root ROOT]
+                             [--format {text,json}]
+
+Append one run launched outside dispatch to runs/subagents/index.jsonl.
+
+options:
+  -h, --help            show this help message and exit
+  --task TASK           Task id the run executed against
+  --run-dir RUN_DIR     Evidence directory under runs/subagents/ (created when
+                        missing; default a new timestamped dir).
+  --run-id RUN_ID       Run id (default run-<run-dir name>).
+  --mode MODE           How it was launched: external, herdr, tmux, manual...
+  --host HOST           Machine the run executes on (default this machine's
+                        hostname).
+  --outcome {in_progress,success,failure,aborted}
+                        Run outcome.
+  --started-at STARTED_AT
+                        ISO 8601 start timestamp (default now).
+  --root ROOT           Target repository root.
+  --format {text,json}  Output format.

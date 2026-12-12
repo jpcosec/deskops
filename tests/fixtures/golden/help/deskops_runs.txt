@@ -1,0 +1,17 @@
+usage: deskops runs [-h] {register,list} ...
+
+Register runs launched outside dispatch and list the run index.
+
+positional arguments:
+  {register,list}
+    register       Append one run launched outside dispatch to
+                   runs/subagents/index.jsonl.
+    list           List the run index of this checkout, newest first.
+
+options:
+  -h, --help       show this help message and exit
+
+Examples:
+  deskops runs register --task task-x --mode tmux --root .
+  deskops runs register --task task-x --run-dir runs/subagents/my-run --host robocop2 --root .
+  deskops runs list --host robocop2 --root . --format json

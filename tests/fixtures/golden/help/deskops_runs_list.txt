@@ -1,0 +1,11 @@
+usage: deskops runs list [-h] [--task TASK] [--host HOST] [--root ROOT]
+                         [--format {text,json}]
+
+List the run index of this checkout, newest first.
+
+options:
+  -h, --help            show this help message and exit
+  --task TASK           Only runs of this task id.
+  --host HOST           Only runs recorded on this host.
+  --root ROOT           Target repository root.
+  --format {text,json}  Output format.
