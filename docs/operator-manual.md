@@ -945,7 +945,11 @@ and `DeskConfig.load` merges it over `config.json`; put there what depends on
 the machine: `integrate.remote_url` (it may carry credentials),
 `integrate.push_env`, `integrate.tools_checkout`, `integrate.tests_lock`, suite
 paths and the `dispatch` workspace/templates/context paths. Do not version new
-machine paths in `config.json`.
+machine paths in `config.json`. Write a local key with
+`deskops config set --local <dotted.key> <value> --root .` (the value is JSON
+or a plain string; the merged config must validate as a `DeskConfig`), and
+`deskops doctor` alerts on any absolute path or `credential.helper` left in
+the versioned `config.json`.
 
 - `remote_url`, `branch` and `suite` (argv) are required. `suite_timeout`
   (seconds, default 5400), `tests_lock` (lock file), `tools_checkout` and

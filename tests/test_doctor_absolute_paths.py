@@ -8,6 +8,7 @@ named like the fixture's.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -170,6 +171,41 @@ def test_the_exit_code_does_not_change_and_repair_is_idempotent(tmp_path: Path, 
                                               ("/home/jp/x/y", True), ("two words /a/b", False)])
 def test_what_counts_as_an_absolute_path(value: str, absolute: bool) -> None:
     assert absolute_paths.looks_absolute(value) is absolute
+
+
+def test_doctor_alerts_on_absolute_paths_and_credentials_in_the_versioned_config(tmp_path: Path, capsys) -> None:
+    root = _eco(tmp_path, capsys)
+    config = root / "desk" / "config.json"
+    data = json.loads(config.read_text(encoding="utf-8"))
+    data["sandbox"]["sandbox_root"] = "/mnt/ssd/proyectos/SLDB_1/sandbox"
+    data["integrate"] = {
+        "remote_url": "https://example.invalid/repo.git",
+        "branch": "main",
+        "suite": ["true"],
+        "push_env": {
+            "GIT_CONFIG_KEY_0": "credential.helper",
+            "GIT_CONFIG_VALUE_0": "!f(){ echo password=secreto; }; f",
+        },
+    }
+    config.write_text(json.dumps(data), encoding="utf-8")
+    code, out = _doctor(root, capsys)
+    assert code == 0, out
+    assert "desk/config.json sandbox.sandbox_root: absolute path /mnt/ssd/proyectos/SLDB_1/sandbox" in out
+    assert "desk/config.json integrate.push_env.GIT_CONFIG_KEY_0: credential.helper belongs" in out
+    assert "secreto" not in out  # the credential value is never echoed
+    # The same keys in the unversioned local file are where they belong: no alert.
+    (root / "desk" / "config.local.json").write_text(json.dumps({
+        "sandbox": {"sandbox_root": "/mnt/ssd/proyectos/SLDB_1/sandbox"},
+        "integrate": {"push_env": {"GIT_CONFIG_KEY_0": "credential.helper"}},
+    }), encoding="utf-8")
+    clean_versioned = json.loads(config.read_text(encoding="utf-8"))
+    clean_versioned["sandbox"]["sandbox_root"] = ".tmp/deskops-sandbox"
+    del clean_versioned["integrate"]["push_env"]
+    config.write_text(json.dumps(clean_versioned), encoding="utf-8")
+    code, out = _doctor(root, capsys)
+    assert code == 0, out
+    assert "desk/config.json sandbox.sandbox_root" not in out
+    assert "credential.helper belongs" not in out
 
 
 def test_build_neighbours_resolves_tilde_and_relative_entries_like_repository_root(tmp_path: Path, capsys, monkeypatch) -> None:

@@ -46,6 +46,8 @@ def test_registry_paths_are_unique_and_have_parents() -> None:
 
 
 MUTATING_COMMANDS: set[tuple[str, ...]] = {
+    ("config",),
+    ("config", "set"),
     ("doctor",),
     ("bootstrap",),
     ("init",),

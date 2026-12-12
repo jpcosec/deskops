@@ -1,0 +1,20 @@
+usage: deskops config [-h] {set} ...
+
+Write machine-local desk configuration in desk/config.local.json.
+
+positional arguments:
+  {set}
+    set       Set one dotted key in desk/config.local.json, validated as a
+              DeskConfig.
+
+options:
+  -h, --help  show this help message and exit
+
+Examples:
+  deskops config set --local dispatch.workspace /mnt/ssd/proyectos/SLDB_1 --root .
+  deskops config set --local integrate.push_env.GIT_CONFIG_VALUE_1 '...' --root .
+
+Machine paths and credentials go to the unversioned desk/config.local.json; the versioned
+desk/config.json keeps only what is the same on every machine (branch, mode, remote_url
+without credentials, timeouts, retry_exit_codes). `deskops doctor` alerts on any absolute
+path or credential.helper left in desk/config.json.

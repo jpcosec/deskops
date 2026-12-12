@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import copy
 import json
+import re
 import warnings
 from pathlib import Path
 from typing import Any
+from typing import get_args
+from typing import get_origin
 
 from typing import Literal
 
@@ -183,6 +187,149 @@ def _load_json_object(path: Path, load_warnings: list[str]) -> dict[str, Any] | 
         return None
 
     return data
+
+
+def _nested_model(field_type: Any) -> type[BaseModel] | None:
+    """The ``BaseModel`` a field type wraps (``Optional[DispatchConfig]`` -> ``DispatchConfig``), else None."""
+    if get_origin(field_type) in (dict, list):
+        return None
+    for arg in get_args(field_type) or (field_type,):
+        if isinstance(arg, type) and issubclass(arg, BaseModel):
+            return arg
+    return None
+
+
+def set_local_config_value(root: Path, key: str, raw_value: str) -> str:
+    """Set one dotted ``key`` in ``desk/config.local.json`` (not versioned), validated as a ``DeskConfig``.
+
+    ``raw_value`` is parsed as JSON (``600``, ``['sh', '-c', 'x']``, ``true``, an object) and falls
+    back to a plain string, like ``deskops queue job set``. The merged config (``config.json`` with
+    the candidate local file over it) must validate and every segment of ``key`` must be a field of
+    the model it traverses, otherwise the local file is left untouched.
+    """
+    from pydantic import ValidationError
+
+    from deskops.errors import UsageError
+
+    segments = key.split(".")
+    if not key or any(not segment for segment in segments):
+        raise UsageError(f"Invalid config key '{key}': expected a dotted path such as dispatch.workspace")
+    model: type[BaseModel] | None = DeskConfig
+    for segment in segments:
+        if model is None:
+            break
+        if segment not in model.model_fields:
+            valid = ", ".join(sorted(model.model_fields))
+            raise UsageError(f"Unknown desk config key '{key}': '{segment}' is not a field of {model.__name__}. Valid fields: {valid}")
+        model = _nested_model(model.model_fields[segment].annotation)
+    try:
+        value = json.loads(raw_value)
+    except json.JSONDecodeError:
+        value = raw_value
+    desk_dir = root / "desk"
+    local_path = desk_dir / "config.local.json"
+    local_data: dict[str, Any] = {}
+    if local_path.is_file():
+        try:
+            local_data = json.loads(local_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise UsageError(f"desk/config.local.json is not valid JSON: {exc.msg}") from exc
+        if not isinstance(local_data, dict):
+            raise UsageError("desk/config.local.json must contain a JSON object at the top level")
+    candidate = copy.deepcopy(local_data)
+    node = candidate
+    for segment in segments[:-1]:
+        nxt = node.get(segment)
+        if nxt is None:
+            nxt = {}
+            node[segment] = nxt
+        elif not isinstance(nxt, dict):
+            raise UsageError(f"Invalid config key '{key}': '{segment}' is already set to a non-object value in desk/config.local.json")
+        node = nxt
+    node[segments[-1]] = value
+    merged: dict[str, Any] = {}
+    for name, data in (("config.json", None), ("config.local.json", candidate)):
+        path = desk_dir / name
+        if data is None:
+            if not path.is_file():
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                raise UsageError(f"desk/config.json is not valid JSON: {exc.msg}") from exc
+            if not isinstance(data, dict):
+                raise UsageError("desk/config.json must contain a JSON object at the top level")
+        merged = _deep_merge_dicts(merged, data)
+    try:
+        DeskConfig(**merged)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = ".".join(str(part) for part in first.get("loc", ()))
+        raise UsageError(f"Invalid value for {key}" + (f" ({where})" if where else "") + f": {first['msg']}") from exc
+    local_path.parent.mkdir(parents=True, exist_ok=True)
+    local_path.write_text(json.dumps(candidate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return f"{key} = {json.dumps(value, ensure_ascii=False)}"
+
+
+_ABSOLUTE_TOKEN = re.compile(r"""(?:^|[\s=\"'])(/[^\s'\"]+)""")
+
+
+def _absolute_token(value: str) -> str | None:
+    """The first absolute-path token inside a config string (``/mnt/x/y``, ``SRC=/mnt/x/y``), else None."""
+    for match in _ABSOLUTE_TOKEN.finditer(value):
+        token = match.group(1)
+        if not token.startswith("//") and "/" in token[1:]:
+            return token
+    return None
+
+
+def versioned_config_findings(desk_dir: Path) -> list[str]:
+    """What in the versioned ``desk/config.json`` belongs in ``config.local.json`` instead.
+
+    One line per absolute path found in a string (a whole value or a token inside a command) and
+    per ``credential.helper`` (a key, or a value that mentions one, as ``push_env`` entries do);
+    the local file is the place for both, so neither is ever echoed with its value. Anything else
+    in ``config.json`` (branch, mode, remote_url, timeouts, retry_exit_codes) is versionable.
+    """
+    path = desk_dir / "config.json"
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"desk/config.json could not be read as JSON ({exc}); its absolute paths and credentials cannot be checked"]
+    if not isinstance(data, dict):
+        return []
+    findings: list[str] = []
+
+    def walk(value: Any, dotted: str) -> None:
+        if isinstance(value, dict):
+            for name, item in value.items():
+                child = f"{dotted}.{name}" if dotted else str(name)
+                if name == "credential.helper":
+                    findings.append(
+                        f"desk/config.json {child}: credential.helper belongs in desk/config.local.json, not in the versioned config "
+                        f"(move it with: deskops config set --local {child} <valor> --root .)"
+                    )
+                else:
+                    walk(item, child)
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                walk(item, f"{dotted}[{index}]")
+        elif isinstance(value, str):
+            if "credential.helper" in value:
+                findings.append(
+                    f"desk/config.json {dotted}: credential.helper belongs in desk/config.local.json, not in the versioned config "
+                    f"(move it with: deskops config set --local {dotted} <valor> --root .)"
+                )
+            elif token := _absolute_token(value):
+                findings.append(
+                    f"desk/config.json {dotted}: absolute path {token} belongs in desk/config.local.json "
+                    f"(move it with: deskops config set --local {dotted} <valor> --root .)"
+                )
+
+    walk(data, "")
+    return findings
 
 
 def _deep_merge_dicts(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:

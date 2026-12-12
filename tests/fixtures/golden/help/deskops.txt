@@ -1,11 +1,12 @@
 usage: deskops [-h] [--debug]
-               {about,doctor,status,faq,bootstrap,init,message,queue,dispatch,runs,test,integrate,review,promote,drawer,retire,issue,add,edit,bind,next,list,show,advance,repo,owner,desk,atoms,graph,materialize,tags,drift,closeout,view,runtime} ...
+               {about,config,doctor,status,faq,bootstrap,init,message,queue,dispatch,runs,test,integrate,review,promote,drawer,retire,issue,add,edit,bind,next,list,show,advance,repo,owner,desk,atoms,graph,materialize,tags,drift,closeout,view,runtime} ...
 
 deskops: Workflow-domain layer for the hum-ecosystem.
 
 positional arguments:
-  {about,doctor,status,faq,bootstrap,init,message,queue,dispatch,runs,test,integrate,review,promote,drawer,retire,issue,add,edit,bind,next,list,show,advance,repo,owner,desk,atoms,graph,materialize,tags,drift,closeout,view,runtime}
+  {about,config,doctor,status,faq,bootstrap,init,message,queue,dispatch,runs,test,integrate,review,promote,drawer,retire,issue,add,edit,bind,next,list,show,advance,repo,owner,desk,atoms,graph,materialize,tags,drift,closeout,view,runtime}
     about               Print a short overview of deskops and its first-use commands.
+    config              Write machine-local desk configuration in desk/config.local.json.
     doctor              Detect and repair common broken desk states safely.
     status              Deprecated alias for `deskops doctor`.
     faq                 Browse the first-use FAQ by question.

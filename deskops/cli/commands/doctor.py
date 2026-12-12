@@ -67,6 +67,7 @@ class DoctorCLI:
             self._check_foreign_files(root, findings)
             self._check_hitl(desk_dir, findings)
             self._check_absolute_paths(root, repair, findings)
+            self._check_versioned_config(desk_dir, findings)
             self._check_registry_paths(root, findings)
             self._check_models(root, repair, findings)
         return self._report(findings, repair)
@@ -157,6 +158,14 @@ class DoctorCLI:
             return
         findings.alerts += report.alerts
         findings.fixed += report.fixed
+
+    def _check_versioned_config(self, desk_dir: Path, findings: Findings) -> None:
+        """An alert per absolute path or ``credential.helper`` in the versioned ``desk/config.json``:
+        machine paths and credentials belong in the unversioned ``config.local.json`` (moved with
+        ``deskops config set --local``). The local file itself is never scanned. Exit code unchanged."""
+        from deskops.config import versioned_config_findings
+
+        findings.alerts += versioned_config_findings(desk_dir)
 
     def _check_registry_paths(self, root: Path, findings: Findings) -> None:
         """An alert per entry of the desk's registry (``desk/registry``) whose ``path`` does not

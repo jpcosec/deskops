@@ -628,6 +628,37 @@ def _commands() -> list[Command]:
             mutates=False,
         ),
         Command(
+            path=("config",),
+            help="Write machine-local desk configuration in desk/config.local.json.",
+            args=(),
+            handler="deskops.cli.commands.config:ConfigCLI",
+            mutates=True,
+            epilog="""
+Examples:
+  deskops config set --local dispatch.workspace /mnt/ssd/proyectos/SLDB_1 --root .
+  deskops config set --local integrate.push_env.GIT_CONFIG_VALUE_1 '...' --root .
+
+Machine paths and credentials go to the unversioned desk/config.local.json; the versioned
+desk/config.json keeps only what is the same on every machine (branch, mode, remote_url
+without credentials, timeouts, retry_exit_codes). `deskops doctor` alerts on any absolute
+path or credential.helper left in desk/config.json.
+""".strip(),
+            raw_text=True,
+            subcommand_dest="config_command",
+        ),
+        Command(
+            path=("config", "set"),
+            help="Set one dotted key in desk/config.local.json, validated as a DeskConfig.",
+            args=(
+                A("key", help="Dotted config key, e.g. dispatch.workspace or integrate.tests_lock"),
+                A("value", help="JSON value (e.g. 600, '[3]', '{\"a\": 1}'); anything else is a string"),
+                A("--local", action="store_true", help="Write desk/config.local.json (not versioned) instead of desk/config.json"),
+                ROOT_ARG,
+            ),
+            handler="deskops.cli.commands.config:ConfigCLI",
+            mutates=True,
+        ),
+        Command(
             path=("doctor",),
             help="Detect and repair common broken desk states safely.",
             description=(

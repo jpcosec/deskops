@@ -1,0 +1,15 @@
+usage: deskops config set [-h] [--local] [--root ROOT] key value
+
+Set one dotted key in desk/config.local.json, validated as a DeskConfig.
+
+positional arguments:
+  key          Dotted config key, e.g. dispatch.workspace or
+               integrate.tests_lock
+  value        JSON value (e.g. 600, '[3]', '{"a": 1}'); anything else is a
+               string
+
+options:
+  -h, --help   show this help message and exit
+  --local      Write desk/config.local.json (not versioned) instead of
+               desk/config.json
+  --root ROOT  Target repository root.

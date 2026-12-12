@@ -2,6 +2,9 @@ from pathlib import Path
 
 import pytest
 
+import json
+
+from deskops.cli.main import main
 from deskops.config import DeskConfig
 from deskops.constants import CURRENT_DESK_FORMAT
 
@@ -104,6 +107,47 @@ def test_load_takes_identity_from_config_local_json(tmp_path: Path) -> None:
     assert config.identity is not None
     assert (config.identity.scion_project, config.identity.agent, config.identity.wake) == ("p", "a", True)
     assert config.identity.command[:3] == ["scion", "message", "--wake"]
+
+
+def test_config_set_local_writes_a_nested_key_that_load_takes_over_config_json(tmp_path: Path, capsys) -> None:
+    desk = tmp_path / "desk"
+    desk.mkdir()
+    versioned = '{"project_identity": "x", "sandbox": {"enabled": false, "sandbox_root": "/tmp/seed"}}'
+    (desk / "config.json").write_text(versioned, encoding="utf-8")
+    assert main(["config", "set", "--local", "sandbox.sandbox_root", "/mnt/ssd/work", "--root", str(tmp_path)]) == 0
+    assert "sandbox.sandbox_root" in capsys.readouterr().out
+    assert json.loads((desk / "config.local.json").read_text(encoding="utf-8")) == {"sandbox": {"sandbox_root": "/mnt/ssd/work"}}
+    assert (desk / "config.json").read_text(encoding="utf-8") == versioned
+    loaded = DeskConfig.load(desk)
+    assert loaded.project_identity == "x"
+    assert loaded.sandbox.sandbox_root == "/mnt/ssd/work"
+
+
+def test_config_set_local_parses_json_values(tmp_path: Path, capsys) -> None:
+    desk = tmp_path / "desk"
+    desk.mkdir()
+    (desk / "config.json").write_text('{"project_identity": "x"}', encoding="utf-8")
+    assert main(["config", "set", "--local", "queue_min_available_gb", "4", "--root", str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert DeskConfig.load(desk).queue_min_available_gb == 4
+
+
+def test_config_set_local_rejects_bad_input_and_leaves_both_files(tmp_path: Path, capsys) -> None:
+    desk = tmp_path / "desk"
+    desk.mkdir()
+    versioned = '{"project_identity": "x"}'
+    (desk / "config.json").write_text(versioned, encoding="utf-8")
+    for argv in (
+        ["config", "set", "sandbox.sandbox_root", "/mnt/ssd/work"],  # without --local
+        ["config", "set", "--local", "bogus.field", "1"],
+        ["config", "set", "--local", "sandbox.bogus", "1"],
+        ["config", "set", "--local", "queue_min_available_gb", '"abc"'],
+        ["config", "set", "--local", "sandbox..enabled", "true"],
+    ):
+        assert main([*argv, "--root", str(tmp_path)]) == 2, argv
+        capsys.readouterr()
+        assert not (desk / "config.local.json").exists()
+        assert (desk / "config.json").read_text(encoding="utf-8") == versioned
 
 
 def test_unowned_target_comes_from_config_local_json(tmp_path: Path) -> None:
