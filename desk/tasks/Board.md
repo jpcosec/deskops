@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-11T23:28:41Z'
+  at: '2026-12-12T00:28:04Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -64,7 +64,6 @@ tasks:
 - desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md
 - desk/tasks/task-deskops-edit-task-solo-toca-el-campo-pedido-no-vacia-tags-ni-deja-archivos-de-lifecycle-sin-commitea.md
 - desk/tasks/task-el-indice-de-corridas-se-puede-consultar-entre-maquinas-y-una-corrida-lanzada-fuera-de-dispatch-se-p.md
-- desk/tasks/task-deskops-next-nombra-las-dependencias-abiertas-y-deskops-list-tasks-muestra-titulo-y-depends-on.md
 - desk/tasks/task-queue-job-set-puede-crear-un-kind-nuevo-y-el-tope-de-intentos-de-review-avisa-en-vez-de-salir-en-sil.md
 - desk/tasks/task-la-compuerta-de-evidencia-de-closeout-acepta-los-tests-del-toolchain-del-repo-no-solo-py-bajo-tests.md
 - desk/tasks/task-una-task-docs-ya-integrada-se-puede-cerrar-sin-preflight-previo.md
@@ -170,7 +169,6 @@ _Generated from the task references above._
 - Borrar las referencias de ReviewDoc a tareas que ya no existen en el desk de deskops [draft] - Las aristas subject y references rotas salen de desk/reviews/ y de las tareas que las citan, usando la CLI de deskops, y `sldb edges unresolved` deja de listarlas en este checkout.
 - deskops edit task solo toca el campo pedido: no vacía tags ni deja archivos de lifecycle sin commitear [draft] - Editar un campo de una tarea cambia solo ese campo (tags intactos, y reponer tags funciona), y un edit no deja archivos de lifecycle sin commitear ni reescribe modelos sin decirlo.
 - El índice de corridas se puede consultar entre máquinas y una corrida lanzada fuera de dispatch se puede registrar [draft] - El índice de corridas (qué corrió, para qué tarea, en qué máquina/estado) es consultable desde otra máquina o está versionado, y hay un comando para registrar una corrida externa asociándola a una tarea.
-- deskops next nombra las dependencias abiertas y deskops list tasks muestra título y depends_on [draft] - next lista las dependencias abiertas por id y título cuando frenan una tarea, y list tasks agrega columna de título (y una vista en árbol macro→microtareas o --format con depends_on).
 - queue job set puede crear un kind nuevo y el tope de intentos de review avisa en vez de salir en silencio [draft] - `deskops queue job set <kind-nuevo> …` crea la entrada validándola como QueueJob, el manual lo dice, y agotar --max-attempts en review termina con un mensaje que nombra el tope y cómo seguir (--force o subir el tope).
 - La compuerta de evidencia de closeout acepta los tests del toolchain del repo, no solo .py bajo tests/ [draft] - La compuerta acepta tests de otros toolchains declarados por el desk (p. ej. *_test.clj[cs] bajo test/, patrón en config) y resolved-by acepta la evidencia de Validation de una task.docs además de un --test.
 - Una task.docs ya integrada se puede cerrar sin preflight previo [draft] - Existe una vía declarada para cerrar una task.docs integrada sin preflight (dispose aceptado con motivo, o resolved-by con la evidencia de Validation), sin pasar por supersede.
