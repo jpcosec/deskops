@@ -1,0 +1,3 @@
+# Commits de solo formato (ruff format): el color de la anotacion no debe
+# atribuir a ellos las lineas que solo cambiaron de lugar o de envoltura.
+5b9f7a33b1b133da3bf18709ffc97fabd9e7e8db
