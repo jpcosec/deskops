@@ -8,7 +8,6 @@ selector resolution, the task payload with its inherited context) is
 
 from __future__ import annotations
 
-import copy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -359,44 +358,50 @@ class TasksService:
 
     # ---------------------------------------------------------------- advance
     def advance_task(self, task_id: str, back_reason: str | None = None) -> tuple[Task | None, TransitionResult | None]:
+        """Take the task's next transition with sldb's ``take_transition`` (``lifecycle.take``).
+
+        A dry run comes first: an edge that would close the task is not taken (the only closing
+        entry point is ``deskops closeout commit``) and a malformed hook fails before any write.
+        The edge's hooks run after the write; when one fails the task file goes back to its bytes
+        before the transition and the store re-reads it.
+        """
         try:
             task_path = doc_access.resolve_glob(self.root, self.desk_root / "tasks", task_id)
         except FileNotFoundError:
             return None, None
         payload = doc_access.read_doc(task_path, TaskDoc)
-        before = copy.deepcopy(payload)
-
-        current_node = str(payload.get("current_node") or "")
-        current_status = str(payload.get("status") or "")
-        # The edge's effects validate against the task type's model. A task whose task_type is
-        # not a registered type (empty or legacy, what `desk update --apply` migrates) validates
-        # against TaskDoc, the model it was read with: a typed model's `task_type` literal could
-        # not accept it (d4, instead of k5's TaskCodeDoc).
-        model = self.registered_task_types().get(str(payload.get("task_type") or "")) or TaskDoc
-        result = lifecycle.advance(self.root, payload, model, document=lifecycle.task_document(self.root, task_path), back_reason=back_reason)
-        if result.progressed and payload.get("current_node") == lifecycle.COMPLETE:
-            # The lifecycle graph would close the task. Do not persist it; the
-            # only closing entry point is `deskops closeout commit`.
+        node = str(payload.get("current_node") or lifecycle.load_lifecycle_spec().entry_node)
+        status = str(payload.get("status") or "")
+        document = lifecycle.task_document(self.root, task_path)
+        planned = lifecycle.take(self.root, document, node, status, back_reason=back_reason, dry_run=True)
+        if not planned.progressed:
+            return doc_access.hydrate_task(payload), planned
+        if planned.current_node == lifecycle.COMPLETE:
             self.logger.info(f"Task {task_id} reached the closure gate; deferring to closeout commit.")
-            restored = {**payload, "current_node": current_node, "status": current_status}
-            return doc_access.hydrate_task(restored), self._closure_required(task_id, restored)
-        advanced_task = doc_access.hydrate_task(payload)
-        if result.progressed:
-            doc_access.write_doc(self.root, task_path, TaskDoc, payload)
-            transition = result.transition
-            failure = (
-                run_hooks(self.root, task_id, transition, str(payload.get("current_node") or ""), transition.hooks)
-                if transition is not None
-                else None
-            )
-            if failure is not None:
-                # Only the task goes back (status, current_node, history); what a hook wrote elsewhere stays.
-                doc_access.write_doc(self.root, task_path, TaskDoc, before)
-                self.logger.info(f"Hook {failure.hook} failed advancing task {task_id}; the task is back at {current_node}")
-                message = failure.finding(transition.relation_type)
-                return doc_access.hydrate_task(before), TransitionResult(current_node, current_status, False, True, message)
-        self.logger.info(f"Advanced task {task_id} to node {payload.get('current_node')}")
-        return advanced_task, result
+            return doc_access.hydrate_task(payload), self._closure_required(task_id, payload)
+        original = task_path.read_bytes()
+        result = lifecycle.take(self.root, document, node, status, back_reason=back_reason)
+        doc_access.forget_index(self.root)
+        advanced = doc_access.read_doc(task_path, TaskDoc)
+        transition = result.transition
+        failure = run_hooks(self.root, task_id, transition, result.current_node, transition.hooks) if result.progressed and transition is not None else None
+        if failure is not None:
+            # Only the task goes back (status, current_node, history); what a hook wrote elsewhere stays.
+            self._restore(task_path, document, original)
+            self.logger.info(f"Hook {failure.hook} failed advancing task {task_id}; the task is back at {node}")
+            return doc_access.hydrate_task(payload), TransitionResult(node, status, False, True, failure.finding(transition.relation_type))
+        self.logger.info(f"Advanced task {task_id} to node {advanced.get('current_node')}")
+        return doc_access.hydrate_task(advanced), result
+
+    def _restore(self, task_path: Path, document: str | None, original: bytes) -> None:
+        """The task file back to ``original`` and the store's entry re-read from it."""
+        from sldb.api import track_document_file
+
+        task_path.write_bytes(original)
+        if document is not None:
+            model, name = document.split(":", 1)
+            track_document_file(lifecycle._store(self.root), model, task_path, name, lifecycle.package_pythonpath(), force=True)
+        doc_access.forget_index(self.root)
 
     @staticmethod
     def _closure_required(task_id: str, payload: dict[str, Any]) -> TransitionResult:

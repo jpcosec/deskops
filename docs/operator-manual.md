@@ -580,6 +580,19 @@ Error: Cannot advance task-x via task_activates: the edge desk/lifecycle/executi
 
 `deskops doctor` reports the same seed; `deskops desk update --apply` restores it.
 
+#### Only an edge moves a task
+
+`TaskDoc` declares sldb's state machine (`__state_machine__`: state `current_node`,
+states `RitualDoc`, history `history`, initial `ritual-execution`, final
+`complete`). `deskops advance` takes the edge with sldb's `take_transition`, which
+runs the task's `on_transition` rules, applies the edge's `sets`, moves
+`current_node`, appends to `history` and writes the task in one save; the edge's
+post-hooks run after it, and a failing one puts the task file back as it was.
+Any other write that moves `current_node` or `history` (`sldb fields update`,
+`sldb docs update`, a save of `sldb serve`) is refused by sldb, and CI runs
+`sldb edges states-check --since <base>` so a hand edit of the file that skipped
+the graph fails the pushed range.
+
 #### Going back from testing: `--back --reason`
 
 `ritual-testing` has a second outgoing edge, `task_returns_to_execution`, that
@@ -1066,8 +1079,8 @@ CC31 left; a `superseded` task with only its `superseded` record, what
 `desk update --apply` makes of it, too). Retire reads the task's frontmatter, so it also removes a task its
 model rejects. `closeout supersede` also closes a task
 its model rejects (a lifecycle no migration decides, such as a `draft` after
-`task_hands_to_closeout`): it reads and writes the frontmatter, with the same
-commit and trailers. Both close one invalid task while others remain invalid:
+`task_hands_to_closeout`): it reads the frontmatter and writes nothing into the
+task, with the same commit and trailers. Both close one invalid task while others remain invalid:
 sldb names the others with `store/doc-invalid` and goes on. Both need `--reason` and at least one
 `--ref` (an ancestor commit; supersede also accepts an existing path), make
 exactly one closing commit with `Closeout-Mode: superseded` or
@@ -1101,14 +1114,14 @@ http(s) URLs, such as the PR), and at least one `--test` that the tests gate
 accepts for the task's `files`. A ref or test that does not resolve is refused
 and nothing is written. It makes exactly one closing commit with
 `Closeout-Mode: resolved-by`, `Closeout-Reason`, one `Closeout-Ref` per ref and
-one `Closeout-Test` per test; the task is marked `resolved` (history
-`resolved-by`) and leaves the Board. `--paths` adds paths to the closing commit
+one `Closeout-Test` per test; the commit deletes the task as it is (its state
+moves only by an edge of the graph, so no closing status is written into it) and
+it leaves the Board. `--paths` adds paths to the closing commit
 and `--message` replaces its subject. Like supersede, it also closes a task its
 model rejects (a lifecycle no migration decides, such as a `draft` after
 `task_hands_to_closeout`): it reads the task's `files` and history from the
-frontmatter, applies the same ref and test gates, writes `status: resolved` and
-the `resolved-by` record into the frontmatter (validated with `TaskDoc`, restored
-if it fails) and makes the same closing commit with the same trailers. With a
+frontmatter, applies the same ref and test gates and makes the same closing
+commit with the same trailers. With a
 store, each of the three closes its invalid task while another one of the same
 model remains invalid: sldb names it with `store/doc-invalid` and goes on, so
 the tasks can be closed one after the other. Tasks that are not the one being

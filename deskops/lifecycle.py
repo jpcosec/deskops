@@ -401,36 +401,28 @@ def lifecycle_transitions(root: Path, spec: LifecycleSpec | None = None) -> list
     return [t for node in spec.rituals for t in transitions_from(root, node)]
 
 
-def advance(
+def take(
     root: Path,
-    payload: dict[str, Any],
-    model: type[Any],
-    spec: LifecycleSpec | None = None,
-    document: str | None = None,
+    document: str | None,
+    node: str,
+    status: str,
     *,
     back_reason: str | None = None,
+    dry_run: bool = False,
 ) -> TransitionResult:
-    """Take the first transition out of the task's current node whose condition holds.
+    """Take the first transition out of the task's node whose condition holds, with sldb's
+    ``take_transition``: it runs the task's ``on_transition`` rules, applies the edge's ``sets``,
+    moves ``current_node`` (``complete`` after a ``terminal`` edge), appends the relation type to
+    ``history`` and writes the task in one save. ``TaskDoc.__state_machine__`` declares the
+    machine, so no other write may move the task.
 
-    The edge's effects are applied with ``sldb.api.apply_effects`` (``sets`` replaces the
-    payload's top-level keys; the result validates against ``model``, the task type's model)
-    and, when the edge is ``terminal``, ``current_node`` becomes ``complete``; the relation type
-    is appended to ``history``. Mutates ``payload`` and reports what happened; one call takes
-    at most one transition. The graph has one edge leaving each ritual, so the order sldb
-    returns the holding edges in decides nothing (k4).
-
-    With ``document`` (``task_document``) the task's ``on_transition`` rules run: when an error
-    finding holds the edges back, the message lists each finding (rule, clause, node and value
-    seen) instead of the edges' conditions.
-
-    With ``back_reason`` the task takes the manual transition leaving its node instead (the
-    return from testing to execution); the history entry is ``<relation_type>: <reason>``.
+    ``document`` is the task's ``Model:name`` in the store (``task_document``). With
+    ``back_reason`` the task takes the manual transition leaving its node (the return from
+    testing to execution); the history entry is ``<relation_type>: <reason>``. With ``dry_run``
+    nothing is written: ``advance_task`` reads first whether the edge would close the task.
     """
-    from sldb.api import apply_effects
+    from sldb.api import take_transition
 
-    spec = spec or load_lifecycle_spec()
-    node = str(payload.get("current_node") or spec.entry_node)
-    status = str(payload.get("status") or "")
     if node == COMPLETE:
         return TransitionResult(COMPLETE, status, False, False, "Task already complete.")
     if not store_exists(_store(root)):
@@ -438,45 +430,65 @@ def advance(
             f"No sldb store at {_store(root)}: run 'deskops init' (or 'deskops desk update --apply' on an "
             "existing store) to create the lifecycle graph that 'deskops advance' reads."
         )
+    if document is None:
+        raise LifecycleGraphMissing(f"The task is not tracked in {_store(root)}: run '{UPDATE_SEEDS}' to track it.")
+    relation = None
     if back_reason is not None:
         manual = transitions_from(root, node, manual=True)
         if not manual:
             return TransitionResult(node, status, False, True, f"no hay transicion de vuelta desde {node}")
-        transition = manual[0]
-        target = COMPLETE if transition.terminal else transition.target
-        _check_against_package(payload, transition, target)
-        transition.hooks
-        history = [str(item) for item in payload.get("history") or []]
-        sets = {**transition.sets, "history": [*history, f"{transition.relation_type}: {back_reason}"], "current_node": target}
-        payload.update(apply_effects(payload, {**transition.effects, "sets": sets}, model))
-        return TransitionResult(target, str(payload.get("status") or ""), True, False, f"Returned to {target} via {transition.relation_type}.", transition)
+        relation = manual[0].relation_type
     transitions = transitions_from(root, node)
-    if not transitions:
+    if relation is None and not transitions:
         raise LifecycleGraphMissing(
             f"No lifecycle transition leaves '{node}' in the graph of {_store(root)}. "
             "Run 'deskops desk update --apply' to write the lifecycle graph."
         )
-    holding = transitions_holding(root, node, payload, document)
-    if not holding:
-        payload["current_node"] = node
-        blocked = transitions_blocked(root, node, payload, document) if document else []
-        findings = [f for t in blocked for f in t.findings if f["level"] == "error"]
-        if findings:
-            lines = "; ".join(finding_line(f) for f in findings)
-            return TransitionResult(node, status, False, True, f"Gate {node} is blocked by its rules: {lines}")
-        gates = "; ".join(f"{t.relation_type}: {t.condition}" for t in transitions)
-        return TransitionResult(node, status, False, True, f"Gate {node} is not complete ({gates}).")
-    transition = holding[0]
-    target = COMPLETE if transition.terminal else transition.target
-    _check_against_package(payload, transition, target)
-    transition.hooks  # a malformed hook entry fails here, before the payload changes
-    # The model validates the whole new state (TaskDoc's lifecycle coherence): the edge's
-    # ``sets``, the history it appends to and the node it leads to are applied together.
-    history = [str(item) for item in payload.get("history") or []]
-    sets = {**transition.sets, "history": [*history, transition.relation_type], "current_node": target}
-    payload.update(apply_effects(payload, {**transition.effects, "sets": sets}, model))
+    try:
+        # ``Model/name``: sldb reads ``A:b`` as a document of the linked store ``A``.
+        taken = take_transition(_store(root), document.replace(":", "/", 1), relation, back_reason, package_pythonpath(), dry_run=dry_run)
+    except Exception:
+        # The new state did not validate: name the desk edge that differs from the package's (b6).
+        for candidate in manual if relation is not None else transitions:
+            _check_against_package({"id": document.rsplit(":", 1)[-1]}, candidate, COMPLETE if candidate.terminal else candidate.target)
+        raise
+    if not taken.taken:
+        return _held_back(node, status, transitions, taken.findings)
+    declared = {t.relation_type: t.relation_doc for t in (manual if relation is not None else transitions)}
+    transition = _taken_transition(node, taken, declared.get(str(taken.relation), ""))
+    transition.hooks  # a malformed hook entry fails here, on the dry run before the write
+    status = str(transition.sets.get("status") or status)
+    if back_reason is not None:
+        return TransitionResult(transition.target, status, True, False, f"Returned to {transition.target} via {transition.relation_type}.", transition)
     verb = "Completed" if transition.terminal else "Advanced to"
-    return TransitionResult(target, str(payload.get("status") or ""), True, False, f"{verb} {target} via {transition.relation_type}.", transition)
+    return TransitionResult(transition.target, status, True, False, f"{verb} {transition.target} via {transition.relation_type}.", transition)
+
+
+def _held_back(node: str, status: str, transitions: list[Transition], findings: list[dict[str, Any]]) -> TransitionResult:
+    """Why no transition was taken: the error findings of the task's rules, else the conditions."""
+    errors = [finding_dict(f) for f in findings if f.get("level") == "error"]
+    if errors:
+        lines = "; ".join(finding_line(f) for f in errors)
+        return TransitionResult(node, status, False, True, f"Gate {node} is blocked by its rules: {lines}")
+    gates = "; ".join(f"{t.relation_type}: {t.condition}" for t in transitions)
+    return TransitionResult(node, status, False, True, f"Gate {node} is not complete ({gates}).")
+
+
+def _taken_transition(node: str, taken: Any, relation_doc: str) -> Transition:
+    """The edge ``take_transition`` took, as a deskops ``Transition`` (its hooks, its effects)."""
+    attributes = taken.attributes or {}
+    return Transition(
+        relation_type=str(taken.relation),
+        source=node,
+        target=str(taken.target),
+        condition="",
+        sets=dict(attributes.get("sets") or {}),
+        terminal=bool(attributes.get("terminal")),
+        relation_doc=relation_doc,
+        findings=tuple(finding_dict(f) for f in taken.findings),
+        raw_hooks=attributes.get("hooks"),
+        manual=bool(attributes.get("manual")),
+    )
 
 
 UPDATE_SEEDS = "deskops desk update --apply"

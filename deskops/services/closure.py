@@ -35,7 +35,6 @@ from deskops import lifecycle
 from deskops.models.task_lifecycle import DRAWER_STATUSES
 from deskops.models.task_lifecycle import LEGACY_RESOLVED_STATUSES
 from deskops.models.task_lifecycle import _frontmatter
-from deskops.task_migrations import rewrite_task_fields
 from deskops.models.task_types import canonical_task_type_name
 from deskops.models.task_types import closeout_evidence_kinds
 from deskops.models.task_types import declared_evidence_list
@@ -276,11 +275,6 @@ class ClosureService:
             return ClosureOutcome(1, [f"Task not found: {task_id}"])
 
         original = task_path.read_bytes()
-        payload, model_reads = self._read_closing_task(task_path)
-        if refusal := self._record_closing_status(
-            task_id, task_path, payload, model_reads, status="superseded", event="superseded"
-        ):
-            return refusal
 
         trailers = [
             f"Task-Id: {task_id}",
@@ -392,7 +386,7 @@ class ClosureService:
         original = task_path.read_bytes()
         # A task the model rejects is read from its frontmatter, as supersede does: the gates
         # below use its declared files all the same.
-        payload, model_reads = self._read_closing_task(task_path)
+        payload, _ = self._read_closing_task(task_path)
         task_files = list(payload.get("files") or [])
         if refusal := self._missing_registered_root(qualified, cleaned_tests):
             return refusal
@@ -413,11 +407,6 @@ class ClosureService:
                     "(need an existing .py file under a tests/ directory or declared in the task's files)."
                 ],
             )
-
-        if refusal := self._record_closing_status(
-            task_id, task_path, payload, model_reads, status="resolved", event="resolved-by"
-        ):
-            return refusal
 
         trailers = [
             f"Task-Id: {task_id}",
@@ -578,37 +567,6 @@ class ClosureService:
             return doc_access.read_doc(task_path, TaskDoc), True
         except Exception:  # noqa: BLE001 - the model rejects the task: read it from its frontmatter
             return _frontmatter(task_path.read_text(encoding="utf-8")), False
-
-    def _record_closing_status(
-        self,
-        task_id: str,
-        task_path: Path,
-        payload: dict[str, Any],
-        model_reads: bool,
-        *,
-        status: str,
-        event: str,
-    ) -> ClosureOutcome | None:
-        """Write ``status`` and append ``event`` to the history; ``None`` once written, else the refusal.
-
-        A task the model reads is written through it. One it rejects is written field by field
-        in its frontmatter (``rewrite_task_fields`` revalidates and restores on failure): the
-        closing status with its own record is coherent from any node.
-        """
-        original = task_path.read_bytes()
-        history = [str(item) for item in payload.get("history") or []]
-        if not model_reads:
-            if errors := rewrite_task_fields(task_path, {"status": status, "history": [*history, event]}):
-                return ClosureOutcome(1, [f"Could not record {status} status on {task_id}: {'; '.join(errors)}"])
-            return None
-        payload["status"] = status
-        payload["history"] = [*history, event]
-        try:
-            doc_access.write_doc(self.root, task_path, TaskDoc, payload)
-        except Exception as exc:  # noqa: BLE001 - a task that cannot record its closing status is not closed
-            task_path.write_bytes(original)
-            return ClosureOutcome(1, [f"Could not record {status} status on {task_id}: {exc}"])
-        return None
 
     def _ref_resolves(self, reference: str) -> bool:
         if self._ops.closeout_gates.reference_points_to_commit(reference):

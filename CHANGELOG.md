@@ -7,6 +7,7 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- The task lifecycle is sldb's state machine (`TaskDoc.__state_machine__`): `deskops advance` takes the edge with sldb's `take_transition` (rules, `sets`, `current_node`, `history` and the write in one call) and `lifecycle.advance` is gone. sldb refuses any other write that moves `current_node` or `history`, and CI runs `sldb edges states-check` over the pushed range. `closeout supersede` and `resolved-by` no longer write a closing status and history into the task they delete: the closing commit's trailers record the mode, and a task with undeclared legacy keys closes without `desk update`. Requires `structuredLanguageDB>=0.1.16`.
 - Requires `structuredLanguageDB>=0.1.15`: the drawer glob uses `name_prefix`, `atoms tree` reads `tag_tree`'s `used_by`, the tag namespaces carry SKOS notes and `init` builds with `build_store`, which before 0.1.15 dropped a store's predicates.
 
 ### Changed

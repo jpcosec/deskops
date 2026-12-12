@@ -228,7 +228,9 @@ def test_sldb_fields_update_of_status_to_closed_at_ritual_execution_is_rejected(
     assert task.read_text(encoding="utf-8") == before
 
 
-def test_sldb_fields_update_of_current_node_without_a_coherent_status_is_rejected(task_desk, capsys) -> None:
+def test_sldb_fields_update_of_current_node_is_rejected_by_the_state_machine(task_desk, capsys) -> None:
+    """TaskDoc.__state_machine__: current_node moves only by taking an edge (deskops advance),
+    so sldb refuses the write before the lifecycle coherence is even read."""
     root, task = task_desk
     before = task.read_text(encoding="utf-8")
     code, message = _sldb_run(
@@ -237,9 +239,24 @@ def test_sldb_fields_update_of_current_node_without_a_coherent_status_is_rejecte
     out = capsys.readouterr()
     assert code != 0
     assert (
-        "current_node: 'ritual-closeout' needs a history; with an empty history a task is at the entry node "
-        "'ritual-execution'"
+        "'current_node' changes only by taking a transition (sldb edges take), not by a write "
+        "('ritual-execution' -> 'ritual-closeout')"
     ) in message + out.out + out.err
+    assert task.read_text(encoding="utf-8") == before
+
+
+def test_deskops_edit_task_current_node_is_rejected_and_advance_obeys_the_rules(task_desk, capsys) -> None:
+    """The scenario of the task: a hand edit of the state fails; advance takes the edge only
+    when its rules hold."""
+    root, task = task_desk
+    before = task.read_text(encoding="utf-8")
+    assert main(["edit", "task", "task-probe", "current_node", "ritual-closeout", "--root", str(root)]) != 0
+    out = capsys.readouterr()
+    assert "current_node is not editable with edit task; it is written by deskops advance" in out.out + out.err
+    assert task.read_text(encoding="utf-8") == before
+    # The only way out is the edge, governed by its rules (sldb take_transition runs them).
+    assert main(["advance", "task", "task-probe", "--root", str(root)]) == 1
+    assert "Gate ritual-execution is blocked by its rules" in capsys.readouterr().out
     assert task.read_text(encoding="utf-8") == before
 
 

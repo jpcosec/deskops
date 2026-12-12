@@ -53,6 +53,17 @@ class TaskDoc(OperationalArtifactDoc):
             "done_when": {"mode": "first", "when": "inherit_acceptance_context"},
         },
     }
+    # The lifecycle as sldb's state machine: `current_node` (a RitualDoc) changes only by taking an
+    # edge of the desk's graph (`deskops advance`, sldb `take_transition`), which appends to
+    # `history`; sldb refuses any other write that moves them, and `sldb edges states-check`
+    # checks it over git. A terminal edge leads to `complete`.
+    __state_machine__ = {
+        "state": "current_node",
+        "states": "RitualDoc",
+        "history": "history",
+        "initial": "ritual-execution",
+        "final": "complete",
+    }
     __reference_models__ = {
         "depends_on": ["TaskDoc"],
         "inherits_from": ["TaskDoc"],

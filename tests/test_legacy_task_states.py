@@ -696,40 +696,23 @@ def test_desk_update_apply_removes_only_the_legacy_keys_and_prints_their_previou
     assert {name: path.read_text(encoding="utf-8") for name, path in paths.items()} == after
 
 
-def test_supersede_rewrites_a_task_once_desk_update_removed_its_legacy_keys(legacy_keys_desk, capsys) -> None:
-    """marcado's reproduction: supersede refuses the task while it carries checklists and
-    routine; after desk update --apply it closes it. A task with another undeclared key keeps
-    the refusal for that key."""
+def test_supersede_closes_a_task_with_legacy_keys_without_rewriting_it(legacy_keys_desk, capsys) -> None:
+    """marcado's reproduction: supersede used to refuse a task carrying checklists and routine
+    because it rewrote the task's status first. The state machine leaves the task as it is (the
+    closing commit deletes it), so a task with undeclared keys closes without desk update."""
     root, paths = legacy_keys_desk
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "legacy keys")
-    head = _git(root, "rev-parse", "HEAD")
 
-    def supersede(task_id: str) -> tuple[int, str]:
+    for task_id in ("task-pipeline-base-heredada", "task-mixta-heredada"):
+        head = _git(root, "rev-parse", "HEAD")
         capsys.readouterr()
         rc = main(["closeout", "supersede", "--root", str(root), "--task", task_id, "--reason", "replaced", "--ref", head])
         out = capsys.readouterr()
-        return rc, out.out + out.err
-
-    rc, out = supersede("task-pipeline-base-heredada")
-    assert rc != 0
-    assert "frontmatter key 'checklists'; frontmatter key 'routine'" in out
-
-    assert main(["desk", "update", "--root", str(root), "--apply"]) == 0, capsys.readouterr().out
-    _git(root, "add", "-A")
-    _git(root, "commit", "-q", "-m", "removed legacy keys")
-    head = _git(root, "rev-parse", "HEAD")
-
-    rc, out = supersede("task-pipeline-base-heredada")
-    assert rc == 0, out
-    assert "does not declare" not in out
-    assert not paths["task-pipeline-base-heredada"].exists()
-    assert "Closeout-Mode: superseded" in _git(root, "log", "-1", "--format=%B")
-
-    rc, out = supersede("task-mixta-heredada")
-    assert rc != 0
-    assert "frontmatter key 'owner'" in out
-    assert "'checklists'" not in out and "'routine'" not in out
+        assert rc == 0, out.out + out.err
+        assert "does not declare" not in out.out + out.err
+        assert not paths[task_id].exists()
+        assert "Closeout-Mode: superseded" in _git(root, "log", "-1", "--format=%B")
 
 
 def test_desk_update_does_not_touch_a_task_with_unreadable_frontmatter_and_removes_the_others(legacy_keys_desk, capsys) -> None:

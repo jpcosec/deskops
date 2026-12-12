@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.0",
     "PyYAML>=6.0",
-    "structuredLanguageDB>=0.1.15",
+    "structuredLanguageDB>=0.1.16",
 ]
 
 [project.scripts]
@@ -34,3 +34,6 @@ deskops = ["spec/**/*.yaml", "data/faq.md", "data/templates/**/*", "data/lifecyc
 pythonpath = ["."]
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+# A passing test's tmp_path (a git repo plus its .sldb, ~2 MB) is deleted when the
+# test ends; without this the 1,500 tests keep ~3 GB until the session ends.
+tmp_path_retention_policy = "failed"
