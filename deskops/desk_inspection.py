@@ -126,11 +126,81 @@ def inspect_desk(root: Path) -> DeskInspection:
     )
 
 
+def retired_deskops_models(entries: dict[str, object]) -> list[str]:
+    """Registered `deskops.models:<Name>` entries whose class this package no longer has.
+
+    A retired model (RoutineDoc and its sibling primitives) has no successor to adopt its
+    documents into: every store read fails on the unimportable class, so the desk is stuck
+    until the entry leaves the declaration. Only `deskops.models:` references count; a
+    desk-local or third-party model this checkout cannot import is its owner's business.
+    """
+    import deskops.models as deskops_models
+
+    retired: list[str] = []
+    for name, entry in sorted(entries.items()):
+        model_ref = getattr(entry, "model_ref", "") or ""
+        if not model_ref.startswith("deskops.models:"):
+            continue
+        if getattr(deskops_models, model_ref.split(":", 1)[1], None) is None:
+            retired.append(name)
+    return retired
+
+
+def migrate_retired_deskops_models(root: Path) -> tuple[list[str], list[str]]:
+    """Remove retired deskops models from the store declaration, untracking their documents.
+
+    The documents' Markdown files are never touched: they stay on disk, simply untracked.
+    Returns (changes, failures); a failure names the model so the caller can report it as
+    still_manual instead of aborting the rest of the migration.
+    """
+    store_dir = root / ".sldb"
+    if not store_dir.exists():
+        return [], []
+    from sldb.api import remove_model
+    from sldb.store.io import load_documents_index
+    from sldb.store.io import load_models_index
+
+    from deskops.bootstrap import SLDBBootstrap
+
+    bootstrap = SLDBBootstrap()
+    try:
+        entries = bootstrap._registered_model_entries(store_dir)
+    except Exception as exc:
+        return [], [f"could not read the store's registered models: {exc}"]
+
+    pythonpath = package_pythonpath()
+    changes: list[str] = []
+    failures: list[str] = []
+    for name in retired_deskops_models(entries):
+        entry = entries[name]
+        doc_paths: list[str] = []
+        try:
+            models_index = load_models_index(root / entry.models_index)
+            doc_paths = [doc.path for doc in load_documents_index(root / models_index.documents_index).documents]
+        except Exception:
+            doc_paths = []
+        try:
+            remove_model(store_dir, name, pythonpath=pythonpath, untrack_documents=True)
+        except Exception as exc:
+            failures.append(f"{name} (retired deskops model; could not remove it: {exc})")
+            continue
+        if doc_paths:
+            changes.append(
+                f"removed {name} (retired deskops model; untracked {len(doc_paths)} document(s), files preserved:"
+                f" {', '.join(doc_paths)})"
+            )
+        else:
+            changes.append(f"removed {name} (retired deskops model; no documents were tracked)")
+    return changes, failures
+
+
 def migrate_desk(root: Path) -> DeskMigrationResult:
+    # First: a store declaring a retired model cannot be read at all, so nothing else in
+    # the migration (or any other command) can proceed until the entry is gone.
+    adopted, retired_failures = migrate_retired_deskops_models(root)
     before = inspect_desk(root)
-    adopted: list[str] = []
     preserved = [str(path.relative_to(root)) for path in before.surface_docs]
-    still_manual: list[str] = []
+    still_manual: list[str] = list(retired_failures)
 
     result = seed_desk(root)
     adopted.extend(str(path.relative_to(root)) for path in result.created_paths)

@@ -25,6 +25,7 @@ from deskops.lifecycle import hooks_from_text
 from deskops.foreign_files import open_foreign_tasks, task_warning
 from deskops.desk_inspection import inspect_desk
 from deskops.desk_inspection import modeled_desk_markdown_docs
+from deskops.desk_inspection import retired_deskops_models
 from deskops.desk_seed import desk_seed_text
 from deskops.desk_seed import seed_desk
 from deskops.paths import package_pythonpath
@@ -219,11 +220,21 @@ class DoctorCLI:
         store_dir = root / ".sldb"
         if not store_dir.exists():
             return
+        bootstrap = SLDBBootstrap()
         try:
-            registered = SLDBBootstrap()._registered_model_names(store_dir)
+            registered = bootstrap._registered_model_names(store_dir)
         except Exception:
             findings.errors.append("Could not read the local .sldb store index; unregistered-model check skipped.")
             return
+        try:
+            entries = bootstrap._registered_model_entries(store_dir)
+        except Exception:
+            entries = {}
+        if retired := retired_deskops_models(entries):
+            findings.errors.append(
+                f"Retired deskops models registered: {', '.join(retired)}. "
+                f"Remove them with: deskops desk migrate --root {root}."
+            )
         if not (unregistered := sorted(name for name in MODEL_REFS if name not in registered)):
             return
         if repair and self._register_models(root):
