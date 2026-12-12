@@ -3627,7 +3627,6 @@ include:
   - desk/tasks/task-deskops-desk-update-apply-tambien-recorre-desk-drawer-tasks.md
   - desk/tasks/task-limpieza-masiva-de-desks-retire-sin-revalidar-tags-ajenos-cierre-por-lotes-skip-ci-namespaces-con-gu.md
   - desk/tasks/task-dispatch-reap-integrate-y-la-busqueda-del-store-funcionan-con-sldb-fuera-de-git-y-desde-cualquier-ch.md
-  - desk/tasks/task-deskops-tiene-un-verbo-para-diferir-una-tarea-al-drawer-en-un-solo-commit-defer.md
 - model: TaskDebugDoc
   paths:
   - desk/tasks/task-verificar-fastmcp-call-generate-cli-inspect-e-install-contra-sldb-mcp-con-una-extension-de-deskops.md
