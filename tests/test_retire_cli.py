@@ -198,7 +198,6 @@ def test_retire_removes_a_pill_from_the_board_and_two_tasks_in_one_transaction(t
     assert check.returncode == 0, check.stdout + check.stderr
 
 
-@pytest.mark.xfail(strict=True, reason="espera sldb: rewrite_references valida solo lo que reescribe")
 def test_retire_does_not_revalidate_foreign_tags_of_a_referrer(tmp_path: Path, capsys) -> None:
     """Removing a reference validates only the edited field: a referrer carrying a tag of an
     undeclared namespace (which this rewrite never touches) must not refuse the retirement."""
