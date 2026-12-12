@@ -14,7 +14,7 @@ import sys
 
 #: Commands that set a store up or run for minutes: a resident runs one command at a time,
 #: and these would hold every other command of the desk behind them.
-IN_PROCESS = frozenset({"init", "bootstrap", "runtime", "queue", "dispatch", "integrate", "review"})
+IN_PROCESS = frozenset({"init", "bootstrap", "runtime", "queue", "dispatch", "integrate", "review", "test"})
 
 ENTRY = "deskops.cli.main:main"
 HOOKS = "deskops.cli.resident"

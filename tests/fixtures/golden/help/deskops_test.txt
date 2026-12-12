@@ -1,0 +1,19 @@
+usage: deskops test [-h] {targeted} ...
+
+Run only the tests that cover what changed (the step before CI).
+
+positional arguments:
+  {targeted}
+    targeted  Select by git diff/status the tests of what changed, run them,
+              and leave a receipt.
+
+options:
+  -h, --help  show this help message and exit
+
+Examples:
+  deskops test targeted --root . --base HEAD --dry-run
+  deskops test targeted --task task-x --base origin/main --root .
+
+CI and the phase integration keep running the whole suite; this is the local
+pre-flight: it selects the tests of the files changed against --base (git
+status included) and leaves a receipt under runs/targeted-tests/.

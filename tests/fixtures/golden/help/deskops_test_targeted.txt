@@ -1,0 +1,29 @@
+usage: deskops test targeted [-h] [--base BASE] [--task TASK]
+                             [--receipt-dir RECEIPT_DIR] [--dry-run]
+                             [--python PYTHON] [--root ROOT]
+                             [--format {text,json}]
+
+Select by git diff/status the tests of what changed, run them, and leave a receipt.
+
+options:
+  -h, --help            show this help message and exit
+  --base BASE           Git ref the changes are diffed against (default HEAD:
+                        uncommitted work).
+  --task TASK           Task whose declared files and validation add their
+                        tests to the selection.
+  --receipt-dir RECEIPT_DIR
+                        Receipt directory (default runs/targeted-
+                        tests/<stamp>-<task> under the root).
+  --dry-run             Select and write the receipt without running pytest.
+  --python PYTHON       Python used to run pytest (default: this interpreter).
+  --root ROOT           Target repository root.
+  --format {text,json}  Output format.
+
+Example:
+  deskops test targeted --task task-x --base origin/main --root .
+
+Selection: a changed test covers itself; a changed module covers the tests
+that import it or are named after it; a changed conftest or pytest config
+selects the whole suite. Changed code with no covering test exits 3 and is
+named in the receipt. Suitable as a local pre-commit hook:
+  deskops test targeted --root . --base HEAD

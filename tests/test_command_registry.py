@@ -62,6 +62,8 @@ MUTATING_COMMANDS: set[tuple[str, ...]] = {
     ("dispatch", "reap"),
     ("runs",),
     ("runs", "register"),
+    ("test",),
+    ("test", "targeted"),
     ("integrate",),
     ("review",),
     ("review", "node"),

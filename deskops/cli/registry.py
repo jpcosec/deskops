@@ -923,6 +923,50 @@ Examples:
             mutates=False,
         ),
         Command(
+            path=("test",),
+            help="Run only the tests that cover what changed (the step before CI).",
+            args=(),
+            handler="deskops.cli.commands.testing:TestingCLI",
+            mutates=True,
+            epilog="""
+Examples:
+  deskops test targeted --root . --base HEAD --dry-run
+  deskops test targeted --task task-x --base origin/main --root .
+
+CI and the phase integration keep running the whole suite; this is the local
+pre-flight: it selects the tests of the files changed against --base (git
+status included) and leaves a receipt under runs/targeted-tests/.
+""".strip(),
+            raw_text=True,
+            subcommand_dest="test_command",
+        ),
+        Command(
+            path=("test", "targeted"),
+            help="Select by git diff/status the tests of what changed, run them, and leave a receipt.",
+            args=(
+                A("--base", default="HEAD", help="Git ref the changes are diffed against (default HEAD: uncommitted work)."),
+                A("--task", default=None, help="Task whose declared files and validation add their tests to the selection."),
+                A("--receipt-dir", default=None, help="Receipt directory (default runs/targeted-tests/<stamp>-<task> under the root)."),
+                A("--dry-run", action="store_true", help="Select and write the receipt without running pytest."),
+                A("--python", default=None, help="Python used to run pytest (default: this interpreter)."),
+                ROOT_ARG,
+                OUTPUT_FORMAT_ARG,
+            ),
+            handler="deskops.cli.commands.testing:TestingCLI",
+            mutates=True,
+            epilog="""
+Example:
+  deskops test targeted --task task-x --base origin/main --root .
+
+Selection: a changed test covers itself; a changed module covers the tests
+that import it or are named after it; a changed conftest or pytest config
+selects the whole suite. Changed code with no covering test exits 3 and is
+named in the receipt. Suitable as a local pre-commit hook:
+  deskops test targeted --root . --base HEAD
+""".strip(),
+            raw_text=True,
+        ),
+        Command(
             path=("integrate",),
             help="Run the gates of a closed task in a clean copy and push its code commit and closing tip.",
             args=(
