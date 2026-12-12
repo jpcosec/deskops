@@ -18,7 +18,7 @@ import re
 POINTER_CLASSES = ("doc", "tag", "code")
 
 _DOC = re.compile(r"^[A-Za-z][A-Za-z0-9_]*:[^\s:][^\s]*$")
-_TAG = re.compile(r"^[a-z][a-z0-9_]*(:[a-z][a-z0-9_.-]*)+$")
+_TAG = re.compile(r"^[a-z][a-z0-9_-]*(:[a-z0-9][a-z0-9_.-]*)+$")
 _CODE = re.compile(r"^[^\s:][^\s:]*(?::[^\s:]+)*::([A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*(~[0-9]+)?)?$")
 
 _EXPECTED = {

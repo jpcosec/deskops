@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from deskops.cli.main import main
 
 
@@ -194,6 +196,33 @@ def test_retire_removes_a_pill_from_the_board_and_two_tasks_in_one_transaction(t
     monkeypatch.undo()
     check = _store_check(root)
     assert check.returncode == 0, check.stdout + check.stderr
+
+
+@pytest.mark.xfail(strict=True, reason="espera sldb: rewrite_references valida solo lo que reescribe")
+def test_retire_does_not_revalidate_foreign_tags_of_a_referrer(tmp_path: Path, capsys) -> None:
+    """Removing a reference validates only the edited field: a referrer carrying a tag of an
+    undeclared namespace (which this rewrite never touches) must not refuse the retirement."""
+    root = _repo(tmp_path)
+    relative, tasks = _pill_routed_by_board_and_two_tasks(root)
+    task = tasks[0]
+    text = task.read_text(encoding="utf-8")
+    assert "tags: []" in text
+    task.write_text(text.replace("tags: []", "tags:\n- zzundeclared:valor", 1), encoding="utf-8")
+    capsys.readouterr()
+
+    assert _retire(root, relative, "--ref", _git(root, "rev-parse", "HEAD")) == 0
+    capsys.readouterr()
+
+    assert not (root / relative).exists()
+    updated = task.read_text(encoding="utf-8")
+    assert relative not in updated
+    # The foreign tag is left exactly as written; only the pills entry was removed.
+    assert "- zzundeclared:valor" in updated
+    # The retirement left a durable record of its reason and ref.
+    entries = [json.loads(line) for line in (root / "desk" / "retirements.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert entries[-1]["path"] == relative
+    assert entries[-1]["reason"] == "Describes a retired surface"
+    assert entries[-1]["refs"] == [_git(root, "rev-parse", "HEAD")]
 
 
 def test_retire_failing_midway_leaves_the_desk_and_store_unchanged(tmp_path: Path, monkeypatch) -> None:

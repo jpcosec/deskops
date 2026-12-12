@@ -1,12 +1,13 @@
-usage: deskops closeout supersede [-h] [--root ROOT] --task TASK --reason
-                                  REASON --ref REF
+usage: deskops closeout supersede [-h] [--root ROOT] --task TASK
+                                  --reason REASON --ref REF
 
 Close a task whose subject no longer exists, naming a reason and a resolvable ref.
 
 options:
   -h, --help       show this help message and exit
   --root ROOT      Target repository root.
-  --task TASK      Task id being closed.
+  --task TASK      Task id being closed; repeat --task to close several tasks
+                   in one commit.
   --reason REASON  Why the task's subject no longer exists.
   --ref REF        Ancestor commit id or existing path; repeat for more refs.
 
@@ -19,4 +20,6 @@ Supersede skips the evidence gates, because no run, test, or atom describes
 work that was never done. It still makes exactly one closing commit: status and
 history record `superseded`, the commit carries Closeout-Mode: superseded with
 Closeout-Reason and one Closeout-Ref per ref, the task leaves the Board, and
-the run index entry is marked superseded.
+the run index entry is marked superseded. Repeat --task to close several tasks
+in that same single commit (one Task-Id trailer block per task); a commit that
+only touches desk/ and .sldb/ carries '[skip ci]'.

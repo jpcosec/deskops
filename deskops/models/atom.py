@@ -9,12 +9,12 @@ from sldb import StructuredNLDoc
 from .crossroad import check_domain_path
 from .pointers import check_pointers
 
-ATOM_TAG_PATTERN = r"^[a-z][a-z0-9_]*:[a-z][a-z0-9_.-]*$"
+ATOM_TAG_PATTERN = r"^[a-z][a-z0-9_-]*:[a-z0-9][a-z0-9_.-]*$"
 # The value is dot-separated segments, none empty (no ``a..b``, ``a.`` or ``.a``): sldb's
 # ``tag_folder`` refuses an empty segment (CC35d H3) and deskops derives atom folders with it.
 # Checked by ``check_atom_tags`` and not in the field's schema pattern, so the model contract
 # (its hash, which every store records) stays the same.
-ATOM_TAG_SEGMENTS_PATTERN = r"^[a-z][a-z0-9_]*:[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)*$"
+ATOM_TAG_SEGMENTS_PATTERN = r"^[a-z][a-z0-9_-]*:[a-z0-9][a-z0-9_-]*(\.[a-z0-9_-]+)*$"
 DOMAIN_NAMESPACE = "domain"
 _ATOM_TAG = re.compile(ATOM_TAG_PATTERN)
 _ATOM_TAG_SEGMENTS = re.compile(ATOM_TAG_SEGMENTS_PATTERN)

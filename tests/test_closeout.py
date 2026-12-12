@@ -770,7 +770,7 @@ def test_closeout_supersede_closes_a_task_with_a_reason_and_commit_ref(
 
     assert rc == 0, capsys.readouterr().out
     message = _git(root, "log", "-1", "--format=%B")
-    assert message.splitlines()[0] == "closeout: task-x"
+    assert message.splitlines()[0] == "closeout: task-x [skip ci]"
     assert "Task-Id: task-x" in message
     assert "Closeout-Mode: superseded" in message
     assert "Closeout-Reason: The owner removed the subject" in message
@@ -798,6 +798,47 @@ def test_closeout_supersede_closes_a_task_with_a_reason_and_commit_ref(
     ]
 
 
+def test_closeout_supersede_closes_two_tasks_in_one_commit(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Repeated --task closes a batch in a single commit: one trailer block per task,
+    both files gone from the Board, [skip ci] on the desk-only subject, the receipts
+    of a task named by a Reviews-Path trailer, and one index entry per task."""
+    root = _make_repo(tmp_path)
+    _write_lifecycle_task(root, "task-x")
+    _write_lifecycle_task(root, "task-y")
+    _write_board(root, "task-x")
+    board = root / "desk" / "tasks" / "Board.md"
+    board.write_text(board.read_text(encoding="utf-8").replace("- desk/tasks/task-x.md\n", "- desk/tasks/task-x.md\n- desk/tasks/task-y.md\n"), encoding="utf-8")
+    _write(root / "desk" / "reviews" / "task-x" / "receipt.md", "# receipt\n")
+    _git(root, "add", "desk")
+    _git(root, "commit", "-q", "-m", "add tasks, board and a receipt")
+    before = _git(root, "rev-parse", "HEAD")
+    ref = before
+
+    rc = main([
+        "closeout", "supersede", "--root", str(root),
+        "--task", "task-x", "--task", "task-y",
+        "--reason", "The owner removed both subjects", "--ref", ref,
+    ])
+
+    assert rc == 0, capsys.readouterr().out
+    assert _git(root, "rev-list", "--count", f"{before}..HEAD") == "1"
+    message = _git(root, "log", "-1", "--format=%B")
+    assert message.splitlines()[0] == "closeout: task-x+task-y [skip ci]"
+    assert message.count("Task-Id: task-x") == 1
+    assert message.count("Task-Id: task-y") == 1
+    assert message.count("Closeout-Mode: superseded") == 2
+    assert message.count("Closeout-Reason: The owner removed both subjects") == 2
+    assert "Reviews-Path: desk/reviews/task-x" in message
+    assert not (root / "desk" / "tasks" / "task-x.md").exists()
+    assert not (root / "desk" / "tasks" / "task-y.md").exists()
+    board_text = board.read_text(encoding="utf-8")
+    assert "task-x.md" not in board_text and "task-y.md" not in board_text
+    assert _git(root, "status", "--porcelain") == ""
+    entries = [json.loads(line) for line in (root / "runs" / "subagents" / "index.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [entry["task_id"] for entry in entries[-2:]] == ["task-x", "task-y"]
+    assert all(entry["mode"] == "superseded" for entry in entries[-2:])
+
+
 def test_closeout_supersede_closes_a_task_whose_lifecycle_the_model_rejects(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -822,7 +863,7 @@ def test_closeout_supersede_closes_a_task_whose_lifecycle_the_model_rejects(
 
     assert rc == 0, capsys.readouterr().out
     message = _git(root, "log", "-1", "--format=%B")
-    assert message.splitlines()[0] == "closeout: task-x"
+    assert message.splitlines()[0] == "closeout: task-x [skip ci]"
     assert "Task-Id: task-x" in message
     assert "Closeout-Mode: superseded" in message
     assert "Closeout-Reason: The owner replaced it" in message
@@ -1139,7 +1180,7 @@ def test_closeout_retire_removes_a_legacy_resolved_task(
 
     assert rc == 0, capsys.readouterr().out
     message = _git(root, "log", "-1", "--format=%B")
-    assert message.splitlines()[0] == "closeout: task-x"
+    assert message.splitlines()[0] == "closeout: task-x [skip ci]"
     assert "Task-Id: task-x" in message
     assert "Closeout-Mode: legacy-resolved" in message
     assert "Closeout-Reason: Resolved before the ritual lifecycle existed" in message
@@ -1258,7 +1299,7 @@ def test_closeout_retire_default_subject_names_the_task_file(
 
     assert rc == 0, capsys.readouterr().out
     message = _git(root, "log", "-1", "--format=%B")
-    assert message.splitlines()[0] == "closeout: 001-some-title"
+    assert message.splitlines()[0] == "closeout: 001-some-title [skip ci]"
     assert "Task-Id: 001" in message
     assert not (root / "desk" / "tasks" / "001-some-title.md").exists()
 
@@ -1274,7 +1315,7 @@ def test_closeout_retire_default_subject_is_unchanged_when_the_stem_matches_the_
 
     assert rc == 0, capsys.readouterr().out
     message = _git(root, "log", "-1", "--format=%B")
-    assert message.splitlines()[0] == "closeout: task-x"
+    assert message.splitlines()[0] == "closeout: task-x [skip ci]"
     assert "Task-Id: task-x" in message
 
 

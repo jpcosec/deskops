@@ -108,10 +108,19 @@ test instead of an atom per file. Either way an append-only
     def _supersede(self, args: Any) -> int:
         root = Path(args.root).resolve()
         service = ClosureService(root, DeskopsOperations(root))
-        outcome = service.close_superseded(
-            args.task,
-            reason=getattr(args, "reason", "") or "",
-            refs=getattr(args, "ref", None),
+        tasks = args.task if isinstance(args.task, (list, tuple)) else [args.task]
+        outcome = (
+            service.close_superseded_many(
+                list(tasks),
+                reason=getattr(args, "reason", "") or "",
+                refs=getattr(args, "ref", None),
+            )
+            if len(tasks) > 1
+            else service.close_superseded(
+                tasks[0] if tasks else "",
+                reason=getattr(args, "reason", "") or "",
+                refs=getattr(args, "ref", None),
+            )
         )
         for message in outcome.messages:
             print(message)

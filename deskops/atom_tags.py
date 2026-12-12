@@ -10,9 +10,9 @@ import yaml
 
 from deskops.models.atom import ATOM_TAG_PATTERN
 
-NAMESPACE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
+NAMESPACE_PATTERN = re.compile(r"^[a-z][a-z0-9_-]*$")
 # The tag form is the model's (AtomDoc.tags); this is the same pattern with the namespace named.
-TAG_PATTERN = re.compile(ATOM_TAG_PATTERN.replace("^[a-z][a-z0-9_]*:", "^(?P<namespace>[a-z][a-z0-9_]*):"))
+TAG_PATTERN = re.compile(ATOM_TAG_PATTERN.replace("^[a-z][a-z0-9_-]*:", "^(?P<namespace>[a-z][a-z0-9_-]*):"))
 
 #: The registry file a desk kept before its namespaces lived in ``store.yaml``; ``desk update
 #: --apply`` moves its entries into the declaration (as SKOS notes) and deletes it.
@@ -72,7 +72,7 @@ def add_namespace(
 
     namespace = namespace.strip()
     if not NAMESPACE_PATTERN.fullmatch(namespace):
-        raise ValueError("Namespace must match ^[a-z][a-z0-9_]*$.")
+        raise ValueError("Namespace must match ^[a-z][a-z0-9_-]*$.")
     for example in examples:
         match = TAG_PATTERN.fullmatch(example)
         if match is None or match.group("namespace") != namespace:

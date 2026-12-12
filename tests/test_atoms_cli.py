@@ -135,6 +135,42 @@ def test_atoms_delete_force_removes_file_and_untracks_store(tmp_path: Path, caps
     assert all(entry.name != "atom-trackable-atom" for entry in documents_index.documents)
 
 
+def test_atoms_delete_with_reason_and_ref_records_the_retirement(tmp_path: Path, capsys) -> None:
+    import json
+
+    _install_sandbox(tmp_path)
+    assert main(["add", "atom", "--root", str(tmp_path), *ATOM_ARGS]) == 0
+    (tmp_path / "replacement.md").write_text("# replacement\n", encoding="utf-8")
+    capsys.readouterr()
+
+    # An unresolvable ref refuses and leaves the atom.
+    result = main([
+        "atoms", "delete", "atom-trackable-atom", "--root", str(tmp_path),
+        "--reason", "Superseded by the replacement note", "--ref", "no-such-ref",
+    ])
+    capsys.readouterr()
+    assert result == 1
+    assert (tmp_path / "desk" / "atoms" / "atom-trackable-atom.md").exists()
+
+    result = main([
+        "atoms", "delete", "atom-trackable-atom", "--root", str(tmp_path),
+        "--reason", "Superseded by the replacement note", "--ref", "replacement.md",
+    ])
+    captured = capsys.readouterr()
+    assert result == 0
+    assert "Reason: Superseded by the replacement note" in captured.out
+    assert "Refs: replacement.md" in captured.out
+    assert not (tmp_path / "desk" / "atoms" / "atom-trackable-atom.md").exists()
+    entries = [json.loads(line) for line in (tmp_path / "desk" / "retirements.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert entries == [
+        {
+            "path": "desk/atoms/atom-trackable-atom.md",
+            "reason": "Superseded by the replacement note",
+            "refs": ["replacement.md"],
+        }
+    ]
+
+
 def _add_conv_atom(root: Path, title: str, conv: str) -> int:
     args = ["--title", title, "--five-wh-one-plus", "what", "--answer", "Acuerdo."]
     return main(["add", "atom", "--root", str(root), *args, "--conv", conv])

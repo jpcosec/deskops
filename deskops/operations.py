@@ -261,8 +261,15 @@ class DeskopsOperations:
     def validate_atoms(self, selector: str | None = None) -> list[dict[str, Any]]:
         return self.atoms.validate_atoms(selector)
 
-    def delete_atom(self, selector: str, *, force: bool = False) -> DocumentRecord:
-        return self.atoms.delete_atom(selector, force=force)
+    def delete_atom(
+        self,
+        selector: str,
+        *,
+        force: bool = False,
+        reason: str | None = None,
+        refs: list[str] | None = None,
+    ) -> DocumentRecord:
+        return self.atoms.delete_atom(selector, force=force, reason=reason, refs=refs)
 
     def create_atom_from_source(
         self,

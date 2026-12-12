@@ -363,8 +363,29 @@ class AtomsService:
             })
         return results
 
-    def delete_atom(self, selector: str, *, force: bool = False) -> DocumentRecord:
+    def delete_atom(
+        self,
+        selector: str,
+        *,
+        force: bool = False,
+        reason: str | None = None,
+        refs: list[str] | None = None,
+    ) -> DocumentRecord:
         self.ensure_workspace()
+        clean_reason = " ".join((reason or "").split())
+        clean_refs = tuple(ref.strip() for ref in refs or [] if ref and ref.strip())
+        if clean_reason or clean_refs:
+            if not clean_reason:
+                raise ValueError("atoms delete --ref needs a --reason saying why the atom is deleted.")
+            if not clean_refs:
+                raise ValueError("atoms delete --reason needs at least one --ref naming what replaces or resolves the atom.")
+            from deskops.services.retire import ref_resolves
+
+            unresolved = [ref for ref in clean_refs if not ref_resolves(self.root, ref)]
+            if unresolved:
+                raise ValueError(
+                    f"Unresolvable --ref: {', '.join(unresolved)} (use an ancestor commit or an existing path)."
+                )
         path = self._resolve_artifact_selector("artifact.atom", self.desk_root / "atoms", selector)
         payload = self._read_doc(path, AtomDoc)
         atom_id = str(payload.get("id") or path.stem)
@@ -376,6 +397,14 @@ class AtomsService:
             )
         untracked = doc_access.index_entry(self.root, path) is not None
         doc_access.delete_doc(self.root, path)
+        if clean_reason:
+            from deskops.services.retire import record_retirement
+
+            try:
+                relative = path.relative_to(self.root).as_posix()
+            except ValueError:
+                relative = path.as_posix()
+            record_retirement(self.root, relative, clean_reason, clean_refs)
         return DocumentRecord(kind="atom-untracked" if untracked else "atom", doc_id=atom_id, path=path)
 
     def create_atom_from_source(

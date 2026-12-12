@@ -104,6 +104,29 @@ def test_add_namespace_declares_it_with_its_notes_and_rejects_a_duplicate(tmp_pa
         add_namespace(tmp_path, "pattern", meaning="Duplicate.", use_when="Duplicate.", do_not_use_when="Duplicate.", examples=[])
 
 
+def test_add_namespace_accepts_a_hyphenated_namespace_and_a_numeric_value(tmp_path: Path) -> None:
+    """`ruta-critica:1` is a real tag shape in the desks being cleaned: the namespace may
+    carry a hyphen and the value may start with a digit, in the declaration and in the model."""
+    from deskops.cli.main import CLI
+    from sldb.api import tag_namespaces
+
+    sample = dict(ATOM_SAMPLE, tags=["ruta-critica:1"])
+    assert AtomDoc(**sample).tags == ["ruta-critica:1"]
+
+    assert CLI().run(["init", str(tmp_path)]) == 0
+    add_namespace(
+        tmp_path,
+        "ruta-critica",
+        meaning="On the critical path.",
+        use_when="The atom blocks the release.",
+        do_not_use_when="It is merely related.",
+        examples=["ruta-critica:1"],
+    )
+    declared = {item["name"]: item for item in tag_namespaces(tmp_path / ".sldb")}
+    assert declared["ruta-critica"]["definition"] == "On the critical path."
+    assert declared["ruta-critica"]["examples"] == ["ruta-critica:1"]
+
+
 def test_a_new_desk_declares_the_package_namespaces_with_their_notes(tmp_path: Path) -> None:
     from deskops.cli.main import CLI
     from sldb.api import tag_namespaces

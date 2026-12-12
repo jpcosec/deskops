@@ -336,6 +336,7 @@ class ClosureService:
                 paths=list(paths or []),
                 explicit_paths=True,
                 run_gates=False,
+                skip_ci_if_desk_only=True,
                 index_entry={
                     "task_id": task_id,
                     "run_id": None,
@@ -351,6 +352,188 @@ class ClosureService:
         if outcome.exit_code != 0:
             task_path.write_bytes(original)
         return outcome
+
+    def close_superseded_many(
+        self,
+        task_ids: list[str],
+        *,
+        reason: str,
+        refs: list[str] | None,
+        paths: list[str] | None = None,
+        message: str | None = None,
+    ) -> ClosureOutcome:
+        """Close several superseded tasks in ONE commit, one trailer block per task.
+
+        Same evidence as ``close_superseded`` (a shared reason and resolvable refs, no
+        gates), shared by every task in the batch. The single commit carries, per task,
+        ``Task-Id``/``Closeout-Mode: superseded``/``Closeout-Reason``/``Closeout-Ref``
+        trailers (and ``Reviews-Path`` when the task has receipts); every task leaves
+        the Board and the store, and the run index gains one entry per task, folded
+        into the same commit. A failure restores every task file and the Board.
+        """
+        unique_ids = list(dict.fromkeys(str(item).strip() for item in task_ids if str(item).strip()))
+        if len(unique_ids) <= 1:
+            return self.close_superseded(
+                unique_ids[0] if unique_ids else "",
+                reason=reason,
+                refs=refs,
+                paths=paths,
+                message=message,
+            )
+        reason = " ".join((reason or "").split())
+        if not reason:
+            return ClosureOutcome(1, ["Supersede needs a non-empty --reason saying why the tasks' subjects no longer exist."])
+        cleaned_refs = [str(ref).strip() for ref in refs or [] if str(ref).strip()]
+        if not cleaned_refs:
+            return ClosureOutcome(1, ["Supersede needs at least one --ref naming an ancestor commit or an existing path."])
+        unresolved = [ref for ref in cleaned_refs if not self._ref_resolves(ref)]
+        if unresolved:
+            return ClosureOutcome(1, [f"Unresolvable --ref: {', '.join(unresolved)} (need an ancestor commit or an existing path)."])
+        task_paths: list[Path] = []
+        for task_id in unique_ids:
+            task_path = self._task_path(task_id)
+            if not task_path.is_file():
+                return ClosureOutcome(1, [f"Task not found: {task_id}"])
+            if task_path not in task_paths:
+                task_paths.append(task_path)
+        stems = [path.stem for path in task_paths]
+        task_rels = [self._relative(path) for path in task_paths]
+        originals = {path: path.read_bytes() for path in task_paths}
+        board_path = self.desk_root / "tasks" / "Board.md"
+        board_before = board_path.read_text(encoding="utf-8") if board_path.exists() else None
+        sldb_before = self._sldb_snapshot()
+        for path in paths or []:
+            self._git("add", "-A", "--", path, check=False)
+        commit_paths: list[str] = list(paths or [])
+
+        def add_commit_path(value: str) -> None:
+            if value not in commit_paths:
+                commit_paths.append(value)
+
+        dangling_by_rel = {
+            self._relative(task_path): dangling_referrers(self.root, task_path, excluded=(board_path,))
+            for task_path in task_paths
+        }
+        paths_to_remove: list[Path] = []
+        try:
+            for task_path, task_rel in zip(task_paths, task_rels):
+                self._record_uncommitted_task(task_path.stem, task_path, task_rel)
+            with doc_access.desk_transaction(self.root) as tx:
+                routed_any = board_before is not None and any(
+                    self._board_routes(board_path, stem, task_path)
+                    for stem, task_path in zip(stems, task_paths)
+                )
+                if routed_any:
+                    board_payload = doc_access.read_doc(board_path, BoardDoc)
+                    unwanted = {
+                        ref
+                        for stem, rel in zip(stems, task_rels)
+                        for ref in (stem, rel, f"desk/tasks/{stem}", f"desk/tasks/{stem}.md")
+                    }
+                    board_payload["tasks"] = [
+                        str(item) for item in board_payload.get("tasks") or [] if str(item) not in unwanted
+                    ]
+                    doc_access.write_doc(self.root, board_path, BoardDoc, board_payload)
+                    self._git("add", "--", "desk/tasks/Board.md", check=False)
+                    add_commit_path("desk/tasks/Board.md")
+                for task_path in task_paths:
+                    doc_access.untrack_doc(self.root, task_path)
+                after = self._sldb_snapshot()
+                for sldb_rel, state in after.items():
+                    if sldb_before.get(sldb_rel) == state:
+                        continue
+                    self._git("add", "-A", "--", sldb_rel, check=False)
+                    add_commit_path(sldb_rel)
+                for run_rel in self._unknown_registered_run_docs():
+                    self._git("add", "--", run_rel, check=False)
+                    add_commit_path(run_rel)
+                for stem in stems:
+                    reviews_rel = self._relative(self.desk_root / "reviews" / stem)
+                    if self._git("status", "--porcelain", "--", reviews_rel, check=False):
+                        self._git("add", "-A", "--", reviews_rel, check=False)
+                        add_commit_path(reviews_rel)
+                for task_path, task_rel in zip(task_paths, task_rels):
+                    if self._in_head(task_rel):
+                        removed = subprocess.run(
+                            ["git", "rm", "-f", "--", task_rel], cwd=self.root, capture_output=True, text=True
+                        )
+                        if removed.returncode != 0:
+                            raise ClosureCommitError(removed.stderr.strip() or removed.stdout.strip() or f"git rm failed for {task_rel}")
+                        add_commit_path(task_rel)
+                    else:
+                        paths_to_remove.append(task_path)
+                trailers: list[str] = []
+                for stem in stems:
+                    trailers.extend(
+                        [
+                            f"Task-Id: {stem}",
+                            "Closeout-Mode: superseded",
+                            f"Closeout-Reason: {reason}",
+                            *[f"Closeout-Ref: {ref}" for ref in cleaned_refs],
+                        ]
+                    )
+                    reviews_dir = self.desk_root / "reviews" / stem
+                    if reviews_dir.is_dir():
+                        trailers.append(f"Reviews-Path: {self._relative(reviews_dir)}")
+                subject = message or f"closeout: {'+'.join(stems)}"
+                pathspec = [path for path in dict.fromkeys(commit_paths) if self._git_knows(path)]
+                if not pathspec:
+                    raise ClosureCommitError("None of the paths match a file git knows; nothing to commit.")
+                if "[skip ci]" not in subject and all(path.startswith(("desk/", ".sldb/")) for path in pathspec):
+                    subject = f"{subject} [skip ci]"
+                commit_message = subject + "\n\n" + "\n".join(trailers) + "\n"
+                result = subprocess.run(
+                    ["git", "commit", "-m", commit_message, "--", *pathspec],
+                    cwd=self.root,
+                    capture_output=True,
+                    text=True,
+                )
+                if result.returncode != 0:
+                    raise ClosureCommitError(result.stderr.strip() or result.stdout.strip())
+            for path in paths_to_remove:
+                if path.exists():
+                    path.unlink()
+        except Exception:
+            for path in commit_paths + task_rels:
+                self._git("restore", "--staged", "--", path, check=False)
+            for path, saved in originals.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(saved)
+            if board_before is not None:
+                board_path.write_text(board_before, encoding="utf-8")
+            raise
+        for task_rel in task_rels:
+            alert_dangling(task_rel, dangling_by_rel.get(task_rel, []))
+        commit = self._git("rev-parse", "HEAD")
+        messages = [f"Closing commit {commit[:12]} made in superseded mode for {len(stems)} tasks: {reason}"]
+        index_path = self.root / "runs" / "subagents" / "index.jsonl"
+        index_rel = index_path.relative_to(self.root).as_posix()
+        index_path.parent.mkdir(parents=True, exist_ok=True)
+        index_before = index_path.read_bytes() if index_path.exists() else None
+        try:
+            with index_path.open("a", encoding="utf-8") as handle:
+                for stem in stems:
+                    entry = {
+                        "task_id": stem,
+                        "run_id": None,
+                        "run_dir": None,
+                        "session_sha256": None,
+                        "mode": "superseded",
+                        "commit": None,
+                    }
+                    handle.write(json.dumps(entry) + "\n")
+            if not self._git_ignores(index_rel):
+                self._git("add", "--", index_rel)
+                self._git("commit", "--amend", "--no-edit", "--", index_rel)
+        except Exception:
+            if index_before is None:
+                index_path.unlink(missing_ok=True)
+            else:
+                index_path.write_bytes(index_before)
+            self._git("restore", "--staged", "--", index_rel, check=False)
+            raise
+        messages.append(f"Index: {index_path}")
+        return ClosureOutcome(0, messages)
 
     def defer_task(
         self,
@@ -740,6 +923,7 @@ class ClosureService:
             paths=list(paths or []),
             explicit_paths=True,
             run_gates=False,
+            skip_ci_if_desk_only=True,
             index_entry={
                 "task_id": task_id,
                 "run_id": None,
@@ -939,6 +1123,7 @@ class ClosureService:
         run_gates: bool = True,
         deferred_to: Path | None = None,
         deferred_payload: dict[str, Any] | None = None,
+        skip_ci_if_desk_only: bool = False,
     ) -> ClosureOutcome:
         self._gate_notes = []
         self._deferred_cleaned = []
@@ -1101,6 +1286,13 @@ class ClosureService:
                         + (f"\nModified paths (git status --porcelain):\n{modified}" if modified else "\nNo modified paths.")
                     )
 
+                # Name the evidence receipts this close carries (desk/reviews/<task>),
+                # so they are not left orphaned without a pointer from the commit.
+                reviews_dir = self.desk_root / "reviews" / task_id
+                if reviews_dir.is_dir():
+                    trailer = f"Reviews-Path: {self._relative(reviews_dir)}"
+                    if trailer not in trailers:
+                        trailers = [*trailers, trailer]
                 message = subject + "\n\n" + "\n".join(trailers) + "\n"
 
                 head_task_id = self._git(
@@ -1118,6 +1310,16 @@ class ClosureService:
                     pathspec = [path for path in pathspec if self._git_knows(path)]
                     if not pathspec:
                         raise ClosureCommitError("None of the --paths match a file git knows; nothing to commit.")
+                # A closing commit that only touches desk/ and .sldb/ carries [skip ci]
+                # when its route asks for it (supersede/retire: no code changed).
+                if (
+                    skip_ci_if_desk_only
+                    and "[skip ci]" not in subject
+                    and pathspec
+                    and all(path.startswith(("desk/", ".sldb/")) for path in pathspec)
+                ):
+                    subject = f"{subject} [skip ci]"
+                    message = subject + "\n\n" + "\n".join(trailers) + "\n"
                 if (
                     head_task_id == task_id
                     and head_mode != "record"

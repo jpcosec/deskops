@@ -1598,6 +1598,15 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     action="store_true",
                     help="Delete even when inbound atom:<id> references are present.",
                 ),
+                A(
+                    "--reason",
+                    help="Why the atom is deleted; recorded in desk/retirements.jsonl with --ref.",
+                ),
+                A(
+                    "--ref",
+                    action="append",
+                    help="Ancestor commit id or existing path that replaces or resolves the atom; repeat for more refs. Needs --reason.",
+                ),
             ),
             handler="deskops.cli.commands.atoms:AtomsCLI",
             mutates=True,
@@ -1893,7 +1902,12 @@ by this command, not by agent discretion.
             help="Close a task whose subject no longer exists, naming a reason and a resolvable ref.",
             args=(
                 ROOT_ARG,
-                A("--task", required=True, help="Task id being closed."),
+                A(
+                    "--task",
+                    required=True,
+                    action="append",
+                    help="Task id being closed; repeat --task to close several tasks in one commit.",
+                ),
                 A("--reason", required=True, help="Why the task's subject no longer exists."),
                 A(
                     "--ref",
@@ -1914,7 +1928,9 @@ Supersede skips the evidence gates, because no run, test, or atom describes
 work that was never done. It still makes exactly one closing commit: status and
 history record `superseded`, the commit carries Closeout-Mode: superseded with
 Closeout-Reason and one Closeout-Ref per ref, the task leaves the Board, and
-the run index entry is marked superseded.
+the run index entry is marked superseded. Repeat --task to close several tasks
+in that same single commit (one Task-Id trailer block per task); a commit that
+only touches desk/ and .sldb/ carries '[skip ci]'.
 """.strip(),
             raw_text=True,
         ),

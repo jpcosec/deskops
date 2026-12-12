@@ -77,12 +77,20 @@ class AtomsCLI:
 
         if args.atoms_command == "delete":
             try:
-                record = operations.delete_atom(args.doc_id, force=bool(getattr(args, "force", False)))
+                record = operations.delete_atom(
+                    args.doc_id,
+                    force=bool(getattr(args, "force", False)),
+                    reason=getattr(args, "reason", None),
+                    refs=getattr(args, "ref", None),
+                )
             except (FileNotFoundError, ValueError) as exc:
                 print(f"Error: {exc}")
                 return 1
             print(f"Deleted atom {record.doc_id}")
             print(f"Path: {record.path}")
+            if getattr(args, "reason", None):
+                print(f"Reason: {' '.join(str(args.reason).split())}")
+                print(f"Refs: {', '.join(str(ref).strip() for ref in (getattr(args, 'ref', None) or []) if str(ref).strip())}")
             print(f"Store untracked: {'yes' if record.kind == 'atom-untracked' else 'no'}")
             return 0
 

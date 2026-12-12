@@ -9,6 +9,7 @@ steps, roles, runtimes, faq, logbook, materializations, leftover files) retires 
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from pathlib import Path
 
 from deskops import doc_access
@@ -103,6 +104,7 @@ def retire_document(
 
     with doc_access.desk_transaction(root) as transaction:
         unrouted = rewrite_referrers(root, path, None, transaction=transaction)
+        record_retirement(root, relative, reason, clean_refs, transaction=transaction)
         if unrouted_drawer:
             if transaction is not None:
                 transaction.record(drawer_board)
@@ -156,6 +158,30 @@ def _drawer_bullets_removed(board: Path, stem: str) -> str | None:
     prefix = f"- `{stem}`"
     kept = "".join(line for line in text.splitlines(keepends=True) if not line.startswith(prefix))
     return kept if kept != text else None
+
+
+RETIREMENTS_LOG = Path("desk") / "retirements.jsonl"
+
+
+def record_retirement(root: Path, relative: str, reason: str, refs, *, transaction=None) -> Path:
+    """Append one JSON line (path, reason, refs) to ``desk/retirements.jsonl``; returns that file.
+
+    The line joins ``transaction`` when given, so a rolled-back retirement leaves no record.
+    It is the durable trace of a removal whose --reason/--ref otherwise only reach stdout.
+    """
+    log_path = Path(root) / RETIREMENTS_LOG
+    if transaction is not None:
+        transaction.record(RETIREMENTS_LOG.as_posix())
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    entry = {"path": relative, "reason": reason, "refs": list(refs)}
+    with log_path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return log_path
+
+
+def ref_resolves(root: Path, ref: str) -> bool:
+    """Whether ``ref`` names an existing path or a commit the closeout gates accept."""
+    return _ref_resolves(Path(root), ref, None)
 
 
 def _ref_resolves(root: Path, ref: str, ref_resolves) -> bool:

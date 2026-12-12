@@ -1,12 +1,18 @@
-usage: deskops atoms delete [-h] [--root ROOT] [--force] doc_id
+usage: deskops atoms delete [-h] [--root ROOT] [--force] [--reason REASON]
+                            [--ref REF]
+                            doc_id
 
 Delete one atom after checking inbound references.
 
 positional arguments:
-  doc_id       Atom selector. Selectors accept an exact id, filename, stem, or
-               unique slug fragment where supported.
+  doc_id           Atom selector. Selectors accept an exact id, filename,
+                   stem, or unique slug fragment where supported.
 
 options:
-  -h, --help   show this help message and exit
-  --root ROOT  Target repository root.
-  --force      Delete even when inbound atom:<id> references are present.
+  -h, --help       show this help message and exit
+  --root ROOT      Target repository root.
+  --force          Delete even when inbound atom:<id> references are present.
+  --reason REASON  Why the atom is deleted; recorded in desk/retirements.jsonl
+                   with --ref.
+  --ref REF        Ancestor commit id or existing path that replaces or
+                   resolves the atom; repeat for more refs. Needs --reason.
