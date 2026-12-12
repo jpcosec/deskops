@@ -20,20 +20,20 @@ If the active board does not route a task, do not treat fixture-looking files in
 Load the global surface skill that matches the work before changing files. Workflow roles such as supervisor, executor, and tester are system-prompt concerns, not repo-local skills:
 
 - `use-deskops` for `desk/` surfaces, tasks, drawer work, pills, rituals, the lifecycle graph, repo registry, and workflow operations.
-- `use-sldb` for `StructuredNLDoc` models, reversible Markdown markers, `.sldb` stores, document tracking, model registration, rendering, extraction, or field operations. The authoritative global Pi skill lives in the sibling `../sldb/.pi/skills/use-sldb/`.
-- `use-kgdb` for graph contracts, graph snapshots, nodes, edges, provenance, `deskops graph build`, `deskops graph missing`, or graph runtime validation.
-- `use-specir` (IR repo, `skills/use-specir/SKILL.md`) for diagram specs, Mermaid/projection outputs, and generated diagram surfaces under `docs/diagrams/`.
-- `customize-opencode` only for opencode configuration, `.opencode/` agents, skills, plugins, MCP servers, permissions, or `AGENTS.md`/opencode routing changes.
+- `use-sldb` for `StructuredNLDoc` models, reversible Markdown markers, `.sldb` stores, document tracking, model registration, rendering, extraction, field operations, or SLDB graph contracts, snapshots, nodes, edges, and provenance (`sldb.api.graph`, `deskops graph build`, `deskops graph missing`). The authoritative global Pi skill lives in the sibling `../sldb/.pi/skills/use-sldb/`.
+- `use-specir` for diagram specs, Mermaid/projection outputs, and generated diagram surfaces under `docs/diagrams/`. The skill lives in the sibling specir repo at `../specir/skills/use-specir/SKILL.md`; `.opencode/skills/use-specir/SKILL.md` is only a remission to it.
+- `customize-opencode` only for opencode configuration, `.opencode/` agents, skills, plugins, MCP servers, permissions, or `AGENTS.md`/opencode routing changes (global skill bundled with opencode, not repo-local).
 
-For Pi in this repo, prefer the project skills under `.pi/skills/`.
+For Pi in this repo, the tracked project skill is `deskops-task-lifecycle` at `.pi/skills/deskops-task-lifecycle/SKILL.md`, a sub-skill of `use-deskops`. `.pi/` is otherwise gitignored, so a local `use-deskops` copy under `.pi/skills/` may exist on one machine and be absent in a clean checkout; do not route to it as if it were versioned.
 
 ## Core Boundaries
 
 - `deskops/` contains Python implementation code.
 - `desk/` contains workflow document data: tasks, pills, rituals, atoms, inbox notes, drawer items, and the lifecycle graph (`desk/lifecycle/`).
-- SLDB owns structured Markdown infrastructure, model contracts, reversible templates, stores, field queries, and safe document edits.
-- KGDB owns graph contracts and graph runtime validation.
-- Spec2viz owns structured diagram sources and generated diagram projections.
+- SLDB owns structured Markdown infrastructure, model contracts, reversible templates, stores, field queries, safe document edits, and graph contracts and runtime validation (`sldb.api.graph`).
+- SpecIR owns diagram spec declaration and extraction and text-format export; SLDB owns the generic parts (syncing specs, notations, palettes and catalogs into a store, and serving).
+
+The diagnostic (`desk/drawer/plans/deskops-plugin-de-sldb/diagnostico.md`) orders the work in three layers: core (núcleo), the workflow model itself — tasks, lifecycle, gates, and core views; operación y mantenimiento, keeping the desk healthy and coherent with the code — doctor, bootstrap/init, migrations, repo registry, tags, and graph checks; uso, thin surfaces over the first two — the CLI, dispatch/runtime adapters, and views. These are responsibilities, not package names: `deskops/` is not yet split into per-layer packages, so do not route to package paths that do not exist.
 
 Docs are human-facing materializations of atoms, not the durable source of truth by themselves. When adding or changing a substantive rule in `docs/`, first capture it in one or more atoms under `desk/atoms/`, then make the doc reflect those atoms.
 
@@ -87,11 +87,13 @@ deskops graph missing
 - `docs/atoms.md`
 - `docs/workflow-policy-reference.md`
 - `docs/how-to-test-ux-cli.md`
-- `.pi/skills/use-deskops/SKILL.md`
+- `.pi/skills/deskops-task-lifecycle/SKILL.md`
 - `../sldb/.pi/skills/use-sldb/SKILL.md`
+- `../specir/skills/use-specir/SKILL.md`
 - `docs/agent-system-prompts/README.md`
 - `.opencode/skills/use-deskops/SKILL.md` (parallel copy)
 - `.opencode/skills/use-sldb/SKILL.md` (parallel copy)
+- `.opencode/skills/use-specir/SKILL.md` (remission to the specir repo skill)
 - `desk/tasks/Board.md`
 - `desk/drawer/tasks/Board.md`
 - `desk/rituals/phase.md`
