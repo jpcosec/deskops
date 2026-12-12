@@ -309,3 +309,4 @@
 {"task_id": "task-el-indice-de-corridas-se-puede-consultar-entre-maquinas-y-una-corrida-lanzada-fuera-de-dispatch-se-p", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-antes-del-ci-se-corren-solo-los-tests-que-corresponden-a-lo-que-muto", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-una-parada-pedida-por-el-despacho-sigterm-exit-255-queda-como-detenida-y-no-como-falla", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-una-task-docs-ya-integrada-se-puede-cerrar-sin-preflight-previo", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
