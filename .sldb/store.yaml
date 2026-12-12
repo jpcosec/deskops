@@ -3614,7 +3614,6 @@ include:
 - model: TaskDocsDoc
   paths:
   - desk/tasks/task-la-skill-deskops-workflow-es-el-skill-md-generado-por-fastmcp-mas-una-parte-corta-del-workflow-desde.md
-  - desk/tasks/task-agents-md-sin-contradicciones.md
   - desk/tasks/task-los-docs-de-deskops-son-materializaciones-de-atomos-con-una-pagina-por-capa.md
   - desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md
 - model: TaskExternalDoc
