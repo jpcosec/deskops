@@ -3610,6 +3610,8 @@ include:
   - desk/tasks/task-deskops-se-instala-en-claude-code-y-otros-clientes-con-fastmcp-install.md
   - desk/tasks/task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada.md
   - desk/tasks/task-cada-capacidad-del-cli-de-deskops-tiene-un-test-de-aceptacion-de-caja-negra-antes-de-mover-codigo.md
+  - desk/tasks/task-desk-migrate-adopta-o-quita-los-routinedoc-viejos-un-store-que-declara-deskops-models-routinedoc-no.md
+  - desk/tasks/task-un-documento-retirado-con-deskops-retire-no-vuelve-a-escribirse-en-el-siguiente-add-task-o-drawer-re.md
 - model: TaskDebugDoc
   paths:
   - desk/tasks/task-verificar-fastmcp-call-generate-cli-inspect-e-install-contra-sldb-mcp-con-una-extension-de-deskops.md
