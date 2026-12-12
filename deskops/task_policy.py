@@ -15,10 +15,9 @@ demonstrate a phrase instead of asserting it.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
-import re
-
 
 TASK_DIRECTORIES = ("desk/tasks", "desk/drawer/tasks")
 TASK_GLOB = "task-*.md"

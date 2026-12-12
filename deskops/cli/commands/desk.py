@@ -3,36 +3,40 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from sldb.api import add_model
-from sldb.api import check_store
-from sldb.api import reindex_model
-from sldb.api import remove_model
-from sldb.api import track_document_file
-from sldb.api import untrack_document
-from sldb.api import update_store_indexes
+from sldb.api import (
+    add_model,
+    check_store,
+    reindex_model,
+    remove_model,
+    track_document_file,
+    untrack_document,
+    update_store_indexes,
+)
 
+import deskops.models as models
 from deskops.atom_tags import sync_tag_declaration
-from deskops.desk_inspection import ensure_target_directory
-from deskops.desk_inspection import inspect_desk
-from deskops.task_migrations import legacy_task_states
-from deskops.task_migrations import migrate_legacy_task_states
-from deskops.task_migrations import legacy_frontmatter_keys
-from deskops.task_migrations import migrate_legacy_frontmatter_keys
+from deskops.bootstrap import MODEL_REFS, SLDBBootstrap
+from deskops.desk_inspection import ensure_target_directory, inspect_desk, migrate_desk
+from deskops.desk_seed import (
+    apply_desk_includes,
+    declare_desk_graph,
+    declare_renaming_globs,
+    pending_desk_includes,
+    seed_desk,
+)
 from deskops.doctor_findings import invalid_document_findings
-from deskops.desk_inspection import migrate_desk
-from deskops.task_migrations import migrate_task_types
-from deskops.desk_seed import apply_desk_includes
-from deskops.desk_seed import declare_renaming_globs
-from deskops.task_migrations import pending_local_task_type_models
-from deskops.task_migrations import pending_task_type_migration
-from deskops.desk_seed import pending_desk_includes
-from deskops.task_migrations import register_local_task_type_models
-from deskops.desk_seed import declare_desk_graph
-from deskops.desk_seed import seed_desk
-from deskops.bootstrap import SLDBBootstrap, MODEL_REFS
 from deskops.errors import DeskopsEnvironmentError
 from deskops.paths import package_pythonpath
-import deskops.models as models
+from deskops.task_migrations import (
+    legacy_frontmatter_keys,
+    legacy_task_states,
+    migrate_legacy_frontmatter_keys,
+    migrate_legacy_task_states,
+    migrate_task_types,
+    pending_local_task_type_models,
+    pending_task_type_migration,
+    register_local_task_type_models,
+)
 
 #: The deskops FAQ model used to be registered with the same name sldb uses for its
 #: own model. sldb federates models by name, so the old name must be migrated.
@@ -76,8 +80,7 @@ def migrate_legacy_faq_model(root: Path, *, pythonpath: str | None = None) -> li
     document the old model owns, and removes the old entry with its document
     records. The Markdown files are never touched, so they stay byte-identical.
     """
-    from sldb.store.io import load_documents_index
-    from sldb.store.io import load_models_index
+    from sldb.store.io import load_documents_index, load_models_index
 
     store_dir = root / ".sldb"
     pythonpath = pythonpath or package_pythonpath()
@@ -163,7 +166,8 @@ class DeskCLI:
                 print(f"Lifecycle graph: {change}")
         else:
             print(
-                "No .sldb store yet: run 'deskops init' to create it and the lifecycle graph that 'deskops advance' reads."
+                "No .sldb store yet: run 'deskops init' to create it and the lifecycle graph that 'deskops advance' "
+                "reads."
             )
         print("Scaffold complete.")
         print("Register the repo separately with 'deskops repo register ...' when you are ready.")
@@ -202,7 +206,7 @@ class DeskCLI:
 
         return 0
 
-    def update(self, args: Any) -> int:
+    def update(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
         root = Path(args.root).resolve()
         apply = getattr(args, "apply", False)
 
@@ -404,7 +408,8 @@ class DeskCLI:
             print(f"- Untracked desk documents: {', '.join(path for _model, path in untracked_docs)}")
         if tag_declaration_pending:
             print(
-                "- Tag namespace declaration: .sldb/store.yaml is not up to date (or desk/atoms/tag-namespaces.yaml is still there)"
+                "- Tag namespace declaration: .sldb/store.yaml is not up to date (or desk/atoms/tag-namespaces.yaml "
+                "is still there)"
             )
         if graph_declaration_pending:
             print("- Desk graph declaration: .sldb/store.yaml differs from the package's project_graph")
@@ -452,7 +457,8 @@ class DeskCLI:
                 print("Registered missing models and converted copied deskops models.")
             else:
                 print(
-                    "Error: could not register the missing models (sldb rejects a tracked document; see the report above)."
+                    "Error: could not register the missing models (sldb rejects a tracked document; see the report "
+                    "above)."
                 )
                 failed = True
 

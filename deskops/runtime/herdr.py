@@ -8,12 +8,13 @@ runtime handles and returns them in its JSON responses.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import json
-from pathlib import Path
 import shlex
 import subprocess
-from typing import Any, Callable
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 
 class HerdrError(RuntimeError):
@@ -190,7 +191,6 @@ class HerdrProvider:
                 )
                 pane_id = self._id(self._result(split), "pane", "pane_id")
             handle.panes[pane.id] = pane_id
-            previous_pane = pane_id
             if pane.process:
                 self.start_process(handle, pane.id, pane.process)
             if pane.agent:

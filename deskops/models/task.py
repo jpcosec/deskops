@@ -4,7 +4,6 @@ from .base import OperationalArtifactDoc
 from .pointers import check_pointers
 from .task_lifecycle import lifecycle_errors
 
-
 # An absent `optrev` frontmatter key extracts as None, not as "missing": drop
 # those keys before validation so the field default applies and the re-rendered
 # document keeps the bytes it had before the marker existed.
@@ -189,7 +188,8 @@ _Name the observable condition that makes the task complete._
     done_when: str = Field(description="Observable completion rule for the task.")
     tags: list[str] = Field(
         default_factory=list,
-        description="Semantic tags placed at the end, using namespaced forms such as 'system:sldb' or 'language:python'.",
+        description="Semantic tags placed at the end, using namespaced forms such as 'system:sldb' or "
+        "'language:python'.",
     )
     task_type: str = Field(
         default="",

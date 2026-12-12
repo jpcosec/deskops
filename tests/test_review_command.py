@@ -20,7 +20,6 @@ from sldb.runtime.validation import extract_model_data
 
 from deskops.models import ReviewDoc
 
-
 ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-m", "deskops"]
 PLAN_SRC = ROOT / "tests" / "fixtures" / "plans" / "gates-por-tipo"
@@ -717,8 +716,7 @@ CLAUDE_ENGINE = {
 
 
 def test_claude_profile_argv_is_isolated_print_mode_without_input_path(tmp_path: Path) -> None:
-    from deskops.services.review import SYSTEM
-    from deskops.services.review import ReviewService
+    from deskops.services.review import SYSTEM, ReviewService
 
     service = ReviewService(tmp_path)
     input_path = tmp_path / "input.md"

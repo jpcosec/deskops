@@ -19,7 +19,7 @@ descendants are sldb's (``sldb semantic show``, ``sldb find <tag> --in semantic`
 from __future__ import annotations
 
 import re
-from typing import Iterable
+from collections.abc import Iterable
 
 from sldb.store.semantic_tags import flatten_model_semantics
 

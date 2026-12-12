@@ -12,16 +12,14 @@ exits with the code the error carries.
 
 from __future__ import annotations
 
-from dataclasses import asdict
 import json
-from pathlib import Path
 import sys
-from typing import Any
-from typing import Callable
-from typing import TextIO
+from collections.abc import Callable
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any, TextIO
 
 import yaml
-
 
 TextFormatter = Callable[[Any], str]
 

@@ -1,14 +1,12 @@
 import json
-import pytest
 from pathlib import Path
-from sldb.api.stores.init_store import init_store
-from sldb.cli.commands.model import ModelCLI
+
+import yaml
+from sldb.api.documents.track_document_file import track_document_file
+
+from deskops.bootstrap import SLDBBootstrap
 from deskops.cli.main import CLI
 from deskops.desk_seed import seed_desk
-from sldb.api.documents.track_document_file import track_document_file
-import yaml
-from types import SimpleNamespace
-from deskops.bootstrap import SLDBBootstrap
 
 
 def test_desk_update_command(tmp_path: Path):
@@ -76,9 +74,10 @@ def test_desk_update_untracks_a_document_whose_file_is_gone(tmp_path: Path) -> N
     `git rm` on a tracked document leaves the store describing something that is
     not there, and neither 'stores update' nor an index rebuild clears it.
     """
-    from deskops.cli.main import main
-    from sldb.store.diagnostics import diagnose_store
     from sldb.api.model_registry.model_reference import resolve_model_ref
+    from sldb.store.diagnostics import diagnose_store
+
+    from deskops.cli.main import main
 
     assert main(["init", str(tmp_path)]) == 0
     assert (
@@ -148,8 +147,9 @@ def _make_faq_model_legacy(root: Path) -> None:
 
 
 def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys) -> None:
-    from deskops.cli.main import main
     from sldb.api import describe_model
+
+    from deskops.cli.main import main
 
     assert main(["init", str(tmp_path)]) == 0
     assert (
@@ -225,8 +225,9 @@ def test_desk_update_does_not_call_the_owner_store_models_copies(tmp_path: Path,
 
 
 def test_desk_update_apply_resigns_a_moved_model_contract(tmp_path: Path, capsys) -> None:
-    from deskops.cli.main import main
     from sldb.store.hashing import hash_model_contract
+
+    from deskops.cli.main import main
     from deskops.models import RitualDoc
 
     assert main(["init", str(tmp_path)]) == 0
@@ -253,7 +254,6 @@ def test_declared_includes_treat_extra_boards_in_tasks_as_boards(tmp_path: Path)
     The declared includes (deskops/data/desk_declaration.yaml) name it a BoardDoc, track the seeded
     Board by its path (CC35b d1) and leave the tasks to the paths that track them."""
     from deskops.desk_seed import pending_desk_includes
-    from deskops.desk_seed import seed_desk
 
     seed_desk(tmp_path)
     tasks = tmp_path / "desk" / "tasks"
@@ -277,7 +277,8 @@ def test_declared_includes_cover_what_desk_update_used_to_guess(tmp_path: Path) 
     """One `{model, glob}` per desk folder `desk update --apply` tracked by path, under the model's
     own id pattern; the scaffold's own files (pills.md) match no glob. The lifecycle graph is tracked
     by its declared paths (CC31): the RelationDocs by name, the lifecycle rituals by their ids; the
-    activation rules (CC32) and the closeout rules (CC33b) by their globs, the seeded Board and phase ritual by theirs (CC35b d1)."""
+    activation rules (CC32) and the closeout rules (CC33b) by their globs, the seeded Board and phase ritual by
+    theirs (CC35b d1)."""
     from deskops.desk_seed import desk_declaration
 
     include = desk_declaration("x").include

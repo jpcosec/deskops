@@ -22,7 +22,6 @@ from typing import Any
 
 import pytest
 
-
 TESTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TESTS_DIR.parent
 FIXTURE_DESK = TESTS_DIR / "fixtures" / "golden_desk"
@@ -526,7 +525,7 @@ def output_golden_env(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Pat
     return {"base": base, "home": home, "repo": repo, "sender": sender, "target": target, "herdr": herdr}
 
 
-def _collect_command_output_goldens(env: dict[str, Path]) -> dict[str, str]:
+def _collect_command_output_goldens(env: dict[str, Path]) -> dict[str, str]:  # noqa: C901  funcion legada compleja
     home = env["home"]
     repo = env["repo"]
     sender = env["sender"]

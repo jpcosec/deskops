@@ -5,9 +5,8 @@ from pathlib import Path
 import pytest
 
 from deskops.cli.main import main
+from deskops.graph.export import DEFAULT_SNAPSHOT_PATH, networkx_path_for_snapshot
 from deskops.graph.self_reflection import DEFAULT_REPORT_PATH
-from deskops.graph.export import DEFAULT_SNAPSHOT_PATH
-from deskops.graph.export import networkx_path_for_snapshot
 
 FIXTURE_GRAPH = Path(__file__).parent / "fixtures/knowledge_graph/static_desk_source_graph.json"
 
@@ -271,7 +270,8 @@ def test_graph_neighbors_reads_the_project_graph_without_a_build(tmp_path: Path,
 def _write_live_desk(root: Path) -> None:
     write(
         root / "desk/atoms/atom-live.md",
-        "---\nid: atom-live\ntitle: Live Atom\nfive_wh_one_plus: what\ntags: []\n---\n\n# Live Atom\n\n## Answer\n\nLive.\n",
+        "---\nid: atom-live\ntitle: Live Atom\nfive_wh_one_plus: what\ntags: []\n---\n\n# Live Atom\n\n## "
+        "Answer\n\nLive.\n",
     )
     write(root / "desk/tasks/task-live.md", "# Live task\n\n## Related Atoms\n\n- atom-live\n")
 

@@ -86,7 +86,8 @@ def test_run_success_writes_log_with_variables(desk: Path) -> None:
         desk,
         {
             "suite": _sh(
-                'echo hello; echo "$DESKOPS_ROOT|$DESKOPS_TASK_ID|$DESKOPS_TRANSITION|$DESKOPS_JOB_ID|$DESKOPS_JOB_KIND"; pwd'
+                "echo hello; echo "
+                '"$DESKOPS_ROOT|$DESKOPS_TASK_ID|$DESKOPS_TRANSITION|$DESKOPS_JOB_ID|$DESKOPS_JOB_KIND"; pwd'
             )
         },
     )

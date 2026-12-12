@@ -3,17 +3,15 @@ and frontmatter keys. Kept until the migrations are retired (their own task)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from dataclasses import field
 import importlib
 import json
-from pathlib import Path
 import re
 import sys
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import yaml
-
 
 _FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
@@ -117,8 +115,7 @@ def register_local_task_type_models(root: Path) -> list[str]:
 
 def _task_type_migration_plan(root: Path) -> list[dict]:
     """Per-task migration plan for ``desk/tasks``, including the canonical type and target model."""
-    from deskops.models.task_types import LEGACY_TASK_TYPE_MAP
-    from deskops.models.task_types import canonical_task_type_name
+    from deskops.models.task_types import LEGACY_TASK_TYPE_MAP, canonical_task_type_name
     from deskops.operations import DeskopsOperations
 
     tasks_dir = root / "desk" / "tasks"
@@ -221,8 +218,7 @@ def migrate_task_types(root: Path) -> list[str]:
     Idempotent: a second run changes nothing. ``closeout_evidence`` is preserved because the
     frontmatter rewrite only touches ``task_type``.
     """
-    from sldb.api import track_document_file
-    from sldb.api import untrack_document
+    from sldb.api import track_document_file, untrack_document
     from sldb.api.stores.doc_status import doc_status
 
     store_dir = root / ".sldb"
@@ -316,10 +312,11 @@ def _task_files(root: Path) -> list[Path]:
 
 def _model_errors(text: str) -> list[str]:
     """Why ``TaskDoc`` rejects the document; ``[]`` when it reads it."""
-    from deskops.models import TaskDoc
-    from deskops.models.validation import validation_messages
     from pydantic import ValidationError
     from sldb.runtime.validation import extract_model_data
+
+    from deskops.models import TaskDoc
+    from deskops.models.validation import validation_messages
 
     try:
         extract_model_data(TaskDoc, text)
@@ -337,8 +334,7 @@ def legacy_task_states(root: Path) -> tuple[list[LegacyTaskState], list[LegacyTa
     task whose lifecycle the table decides is migratable; any other rejected task is a finding
     with the validator's text and the fixed suggestion (b1).
     """
-    from deskops.models.task_lifecycle import legacy_state_migration
-    from deskops.models.task_lifecycle import lifecycle_errors
+    from deskops.models.task_lifecycle import legacy_state_migration, lifecycle_errors
 
     migratable: list[LegacyTaskState] = []
     unmigratable: list[LegacyTaskState] = []
@@ -555,7 +551,8 @@ def migrate_legacy_frontmatter_keys(root: Path) -> tuple[list[str], list[LegacyT
                     rel,
                     task_id,
                     [
-                        f"legacy frontmatter keys not removed ({', '.join(sorted(keys))}): the textual edit would change other fields"
+                        f"legacy frontmatter keys not removed ({', '.join(sorted(keys))}): the textual edit would "
+                        f"change other fields"
                     ],
                 )
             )

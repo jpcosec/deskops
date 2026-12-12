@@ -9,7 +9,6 @@ from sldb.runtime.validation import extract_model_data
 
 from deskops.models import RoleDoc
 
-
 DEFAULT_PI_AGENT_DIR = Path.home() / ".pi" / "agent" / "agents"
 
 

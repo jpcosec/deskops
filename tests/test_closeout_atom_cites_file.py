@@ -8,13 +8,13 @@ whose provenance or answer names those paths is the link.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 import pytest
 import yaml
-
-from test_closeout import _git, _make_repo, _write, _write_atom, _write_task as _write_existing_task
+from test_closeout import _git, _make_repo, _write, _write_atom
+from test_closeout import _write_task as _write_existing_task
 from test_closeout_atomless import _cli
 
 UI_FILES = [

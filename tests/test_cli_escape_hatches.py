@@ -13,7 +13,6 @@ import pytest
 
 from deskops.cli.main import main
 
-
 TASK_ID = "task-escape-hatch"
 
 

@@ -17,7 +17,8 @@ __all__ = ["transitions_from_v1"]
 
 # ------------------------------------------------------------------ lifecycle
 def transitions_from_v1(root: Path, node: str, *, manual: bool = False) -> list[lifecycle.Transition]:
-    """``lifecycle.transitions_from`` as it was: the index composed with the linked stores. Manual edges (``attributes.manual``) are not normal-advance transitions."""
+    """``lifecycle.transitions_from`` as it was: the index composed with the linked stores. Manual edges
+    (``attributes.manual``) are not normal-advance transitions."""
     from sldb.api import edges_from
 
     found: list[lifecycle.Transition] = []

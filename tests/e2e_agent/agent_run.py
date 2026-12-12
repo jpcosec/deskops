@@ -41,7 +41,8 @@ Rules:
 {{
   "completed": true or false,
   "summary": "one or two sentences",
-  "steps": [{{"goal": "...", "command": "...", "doc": "file and section you followed, or 'help' or 'guess'", "worked": true}}],
+  "steps": [{{"goal": "...", "command": "...", "doc": "file and section you followed, or 'help' or 'guess'",
+  "worked": true}}],
   "friction": [{{"doc": "file", "section": "heading", "problem": "what was missing, wrong or unclear",
                 "kind": one of {kinds}, "severity": "blocker" | "major" | "minor",
                 "how_resolved": "what you did instead, or 'not resolved'"}}]

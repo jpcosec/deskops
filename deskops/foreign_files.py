@@ -18,8 +18,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.identity import RegisteredRepository, load_repository_registry
 from sldb.core.exceptions import SLDBStoreError
+
+from deskops.identity import RegisteredRepository, load_repository_registry
 
 EXTERNAL_TASK_TYPE = "task.external"
 OPEN_EXCLUDED_STATUSES = frozenset({"closed", "resolved", "done", "complete", "superseded", "cancelled"})
@@ -63,7 +64,7 @@ def _own_identity(root: Path) -> str | None:
     return DeskConfig.load(root / "desk").project_identity
 
 
-def _repository_of(
+def _repository_of(  # noqa: C901  funcion legada compleja
     root: Path, registry: list[RegisteredRepository], own: str | None, entry: str
 ) -> RegisteredRepository | None:
     if ":" in entry and not entry.startswith(("/", "..")):

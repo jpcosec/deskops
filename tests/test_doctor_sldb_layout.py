@@ -3,10 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from test_doctor_unmodeled_surfaces import _init_repo
 
 from deskops.cli.main import main
-
-from test_doctor_unmodeled_surfaces import _init_repo
 
 
 def _doctor(root: Path, capsys) -> tuple[int, str]:

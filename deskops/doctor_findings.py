@@ -15,9 +15,9 @@ it to the desk so that a file moved or edited is no longer reported as a broken 
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
-import re
 from typing import Any
 
 import yaml
@@ -153,7 +153,11 @@ def closed_task_ids(root: Path) -> set[str]:
     import re
     import subprocess
 
-    fmt = "%(trailers:key=Task-Id,valueonly,separator=%x1d)%x1e%(trailers:key=Closeout-Mode,valueonly,separator=%x1d)%x1e%(trailers:key=Run-Id,valueonly,separator=%x1d)%x1e%s%x1f"
+    fmt = (
+        "%(trailers:key=Task-Id,valueonly,separator=%x1d)%x1e"
+        "%(trailers:key=Closeout-Mode,valueonly,separator=%x1d)%x1e"
+        "%(trailers:key=Run-Id,valueonly,separator=%x1d)%x1e%s%x1f"
+    )
     result = subprocess.run(["git", "log", f"--format={fmt}"], cwd=root, capture_output=True, text=True, check=False)
     closed: set[str] = set()
     if result.returncode != 0:

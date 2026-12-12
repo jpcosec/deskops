@@ -4,9 +4,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from deskops.services.issues import close_issue
-from deskops.services.issues import find_issue
-from deskops.services.issues import list_issues
+from deskops.services.issues import close_issue, find_issue, list_issues
 
 
 class IssueCLI:

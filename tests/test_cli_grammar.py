@@ -8,9 +8,7 @@ it does not change parsing or command behavior.
 
 from __future__ import annotations
 
-from deskops.cli.registry import command_for_path
-from deskops.cli.registry import command_registry
-
+from deskops.cli.registry import command_for_path, command_registry
 
 TOP_LEVEL_GRAMMAR: dict[str, frozenset[str]] = {
     "operational": frozenset(

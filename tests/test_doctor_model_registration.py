@@ -1,16 +1,15 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
-
+from pathlib import Path
 
 from deskops.bootstrap import MODEL_REFS
 from deskops.cli.main import main
-from deskops.paths import package_pythonpath
 from deskops.desk_seed import seed_desk
+from deskops.paths import package_pythonpath
 
 
 def _init_repo(root: Path, capsys) -> None:

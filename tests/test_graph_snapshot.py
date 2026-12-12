@@ -6,10 +6,12 @@ from pathlib import Path
 import pytest
 from sldb.api.graph.snapshot import GraphSnapshot
 
-from deskops.graph.export import DEFAULT_SNAPSHOT_PATH
-from deskops.graph.export import build_graph_snapshot
-from deskops.graph.export import networkx_path_for_snapshot
-from deskops.graph.export import write_graph_snapshot
+from deskops.graph.export import (
+    DEFAULT_SNAPSHOT_PATH,
+    build_graph_snapshot,
+    networkx_path_for_snapshot,
+    write_graph_snapshot,
+)
 from deskops.graph.view import GraphReadError as GraphSnapshotReadError
 from deskops.graph.view import project_graph_view
 from deskops.graph.view import read_graph_file as read_graph_snapshot

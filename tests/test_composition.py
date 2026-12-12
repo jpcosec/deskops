@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
+
+from sldb.runtime.validation import extract_model_data, render_model_markdown
+
+from deskops.models import BoardDoc, RitualDoc, TaskDoc
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-from deskops.models import BoardDoc, RitualDoc, TaskDoc
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
 
 
 def test_board_doc_renders_composed_task_summaries(tmp_path: Path):

@@ -12,17 +12,17 @@ These are the three failures reported on 2026-10-18:
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
+
+from sldb.runtime.validation import render_model_markdown
+
+from deskops.models import InboxNoteDoc, RepositoryDoc
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-from deskops.models import InboxNoteDoc
-from deskops.models import RepositoryDoc
-from sldb.runtime.validation import render_model_markdown
 
 
 def _cli(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:

@@ -15,8 +15,8 @@ import pytest
 
 from deskops import absolute_paths
 from deskops.cli.main import main
-from deskops.identity import load_repository_registry
 from deskops.doc_access import read_doc
+from deskops.identity import load_repository_registry
 from deskops.models import RepositoryDoc, TaskDoc
 
 OTHER = "/home/jp/proyectos/eco"
@@ -81,7 +81,10 @@ def _task(root: Path, capsys, title: str, files: list[str], references: list[str
     capsys.readouterr()
     (path,) = [p for p in (root / "desk" / "tasks").glob("task-*.md") if p.name.startswith("task-" + title.split()[0])]
     text = path.read_text(encoding="utf-8")
-    block = lambda key, vals: f"{key}:\n" + "".join(f"- {v}\n" for v in vals) if vals else f"{key}: []\n"
+
+    def block(key, vals):
+        return f"{key}:\n" + "".join(f"- {v}\n" for v in vals) if vals else f"{key}: []\n"
+
     text = text.replace("files: []\n", block("files", files), 1)
     text = text.replace("references: []\n", block("references", references or []), 1)
     path.write_text(text, encoding="utf-8")
@@ -102,7 +105,7 @@ def _abs_lines(out: str) -> list[str]:
 def test_a_path_that_exists_under_a_neighbour_becomes_a_relative_registry_path(tmp_path: Path, capsys) -> None:
     root = _eco(tmp_path, capsys)
     doc = _register(root, capsys, "sldb", "../sldb")
-    _set_path(doc, str((tmp_path / "eco" / "sldb")))
+    _set_path(doc, str(tmp_path / "eco" / "sldb"))
     code, out = _doctor(root, capsys)
     assert code == 0 and "becomes ../sldb" in "\n".join(_abs_lines(out))
     code, out = _doctor(root, capsys, "--repair")

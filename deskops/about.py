@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 #: Every folder of a desk and what it is for, as data: `deskops about` and the FAQ
 #: name them from here (the FAQ's list is kept equal to this by a test), and doctor
 #: reads the `hitl/` criterion below from here too. The first thirteen are the folders

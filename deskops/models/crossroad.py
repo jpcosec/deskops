@@ -6,6 +6,7 @@ import re
 from typing import Annotated
 
 from pydantic import Field, field_validator, model_validator
+
 from sldb import StructuredNLDoc
 
 DOMAIN_PATH_PATTERN = r"^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)*$"
@@ -73,7 +74,7 @@ title: ⸢rev•title⸥
         return value
 
     @model_validator(mode="after")
-    def _id_names_the_path(self) -> "CrossroadDoc":
+    def _id_names_the_path(self) -> CrossroadDoc:
         if self.id != crossroad_id(self.path):
             raise ValueError(f"crossroad id must be {crossroad_id(self.path)}")
         return self

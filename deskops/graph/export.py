@@ -14,7 +14,6 @@ from typing import Any
 from deskops.graph.desk_graph import desk_graph
 from deskops.graph.paths import DERIVED_ROOT
 
-
 SNAPSHOT_SCHEMA = "deskops_kgdb_graph_snapshot_v1"
 SNAPSHOT_EXTRACTOR = "deskops_kgdb_snapshot_v1"
 DEFAULT_SNAPSHOT_PATH = DERIVED_ROOT / "graphs" / "deskops.kg.json"
@@ -99,7 +98,8 @@ def write_graph_snapshot(root: Path, output_path: Path | None = None) -> Path:
         from sldb.api.graph.snapshot import GraphSnapshot
     except ImportError as exc:
         raise GraphSnapshotCapabilityError(
-            "sldb graph API unavailable (sldb.api.graph.snapshot); upgrade structuredLanguageDB before running `deskops graph build`."
+            "sldb graph API unavailable (sldb.api.graph.snapshot); upgrade structuredLanguageDB before running "
+            "`deskops graph build`."
         ) from exc
     GraphSnapshot.model_validate(snapshot)
     destination.parent.mkdir(parents=True, exist_ok=True)

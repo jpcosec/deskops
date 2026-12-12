@@ -3,8 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from deskops import paths
-from deskops.bootstrap import MODEL_REFS
-from deskops.bootstrap import SLDBBootstrap
+from deskops.bootstrap import MODEL_REFS, SLDBBootstrap
 
 
 def test_package_pythonpath_is_the_directory_containing_deskops() -> None:
@@ -27,9 +26,7 @@ def test_desk_declaration_and_templates_ship_inside_the_package() -> None:
     import yaml
 
     from deskops.constants import CURRENT_DESK_FORMAT
-    from deskops.desk_seed import DESK_DATA_PATH
-    from deskops.desk_seed import DESK_DECLARATION_PATH
-    from deskops.desk_seed import DESK_TEMPLATES_PATH
+    from deskops.desk_seed import DESK_DATA_PATH, DESK_DECLARATION_PATH, DESK_TEMPLATES_PATH
 
     assert DESK_DECLARATION_PATH == paths.data_path("data", "desk_declaration.yaml")
     assert DESK_DECLARATION_PATH.is_file()
@@ -89,3 +86,42 @@ def test_desk_update_is_clean_with_directly_registered_models(tmp_path: Path, mo
 
     assert main(["desk", "update", "--root", str(root)]) == 0
     assert "Desk is up to date." in capsys.readouterr().out
+
+
+def test_ruff_is_configured_pinned_and_enforced_in_precommit_and_ci() -> None:
+    """Lint/format are mandatory: one pinned ruff drives pyproject, pre-commit and the CI step."""
+    import re
+    import tomllib
+
+    import yaml
+
+    root = Path(__file__).resolve().parents[1]
+    pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    ruff = pyproject["tool"]["ruff"]
+    assert ruff["line-length"] == 120
+    assert ruff["target-version"] == "py312"
+    assert set(ruff["lint"]["select"]) == {"E", "F", "I", "UP", "B", "C901", "D100", "D104"}
+    ignores = ruff["lint"]["per-file-ignores"]
+    assert any(code.startswith("D") for code in ignores["tests/**"])
+    assert ignores["deskops/cli/commands/atoms.py"] == ["D100", "D104"]
+
+    dev = pyproject["project"]["optional-dependencies"]["dev"]
+    pinned = [dep for dep in dev if dep.startswith("ruff==")]
+    assert len(pinned) == 1, f"ruff must be pinned in [project.optional-dependencies] dev: {dev}"
+    version = pinned[0].removeprefix("ruff==")
+
+    pre_commit = yaml.safe_load((root / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
+    hooks = pre_commit["repos"][0]
+    assert hooks["repo"] == "https://github.com/astral-sh/ruff-pre-commit"
+    assert hooks["rev"] == f"v{version}"
+    assert [hook["id"] for hook in hooks["hooks"]] == ["ruff", "ruff-format"]
+
+    workflow = (root / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    check_at = workflow.index("ruff check deskops tests")
+    format_at = workflow.index("ruff format --check deskops tests")
+    tests_at = workflow.index("python -m pytest tests -q")
+    assert check_at < format_at < tests_at, "the ruff step must run before pytest"
+
+    blame_revs = (root / ".git-blame-ignore-revs").read_text(encoding="utf-8")
+    shas = [line.strip() for line in blame_revs.splitlines() if line.strip() and not line.startswith("#")]
+    assert shas and all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in shas)

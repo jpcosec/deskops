@@ -3,10 +3,11 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from deskops import absolute_paths
-from deskops import doc_access
+from deskops import absolute_paths, doc_access
 from deskops.about import hitl_alerts
 from deskops.bootstrap import MODEL_REFS, SLDBBootstrap
+from deskops.desk_inspection import inspect_desk, modeled_desk_markdown_docs, retired_deskops_models
+from deskops.desk_seed import desk_seed_text, seed_desk
 from deskops.doc_readability import is_unreadable_by_model
 from deskops.doctor_findings import (
     REGISTER,
@@ -19,17 +20,11 @@ from deskops.doctor_findings import (
     read_store_check,
     seed_drift,
 )
-from deskops.sldb_layout import old_layout_message
+from deskops.foreign_files import open_foreign_tasks, task_warning
 from deskops.identity import resolve_registered_root
 from deskops.lifecycle import hooks_from_text
-from deskops.foreign_files import open_foreign_tasks, task_warning
-from deskops.desk_inspection import inspect_desk
-from deskops.desk_inspection import modeled_desk_markdown_docs
-from deskops.desk_inspection import retired_deskops_models
-from deskops.desk_seed import desk_seed_text
-from deskops.desk_seed import seed_desk
 from deskops.paths import package_pythonpath
-
+from deskops.sldb_layout import old_layout_message
 
 _IGNORED_MODELED_NAMES = {
     "Board.md",
@@ -219,8 +214,10 @@ class DoctorCLI:
                 continue
             if fields := is_unreadable_by_model(model, doc_path.read_text(encoding="utf-8")):
                 out.append(
-                    f"Model cannot read its own document: {doc_path.relative_to(root)} ({model_name}: {', '.join(fields)}). "
-                    "Any edit through the model renders these fields back empty; rebuild the text through sldb and retrack it."
+                    f"Model cannot read its own document: {doc_path.relative_to(root)} ({model_name}: "
+                    f"{', '.join(fields)}). "
+                    "Any edit through the model renders these fields back empty; rebuild the text through sldb and "
+                    "retrack it."
                 )
         return out
 
@@ -262,9 +259,8 @@ class DoctorCLI:
             return 0
         print_findings(findings, repair=repair)
         if not findings.errors:
-            print(
-                f"\nDesk is healthy{f', with {len(findings.alerts) + len(findings.lost)} alert(s)' if findings.alerts or findings.lost else ''}."
-            )
+            alert_count = len(findings.alerts) + len(findings.lost)
+            print(f"\nDesk is healthy{f', with {alert_count} alert(s)' if findings.alerts or findings.lost else ''}.")
             return 0
         return 1
 

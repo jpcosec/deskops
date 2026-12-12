@@ -5,20 +5,20 @@ and sldb, which applies the model on every write, rejects it through ``fields up
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from sldb.cli import main as sldb_main
 
 from deskops.cli.main import main
 from deskops.models import AtomDoc, CrossroadDoc, ProtoAtomDoc
 from deskops.models.validation import InvalidDocument, model_errors, validated, validation_messages
-from sldb.cli import main as sldb_main
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 ATOM = {"id": "atom-oven", "title": "Oven", "five_wh_one_plus": "what", "answer": "450 degrees."}
 PROTO = {"id": "proto-masa", "title": "Masa"}
@@ -115,7 +115,8 @@ def test_services_report_the_validators_own_line() -> None:
         validated(AtomDoc, {**ATOM, "id": "bad-atom", "tags": ["bad tag"]})
     assert isinstance(excinfo.value, ValueError)
     assert str(excinfo.value) == (
-        "atom id must follow slug convention atom-<slug>: bad-atom\nInvalid atom tag 'bad tag'. Expected namespace:value."
+        "atom id must follow slug convention atom-<slug>: bad-atom\nInvalid atom tag 'bad tag'. Expected "
+        "namespace:value."
     )
     assert model_errors(AtomDoc, ATOM) == []
     assert model_errors(AtomDoc, {**ATOM, "tags": 5}, invalid="model validation failed") == [

@@ -1,18 +1,15 @@
 from __future__ import annotations
 
-from deskops.slugs import ascii_slug
-
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
-from collections.abc import Collection
 
 from pydantic.fields import PydanticUndefined
 
-from deskops.cli.model_introspection import artifact_id_pattern
-from deskops.cli.model_introspection import artifact_status_default
-from deskops.cli.model_introspection import artifact_tags_default
+from deskops.cli.model_introspection import artifact_id_pattern, artifact_status_default, artifact_tags_default
 from deskops.models.task import TaskDoc
 from deskops.models.task_types import declared_evidence_list
+from deskops.slugs import ascii_slug
 
 
 @dataclass(slots=True)
@@ -73,7 +70,7 @@ def compile_task_spec(
     return CompiledTaskSpec(task_payload=task_payload)
 
 
-def compile_artifact_spec(
+def compile_artifact_spec(  # noqa: C901  funcion legada compleja
     artifact_id: str,
     raw_payload: dict[str, Any],
     *,

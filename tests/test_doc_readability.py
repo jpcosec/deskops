@@ -10,12 +10,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sldb.runtime.validation import extract_model_data, render_model_markdown
+
 from deskops.cli.main import main
-from deskops.doc_readability import is_unreadable_by_model
-from deskops.doc_readability import unread_section_fields
+from deskops.doc_readability import is_unreadable_by_model, unread_section_fields
 from deskops.models import PillDoc
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
 
 HAND_WRITTEN_PILL = """---
 id: pill-hand-written

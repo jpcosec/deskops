@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 import yaml
 
+import scripts.migrate_desk_stores as migrate
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-import scripts.migrate_desk_stores as migrate
 
 
 def _git_init(path: Path) -> None:

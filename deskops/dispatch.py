@@ -16,7 +16,7 @@ import os
 import shlex
 import shutil
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -55,7 +55,8 @@ def _dispatch_config(root: Path) -> DispatchConfig:
     missing = config.dispatch.missing_runtime_fields()
     if missing:
         raise UsageError(
-            f"dispatch con runtime {config.dispatch.runtime}: faltan {', '.join(missing)} (las de máquina van en desk/config.local.json: deskops config set)"
+            f"dispatch con runtime {config.dispatch.runtime}: faltan {', '.join(missing)} (las de máquina van en "
+            f"desk/config.local.json: deskops config set)"
         )
     return config.dispatch
 
@@ -320,7 +321,7 @@ def _task_base(root: Path, task_id: str) -> str:
     return _base_branch(root)
 
 
-def _integrate_branch(root: Path, name: str, task_id: str = "") -> tuple[int, str]:
+def _integrate_branch(root: Path, name: str, task_id: str = "") -> tuple[int, str]:  # noqa: C901  legada
     """Bring the commits of ``deskops/<name>`` onto the local base branch, then drop worktree and branch.
 
     In pr mode the target is the local branch ``task/<task id>``, created from the base and checked
@@ -503,7 +504,8 @@ def _paseo_role_text(role: str, task_id: str, run_dir: str, root: Path, role_bod
     lines = [
         "# Tu rol",
         "",
-        f"Eres el {'ejecutor' if role == 'executor' else 'tester'} deskops de la tarea `{task_id}`, en el repo `{root}`. "
+        f"Eres el {'ejecutor' if role == 'executor' else 'tester'} deskops de la tarea `{task_id}`, en el repo "
+        f"`{root}`. "
         "El desk, no tu memoria, guarda el estado. Una sola tarea: no toques otras ni el board, ni cierres la tarea.",
         "Los CLI son `deskops` y `sldb` (aprendelos con `--help`); nunca edites a mano un documento del desk.",
     ]
@@ -527,7 +529,8 @@ def _paseo_role_text(role: str, task_id: str, run_dir: str, root: Path, role_bod
     ]
     if role == "executor":
         lines += [
-            f"Con la evidencia escrita y el commit hecho, corre una vez `deskops advance task {task_id} --root {root}`. "
+            f"Con la evidencia escrita y el commit hecho, corre una vez `deskops advance task {task_id} --root "
+            f"{root}`. "
             "Si queda bloqueado o un hook falla, anota el hallazgo en `result-summary.md`.",
             "Si terminas bloqueado o sin cambios, no avances la tarea: escribe el bloqueo en `result-summary.md`.",
         ]
@@ -573,7 +576,8 @@ def _base_instructions(role: str, task_id: str) -> str:
             f'    git log -1 --format=%H --grep "Task-Id: {task_id}"   # commit del ejecutor\n'
             "    git show --name-only <commit>                           # sus archivos\n\n"
             "Los tests a correr son los archivos tests/*.py de ese commit, mas tests/test_<modulo>.py "
-            "cuando exista para cada modulo de codigo tocado; de a uno, con `TMPDIR=/tmp python -m pytest -q <archivo>`. "
+            "cuando exista para cada modulo de codigo tocado; de a uno, con `TMPDIR=/tmp python -m pytest -q "
+            "<archivo>`. "
             "No corras la suite completa: la corre integrate en el host.\n\n"
             "Escribe result-summary.md con el veredicto PASA o FALLA en la primera linea.\n"
         )
@@ -595,7 +599,7 @@ def _unintegrated_executor_branch(root: Path, task_path: Path) -> str | None:
     return None
 
 
-def start(root: Path, role: str, task_id: str) -> int:
+def start(root: Path, role: str, task_id: str) -> int:  # noqa: C901  funcion legada compleja
     from deskops.cli.main import main as deskops_main
     from deskops.runtime.scion import (
         find_role_doc,
@@ -673,9 +677,8 @@ def start(root: Path, role: str, task_id: str) -> int:
         )
     # A RunDoc left tracked by another session whose run_dir is gone is stale: untrack it
     # so the new run can track the same identity (a RunDoc with its run_dir counts as an attempt).
-    from deskops.runtime.scion import _slug
-
     from deskops import doc_access
+    from deskops.runtime.scion import _slug
 
     doc_access.untrack_doc(root, f"run-{_slug(name)}")
     # Store files with no local change before the run: an undone launch puts them back as they were.
@@ -815,7 +818,8 @@ def _undo_start(root: Path, name: str, run_dir: str, run_commit: str, clean_stor
 
     The run_dir is what counts as an attempt, so removing it gives the attempt back. The RunDoc
     commit is dropped (soft reset) when it is still HEAD, and the store files in ``clean_store``
-    (unchanged before the launch) go back to HEAD; otherwise the removal is committed with pathspec. Returns a note for the operator ("" when everything was undone silently).
+    (unchanged before the launch) go back to HEAD; otherwise the removal is committed with pathspec. Returns a
+    note for the operator ("" when everything was undone silently).
     """
     from deskops import doc_access
     from deskops.runtime.scion import _slug
@@ -962,13 +966,13 @@ def _record_requested_stop(root: Path, name: str, role: str, requested: bool) ->
             return
         payload["outcome"] = "aborted"
         if not payload.get("ended_at"):
-            payload["ended_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+            payload["ended_at"] = datetime.now(UTC).replace(microsecond=0).isoformat()
         doc_access.write_doc(root, path, RunDoc, payload)
     except Exception as exc:  # noqa: BLE001 - recording the stopped run must not block the reap
         print(f"aviso: no se pudo guardar la parada pedida de {name}: {exc}")
 
 
-def reap(root: Path, task_id: str) -> int:
+def reap(root: Path, task_id: str) -> int:  # noqa: C901  funcion legada compleja
     from deskops.runtime.scion import _scion_task_label
 
     cfg = _dispatch_config(root)

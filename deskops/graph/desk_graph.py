@@ -3,7 +3,8 @@
 What a desk is made of (where its documents live, which files are nodes, which fields,
 sections and lines declare references) is data: ``project_graph`` in
 ``deskops/data/desk_declaration.yaml``, which ``deskops init`` and ``deskops desk update
---apply`` write to each desk's ``store.yaml`` (``deskops.desk_seed.declare_desk_graph``). sldb reads it and keeps the graph between commands until a file it read moves
+--apply`` write to each desk's ``store.yaml`` (``deskops.desk_seed.declare_desk_graph``). sldb reads it and
+keeps the graph between commands until a file it read moves
 (``sldb.api.project_graph``).
 """
 
@@ -13,11 +14,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from sldb.api.edges.project_graph import DocumentNode
-from sldb.api.edges.project_graph import FileNode
-from sldb.api.edges.project_graph import ProjectGraph
-from sldb.api.edges.project_graph import ProjectGraphConfig
-from sldb.api.edges.project_graph import ProjectGraphExtraction
+from sldb.api.edges.project_graph import (
+    DocumentNode,
+    FileNode,
+    ProjectGraph,
+    ProjectGraphConfig,
+    ProjectGraphExtraction,
+)
 
 
 @lru_cache(maxsize=1)

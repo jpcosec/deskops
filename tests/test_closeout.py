@@ -1,20 +1,20 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 import yaml
 
+from deskops.cli.commands.closeout import CloseoutCLI
+from deskops.cli.main import main
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-from deskops.cli.commands.closeout import CloseoutCLI
-from deskops.cli.main import main
 
 
 def _git(root: Path, *argv: str) -> str:
@@ -1584,6 +1584,7 @@ def test_closeout_commit_folds_the_verify_receipt_projection_into_the_closing_co
     """verify writes its receipts without committing them; the close commits their
     desk/reviews/<task> projection with the rest and leaves no file behind."""
     from closeout_desk import store_repo
+
     from deskops.operations import DeskopsOperations
 
     root = store_repo(lifecycle_desk)
@@ -1643,6 +1644,7 @@ def test_closeout_commit_includes_the_run_md_of_every_registered_run_doc_git_lac
     its run.md stayed untracked; the next close carries that run.md, so every RunDoc path
     .sldb/store.yaml registers is in HEAD and a clean clone can build the store."""
     from closeout_desk import store_repo
+
     from deskops.runtime.scion import record_scion_run
 
     root = store_repo(lifecycle_desk)
@@ -1702,6 +1704,7 @@ def test_closeout_commit_skips_a_registered_run_doc_without_a_run_md(
     lifecycle_desk: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     from closeout_desk import store_repo
+
     from deskops.runtime.scion import record_scion_run
 
     root = store_repo(lifecycle_desk)
@@ -1729,9 +1732,10 @@ def test_closeout_with_run_dir_updates_only_the_matching_attempt_rundoc(
     lifecycle_desk: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     from closeout_desk import store_repo
+    from sldb.runtime.validation import extract_model_data
+
     from deskops.models import RunDoc
     from deskops.runtime.scion import record_scion_run
-    from sldb.runtime.validation import extract_model_data
 
     root = store_repo(lifecycle_desk)
     dirs = {1: "runs/subagents/exec-a1", 2: "runs/subagents/exec-a2"}
@@ -1762,6 +1766,7 @@ def test_closeout_with_run_dir_updates_only_the_matching_attempt_rundoc(
 
 def test_closeout_no_run_leaves_every_rundoc_alone(lifecycle_desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
     from closeout_desk import store_repo
+
     from deskops.runtime.scion import record_scion_run
 
     root = store_repo(lifecycle_desk)
@@ -1825,6 +1830,7 @@ def test_closeout_commit_without_paths_commits_the_task_and_the_board(
     lifecycle_desk: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     from closeout_desk import store_repo
+
     from deskops.operations import DeskopsOperations
 
     root = store_repo(lifecycle_desk)
@@ -1908,6 +1914,7 @@ def test_closeout_commit_without_paths_leaves_foreign_sldb_and_staged_changes_ou
     lifecycle_desk: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     from closeout_desk import store_repo
+
     from deskops.operations import DeskopsOperations
 
     root = store_repo(lifecycle_desk)

@@ -1,35 +1,31 @@
 from __future__ import annotations
 
-from datetime import datetime
-from pathlib import Path
 import re
 import sys
+from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 import yaml
-from sldb.api import Transaction
-from sldb.api import transaction
-from sldb.api import registered_model
-from sldb.api import get_store_context
+from sldb.api import Transaction, get_store_context, registered_model, transaction
 from sldb.core.exceptions import SLDBStoreError, SLDBValidationError
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
-from sldb.runtime.validation import validate_model_input_roundtrip
+from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
 from sldb.store.layout import project_root
 
 from deskops import doc_access
-from deskops.cli.render import render
-from deskops.cli.render import render_error
+from deskops.cli.render import render, render_error
 from deskops.config import DeskConfig
-from deskops.identity import EcosystemIdentity
-from deskops.identity import UNKNOWN_PROJECT_IDENTITY
-from deskops.identity import find_context_root
-from deskops.identity import find_registered_desk
-from deskops.identity import load_ecosystem_registry
-from deskops.identity import resolve_registered_repo_by_root
-from deskops.identity import find_local_store
-from deskops.models import InboxNoteDoc
 from deskops.errors import UsageError
+from deskops.identity import (
+    UNKNOWN_PROJECT_IDENTITY,
+    EcosystemIdentity,
+    find_context_root,
+    find_local_store,
+    find_registered_desk,
+    load_ecosystem_registry,
+    resolve_registered_repo_by_root,
+)
+from deskops.models import InboxNoteDoc
 
 
 class MessageCLI:
@@ -411,7 +407,8 @@ class MessageCLI:
         if not payload:
             return "No messages."
         return "\n".join(
-            f"{item['id']} | {item['kind']} | {item['sender_project']} -> {item['target_project']} | {item['status']} | {item['title']}"
+            f"{item['id']} | {item['kind']} | {item['sender_project']} -> {item['target_project']} | "
+            f"{item['status']} | {item['title']}"
             for item in payload
         )
 
@@ -505,7 +502,8 @@ class MessageCLI:
         if entry is not None:
             return entry.id
         raise SLDBStoreError(
-            f"Unable to resolve sender identity for '{sender_root}'. Use --sender or register the repository canonically."
+            f"Unable to resolve sender identity for '{sender_root}'. Use --sender or register the repository "
+            f"canonically."
         )
 
     @staticmethod

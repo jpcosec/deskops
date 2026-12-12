@@ -65,7 +65,8 @@ _Operational notes such as authentication requirements or version pins._
 """.strip()
 
     kind: str = Field(
-        description="Runtime binary identifier this profile targets, matching RoleDoc.kind values (e.g. 'pi', 'claude', 'codex')."
+        description="Runtime binary identifier this profile targets, matching RoleDoc.kind values (e.g. 'pi', "
+        "'claude', 'codex')."
     )
     binary: str = Field(description="Executable name or path Herdr invokes to start this runtime kind.")
     model_flag: str = Field(
@@ -77,7 +78,8 @@ _Operational notes such as authentication requirements or version pins._
     )
     fallback_models_join: str = Field(
         default="comma",
-        description="How multiple fallback model values are combined for fallback_models_flag: 'comma', 'space', or 'repeat'.",
+        description="How multiple fallback model values are combined for fallback_models_flag: 'comma', 'space', or "
+        "'repeat'.",
     )
     tools_flag: str = Field(
         default="", description="CLI flag used to pass the tool allowlist; empty means unsupported."
@@ -101,7 +103,8 @@ _Operational notes such as authentication requirements or version pins._
     )
     session_flag: str = Field(
         default="",
-        description="CLI flag used to pass the session/transcript file path; empty means this runtime has no resumable session concept.",
+        description="CLI flag used to pass the session/transcript file path; empty means this runtime has no "
+        "resumable session concept.",
     )
     extra_args: list[str] = Field(
         default_factory=list,
@@ -109,7 +112,8 @@ _Operational notes such as authentication requirements or version pins._
     )
     unsupported_role_fields: list[str] = Field(
         default_factory=list,
-        description="RoleDoc field names this runtime cannot honor; used to warn instead of silently dropping role settings.",
+        description="RoleDoc field names this runtime cannot honor; used to warn instead of silently dropping role "
+        "settings.",
     )
     notes: str = Field(
         default="",

@@ -3,15 +3,11 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
+from deskops.cli.model_introspection import artifact_id_pattern, artifact_status_default, artifact_tags_default
 from deskops.models import TaskDoc
 from deskops.models.task_types import TASK_TYPE_MODELS
-from deskops.cli.model_introspection import artifact_id_pattern
-from deskops.cli.model_introspection import artifact_status_default
-from deskops.cli.model_introspection import artifact_tags_default
 from deskops.operations import ARTIFACT_MODELS
-from deskops.specs.compiler import compile_artifact_spec
-from deskops.specs.compiler import compile_task_spec
-
+from deskops.specs.compiler import compile_artifact_spec, compile_task_spec
 
 ARTIFACT_KEYS = {"id_pattern", "status_default", "tags"}
 

@@ -5,14 +5,13 @@ from pathlib import Path
 from typing import Any
 
 from deskops.atom_tags import add_namespace
-from deskops.cli.render import render
-from deskops.cli.render import render_error
+from deskops.cli.render import render, render_error
 from deskops.domain_tree import DomainTree
 from deskops.operations import DeskopsOperations
 
 
 class AtomsCLI:
-    def run(self, args: Any) -> int:
+    def run(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
         root = Path(getattr(args, "root", ".")).resolve()
         operations = DeskopsOperations(root)
 
@@ -91,7 +90,8 @@ class AtomsCLI:
             if getattr(args, "reason", None):
                 print(f"Reason: {' '.join(str(args.reason).split())}")
                 print(
-                    f"Refs: {', '.join(str(ref).strip() for ref in (getattr(args, 'ref', None) or []) if str(ref).strip())}"
+                    f"Refs: "
+                    f"{', '.join(str(ref).strip() for ref in (getattr(args, 'ref', None) or []) if str(ref).strip())}"
                 )
             print(f"Store untracked: {'yes' if record.kind == 'atom-untracked' else 'no'}")
             return 0

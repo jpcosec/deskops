@@ -2,10 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops.atom_references import ALLOWED_ROLES
-from deskops.atom_references import CANONICAL_FIELD
-from deskops.atom_references import DEFAULT_ROLE
-from deskops.atom_references import parse_atom_reference
+from deskops.atom_references import ALLOWED_ROLES, CANONICAL_FIELD, DEFAULT_ROLE, parse_atom_reference
 from deskops.graph.checks import find_atom_reference_violations
 
 
@@ -45,7 +42,8 @@ atoms:
             "kind": "invalid_atom_reference_role",
             "path": "docs/guide.md",
             "locator": "frontmatter:atoms[1]",
-            "reason": "atom atom-unknown declares invalid role 'explains'; allowed roles: references, documents, specifies, constrains, validates",
+            "reason": "atom atom-unknown declares invalid role 'explains'; allowed roles: references, documents, "
+            "specifies, constrains, validates",
             "atom_id": "atom-unknown",
             "role": "explains",
             "field_name": "atoms",

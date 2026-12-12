@@ -24,9 +24,7 @@ class GraphCLI:
             print(f"Error: graph root is not a directory: {root}")
             return 1
 
-        from deskops.graph.export import GraphSnapshotCapabilityError
-        from deskops.graph.export import networkx_path_for_snapshot
-        from deskops.graph.export import write_graph_snapshot
+        from deskops.graph.export import GraphSnapshotCapabilityError, networkx_path_for_snapshot, write_graph_snapshot
 
         try:
             requested_output = Path(args.output) if args.output else None
@@ -52,9 +50,7 @@ class GraphCLI:
 
     def _neighbors(self, args: Any) -> int:
         root = Path(args.root).resolve()
-        from deskops.graph.view import GraphReadError
-        from deskops.graph.view import graph_neighbors
-        from deskops.graph.view import graph_view
+        from deskops.graph.view import GraphReadError, graph_neighbors, graph_view
 
         graph_path = Path(args.graph).resolve() if args.graph else None
         try:
@@ -74,8 +70,7 @@ class GraphCLI:
 
         # Imported outside the try: a failing import must surface as itself,
         # not as an unbound name in the except clause.
-        from deskops.graph.checks import GraphMissingCheckError
-        from deskops.graph.checks import find_missing_graph_references
+        from deskops.graph.checks import GraphMissingCheckError, find_missing_graph_references
 
         graph_path = Path(args.graph).resolve() if args.graph else None
         try:
@@ -120,10 +115,8 @@ class GraphCLI:
             return 1
 
         from deskops.graph.checks import GraphMissingCheckError
-        from deskops.graph.self_reflection import build_self_reflection_report
-        from deskops.graph.self_reflection import write_self_reflection_report
-        from deskops.graph.view import GraphReadError
-        from deskops.graph.view import graph_view
+        from deskops.graph.self_reflection import build_self_reflection_report, write_self_reflection_report
+        from deskops.graph.view import GraphReadError, graph_view
 
         graph_path = Path(args.graph).resolve() if args.graph else None
         try:

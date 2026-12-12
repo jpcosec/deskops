@@ -15,16 +15,14 @@ directory above the desk.
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-import sys
-from typing import TYPE_CHECKING
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from deskops import doc_access
-from deskops.graph.desk_graph import desk_graph
-from deskops.graph.desk_graph import desk_graph_config
+from deskops.graph.desk_graph import desk_graph, desk_graph_config
 from deskops.paths import package_pythonpath
 
 if TYPE_CHECKING:
@@ -147,6 +145,7 @@ def dangling_referrers(root: Path, path: Path | str, *, excluded: Iterable[Path 
 
 
 def alert_dangling(removed: str, inbound: Iterable[Inbound]) -> None:
-    """Print one ``alert:`` line to stderr for each file that still references the removed document. The exit code does not change."""
+    """Print one ``alert:`` line to stderr for each file that still references the removed document. The exit
+    code does not change."""
     for path in dict.fromkeys(item.path for item in inbound):
         print(f"alert: {removed} still referenced by {path}", file=sys.stderr)

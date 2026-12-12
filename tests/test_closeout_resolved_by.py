@@ -4,20 +4,20 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
 from deskops.cli.main import main
 from deskops.operations import DeskopsOperations
 from deskops.services.closure import ClosureService
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 PR_URL = "https://github.com/example/repo/pull/42"
 TEST_REF = "tests/test_thing.py"
@@ -468,8 +468,9 @@ def test_resolved_by_closes_a_task_the_model_rejects_like_a_valid_one(
 
 
 def _register(registry_dir: Path, repo_id: str, repo_path: str) -> None:
-    from deskops.models import RepositoryDoc
     from sldb.runtime.validation import render_model_markdown
+
+    from deskops.models import RepositoryDoc
 
     payload = {
         "id": repo_id,

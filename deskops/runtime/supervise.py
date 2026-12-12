@@ -18,9 +18,10 @@ are explicit anti-patterns carried over from `desk/roles/deskops-supervisor.md`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
 from deskops.runtime.herdr import HerdrProvider
 

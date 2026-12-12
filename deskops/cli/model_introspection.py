@@ -8,13 +8,11 @@ validation rules.
 from __future__ import annotations
 
 import functools
-import typing
-from dataclasses import dataclass, field as dataclass_field
-from typing import Any, Collection
+from dataclasses import dataclass
+from typing import Any
 
 from pydantic import BaseModel, TypeAdapter
 from pydantic.fields import FieldInfo, PydanticUndefined
-
 
 # ---------------------------------------------------------------------------
 # Types
@@ -68,7 +66,7 @@ def _is_list_annotation(annotation: Any) -> bool:
     """
     # Direct list origin
     origin = getattr(annotation, "__origin__", None)
-    if origin is list or origin is typing.List:
+    if origin is list or origin is list:
         return True
 
     # Check Annotated[list[str], ...]

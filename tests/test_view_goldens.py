@@ -13,9 +13,7 @@ from pathlib import Path
 import pytest
 
 from deskops.cli.main import main
-from tests.view_desk import GOLDEN_TASK
-from tests.view_desk import build_view_desk
-from tests.view_desk import normalize_view
+from tests.view_desk import GOLDEN_TASK, build_view_desk, normalize_view
 
 GOLDEN_DIR = Path(__file__).parent / "fixtures" / "golden" / "output"
 VIEWS = {

@@ -1,18 +1,17 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
+
+from sldb.cli.main import main as sldb_main
+from sldb.store.io import load_documents_index, load_models_index, load_store_index
+
+from deskops.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-from deskops.cli.main import main
-from sldb.cli.main import main as sldb_main
-from sldb.store.io import load_documents_index
-from sldb.store.io import load_models_index
-from sldb.store.io import load_store_index
 
 
 def _install_sandbox(root: Path) -> None:

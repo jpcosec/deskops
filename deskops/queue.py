@@ -16,10 +16,11 @@ import os
 import signal
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Iterator
+from typing import Any
 
 from deskops.cli.render import render
 from deskops.config import DeskConfig
@@ -64,7 +65,7 @@ def enqueue(root: Path, kind: str, task_id: str | None, transition: str | None) 
 
     queue = queue_dir(root)
     _ensure_dirs(queue)
-    now = datetime.now(timezone.utc).replace(microsecond=0)
+    now = datetime.now(UTC).replace(microsecond=0)
     while True:
         job_id = f"{now.strftime('%Y%m%dT%H%M%SZ')}-{kind}-{task_id}"
         path = queue / "pending" / f"{job_id}.json"
@@ -157,7 +158,7 @@ def _notify_failure(root: Path, job: dict[str, Any], *, interrupted: bool) -> No
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def _recover_interrupted(root: Path, queue: Path) -> None:
@@ -282,7 +283,7 @@ def run_queue(root: Path, run_all: bool) -> int:
                 return 0
 
 
-def set_job_field(root: Path, job: str, field: str, raw_value: str) -> str:
+def set_job_field(root: Path, job: str, field: str, raw_value: str) -> str:  # noqa: C901  funcion legada compleja
     """Set one field of a queue_jobs entry in ``desk/config.json``; nothing else in the file changes.
 
     ``raw_value`` is parsed as JSON (``[3]``, ``600``, ``["sh", "-c", "x"]``) and falls back to a plain string.

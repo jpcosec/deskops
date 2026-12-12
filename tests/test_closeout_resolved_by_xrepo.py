@@ -12,18 +12,18 @@ import contextlib
 import hashlib
 import io
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
+
+from deskops.bootstrap import SLDBBootstrap
+from deskops.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-from deskops.bootstrap import SLDBBootstrap
-from deskops.cli.main import main
 
 DESK_ID = "governance"
 OTHER_ID = "infra"

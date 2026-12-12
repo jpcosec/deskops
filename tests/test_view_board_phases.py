@@ -9,9 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.commands.view import board_view
-from deskops.cli.commands.view import project
-from deskops.cli.commands.view import run_view
+from deskops.cli.commands.view import board_view, project, run_view
 from deskops.cli.main import main
 from tests.view_desk import build_view_desk
 

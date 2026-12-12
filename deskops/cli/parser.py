@@ -9,11 +9,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from deskops.cli.registry import ROOT_DESCRIPTION
-from deskops.cli.registry import ROOT_EPILOG
-from deskops.cli.registry import Arg
-from deskops.cli.registry import Command
-from deskops.cli.registry import command_registry
+from deskops.cli.registry import ROOT_DESCRIPTION, ROOT_EPILOG, Arg, Command, command_registry
 
 
 def build_parser() -> argparse.ArgumentParser:

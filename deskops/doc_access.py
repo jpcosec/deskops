@@ -18,72 +18,68 @@ deskops edit of it goes through.
 
 from __future__ import annotations
 
-from deskops.slugs import ascii_slug
-
-from contextlib import contextmanager
 import copy
-from dataclasses import dataclass
 import fnmatch
-from functools import lru_cache
 import json
 import os
-from pathlib import Path
 import re
 import sys
-from typing import Any, Iterator
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+from typing import Any
 
 import yaml
-from sldb.api import ConflictError
-from sldb.api import Transaction
-from sldb.api import indexed_entries
-from sldb.api import indexed_model_bases
-from sldb.api import indexed_payload
-from sldb.api import indexed_payloads
-from sldb.api import open_store
-from sldb.api import parse_data_value
-from sldb.api import stale_checked_once
-from sldb.api import transaction
-from sldb.store.io import index_db
-from sldb.store.layout import store_exists
+from sldb.api import (
+    ConflictError,
+    Transaction,
+    indexed_entries,
+    indexed_model_bases,
+    indexed_payload,
+    indexed_payloads,
+    open_store,
+    parse_data_value,
+    stale_checked_once,
+    transaction,
+)
 from sldb.api.documents.frontmatter_keys import undeclared_frontmatter_keys
 from sldb.api.documents.structural_noise import find_structural_noise
 from sldb.core.ast import AST_Handler
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
+from sldb.runtime.validation import extract_model_data, render_model_markdown
+from sldb.store.io import index_db
+from sldb.store.layout import store_exists
 
-from deskops.atom_tags import axis_folder
-from deskops.atom_tags import folder_axis_value
-from deskops.atom_tags import load_namespaces
+from deskops.atom_tags import axis_folder, folder_axis_value, load_namespaces
 from deskops.config import DeskConfig
 
 # CC35b-a3: untracked surface, resolved on disk
-from deskops.desk_paths import not_found_message
-from deskops.desk_paths import resolve_selector
-from deskops.desk_paths import selector_stem
-from deskops.desk_paths import relative_candidates
+from deskops.desk_paths import not_found_message, relative_candidates, resolve_selector, selector_stem
+from deskops.desk_seed import seed_desk
 from deskops.doc_readability import is_unreadable_by_model, unread_section_fields
 from deskops.errors import DomainError
-from deskops.models import ATOM_TYPE_MODELS
-from deskops.models import AtomDoc
-from deskops.models import BoardDoc
-from deskops.models import DeskFAQDoc
-from deskops.models import InboxNoteDoc
-from deskops.models import MaterializationContractDoc
-from deskops.models import PillDoc
-from deskops.models import RepositoryDoc
-from deskops.models import ReviewDoc
-from deskops.models import RoleDoc
-from deskops.models import RuntimeProfileDoc
-from deskops.models import RitualDoc
-from deskops.models import StepDoc
-from deskops.models import TaskDoc
+from deskops.models import (
+    ATOM_TYPE_MODELS,
+    AtomDoc,
+    BoardDoc,
+    DeskFAQDoc,
+    InboxNoteDoc,
+    MaterializationContractDoc,
+    PillDoc,
+    RepositoryDoc,
+    ReviewDoc,
+    RitualDoc,
+    RoleDoc,
+    RuntimeProfileDoc,
+    StepDoc,
+    TaskDoc,
+)
 from deskops.models.validation import validated
 from deskops.paths import package_pythonpath
 from deskops.runtime import Task
-from deskops.specs import compile_artifact_spec
-from deskops.specs import compile_task_spec
-from deskops.desk_seed import seed_desk
-
+from deskops.slugs import ascii_slug
+from deskops.specs import compile_artifact_spec, compile_task_spec
 
 ARTIFACT_MODELS = {
     "artifact.task": TaskDoc,
@@ -158,7 +154,7 @@ _DOC_PAYLOADS: dict[tuple[str, Any], tuple[str, dict[str, Any]]] = {}
 _READ_HASHES: dict[str, str | None] = {}
 
 # resolved store path -> (store index signature, {relative path: IndexEntry}).
-_INDEX_ENTRIES: dict[str, tuple[str, dict[str, "IndexEntry"]]] = {}
+_INDEX_ENTRIES: dict[str, tuple[str, dict[str, IndexEntry]]] = {}
 
 # resolved store path -> (store index signature, {model name: [base model names]}).
 _MODEL_BASES: dict[str, tuple[str, dict[str, list[str]]]] = {}
@@ -690,7 +686,7 @@ def _parse_field_value(model: type[Any], field_name: str, raw_value: str) -> Any
     return parse_data_value(raw_value)
 
 
-@lru_cache(maxsize=None)
+@cache
 def template_placeholders(model: type[Any]) -> dict[str, str]:
     """The placeholder paragraph of each field in ``model``'s template, by field name.
 
@@ -818,7 +814,7 @@ def _pick_indexed_match(root: Path, matches: list[Path], exact: list[Path], sele
     raise ValueError(f"Ambiguous {what} selector '{selector}': {relative_candidates(desk_root(root), chosen)}")
 
 
-def resolve_document(
+def resolve_document(  # noqa: C901  funcion legada compleja
     root: Path,
     directory: Path,
     selector: str,

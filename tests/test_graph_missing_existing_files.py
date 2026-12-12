@@ -11,8 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from deskops.graph import checks
-from deskops.graph.checks import declared_target_is_a_file
-from deskops.graph.checks import find_missing_graph_references
+from deskops.graph.checks import declared_target_is_a_file, find_missing_graph_references
 
 
 def _missing(target_id: str) -> SimpleNamespace:

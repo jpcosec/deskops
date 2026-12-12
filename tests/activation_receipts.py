@@ -16,8 +16,7 @@ writes a file by hand or decides the receipts in Python: ``RECEIPTS`` mirrors th
 
 from __future__ import annotations
 
-from datetime import datetime
-from datetime import timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from deskops.paths import package_pythonpath
@@ -59,7 +58,7 @@ def accept_receipts(
     model, task_type = tracked_task(root, task_id)
     if kinds is None:
         kinds = RECEIPTS.get(task_type, RECEIPTS["task.code"])
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     review_dir = root / "desk" / "reviews" / task_id
     written: list[str] = []
     with transaction(root / ".sldb", pythonpath=package_pythonpath()) as tx:

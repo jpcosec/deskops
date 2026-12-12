@@ -16,11 +16,9 @@ import contextlib
 import io
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
-
-import pytest
+from pathlib import Path
 
 from deskops.cli.main import main
 from deskops.operations import DeskopsOperations
@@ -69,8 +67,8 @@ def _advance(root: Path, task_id: str) -> tuple[int, str]:
 # ------------------------------------------------------------------ the seeds
 def test_one_rule_per_factory_type_is_seeded_and_tracked(lifecycle_desk: Path) -> None:
     from sldb.api import doc_exists
-    from sldb.runtime.validation import extract_model_data
     from sldb.models.rule_doc import RuleDoc
+    from sldb.runtime.validation import extract_model_data
 
     for task_type, name in FACTORY_RULES.items():
         source = RULES_DIR / f"{name}.md"

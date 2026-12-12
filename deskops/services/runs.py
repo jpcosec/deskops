@@ -15,8 +15,7 @@ from __future__ import annotations
 import json
 import re
 import socket
-from datetime import datetime
-from datetime import timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +32,7 @@ def _slug(text: str) -> str:
 
 
 def _utcnow() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 def read_run_index(root: Path) -> list[dict[str, Any]]:
@@ -83,7 +82,7 @@ def _resolve_run_dir(root: Path, run_dir: str | None, task_id: str) -> Path:
         if not resolved.is_relative_to((root / RUNS_DIR).resolve()):
             raise UsageError(f"run dir must live under runs/subagents/: {run_dir}")
     else:
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         resolved = (root / RUNS_DIR / f"{stamp}-{_slug(task_id)}").resolve()
     resolved.mkdir(parents=True, exist_ok=True)
     return resolved

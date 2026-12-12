@@ -14,10 +14,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from sldb.api.edges.project_graph.project_graph import ProjectGraph
 
 from deskops.graph.checks import find_missing_graph_references
 from deskops.graph.desk_graph import desk_graph_config
-from sldb.api.edges.project_graph.project_graph import ProjectGraph
 
 DERIVED = (
     ".sldb/core/documents/ReviewDoc/review-task-x-reemplazo-namespaces-preflight-1.yaml",

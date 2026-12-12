@@ -626,7 +626,8 @@ def _pr_setup(root: Path, tmp_path: Path) -> tuple[Path, Path, dict[str, str]]:
     _git(remote, "update-ref", "refs/heads/dev", base_commit)
     hook = remote / "hooks" / "pre-receive"
     hook.write_text(
-        '#!/bin/sh\nwhile read old new ref; do [ "$ref" = refs/heads/dev ] && { echo protected >&2; exit 1; }; done\nexit 0\n'
+        '#!/bin/sh\nwhile read old new ref; do [ "$ref" = refs/heads/dev ] && { echo protected >&2; exit 1; }; '
+        "done\nexit 0\n"
     )
     hook.chmod(0o755)
     _git(root, "branch", "dev", base_commit)

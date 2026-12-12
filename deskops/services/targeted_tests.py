@@ -31,10 +31,8 @@ import re
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
-from dataclasses import field
-from datetime import datetime
-from datetime import timezone
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -234,7 +232,7 @@ def _task_declared_tests(root: Path, task_id: str, tests: set[str]) -> tuple[str
     return canonical_id, declared
 
 
-def select_tests(root: Path, changed: list[str], *, task_id: str | None = None) -> Selection:
+def select_tests(root: Path, changed: list[str], *, task_id: str | None = None) -> Selection:  # noqa: C901  legada
     """Map changed paths to the tests that cover them (see the module docstring)."""
     root = Path(root).resolve()
     selection = Selection(task_id=task_id)
@@ -312,7 +310,7 @@ def _receipt_dir(root: Path, receipt_dir: str | Path | None, task_id: str | None
         if not resolved.is_absolute():
             resolved = root / resolved
         return resolved.resolve()
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     slug = re.sub(r"[^a-z0-9]+", "-", (task_id or "targeted").lower()).strip("-") or "targeted"
     base_dir = (root / RECEIPT_DIR).resolve()
     candidate = base_dir / f"{stamp}-{slug}"
@@ -383,7 +381,7 @@ def run_targeted_tests(
     receipt: dict[str, Any] = {
         "task_id": selection.task_id,
         "base": base,
-        "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+        "generated_at": datetime.now(UTC).replace(microsecond=0).isoformat(),
         "changed_files": changed,
         "selected_tests": selection.selected,
         "mapping": selection.mapping,

@@ -18,13 +18,11 @@ index. Nothing here fabricates that edge or that state.
 from __future__ import annotations
 
 import re
-from typing import Any
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 
 from sldb import StructuredNLDoc
-
 
 REVIEW_ID_PATTERN = (
     r"^review-.+-(preflight|bundle|reproduction|goldens|owner|node"
@@ -160,7 +158,8 @@ _Record the verdict rationale and who disposed of the review._
     disposition: str = Field(default="", description="Verdict rationale and who disposed of the review.")
     tags: list[str] = Field(
         default_factory=list,
-        description="Semantic tags placed at the end; the model's own tags (workspace.desk.runs, type.workflow.review) are not repeated here.",
+        description="Semantic tags placed at the end; the model's own tags (workspace.desk.runs, "
+        "type.workflow.review) are not repeated here.",
     )
 
     @field_validator("tags", mode="before")
@@ -173,7 +172,7 @@ _Record the verdict rationale and who disposed of the review._
         return canonical_tags(tags, cls)
 
     @model_validator(mode="after")
-    def _validate_review(self) -> "ReviewDoc":
+    def _validate_review(self) -> ReviewDoc:  # noqa: C901  funcion legada compleja
         subject = self.subject.strip()
         subject_ref = self.subject_ref.strip()
         if bool(subject) == bool(subject_ref):

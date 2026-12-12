@@ -2,10 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from deskops.lifecycle import COMPLETE
-from deskops.lifecycle import LifecycleSpec
-from deskops.lifecycle import SPEC_PATH
-from deskops.lifecycle import Transition
+from deskops.lifecycle import COMPLETE, SPEC_PATH, LifecycleSpec, Transition
 
 
 def match_workflow_state(spec: LifecycleSpec, current_node: str) -> dict[str, Any]:

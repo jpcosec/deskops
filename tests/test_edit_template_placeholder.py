@@ -14,10 +14,8 @@ from pathlib import Path
 from sldb.runtime.validation import extract_model_data
 
 from deskops.cli.main import main
-from deskops.doc_access import strip_template_placeholders
-from deskops.doc_access import template_placeholders
-from deskops.models import InboxNoteDoc
-from deskops.models import TaskDoc
+from deskops.doc_access import strip_template_placeholders, template_placeholders
+from deskops.models import InboxNoteDoc, TaskDoc
 from deskops.operations import DeskopsOperations
 
 PLACEHOLDER = "_Outline the expected implementation route or affected surface._"

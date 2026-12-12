@@ -53,8 +53,7 @@ def create_adr(root: Path, raw_payload: dict[str, Any]) -> DocumentRecord:
 def _record_relation(root: Path, new_id: str, old_id: str, section: str | None) -> None:
     if not doc_access.has_store(root):
         return
-    from sldb.api import edge_node
-    from sldb.api import relation_type_node_id
+    from sldb.api import edge_node, relation_type_node_id
     from sldb.models.relation_doc import RelationDoc
     from sldb.models.relation_type_doc import RelationTypeDoc
 
@@ -76,7 +75,8 @@ def _record_relation(root: Path, new_id: str, old_id: str, section: str | None) 
                 "condition": "",
                 "description": (
                     "An accepted ADR replaces an earlier one. Attribute 'section' (optional): the earlier ADR "
-                    "is replaced only in that section and stays accepted. Written by `deskops add atom --atom-type atom.adr`."
+                    "is replaced only in that section and stays accepted. Written by `deskops add atom --atom-type "
+                    "atom.adr`."
                 ),
             },
             SUPERSEDES_TYPE_NAME,

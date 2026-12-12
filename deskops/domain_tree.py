@@ -21,27 +21,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
+from sldb.runtime.validation import extract_model_data, render_model_markdown
 
 from deskops import doc_access
-from deskops.atom_tags import declared_namespaces
-from deskops.atom_tags import refuse_unanchored_domains
-from deskops.atom_tags import tag_findings
-from deskops.atom_tags import tag_store
+from deskops.atom_tags import declared_namespaces, refuse_unanchored_domains, tag_findings, tag_store
 from deskops.bootstrap import MODEL_REFS
-from deskops.doc_access import ARTIFACT_MODELS
-from deskops.doc_access import ARTIFACT_PATHS
+from deskops.doc_access import ARTIFACT_MODELS, ARTIFACT_PATHS
 from deskops.models.atom import DOMAIN_NAMESPACE as DOMAIN
-from deskops.models.atom import AtomDoc
-from deskops.models.atom import domain_paths
-from deskops.models.crossroad import CROSSROAD_PREFIX
-from deskops.models.crossroad import CrossroadDoc
-from deskops.models.crossroad import crossroad_id
-from deskops.models.protoatom import PROTO_PREFIX
-from deskops.models.protoatom import ProtoAtomDoc
-from deskops.models.validation import check_document
-from deskops.models.validation import validated
+from deskops.models.atom import AtomDoc, domain_paths
+from deskops.models.crossroad import CROSSROAD_PREFIX, CrossroadDoc, crossroad_id
+from deskops.models.protoatom import PROTO_PREFIX, ProtoAtomDoc
+from deskops.models.validation import check_document, validated
 
 __all__ = ["DOMAIN", "PROTO_PREFIX", "CROSSROAD_PREFIX", "domain_paths", "crossroad_id", "DomainTree"]
 
@@ -189,8 +179,7 @@ class DomainTree:
                 that does not declare ``domain`` has no tree: its domain tags are all orphans; a desk without
         a store (``deskops desk install``) reads its atoms from their files to say so.
         """
-        from sldb.api import indexed_payloads
-        from sldb.api import tag_tree
+        from sldb.api import indexed_payloads, tag_tree
 
         store = tag_store(self.root)
         docs = (

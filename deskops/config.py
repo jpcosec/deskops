@@ -5,11 +5,7 @@ import json
 import re
 import warnings
 from pathlib import Path
-from typing import Any
-from typing import get_args
-from typing import get_origin
-
-from typing import Literal
+from typing import Any, Literal, get_args, get_origin
 
 from pydantic import BaseModel, Field
 
@@ -54,7 +50,8 @@ class IntegrateConfig(BaseModel):
     branch: str = Field(min_length=1, description="Remote branch that receives the code commit and the tip")
     suite: list[str] | None = Field(
         default=None,
-        description="argv of the full suite, run in the clean copy (machine-local: usually in config.local.json; required by `deskops integrate`)",
+        description="argv of the full suite, run in the clean copy (machine-local: usually in config.local.json; "
+        "required by `deskops integrate`)",
     )
     suite_timeout: int = Field(default=5400, gt=0, description="Seconds before the suite is killed")
     tests_lock: str | None = Field(default=None, description="Lock file taken exclusively around the suite")
@@ -95,11 +92,13 @@ class DispatchConfig(BaseModel):
     roles: DispatchRoles
     roles_root: str | None = Field(
         default=None,
-        description="Repo whose desk/roles holds the RoleDocs; default is the task root. Relative paths resolve against the task root.",
+        description="Repo whose desk/roles holds the RoleDocs; default is the task root. Relative paths resolve "
+        "against the task root.",
     )
     quick_gates: list[str] | None = Field(
         default=None,
-        description="Optional argv of the fast gates the executor and the tester must run (rc 0) before the commit and the verdict.",
+        description="Optional argv of the fast gates the executor and the tester must run (rc 0) before the commit "
+        "and the verdict.",
     )
 
     def missing_runtime_fields(self) -> list[str]:
@@ -124,7 +123,8 @@ class DeskConfig(BaseModel):
     sandbox: SandboxPolicy = Field(default_factory=SandboxPolicy)
     atom_folder_axis: str | None = Field(
         default=None,
-        description="Tag namespace used as the physical folder axis for atoms under desk/atoms/. Null keeps flat layout.",
+        description="Tag namespace used as the physical folder axis for atoms under desk/atoms/. Null keeps flat "
+        "layout.",
     )
     queue_jobs: dict[str, QueueJob] = Field(
         default_factory=dict,
@@ -136,7 +136,8 @@ class DeskConfig(BaseModel):
     )
     identity: IdentityConfig | None = Field(
         default=None,
-        description="Scion identity of the desk, woken by deskops when a note reaches the inbox (usually in config.local.json).",
+        description="Scion identity of the desk, woken by deskops when a note reaches the inbox (usually in "
+        "config.local.json).",
     )
     integrate: IntegrateConfig | None = Field(
         default=None,
@@ -163,7 +164,7 @@ class DeskConfig(BaseModel):
         return bool(self.load_warnings)
 
     @classmethod
-    def load(cls, desk_root: Path) -> "DeskConfig":
+    def load(cls, desk_root: Path) -> DeskConfig:
         merged_data: dict[str, Any] = {}
         load_warnings: list[str] = []
 
@@ -207,7 +208,7 @@ def _nested_model(field_type: Any) -> type[BaseModel] | None:
     return None
 
 
-def set_local_config_value(root: Path, key: str, raw_value: str) -> str:
+def set_local_config_value(root: Path, key: str, raw_value: str) -> str:  # noqa: C901  funcion legada compleja
     """Set one dotted ``key`` in ``desk/config.local.json`` (not versioned), validated as a ``DeskConfig``.
 
     ``raw_value`` is parsed as JSON (``600``, ``['sh', '-c', 'x']``, ``true``, an object) and falls
@@ -229,7 +230,8 @@ def set_local_config_value(root: Path, key: str, raw_value: str) -> str:
         if segment not in model.model_fields:
             valid = ", ".join(sorted(model.model_fields))
             raise UsageError(
-                f"Unknown desk config key '{key}': '{segment}' is not a field of {model.__name__}. Valid fields: {valid}"
+                f"Unknown desk config key '{key}': '{segment}' is not a field of {model.__name__}. Valid fields: "
+                f"{valid}"
             )
         model = _nested_model(model.model_fields[segment].annotation)
     try:
@@ -255,7 +257,8 @@ def set_local_config_value(root: Path, key: str, raw_value: str) -> str:
             node[segment] = nxt
         elif not isinstance(nxt, dict):
             raise UsageError(
-                f"Invalid config key '{key}': '{segment}' is already set to a non-object value in desk/config.local.json"
+                f"Invalid config key '{key}': '{segment}' is already set to a non-object value in "
+                f"desk/config.local.json"
             )
         node = nxt
     node[segments[-1]] = value
@@ -295,7 +298,7 @@ def _absolute_token(value: str) -> str | None:
     return None
 
 
-def versioned_config_findings(desk_dir: Path) -> list[str]:
+def versioned_config_findings(desk_dir: Path) -> list[str]:  # noqa: C901  funcion legada compleja
     """What in the versioned ``desk/config.json`` belongs in ``config.local.json`` instead.
 
     One line per absolute path found in a string (a whole value or a token inside a command) and
@@ -322,7 +325,8 @@ def versioned_config_findings(desk_dir: Path) -> list[str]:
                 child = f"{dotted}.{name}" if dotted else str(name)
                 if name == "credential.helper":
                     findings.append(
-                        f"desk/config.json {child}: credential.helper belongs in desk/config.local.json, not in the versioned config "
+                        f"desk/config.json {child}: credential.helper belongs in desk/config.local.json, not in the "
+                        f"versioned config "
                         f"(move it with: deskops config set --local {child} <valor> --root .)"
                     )
                 else:
@@ -333,7 +337,8 @@ def versioned_config_findings(desk_dir: Path) -> list[str]:
         elif isinstance(value, str):
             if "credential.helper" in value:
                 findings.append(
-                    f"desk/config.json {dotted}: credential.helper belongs in desk/config.local.json, not in the versioned config "
+                    f"desk/config.json {dotted}: credential.helper belongs in desk/config.local.json, not in the "
+                    f"versioned config "
                     f"(move it with: deskops config set --local {dotted} <valor> --root .)"
                 )
             elif token := _absolute_token(value):

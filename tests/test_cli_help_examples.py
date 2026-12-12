@@ -17,18 +17,16 @@ from __future__ import annotations
 import contextlib
 import io
 import os
-from pathlib import Path
 import shlex
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
-from tests.activation_receipts import accept_receipts
-
 from deskops.cli.main import main
 from deskops.operations import ARTIFACT_SUBJECTS
-
+from tests.activation_receipts import accept_receipts
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-m", "deskops"]

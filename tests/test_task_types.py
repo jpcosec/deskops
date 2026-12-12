@@ -1,7 +1,8 @@
 """GC01: task types as models with a hierarchy and type-declared closeout evidence.
 
 Covers each Done When line of task-gc01: the seven factory subclasses and their declared
-evidence (the activation receipts are the RuleDoc seeds of CC32), `add task --task-type` (registered-only + default + envelope note), the
+evidence (the activation receipts are the RuleDoc seeds of CC32), `add task --task-type` (registered-only +
+default + envelope note), the
 store family ``model <= TaskCodeDoc``, closeout reading evidence from the type, `--evidence`
 as a floor, the desk-local type registration (DC7), the legacy ``task_type`` migration, and
 the removal of ``TASK_TYPE_EVIDENCE``.
@@ -10,24 +11,24 @@ the removal of ``TASK_TYPE_EVIDENCE``.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import yaml
 
 from deskops import doc_access
-from deskops.models import TaskAggregateDoc
-from deskops.models import TaskCodeDoc
-from deskops.models import TaskDebugDoc
-from deskops.models import TaskDecisionDoc
-from deskops.models import TaskDoc
-from deskops.models import TaskDocsDoc
-from deskops.models import TaskExternalDoc
-from deskops.models import TaskRefactorDoc
-from deskops.models.task_types import canonical_task_type_name
-from deskops.models.task_types import closeout_evidence_kinds
-from deskops.models.task_types import TASK_TYPE_MODELS
+from deskops.models import (
+    TaskAggregateDoc,
+    TaskCodeDoc,
+    TaskDebugDoc,
+    TaskDecisionDoc,
+    TaskDoc,
+    TaskDocsDoc,
+    TaskExternalDoc,
+    TaskRefactorDoc,
+)
+from deskops.models.task_types import TASK_TYPE_MODELS, canonical_task_type_name, closeout_evidence_kinds
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-m", "deskops"]

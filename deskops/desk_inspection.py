@@ -3,17 +3,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
-
 
 from deskops.constants import CURRENT_DESK_FORMAT
 from deskops.desk_seed import seed_desk
 from deskops.paths import package_pythonpath
 from deskops.project_identity import write_or_patch_config
-
 
 DeskClassification = Literal["absent", "empty", "legacy", "current"]
 
@@ -175,8 +173,7 @@ def migrate_retired_deskops_models(root: Path) -> tuple[list[str], list[str]]:
     if not store_dir.exists():
         return [], []
     from sldb.api import remove_model
-    from sldb.store.io import load_documents_index
-    from sldb.store.io import load_models_index
+    from sldb.store.io import load_documents_index, load_models_index
 
     from deskops.bootstrap import SLDBBootstrap
 
@@ -328,7 +325,7 @@ def _read_declared_desk_format(config_path: Path) -> str | None:
     return desk_format if isinstance(desk_format, str) else None
 
 
-def _inspect_surface_store_health(root: Path, surface_docs: list[Path]) -> tuple[set[Path], list[str], str | None]:
+def _inspect_surface_store_health(root: Path, surface_docs: list[Path]) -> tuple[set[Path], list[str], str | None]:  # noqa: C901
     store_path = root / ".sldb"
     if not store_path.exists():
         return set(), [], None

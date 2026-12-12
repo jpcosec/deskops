@@ -81,7 +81,8 @@ _Describe the shortcut or failure mode to avoid._
     how_not: str = Field(description="How not to apply the guidance or what to avoid.")
     tags: list[str] = Field(
         default_factory=list,
-        description="Semantic tags placed at the end, using namespaced forms such as 'language:python' or 'library:pydantic'.",
+        description="Semantic tags placed at the end, using namespaced forms such as 'language:python' or "
+        "'library:pydantic'.",
     )
 
     pointers: list[str] = Field(

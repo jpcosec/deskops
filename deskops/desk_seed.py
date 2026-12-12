@@ -3,10 +3,9 @@ and the seeding that applies it through ``sldb.api.scaffold_store``."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from dataclasses import field
 import functools
 import json
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -85,8 +84,7 @@ def _desk_declaration(name: str, _mtime_ns: int, _size: int) -> Any:
     """``desk_declaration`` once per process and state of the declaration file: its seeds are
     package data and deskops' own models, so a long-lived process (``sldb.resident``) renders
     them once instead of on every desk operation (``ensure_workspace``)."""
-    from sldb.api import Seed
-    from sldb.api import StoreDeclaration
+    from sldb.api import Seed, StoreDeclaration
 
     declared = StoreDeclaration.model_validate(yaml.safe_load(DESK_DECLARATION_PATH.read_text(encoding="utf-8")))
     seeds = [Seed(path=seed.path, mode=seed.mode, text=_seed_text(seed, name)) for seed in declared.seeds]
@@ -145,8 +143,7 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
     persists, so the next scaffold (``ensure_workspace`` on ``add task``, ``doctor
     --repair``, ``desk update --apply``) does not write the file again.
     """
-    from sldb.api import Seed
-    from sldb.api import scaffold_store
+    from sldb.api import Seed, scaffold_store
 
     declaration = desk_declaration(target_path.name)
     retired = retired_paths(target_path)
@@ -235,8 +232,8 @@ def default_ritual_text(ritual_id: str, name: str) -> str:
 def pending_desk_includes(root: Path) -> list[tuple[str, str]]:
     """``(model, path)`` of each desk document the declared includes name and the store does not
     track yet: what ``apply_desk_includes`` would track (every declared file when there is no store)."""
-    from sldb.api.stores.declared_files import declared_files
     from sldb.api import DeclaredStore
+    from sldb.api.stores.declared_files import declared_files
 
     root = root.resolve()
     store_dir = root / ".sldb"

@@ -4,19 +4,19 @@ they produce are the ones `deskops runtime template` reads."""
 
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from sldb.cli.main import main as sldb_main
 
 from deskops.cli.main import main
 from deskops.materializers.runtime_profiles import load_runtime_profiles
 from deskops.runtime.scion import find_role_doc, scion_template_files
-from sldb.cli.main import main as sldb_main
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def _desk(root: Path, *, store: bool) -> Path:

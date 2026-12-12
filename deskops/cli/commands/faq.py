@@ -5,8 +5,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from deskops.cli.render import render
-from deskops.cli.render import render_error
+from deskops.cli.render import render, render_error
 from deskops.paths import data_path
 
 

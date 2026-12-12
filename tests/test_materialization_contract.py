@@ -1,19 +1,18 @@
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from sldb.runtime.validation import extract_model_data, render_model_markdown
 
 from deskops.cli.main import main
 from deskops.graph.checks import find_missing_graph_references
 from deskops.models import MaterializationContractDoc
 from deskops.operations import DeskopsOperations
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 MATERIALIZATION_SAMPLE = {
     "id": "materialization-knowledge-materialization-model",

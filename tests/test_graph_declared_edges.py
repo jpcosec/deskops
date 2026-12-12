@@ -15,8 +15,7 @@ import pytest
 
 from deskops.cli.main import main
 from deskops.graph.checks import find_missing_graph_references
-from deskops.graph.desk_graph import desk_graph_config
-from deskops.graph.desk_graph import extract_declared_edges
+from deskops.graph.desk_graph import desk_graph_config, extract_declared_edges
 
 
 def write(path: Path, text: str) -> None:

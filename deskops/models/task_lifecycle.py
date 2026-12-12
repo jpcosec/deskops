@@ -26,9 +26,7 @@ A task is coherent in one of three states:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
-from datetime import datetime
-from datetime import timezone
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -218,7 +216,7 @@ def legacy_state_migration(status: str, current_node: str, history: list[str]) -
 
 def migration_note(status: str, today: date | None = None) -> str:
     """The line the migration of a non-terminal status prepends to the task's summary."""
-    day = (today or datetime.now(timezone.utc).date()).isoformat()
+    day = (today or datetime.now(UTC).date()).isoformat()
     return f"Migrada a draft por deskops desk update: estado heredado '{status}' sin history ({day})."
 
 

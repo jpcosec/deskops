@@ -13,20 +13,17 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
-from sldb.api import doc_status
-from sldb.api import track_document_file
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
+from sldb.api import doc_status, track_document_file
+from sldb.runtime.validation import extract_model_data, render_model_markdown
 
 from deskops.cli.main import main
 from deskops.models import ReviewDoc
-
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-m", "deskops"]
@@ -102,8 +99,8 @@ def test_review_doc_roundtrips_a_payload() -> None:
     extracted = extract_model_data(ReviewDoc, rendered)
 
     assert ReviewDoc(**extracted).model_dump() == expected
-    assert getattr(ReviewDoc, "__doc_anchors__") == ["subject"]
-    assert "subject" not in getattr(ReviewDoc, "__references__")
+    assert ReviewDoc.__doc_anchors__ == ["subject"]
+    assert "subject" not in ReviewDoc.__references__
 
 
 def test_review_kind_outside_the_closed_vocabulary_fails() -> None:

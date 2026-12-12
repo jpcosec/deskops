@@ -8,10 +8,14 @@ alias is no longer a command.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
+
 import pytest
+from test_cli import _setup_inbox_identity_env
+
+from deskops.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -19,9 +23,6 @@ if str(ROOT) not in sys.path:
 TESTS = Path(__file__).resolve().parent
 if str(TESTS) not in sys.path:
     sys.path.insert(0, str(TESTS))
-
-from deskops.cli.main import main
-from test_cli import _setup_inbox_identity_env
 
 
 def _cli(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:

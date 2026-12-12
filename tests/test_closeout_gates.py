@@ -13,18 +13,16 @@ from __future__ import annotations
 
 import contextlib
 import io
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 import yaml
 
 from deskops import lifecycle
 from deskops.operations import DeskopsOperations
-
 from tests.closeout_graph_oracle import transitions_from_v1
-
 
 ATOM = "atom-closeout-graph-equivalence"
 GUARD_TEST = "tests/test_skill_cli_drift.py"
@@ -163,7 +161,7 @@ def _commit(root: Path) -> None:
     _git(root, "add", "--", "deskops", "tests", "docs", "config", ".pi")
     _git(root, "commit", "-q", "-m", "work")
     sha = _git(root, "rev-parse", "--short", "HEAD")
-    for task_id, files in TASKS.items():
+    for task_id, _files in TASKS.items():
         path = root / "desk" / "tasks" / f"{task_id}.md"
         text = path.read_text(encoding="utf-8").replace(f"- {GUARD_TEST}\n", f"- {GUARD_TEST}\n- '{sha}'\n", 1)
         path.write_text(text, encoding="utf-8")
@@ -297,8 +295,9 @@ ECO_ID = "infra"
 
 
 def _register(registry_dir: Path, repo_id: str, repo_path: str, *, name: str | None = None) -> None:
-    from deskops.models import RepositoryDoc
     from sldb.runtime.validation import render_model_markdown
+
+    from deskops.models import RepositoryDoc
 
     payload = {
         "id": repo_id,

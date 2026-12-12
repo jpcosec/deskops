@@ -8,14 +8,13 @@ steps, roles, runtimes, faq, logbook, materializations, leftover files) retires 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 from deskops import doc_access
 from deskops.errors import DomainError
-from deskops.services.references import referrers_of
-from deskops.services.references import rewrite_referrers
+from deskops.services.references import referrers_of, rewrite_referrers
 
 _DEDICATED_VERBS = (
     ("desk/tasks/", "deskops closeout commit|supersede|retire"),
@@ -39,11 +38,12 @@ class RetireResult:
     path: str
     reason: str
     refs: tuple[str, ...]
-    #: The files the retired document was removed from: the Boards and tasks whose fields named it, and the drawer Board.
+    #: The files the retired document was removed from: the Boards and tasks whose fields named it, and the
+    #: drawer Board.
     boards: tuple[str, ...] = ()
 
 
-def retire_document(
+def retire_document(  # noqa: C901  funcion legada compleja
     root: Path,
     target: str,
     reason: str,

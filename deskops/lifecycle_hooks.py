@@ -10,15 +10,13 @@ The first hook that exits non-zero or exceeds its timeout stops the chain.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime
-from datetime import timezone
 import os
-from pathlib import Path
 import subprocess
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 
-from deskops.lifecycle import Hook
-from deskops.lifecycle import Transition
+from deskops.lifecycle import Hook, Transition
 
 HOOKS_RUNS_DIR = Path("runs") / "hooks"
 
@@ -43,7 +41,7 @@ class HookFailure:
 
 
 def log_path(task_id: str, relation_type: str, now: datetime | None = None) -> Path:
-    stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
+    stamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     return HOOKS_RUNS_DIR / task_id / f"{relation_type}-{stamp}.log"
 
 
@@ -88,7 +86,8 @@ def run_hooks(
                 exit_code, stderr = 127, f"{exc}\n"
                 result = f"exit {exit_code}"
             handle.write(
-                f"== hook {hook.name}\nrun: {list(hook.run)}\nresult: {result}\n--- stdout\n{stdout}\n--- stderr\n{stderr}\n"
+                f"== hook {hook.name}\nrun: {list(hook.run)}\nresult: {result}\n--- stdout\n{stdout}\n--- "
+                f"stderr\n{stderr}\n"
             )
             handle.flush()
             if exit_code != 0:

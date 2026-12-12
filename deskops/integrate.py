@@ -18,14 +18,14 @@ import signal
 import subprocess
 import tempfile
 import time
-from datetime import datetime, timezone
+from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 import yaml
 
-from deskops.config import DeskConfig
-from deskops.config import IntegrateConfig
+from deskops.config import DeskConfig, IntegrateConfig
 from deskops.errors import UsageError
 from deskops.models.task_lifecycle import CLOSEOUT_STATES
 from deskops.queue import _read_job, queue_dir, wait_reason
@@ -167,7 +167,7 @@ def _is_ancestor(root: Path, ancestor: str, descendant: str) -> bool:
     return _run(["git", "merge-base", "--is-ancestor", ancestor, descendant], root).returncode == 0
 
 
-def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str, list[str], str | None]:
+def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str, list[str], str | None]:  # noqa: C901
     """(tasks, code commits, tip, validation, closing commit) of a Board phase.
 
     The phase comes from ``phases`` in ``desk/tasks/Board.md`` at HEAD (the working file when the
@@ -209,13 +209,15 @@ def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str,
     )
     if tip is None:
         raise UsageError(
-            f"la fase {phase_id}: ningun commit de cierre contiene a los demas ({', '.join(t[:SHORT] for _, t, _ in closed)})"
+            f"la fase {phase_id}: ningun commit de cierre contiene a los demas "
+            f"({', '.join(t[:SHORT] for _, t, _ in closed)})"
         )
     codes = []
     for task_id, _, code in closed:
         if not _is_ancestor(root, code, tip):
             raise UsageError(
-                f"la fase {phase_id}: el codigo de {task_id} ({code[:SHORT]}) no esta contenido en el tip de la fase ({tip[:SHORT]})"
+                f"la fase {phase_id}: el codigo de {task_id} ({code[:SHORT]}) no esta contenido en el tip de la fase "
+                f"({tip[:SHORT]})"
             )
         codes.append(code)
     integration = phase.get("integration") if isinstance(phase.get("integration"), dict) else {}
@@ -332,7 +334,7 @@ def _run_suite(cfg: IntegrateConfig, copy: Path, log_path: Path) -> None:
 
 
 def _append_event(root: Path, task_id: str, result: str, tip: str | None) -> None:
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     log = root / "runs" / "hooks" / "events.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("a", encoding="utf-8") as handle:
@@ -371,14 +373,15 @@ def extend_tip(root: Path, tip: str, remote: str | None = None, branch: str | No
     return head_sha
 
 
-def integrate(root: Path, task_id: str, dry_run: bool, phase_id: str | None = None) -> int:
+def integrate(root: Path, task_id: str, dry_run: bool, phase_id: str | None = None) -> int:  # noqa: C901  legada
     config = DeskConfig.load(root / "desk")
     cfg = config.integrate
     if cfg is None:
         raise UsageError("falta el campo integrate en desk/config.json")
     if not cfg.suite:
         raise UsageError(
-            "falta integrate.suite (es de máquina: deskops config set integrate.suite '[...]' en desk/config.local.json)"
+            "falta integrate.suite (es de máquina: deskops config set integrate.suite '[...]' en "
+            "desk/config.local.json)"
         )
     repo = root
     validation: list[str] = []
@@ -480,7 +483,7 @@ def _resolve_failed(root: Path, cfg: IntegrateConfig, current: str) -> None:
             continue
 
 
-def _steps(
+def _steps(  # noqa: C901  funcion legada compleja
     root: Path,
     config: DeskConfig,
     cfg: IntegrateConfig,

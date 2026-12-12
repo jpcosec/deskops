@@ -7,36 +7,33 @@ plain document reads and writes, or to ``deskops.lifecycle``. No logic lives her
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
-from typing import Iterator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from deskops import doc_access
+from deskops import doc_access, lifecycle
+from deskops.doc_access import (
+    ARTIFACT_MODELS,
+    ARTIFACT_PATHS,
+    ARTIFACT_SUBJECTS,
+    DocumentRecord,
+    RepoTaskRoute,
+    slugify,
+)
+from deskops.lifecycle import ReadSnapshot, TransitionResult
 from deskops.models.adr import ADR_TYPE
-from deskops import lifecycle
-from deskops.doc_access import ARTIFACT_MODELS
-from deskops.doc_access import ARTIFACT_PATHS
-from deskops.doc_access import ARTIFACT_SUBJECTS
-from deskops.doc_access import DocumentRecord
-from deskops.doc_access import RepoTaskRoute
-from deskops.doc_access import slugify
-from deskops.lifecycle import ReadSnapshot
-from deskops.lifecycle import TransitionResult
 from deskops.paths import data_path
 from deskops.runtime import Task
-from deskops.services.atoms import AtomCreateResult
-from deskops.services.atoms import AtomMergeResult
-from deskops.services.atoms import AtomValidationRecord
+from deskops.services.atoms import AtomCreateResult, AtomMergeResult, AtomValidationRecord
 from deskops.services.closure import CloseoutGateReport
 from deskops.services.tasks import TaskBundle
 
 if TYPE_CHECKING:
     from deskops.services.atoms import AtomsService
-    from deskops.services.closure import ClosureService
     from deskops.services.closeout_gates import CloseoutGatesService
+    from deskops.services.closure import ClosureService
     from deskops.services.drawer import DrawerService
     from deskops.services.tasks import TasksService
 
@@ -100,7 +97,7 @@ class DeskopsOperations:
 
     # ---------------------------------------------------------------- services
     @property
-    def closeout_gates(self) -> "CloseoutGatesService":
+    def closeout_gates(self) -> CloseoutGatesService:
         if self._closeout_gates is None:
             from deskops.services.closeout_gates import CloseoutGatesService
 
@@ -108,7 +105,7 @@ class DeskopsOperations:
         return self._closeout_gates
 
     @property
-    def closure(self) -> "ClosureService":
+    def closure(self) -> ClosureService:
         if self._closure is None:
             from deskops.services.closure import ClosureService
 
@@ -116,7 +113,7 @@ class DeskopsOperations:
         return self._closure
 
     @property
-    def drawer(self) -> "DrawerService":
+    def drawer(self) -> DrawerService:
         if self._drawer is None:
             from deskops.services.drawer import DrawerService
 
@@ -124,7 +121,7 @@ class DeskopsOperations:
         return self._drawer
 
     @property
-    def tasks(self) -> "TasksService":
+    def tasks(self) -> TasksService:
         if self._tasks is None:
             from deskops.services.tasks import TasksService
 
@@ -132,7 +129,7 @@ class DeskopsOperations:
         return self._tasks
 
     @property
-    def atoms(self) -> "AtomsService":
+    def atoms(self) -> AtomsService:
         if self._atoms is None:
             from deskops.services.atoms import AtomsService
 

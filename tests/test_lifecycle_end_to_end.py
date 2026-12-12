@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 from deskops.operations import DeskopsOperations
 from tests.activation_receipts import accept_receipts
-
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-m", "deskops"]
@@ -394,7 +393,7 @@ def test_auto_commit_task_closure_commits_only_its_own_paths(tmp_path: Path) -> 
     assert atom in committed
     assert test_file in committed
     status = _git(root, "show", "--name-status", "--format=", "HEAD")
-    assert f"D\tdesk/tasks/task-pathspec-commit.md" in status
+    assert "D\tdesk/tasks/task-pathspec-commit.md" in status
 
     # The amend branch must also be limited to the task's paths.
     _cli(
@@ -485,7 +484,7 @@ def test_auto_commit_task_closure_commits_only_its_own_paths(tmp_path: Path) -> 
     assert amend_atom in committed
     assert amend_test in committed
     status = _git(root, "show", "--name-status", "--format=", "HEAD")
-    assert f"D\tdesk/tasks/task-pathspec-amend.md" in status
+    assert "D\tdesk/tasks/task-pathspec-amend.md" in status
 
 
 def test_auto_commit_task_closure_failure_path_keeps_bundle(tmp_path: Path) -> None:

@@ -15,12 +15,14 @@ from pathlib import Path
 def _forge_retired_model(root: Path, name: str = "RoutineDoc", *, with_document: bool = True) -> Path:
     """Register `deskops.models:<name>` in the store the way a pre-retirement desk has it:
     an entry, a models index, and (optionally) one tracked document under `desk/routines/`."""
-    from sldb.store.io import load_documents_index
-    from sldb.store.io import load_models_index
-    from sldb.store.io import load_store_index
-    from sldb.store.io import save_documents_index
-    from sldb.store.io import save_models_index
-    from sldb.store.io import save_store_index
+    from sldb.store.io import (
+        load_documents_index,
+        load_models_index,
+        load_store_index,
+        save_documents_index,
+        save_models_index,
+        save_store_index,
+    )
 
     routine = root / "desk" / "routines" / "routine-x.md"
     routine.parent.mkdir(parents=True, exist_ok=True)

@@ -14,14 +14,13 @@ stderr. That keeps the manual from drifting away from the CLI.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import re
 import shlex
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MANUAL = REPO_ROOT / "docs" / "operator-manual.md"

@@ -13,8 +13,7 @@ from sldb.runtime.validation import render_model_markdown
 
 from deskops import doc_access
 from deskops.desk_paths import ACCEPTED_SELECTOR_FORMS
-from deskops.models import AtomDoc
-from deskops.models import RitualDoc
+from deskops.models import AtomDoc, RitualDoc
 
 
 def _ritual(root: Path, file_name: str, ritual_id: str) -> Path:

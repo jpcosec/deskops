@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import os
-from pathlib import Path
 import pwd
 import subprocess
 import sys
+from pathlib import Path
 
 REAL_HOME = Path(pwd.getpwuid(os.getuid()).pw_dir)
 

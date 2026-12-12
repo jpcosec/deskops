@@ -3,8 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.cli.render import render
-from deskops.cli.render import render_error
+from deskops.cli.render import render, render_error
 from deskops.config import DeskConfig
 from deskops.runtime.grouping import group_agents_by_workspace
 from deskops.runtime.herdr import HerdrClient, HerdrProvider
@@ -13,7 +12,7 @@ from deskops.runtime.supervise import SuperviseOutcome, run_supervise_loop
 
 
 class RuntimeCLI:
-    def run(self, args: Any) -> int:
+    def run(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
         root = Path(args.root).resolve()
         executable = getattr(args, "herdr", "herdr")
         try:
@@ -43,7 +42,8 @@ class RuntimeCLI:
             if args.runtime_command == "status":
                 for workspace in matches:
                     print(
-                        f"{workspace.get('workspace_id')} | {workspace.get('label')} | panes={workspace.get('pane_count')}"
+                        f"{workspace.get('workspace_id')} | {workspace.get('label')} | "
+                        f"panes={workspace.get('pane_count')}"
                     )
                 if not matches:
                     print(f"No Herdr Space found for {identity}")
@@ -206,7 +206,8 @@ class RuntimeCLI:
             lines.append(f"{space['workspace'] or '-'}  {space['label'] or '-'}  ({len(space['workers'])} workers)")
             for agent in space["workers"]:
                 lines.append(
-                    f"  {agent.get('pane_id', '')} | {agent.get('agent', '')} | {agent.get('name') or '-'} | {agent.get('agent_status', '')} | {agent.get('cwd') or ''}"
+                    f"  {agent.get('pane_id', '')} | {agent.get('agent', '')} | {agent.get('name') or '-'} | "
+                    f"{agent.get('agent_status', '')} | {agent.get('cwd') or ''}"
                 )
         return "\n".join(lines)
 

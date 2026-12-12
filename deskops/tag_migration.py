@@ -7,21 +7,18 @@ models in one desk transaction. Nothing here decides a hierarchy: that is sldb's
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import re
-
 import yaml
-from sldb.api import describe_model
-from sldb.api import select_documents
+from sldb.api import describe_model, select_documents
 from sldb.store.semantic_tags import flatten_model_semantics
 
 from deskops import doc_access
 from deskops.tag_vocabulary import canonical_tags
-
 
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---", re.S)
 

@@ -37,13 +37,8 @@ from sldb.runtime.validation import extract_model_data
 
 from deskops import doc_access
 from deskops.config import DeskConfig
-from deskops.errors import DomainError
-from deskops.errors import UsageError
-from deskops.models import ReviewDoc
-from deskops.models import RuntimeProfileDoc
-from deskops.models import TaskDoc
-from deskops.models import BoardDoc
-
+from deskops.errors import DomainError, UsageError
+from deskops.models import BoardDoc, ReviewDoc, RuntimeProfileDoc, TaskDoc
 
 # The verified reviewer profile from desk/rituals/context-review.md step 3 (D4).
 SYSTEM = (
@@ -107,7 +102,7 @@ def _sha(data: bytes) -> str:
 
 
 def _now() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+    return datetime.datetime.now(datetime.UTC).isoformat()
 
 
 def _task_contract_text(markdown: str) -> str | None:
@@ -368,7 +363,7 @@ class ReviewService:
             return matches[0]
         return None
 
-    def _bundle_input(
+    def _bundle_input(  # noqa: C901  funcion legada compleja
         self, task_path: Path, task_id: str, *, task_text: str | None = None
     ) -> tuple[bytes, list[dict], list[dict]]:
         bundle = Bundle()
@@ -770,7 +765,7 @@ class ReviewService:
         return review_id, path
 
     # ------------------------------------------------------------------ record
-    def record_receipt(
+    def record_receipt(  # noqa: C901  funcion legada compleja
         self, task_id: str, kind: str, evidence: list[str], reason: str, operator: str | None = None
     ) -> dict[str, Any]:
         """A receipt the desk operator records without a model call (reproduction, goldens, owner,
@@ -860,7 +855,8 @@ class ReviewService:
         payload = doc_access.read_doc(path, ReviewDoc)
         if (payload.get("verdict") or "pending") != "pending":
             raise DomainError(
-                f"Review '{review_id}' already has verdict '{payload.get('verdict')}'; only a pending review can be disposed."
+                f"Review '{review_id}' already has verdict '{payload.get('verdict')}'; only a pending review can be "
+                f"disposed."
             )
         payload["verdict"] = verdict
         payload["reason"] = reason

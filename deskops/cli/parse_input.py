@@ -17,7 +17,7 @@ import yaml
 from deskops.operations import ARTIFACT_MODELS
 
 
-def parse_task_input(args: Any) -> dict[str, Any]:
+def parse_task_input(args: Any) -> dict[str, Any]:  # noqa: C901  funcion legada compleja
     payload: dict[str, Any] = {}
     if getattr(args, "from_yaml", None):
         payload.update(_load_yaml_mapping(Path(args.from_yaml)))

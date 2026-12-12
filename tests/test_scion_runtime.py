@@ -4,16 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 import pytest
 import yaml
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from sldb.runtime.validation import extract_model_data, render_model_markdown
+from sldb.store.graph.language.contract_hash import contract_hash
+from sldb.store.hashing import hash_fields_with_map
 
 from deskops.cli.main import main
 from deskops.materializers.runtime_profiles import load_runtime_profiles
@@ -30,9 +29,10 @@ from deskops.runtime.scion import (
     scion_template_files,
     validate_scion_context,
 )
-from sldb.runtime.validation import extract_model_data, render_model_markdown
-from sldb.store.graph.language.contract_hash import contract_hash
-from sldb.store.hashing import hash_fields_with_map
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 @pytest.fixture(scope="module")
@@ -373,7 +373,7 @@ def test_identity_uses_the_canonical_sldb_contract_digest(tmp_path: Path) -> Non
     expected_contract = contract_hash(TaskDoc, fields)
     expected_name = (
         "deskops-e-"
-        + hashlib.sha256(f"task-contract-identity\0{expected_contract}\0executor".encode("utf-8")).hexdigest()[:12]
+        + hashlib.sha256(f"task-contract-identity\0{expected_contract}\0executor".encode()).hexdigest()[:12]
     )
 
     identity = scion_child_identity(path, "executor")
@@ -498,7 +498,7 @@ def test_context_emits_environment_volume_and_concrete_examples(tmp_path: Path) 
     agents = files["agents.md"]
     for fragment in (
         f"--root {paths['desk']}",
-        f"--project sldb-1",
+        "--project sldb-1",
         f"--workspace {paths['workspace']}",
         "--type deskops-executor",
         "--type deskops-tester",

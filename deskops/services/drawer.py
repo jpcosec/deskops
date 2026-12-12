@@ -8,23 +8,18 @@ It never promotes drawer material into an active task.
 
 from __future__ import annotations
 
-from deskops.slugs import ascii_slug
-
-from dataclasses import dataclass
-from dataclasses import field
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
-import re
 from typing import Any
-from typing import Callable
 
 import yaml
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
+from sldb.runtime.validation import extract_model_data, render_model_markdown
 
 from deskops import doc_access
 from deskops.models import TaskDoc
-from deskops.services.references import alert_dangling
-from deskops.services.references import dangling_referrers
+from deskops.services.references import alert_dangling, dangling_referrers
+from deskops.slugs import ascii_slug
 
 
 @dataclass
@@ -187,7 +182,7 @@ class DrawerService:
         messages.append(f"Path: {target}")
         return DrawerPromotion(0, messages)
 
-    def remove_entry(
+    def remove_entry(  # noqa: C901  funcion legada compleja
         self,
         selector: str,
         *,

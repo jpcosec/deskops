@@ -25,8 +25,8 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Any, Literal
 
-from pydantic import Field
 import yaml
+from pydantic import Field
 
 from deskops.paths import data_path
 

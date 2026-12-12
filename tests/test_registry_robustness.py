@@ -3,19 +3,17 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 
 import pytest
+from sldb.api import doc_exists
 from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import render_model_markdown
 
 from deskops.bootstrap import SLDBBootstrap
-from sldb.api import doc_exists
-
 from deskops.cli.main import main
-from deskops.identity import load_repository_registry
-from deskops.identity import EcosystemIdentity
+from deskops.identity import EcosystemIdentity, load_repository_registry
 from deskops.models import RepositoryDoc
 
 

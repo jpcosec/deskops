@@ -5,18 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.cli.render import render
-from deskops.cli.render import render_error
-from deskops.errors import DomainError
-from deskops.errors import UsageError
-from deskops.services.review import DEFAULT_ENGINE
-from deskops.services.review import ReviewService
+from deskops.cli.render import render, render_error
+from deskops.errors import DomainError, UsageError
+from deskops.services.review import DEFAULT_ENGINE, ReviewService
 
 
 def _now_run() -> str:
     import datetime
 
-    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+    return datetime.datetime.now(datetime.UTC).strftime("%Y%m%d-%H%M%S")
 
 
 def _format_run_report(data: dict[str, Any]) -> str:

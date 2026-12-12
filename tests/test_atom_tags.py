@@ -1,20 +1,17 @@
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
+from sldb.runtime.validation import extract_model_data, render_model_markdown
+
+from deskops.atom_tags import add_namespace, axis_folder
+from deskops.models import AtomDoc
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-from deskops.models import AtomDoc
-from deskops.atom_tags import add_namespace
-from deskops.atom_tags import axis_folder
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
-
 
 ATOM_SAMPLE = {
     "title": "Deskops models are sldb documents",
@@ -33,7 +30,9 @@ def test_atom_doc_roundtrips_new_single_answer_contract() -> None:
 
     assert extracted == ATOM_SAMPLE
     assert rendered.startswith(
-        "---\nid: atom-deskops-models-are-sldb-documents\ntitle: Deskops models are sldb documents\nfive_wh_one_plus: what\ntags:\n- system:deskops\n- system:sldb\n- topic:document-model\nprovenance: ''"
+        "---\nid: atom-deskops-models-are-sldb-documents\ntitle: Deskops models are sldb "
+        "documents\nfive_wh_one_plus: what\ntags:\n- system:deskops\n- system:sldb\n- "
+        "topic:document-model\nprovenance: ''"
     )
     assert "# atom-xxx, unique identifier" not in rendered
     assert "_Answer the selected 5WH1+ question" not in rendered
@@ -85,8 +84,9 @@ def test_axis_folder_is_sldb_tag_folder() -> None:
 
 
 def test_add_namespace_declares_it_with_its_notes_and_rejects_a_duplicate(tmp_path: Path) -> None:
-    from deskops.cli.main import CLI
     from sldb.api import tag_namespaces
+
+    from deskops.cli.main import CLI
 
     assert CLI().run(["init", str(tmp_path)]) == 0
     add_namespace(
@@ -114,8 +114,9 @@ def test_add_namespace_declares_it_with_its_notes_and_rejects_a_duplicate(tmp_pa
 def test_add_namespace_accepts_a_hyphenated_namespace_and_a_numeric_value(tmp_path: Path) -> None:
     """`ruta-critica:1` is a real tag shape in the desks being cleaned: the namespace may
     carry a hyphen and the value may start with a digit, in the declaration and in the model."""
-    from deskops.cli.main import CLI
     from sldb.api import tag_namespaces
+
+    from deskops.cli.main import CLI
 
     sample = dict(ATOM_SAMPLE, tags=["ruta-critica:1"])
     assert AtomDoc(**sample).tags == ["ruta-critica:1"]
@@ -135,8 +136,9 @@ def test_add_namespace_accepts_a_hyphenated_namespace_and_a_numeric_value(tmp_pa
 
 
 def test_a_new_desk_declares_the_package_namespaces_with_their_notes(tmp_path: Path) -> None:
-    from deskops.cli.main import CLI
     from sldb.api import tag_namespaces
+
+    from deskops.cli.main import CLI
 
     assert CLI().run(["init", str(tmp_path)]) == 0
     declared = {item["name"]: item for item in tag_namespaces(tmp_path / ".sldb")}
@@ -149,14 +151,16 @@ def test_a_new_desk_declares_the_package_namespaces_with_their_notes(tmp_path: P
 def test_desk_update_moves_a_legacy_registry_into_store_yaml(tmp_path: Path, capsys) -> None:
     """A desk with the old registry file: its entries become SKOS notes in the declaration
     (the file's notes win) and the file goes; a second run finds nothing to do."""
+    from sldb.api import tag_namespaces
+
     from deskops.atom_tags import sync_tag_declaration
     from deskops.cli.main import CLI
-    from sldb.api import tag_namespaces
 
     assert CLI().run(["init", str(tmp_path)]) == 0
     registry = tmp_path / "desk" / "atoms" / "tag-namespaces.yaml"
     registry.write_text(
-        "namespaces:\n  topic:\n    meaning: Local meaning.\n    examples: [topic:x]\n  recipe:\n    meaning: A recipe.\n",
+        "namespaces:\n  topic:\n    meaning: Local meaning.\n    examples: [topic:x]\n  recipe:\n    meaning: A "
+        "recipe.\n",
         encoding="utf-8",
     )
 
@@ -170,8 +174,9 @@ def test_desk_update_moves_a_legacy_registry_into_store_yaml(tmp_path: Path, cap
 
 
 def test_desk_update_reports_no_divergence_after_declaring_host(tmp_path: Path, capsys) -> None:
-    from deskops.cli.main import CLI
     import subprocess
+
+    from deskops.cli.main import CLI
 
     cli = CLI()
     assert cli.run(["init", str(tmp_path)]) == 0
@@ -229,4 +234,7 @@ def test_desk_update_reports_no_divergence_after_declaring_host(tmp_path: Path, 
         ["sldb", "stores", "check", "--store", str(tmp_path / ".sldb")], capture_output=True, text=True
     )
     assert "host:robocop2" not in checked.stdout + checked.stderr, checked.stdout
-    assert "tag" not in "".join(l for l in checked.stdout.splitlines() if "alert" in l and "doc_" not in l).lower()
+    assert (
+        "tag"
+        not in "".join(line for line in checked.stdout.splitlines() if "alert" in line and "doc_" not in line).lower()
+    )

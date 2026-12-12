@@ -3,9 +3,9 @@ from __future__ import annotations
 import functools
 import importlib
 import os
-from pathlib import Path
 import sys
 import traceback
+from pathlib import Path
 from typing import Any
 
 from deskops.paths import package_pythonpath
@@ -15,19 +15,13 @@ if str(PACKAGE_ROOT) in sys.path:
     sys.path.remove(str(PACKAGE_ROOT))
 sys.path.insert(0, str(PACKAGE_ROOT))
 
-from deskops.cli.parser import build_parser
-from deskops.cli.registry import command_for_path
-from deskops.cli.registry import resolve_context
-from deskops.cli.render import render_deprecation
-from deskops.cli.render import render_error
-from deskops.cli.render import requested_format
-from deskops.identity import find_context_root
-
-from deskops.about import print_about
-from deskops.bootstrap import SLDBBootstrap
-from deskops.errors import DeskopsError
-from deskops.errors import UsageError
-
+from deskops.about import print_about  # noqa: E402, F401  core lo lee de este modulo
+from deskops.bootstrap import SLDBBootstrap  # noqa: E402  sys.path fijado arriba
+from deskops.cli.parser import build_parser  # noqa: E402  sys.path fijado arriba
+from deskops.cli.registry import command_for_path, resolve_context  # noqa: E402  sys.path fijado arriba
+from deskops.cli.render import render_deprecation, render_error, requested_format  # noqa: E402  sys.path fijado arriba
+from deskops.errors import DeskopsError, UsageError  # noqa: E402  sys.path fijado arriba
+from deskops.identity import find_context_root  # noqa: E402  sys.path fijado arriba
 
 _DEFAULT_PYTHONPATH_COMMANDS = frozenset({"message", "inbox", "repo"})
 
@@ -63,9 +57,9 @@ def _validate_selectors(args: Any) -> None:
     if subject:
         cmd_parts.append(subject)
     elif getattr(args, "atoms_command", None):
-        cmd_parts.append(getattr(args, "atoms_command"))
+        cmd_parts.append(args.atoms_command)
     elif getattr(args, "promote_command", None):
-        cmd_parts.append(getattr(args, "promote_command"))
+        cmd_parts.append(args.promote_command)
 
     cmd_str = " ".join(cmd_parts)
 
@@ -90,7 +84,7 @@ class CLI:
 
     debug = False
 
-    def run(self, argv: Any = None) -> int:
+    def run(self, argv: Any = None) -> int:  # noqa: C901  funcion legada compleja
         bootstrap = SLDBBootstrap()
         raw_argv = list(sys.argv[1:] if argv is None else argv)
         root_explicit = _root_option_given(raw_argv)
@@ -107,15 +101,15 @@ class CLI:
 
         _validate_selectors(args)
 
-        setattr(args, "_deskops_root_explicit", root_explicit)
+        args._deskops_root_explicit = root_explicit
 
         command_path = getattr(args, "_deskops_command_path", None)
         if command_path is None:
             raise UsageError(f"Unknown command: {args.command}")
         try:
             command = command_for_path(command_path)
-        except KeyError:
-            raise UsageError(f"Unknown command: {' '.join(command_path)}")
+        except KeyError as exc:
+            raise UsageError(f"Unknown command: {' '.join(command_path)}") from exc
 
         if command.deprecated_for is not None:
             render_deprecation(command.deprecated_for)
@@ -186,12 +180,12 @@ class CLI:
         root_path = Path(target_root).resolve()
         root_path.mkdir(parents=True, exist_ok=True)
         args.root = str(root_path)
-        setattr(args, "_deskops_root_override", True)
+        args._deskops_root_override = True
 
     def _apply_default_pythonpath(self, args: Any, bootstrap: SLDBBootstrap) -> None:
         if not hasattr(args, "pythonpath"):
             return
-        if getattr(args, "pythonpath"):
+        if args.pythonpath:
             return
         args.pythonpath = bootstrap.default_pythonpath()
 
@@ -200,8 +194,7 @@ def _error_parts(exc: BaseException) -> tuple[int, str, str, str, Any]:
     """One (code, type, message, display text, stream) tuple for every failure."""
 
     from pydantic import ValidationError
-    from sldb.core.exceptions import SLDBRuleViolationError
-    from sldb.core.exceptions import SLDBStoreError
+    from sldb.core.exceptions import SLDBRuleViolationError, SLDBStoreError
 
     if isinstance(exc, DeskopsError):
         stream = sys.stdout if isinstance(exc, UsageError) else sys.stderr

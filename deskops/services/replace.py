@@ -41,7 +41,7 @@ class ReplaceResult:
     replacements: int
 
 
-def replace_text(
+def replace_text(  # noqa: C901  funcion legada compleja
     root: Path,
     target: str,
     old: str,
@@ -129,8 +129,9 @@ def _modeled_subject(relative: str, text: str) -> str | None:
 
 
 def _is_task_doc(text: str) -> bool:
-    from deskops.models import TaskDoc
     from sldb.runtime.validation import extract_model_data
+
+    from deskops.models import TaskDoc
 
     try:
         extract_model_data(TaskDoc, text)

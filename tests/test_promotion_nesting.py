@@ -4,8 +4,7 @@ import re
 from pathlib import Path
 
 from sldb.api import track_document_file
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
+from sldb.runtime.validation import extract_model_data, render_model_markdown
 
 from deskops.cli.main import main
 from deskops.models import TaskDoc

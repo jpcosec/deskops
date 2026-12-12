@@ -4,8 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from sldb.api import add_model, doc_status, init_store, track_document_file
-from sldb.api import store_links
+from sldb.api import add_model, doc_status, init_store, store_links, track_document_file
 from sldb.store.io import load_store_index
 
 from deskops.bootstrap import MODEL_REFS

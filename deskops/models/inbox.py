@@ -1,4 +1,4 @@
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import Field, field_validator
 
@@ -48,28 +48,30 @@ _Describe the incoming message with enough evidence to triage._
     kind: Literal["unclear", "suggestion", "alert"] = Field(
         description="Inbox note type: unresolved confusion, an improvement proposal, or a system alert to the desk."
     )
-    sender_project: Optional[str] = Field(
+    sender_project: str | None = Field(
         default=None, description="Project that sent the inbox message, resolved from the repo registry when possible."
     )
-    target_project: Optional[str] = Field(
+    target_project: str | None = Field(
         default=None, description="Project the inbox note targets, resolved from the shared desk identity contract."
     )
     created_at: str = Field(description="Timestamp for when the inbox note was created.")
     status: Literal["open", "closed"] = Field(description="Whether the inbox note is still open or already handled.")
-    acknowledged_by: Optional[str] = Field(
+    acknowledged_by: str | None = Field(
         default=None, description="Project identity that acknowledged and closed the inbox note."
     )
-    acknowledged_at: Optional[str] = Field(
+    acknowledged_at: str | None = Field(
         default=None, description="Timestamp for when the inbox note was acknowledged and closed."
     )
     ack_reason: str = Field(
         default="",
-        description="Why the inbox note was acknowledged, recorded by `deskops message ack --reason`; empty when none was given.",
+        description="Why the inbox note was acknowledged, recorded by `deskops message ack --reason`; empty when "
+        "none was given.",
     )
 
-    conversation_ref: Optional[str] = Field(
+    conversation_ref: str | None = Field(
         default=None,
-        description='Optional conversation reference in the form "<thread>/<message id>" or just "<thread>" (e.g. "#acuerdos-sldb1/1234"); empty is not written.',
+        description='Optional conversation reference in the form "<thread>/<message id>" or just "<thread>" (e.g. '
+        '"#acuerdos-sldb1/1234"); empty is not written.',
     )
 
     @field_validator("conversation_ref", mode="before")

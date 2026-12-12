@@ -6,7 +6,6 @@ import yaml
 
 from deskops.graph.desk_graph import extract_declared_edges
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 COMPOSED_DOCS = (

@@ -3,8 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from deskops.graph.self_reflection import drift_check_knowledge_surfaces
-from deskops.task_policy import TaskPolicyLeak
-from deskops.task_policy import scan_task_policy_leaks
+from deskops.task_policy import TaskPolicyLeak, scan_task_policy_leaks
 
 
 def test_leaked_sentence_produces_one_finding(tmp_path: Path) -> None:

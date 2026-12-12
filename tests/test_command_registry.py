@@ -9,11 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops.cli import model_introspection
-from deskops.cli import registry
-from deskops.cli.registry import command_for_path
-from deskops.cli.registry import command_registry
-
+from deskops.cli import model_introspection, registry
+from deskops.cli.registry import command_for_path, command_registry
 
 HELP_GOLDENS = Path(__file__).resolve().parent / "fixtures" / "golden" / "help"
 
@@ -171,9 +168,10 @@ def test_command_registry_and_command_for_path_are_cached(monkeypatch) -> None:
 def test_introspect_model_builds_json_schema_once_per_model(monkeypatch) -> None:
     from enum import Enum
     from typing import Annotated
+
     from pydantic import BaseModel, Field
 
-    class _Color(str, Enum):
+    class _Color(str, Enum):  # noqa: UP042  enum str clasico a proposito para introspeccion
         RED = "red"
         BLUE = "blue"
 

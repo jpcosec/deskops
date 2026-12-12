@@ -1,5 +1,4 @@
-from pydantic import Field
-from pydantic import field_validator
+from pydantic import Field, field_validator
 
 from sldb import StructuredNLDoc
 
@@ -100,7 +99,8 @@ _Summarize what this run attempted and its result._
     )
     session_sha256: str = Field(
         default="",
-        description="SHA-256 digest of the session file at the time it was last recorded, matching the closeout commit trailer.",
+        description="SHA-256 digest of the session file at the time it was last recorded, matching the closeout "
+        "commit trailer.",
     )
     started_at: str = Field(description="ISO 8601 timestamp when the run started.")
     intent_at: str = Field(
@@ -116,7 +116,8 @@ _Summarize what this run attempted and its result._
     outcome: str = Field(default="in_progress", description="Run outcome: in_progress, success, failure, or aborted.")
     limits_exceeded_reason: str = Field(
         default="",
-        description="max_turns or max_duration when the run stopped with limits_exceeded (read from the agent's [LIMITS_EXCEEDED] log line); empty if not applicable or not recorded.",
+        description="max_turns or max_duration when the run stopped with limits_exceeded (read from the agent's "
+        "[LIMITS_EXCEEDED] log line); empty if not applicable or not recorded.",
     )
     commit_sha: str = Field(
         default="",

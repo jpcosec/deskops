@@ -38,7 +38,8 @@ def main(argv: list[str] | None = None) -> int:
             r = run_scenario(s, provider, model, args.keep)
             ok = r["verdict"]["pass"]
             print(
-                f"{'PASS' if ok else 'FAIL'} {s.id}: {json.dumps(r['verdict'])} {json.dumps(r['metrics'])}\n  {r['run_dir']}/summary.md"
+                f"{'PASS' if ok else 'FAIL'} {s.id}: {json.dumps(r['verdict'])} {json.dumps(r['metrics'])}\n  "
+                f"{r['run_dir']}/summary.md"
             )
         failed += not ok
     return 1 if failed else 0

@@ -84,5 +84,6 @@ _Describe what completion looks like._
     completion: str = Field(description="What indicates that the ritual has been completed.")
     tags: list[str] = Field(
         default_factory=list,
-        description="Semantic tags placed at the end, using namespaced forms such as 'layer:workflow' or 'system:sldb'.",
+        description="Semantic tags placed at the end, using namespaced forms such as 'layer:workflow' or "
+        "'system:sldb'.",
     )

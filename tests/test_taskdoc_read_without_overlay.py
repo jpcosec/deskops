@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-from deskops import doc_access
-
 from pathlib import Path
 
 from sldb.runtime.validation import extract_model_data
 
+from deskops import doc_access
 from deskops.models import TaskDoc
 from deskops.operations import DeskopsOperations
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,7 +30,7 @@ def test_read_doc_taskdoc_equals_extract_model_data() -> None:
     for every TaskDoc in the repository both reads must produce the same
     payload. A document sldb cannot parse is a failure here, never a skip.
     """
-    operations = DeskopsOperations(REPO_ROOT)
+    DeskopsOperations(REPO_ROOT)
     paths = _taskdoc_paths()
     assert paths, "no TaskDoc fixtures found"
 

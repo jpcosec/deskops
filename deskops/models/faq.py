@@ -25,5 +25,6 @@ _Write the FAQ content, including questions, answers, command examples, and refe
 
     title: str = Field(description="Primary H1 heading for the FAQ document.")
     body: str = Field(
-        description="Full FAQ body after the H1, including questions, answers, command examples, and cross-references to atom docs."
+        description="Full FAQ body after the H1, including questions, answers, command examples, and "
+        "cross-references to atom docs."
     )

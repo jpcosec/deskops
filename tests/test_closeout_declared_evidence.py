@@ -10,17 +10,15 @@ failure without a declaration.
 
 from __future__ import annotations
 
-from pathlib import Path
 import json
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 import yaml
-
-from closeout_desk import store_repo
-from closeout_desk import track_task
+from closeout_desk import store_repo, track_task
 from test_closeout import _git, _write, _write_board
 
 CLI = [sys.executable, "-m", "deskops"]

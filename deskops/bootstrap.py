@@ -1,19 +1,15 @@
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
-from sldb import StructuredNLDoc
-from sldb.api import inherit_model
-from sldb.api import init_relations
-from sldb.api import init_store
-from sldb.api import link_store
+from sldb.api import inherit_model, init_relations, init_store, link_store
 
 from deskops import models as deskops_models
 from deskops.paths import package_pythonpath
-
+from sldb import StructuredNLDoc
 
 DESKOPS_STORE_LINK = "deskops"
 
@@ -137,7 +133,8 @@ class SLDBBootstrap:
             owner = self._deskops_owner_store()
             if owner is None:
                 print(
-                    f"No deskops owner store at {Path(package_pythonpath()) / '.sldb'}; declaring the models from the installed package."
+                    f"No deskops owner store at {Path(package_pythonpath()) / '.sldb'}; declaring the models from "
+                    f"the installed package."
                 )
                 wanted = [{"name": name, "model_ref": ref} for name, ref in MODEL_REFS.items()]
             else:
@@ -245,7 +242,7 @@ class SLDBBootstrap:
                 return None
             link_store(store_path, owner, DESKOPS_STORE_LINK)
         except Exception as exc:
-            raise RuntimeError(str(exc))
+            raise RuntimeError(str(exc)) from exc
 
         return True
 
@@ -254,19 +251,19 @@ class SLDBBootstrap:
         try:
             inherit_model(store_path, ref, pythonpath=self.default_pythonpath())
         except Exception as exc:
-            raise RuntimeError(str(exc))
+            raise RuntimeError(str(exc)) from exc
 
     def _init_relations(self, store_path: Path) -> None:
         try:
             init_relations(store_path, pythonpath=self.default_pythonpath())
         except Exception as exc:
-            raise RuntimeError(str(exc))
+            raise RuntimeError(str(exc)) from exc
 
     def _init_store(self, target_path: Path) -> None:
         try:
             init_store(path=target_path)
         except Exception as exc:
-            raise RuntimeError(str(exc))
+            raise RuntimeError(str(exc)) from exc
 
     def _registered_model_entries(self, store_path: Path) -> dict[str, Any]:
         from sldb.store.io import load_store_index
@@ -275,7 +272,7 @@ class SLDBBootstrap:
             idx = load_store_index(store_path)
             return {m.name: m for m in idx.models}
         except Exception as exc:
-            raise RuntimeError(str(exc))
+            raise RuntimeError(str(exc)) from exc
 
     def _store_link_names(self, store_path: Path) -> set[str]:
         from sldb.store.io import load_store_index
@@ -284,7 +281,7 @@ class SLDBBootstrap:
             idx = load_store_index(store_path)
             return {link.name for link in idx.stores}
         except Exception as exc:
-            raise RuntimeError(str(exc))
+            raise RuntimeError(str(exc)) from exc
 
     def _registered_model_names(self, store_path: Path) -> set[str]:
         from sldb.store.io import load_store_index
@@ -293,4 +290,4 @@ class SLDBBootstrap:
             idx = load_store_index(store_path)
             return {m.name for m in idx.models}
         except Exception as exc:
-            raise RuntimeError(str(exc))
+            raise RuntimeError(str(exc)) from exc

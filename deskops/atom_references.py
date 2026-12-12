@@ -11,7 +11,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-
 CANONICAL_FIELD = "atoms"
 MATERIALIZATION_FIELD = "source_atoms"
 ALLOWED_ROLES = ("references", "documents", "specifies", "constrains", "validates")

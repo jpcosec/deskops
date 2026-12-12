@@ -255,7 +255,6 @@ def test_retire_does_not_revalidate_foreign_tags_of_a_referrer(tmp_path: Path, c
 
 
 def test_retire_failing_midway_leaves_the_desk_and_store_unchanged(tmp_path: Path, monkeypatch) -> None:
-    import pytest
 
     from deskops import doc_access
     from deskops.services.retire import retire_document

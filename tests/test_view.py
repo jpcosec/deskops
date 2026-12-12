@@ -8,20 +8,13 @@ import json
 from pathlib import Path
 
 import pytest
-from sldb import api
 
-from deskops.cli.commands.view import ViewError
-from deskops.cli.commands.view import board_view
-from deskops.cli.commands.view import drawer_view
-from deskops.cli.commands.view import inbox_view
-from deskops.cli.commands.view import project
-from deskops.cli.commands.view import run_view
-from deskops.cli.commands.view import task_view
+from deskops.cli.commands.view import ViewError, board_view, drawer_view, inbox_view, project, run_view, task_view
 from deskops.cli.main import main
 from deskops.operations import DeskopsOperations
 from deskops.runtime.desk_agents import agents_view
-from tests.view_desk import VIEWS_DIR
-from tests.view_desk import build_view_desk
+from sldb import api
+from tests.view_desk import VIEWS_DIR, build_view_desk
 
 REPO = Path(__file__).resolve().parents[1]
 

@@ -1,22 +1,21 @@
 from __future__ import annotations
 
 import pytest
+from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
 
-from deskops.models import AtomDoc
-from deskops.models import BoardDoc
-from deskops.models import DeskFAQDoc
-from deskops.models import InboxNoteDoc
-from deskops.models import PillDoc
-from deskops.models import RepositoryDoc
-from deskops.models import RitualDoc
-from deskops.models import RunDoc
-from deskops.models import RuntimeProfileDoc
-from deskops.models import StepDoc
-from deskops.models import TaskDoc
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
-from sldb.runtime.validation import validate_model_input_roundtrip
-
+from deskops.models import (
+    AtomDoc,
+    BoardDoc,
+    DeskFAQDoc,
+    InboxNoteDoc,
+    PillDoc,
+    RepositoryDoc,
+    RitualDoc,
+    RunDoc,
+    RuntimeProfileDoc,
+    StepDoc,
+    TaskDoc,
+)
 
 MODEL_PAYLOADS = [
     (
@@ -304,8 +303,7 @@ def test_pilldoc_lifecycle_roundtrip():
         current_node="cur",
         history=["a", "b"],
     )
-    from sldb.runtime.validation import render_model_markdown
-    from sldb.runtime.validation import Validator
+    from sldb.runtime.validation import Validator, render_model_markdown
 
     rendered = render_model_markdown(PillDoc, doc.render_payload())
     parsed = Validator(PillDoc).extract(rendered)

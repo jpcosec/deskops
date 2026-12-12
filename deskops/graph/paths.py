@@ -4,5 +4,4 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 DERIVED_ROOT = Path(".sldb_cache")

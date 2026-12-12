@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
 from typing import Any
 
 from deskops.doc_access import template_placeholders
 from deskops.models import TaskDoc
 from deskops.services.drawer import DrawerService
-
 
 _TASK_SECTION_FIELDS: tuple[tuple[str, str], ...] = (
     ("why", "Rationale"),
@@ -39,7 +38,7 @@ def _strip_markdown_frontmatter(text: str) -> str:
     return body
 
 
-def _parse_task_sections(text: str) -> dict[str, Any]:
+def _parse_task_sections(text: str) -> dict[str, Any]:  # noqa: C901  funcion legada compleja
     """Read task-shaped headings from a free-form inbox note.
 
     Inbox notes are not TaskDocs: they have no frontmatter contract and no

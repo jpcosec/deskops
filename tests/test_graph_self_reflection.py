@@ -4,12 +4,13 @@ import json
 from pathlib import Path
 
 from deskops.graph.checks import GraphMissingFinding
-from deskops.graph.self_reflection import DEFAULT_DECISIONS_PATH
-from deskops.graph.self_reflection import DEFAULT_REPORT_PATH
-from deskops.graph.self_reflection import build_self_reflection_report
-from deskops.graph.self_reflection import write_self_reflection_report
+from deskops.graph.self_reflection import (
+    DEFAULT_DECISIONS_PATH,
+    DEFAULT_REPORT_PATH,
+    build_self_reflection_report,
+    write_self_reflection_report,
+)
 from deskops.graph.view import read_graph_file as read_graph_snapshot
-
 
 FIXTURE_GRAPH = Path(__file__).parent / "fixtures/knowledge_graph/static_desk_source_graph.json"
 
@@ -96,7 +97,8 @@ def test_self_reflection_report_generates_findings_and_writes_runtime_report(tmp
             "confidence": "medium",
             "reason": "rendered diagram has a sibling Mermaid source file but no declared graph edge linking them",
             "later_action": "issue_candidate",
-            "dedupe_key": "dangling-generated-artifacts:diagram:docs/diagrams/example/rendered.md:diagram:docs/diagrams/example/rendered.mmd:source_for",
+            "dedupe_key": "dangling-generated-artifacts:diagram:docs/diagrams/example/rendered.md:"
+            "diagram:docs/diagrams/example/rendered.mmd:source_for",
             "promotion_targets": ["task", "question"],
             "duplicate_count": 0,
         },
@@ -111,7 +113,8 @@ def test_self_reflection_report_generates_findings_and_writes_runtime_report(tmp
             "confidence": "high",
             "reason": "declared atom reference target was not found among graph nodes",
             "later_action": "atom_candidate",
-            "dedupe_key": "missing-atom-references:task:task-004-create-static-graph-fixture:atom:atom-missing-reflection:references",
+            "dedupe_key": "missing-atom-references:task:task-004-create-static-graph-fixture:"
+            "atom:atom-missing-reflection:references",
             "promotion_targets": ["atom", "question"],
             "duplicate_count": 0,
         },

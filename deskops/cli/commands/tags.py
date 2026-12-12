@@ -12,11 +12,13 @@ class TagsCLI:
     def run(self, args: Any) -> int:
         if args.tags_command != "migrate":
             raise UsageError(f"Unknown tags command: {args.tags_command}")
-        from deskops.tag_migration import apply_tag_migration
-        from deskops.tag_migration import plan_tag_migration
-        from deskops.tag_migration import reindex_stale_documents
-        from deskops.tag_migration import stale_semantic_documents
-        from deskops.tag_migration import summarize
+        from deskops.tag_migration import (
+            apply_tag_migration,
+            plan_tag_migration,
+            reindex_stale_documents,
+            stale_semantic_documents,
+            summarize,
+        )
 
         root = Path(args.root).resolve()
         changes = plan_tag_migration(root)
@@ -30,7 +32,8 @@ class TagsCLI:
                 print(f"  {count:5d}  {tag}")
         if stale:
             print(
-                f"{sum(len(docs) for docs in stale.values())} document(s) have a semantic index older than their model's semantics:"
+                f"{sum(len(docs) for docs in stale.values())} document(s) have a semantic index older than their "
+                f"model's semantics:"
             )
             for model, docs in stale.items():
                 print(f"  {len(docs):5d}  {model}")

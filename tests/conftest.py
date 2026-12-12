@@ -136,7 +136,8 @@ def _clear_global_caches_now() -> None:
     worker process, which is how a -n 4 run reached ~6 GB of RSS.
     """
     from sldb.cli import alert_sink
-    from sldb.store import built_cache, io as store_io, runtime_cache
+    from sldb.store import built_cache, runtime_cache
+    from sldb.store import io as store_io
 
     from deskops import doc_access
     from deskops.services import atoms as atoms_service
@@ -197,9 +198,8 @@ def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """One initialized desk (store, scaffold, lifecycle graph), built once per session."""
     from deskops.atom_tags import sync_tag_declaration
     from deskops.bootstrap import SLDBBootstrap
+    from deskops.desk_seed import declare_desk_graph, seed_desk
     from deskops.lifecycle import write_lifecycle_graph
-    from deskops.desk_seed import declare_desk_graph
-    from deskops.desk_seed import seed_desk
 
     root = tmp_path_factory.mktemp("lifecycle-desk-template") / "repo"
     root.mkdir()

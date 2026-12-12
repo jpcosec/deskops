@@ -8,28 +8,21 @@ selector resolution, the task payload with its inherited context) is
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 from pathlib import Path
-import sys
-from typing import Any
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from deskops import doc_access
-from deskops import lifecycle
+from deskops import doc_access, lifecycle
 from deskops.lifecycle import TransitionResult
 from deskops.lifecycle_hooks import run_hooks
-from deskops.models import BoardDoc
-from deskops.models import PillDoc
-from deskops.models import TaskDoc
+from deskops.models import BoardDoc, PillDoc, TaskDoc
+from deskops.models.task_types import TASK_TYPE_MODELS, canonical_task_type_name
 from deskops.models.validation import validated
-from deskops.models.task_types import TASK_TYPE_MODELS
-from deskops.models.task_types import canonical_task_type_name
 from deskops.runtime import Task
-from deskops.runtime.task import host_of
-from deskops.runtime.task import host_values
+from deskops.runtime.task import host_of, host_values
 from deskops.specs import compile_task_spec
-from deskops.workflow.next_actions import match_workflow_state
-from deskops.workflow.next_actions import render_workflow_mermaid
+from deskops.workflow.next_actions import match_workflow_state, render_workflow_mermaid
 
 if TYPE_CHECKING:
     from deskops.operations import DeskopsOperations
@@ -89,7 +82,7 @@ def registered_task_types(root: Path) -> dict[str, type[Any]]:
 
 
 class TasksService:
-    def __init__(self, root: Path, operations: "DeskopsOperations") -> None:
+    def __init__(self, root: Path, operations: DeskopsOperations) -> None:
         self._ops = operations
         self.root = operations.root
         self.desk_root = operations.desk_root
@@ -334,7 +327,8 @@ class TasksService:
                 if host is not None
                 else "task selected from the single board route"
             ),
-            f"current_node {payload.get('current_node', '')} matched workflow state {state['id']} in {sources['workflow']}",
+            f"current_node {payload.get('current_node', '')} matched workflow state {state['id']} in "
+            f"{sources['workflow']}",
             "pills merged from desk/tasks/Board.md and the task",
             f"source task: {sources['task']}",
             f"source board: {sources['board']}",

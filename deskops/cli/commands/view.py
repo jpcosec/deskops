@@ -29,13 +29,12 @@ graph_ui reads `GET /views/<view>` from `sldb serve` and calls `project` in proc
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
 import re
 import shlex
+from pathlib import Path
 from typing import Any
 
-from deskops.cli.render import render
-from deskops.cli.render import render_error
+from deskops.cli.render import render, render_error
 
 CONTRACT_VERSION = 1
 BOARD_REF = Path("desk") / "tasks" / "Board.md"
@@ -452,7 +451,7 @@ class _Projection:
         }
         return card, payload
 
-    def _board_phases(self, errors: list[dict[str, str]]) -> list[dict[str, Any]]:
+    def _board_phases(self, errors: list[dict[str, str]]) -> list[dict[str, Any]]:  # noqa: C901  ramas de fases/errores de la vista board, sin refactor de logica en el cambio de ruff
         """The Board's declared DAG phases: each phase's tasks with their state (status and
         current node from the tasks section) and whether every task is complete (closed: the
         terminal `complete` node, as `task_lifecycle` declares). A phase task may name its task
@@ -463,8 +462,7 @@ class _Projection:
         models and the index projection sldb builds for a view row holds only scalar fields
         and lists of scalars, so this projection reads them from the Board document (the file
         `run_view` selected), like the other aggregates of this module."""
-        from deskops import doc_access
-        from deskops import lifecycle
+        from deskops import doc_access, lifecycle
         from deskops.models import BoardDoc
 
         try:
@@ -749,7 +747,7 @@ def _errors_text(view: dict[str, Any]) -> list[str]:
     return [f"! {item['reference']}: {item['cause']}" for item in view.get("errors") or []]
 
 
-def render_text(view: dict[str, Any]) -> str:
+def render_text(view: dict[str, Any]) -> str:  # noqa: C901  funcion legada compleja
     kind = view.get("view")
     lines: list[str] = []
     if kind == "board":
@@ -757,7 +755,8 @@ def render_text(view: dict[str, Any]) -> str:
             lines.append(f"{column['node']} ({column['count']})")
             for card in column["tasks"]:
                 lines.append(
-                    f"  {card['id']} [{card['status']}] gates {card['gates_holding']}/{card['gates_total']} - {card['title']}"
+                    f"  {card['id']} [{card['status']}] gates {card['gates_holding']}/{card['gates_total']} - "
+                    f"{card['title']}"
                 )
         for phase in view.get("phases") or []:
             lines.append(f"phase {phase['id']} {'complete' if phase['complete'] else 'incomplete'}")
@@ -772,13 +771,15 @@ def render_text(view: dict[str, Any]) -> str:
         ]
         for gate in task["gates"]:
             lines.append(
-                f"  gate {gate['relation_type']} -> {gate['target']}: {'holds' if gate['holds'] else 'pending'} ({gate['condition'] or 'no condition'})"
+                f"  gate {gate['relation_type']} -> {gate['target']}: {'holds' if gate['holds'] else 'pending'} "
+                f"({gate['condition'] or 'no condition'})"
             )
         for item in (task.get("closeout") or {}).get("evidence", []):
             lines.append(f"  evidence {item['gate']}: {item['state']}")
         for receipt in task.get("receipts") or []:
             lines.append(
-                f"receipt {receipt['id']} {receipt['kind']} {receipt['verdict']} {receipt['anchor_state']} {receipt['created_at']}"
+                f"receipt {receipt['id']} {receipt['kind']} {receipt['verdict']} {receipt['anchor_state']} "
+                f"{receipt['created_at']}"
             )
     elif kind == "drawer":
         for entry in view["tasks"]:
@@ -787,7 +788,8 @@ def render_text(view: dict[str, Any]) -> str:
         for note in view["notes"]:
             alert = " [alert]" if note.get("kind") == "alert" else ""
             lines.append(
-                f"{note['id']} [{'ack' if note['acknowledged'] else 'open'}]{alert} {note['sender']} -> {note['target']}: {note['title']}"
+                f"{note['id']} [{'ack' if note['acknowledged'] else 'open'}]{alert} {note['sender']} -> "
+                f"{note['target']}: {note['title']}"
             )
     elif kind == "agents":
         if view["workers"] is None:
@@ -796,7 +798,8 @@ def render_text(view: dict[str, Any]) -> str:
             lines.append(f"live workers: {view['live_workers']}")
             for worker in view["workers"]:
                 lines.append(
-                    f"  {worker.get('pane')} | {worker.get('kind')} | {worker.get('status')} | {worker.get('cwd') or ''}"
+                    f"  {worker.get('pane')} | {worker.get('kind')} | {worker.get('status')} | "
+                    f"{worker.get('cwd') or ''}"
                 )
         lines.append(f"runs (latest {len(view['runs'])} of {view['runs_total']}):")
         for run in view["runs"]:

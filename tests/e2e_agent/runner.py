@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 import sldb
-
 from tests.e2e_agent.agent_run import DEFAULT_MODEL, DEFAULT_PROVIDER, help_probes, run_agent, source_reads
 from tests.e2e_agent.sandbox import REPO_ROOT, make_sandbox, run_checks, run_steps
 from tests.e2e_agent.scenario import Scenario
@@ -98,7 +97,8 @@ def _summary(r: dict[str, Any]) -> str:
         f"- works (harness checks): {'yes' if v['works'] else 'NO'}",
         f"- docs ok (agent got there from the docs): {'yes' if v['docs_ok'] else 'NO'}",
         f"- cost ${m['cost_usd']}, {m['seconds']}s, {m['tool_calls']} tool calls, {m['failed_commands']} failed, "
-        f"{m['help_probes']} --help, {m['source_reads']} source reads{', stopped: ' + m['stopped'] if m['stopped'] else ''}",
+        f"{m['help_probes']} --help, {m['source_reads']} source "
+        f"reads{', stopped: ' + m['stopped'] if m['stopped'] else ''}",
         "",
         "## Checks",
         "",

@@ -7,18 +7,16 @@ or a valid materialization contract.
 
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-import pytest
 import yaml
 
 from deskops.operations import DeskopsOperations
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 CHANGED_SKILL = ".pi/skills/use-deskops/SKILL.md"
 GUARD_TEST = "tests/test_skill_cli_drift.py"

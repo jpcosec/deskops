@@ -14,11 +14,11 @@ once the rule holds, and the new view answers with the task.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import re
 import shlex
 import subprocess
 import sys
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DOC = REPO_ROOT / "docs" / "configuration.md"

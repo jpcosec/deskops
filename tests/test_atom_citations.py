@@ -1,23 +1,22 @@
 """``deskops atoms citations``: code -> atom citations, checked and recorded in the graph.
 
 Every case runs in a sandbox repository under ``tmp_path`` (the ``lifecycle_desk`` fixture: a git
-repo with a desk and its sldb store as ``deskops init`` leaves it): a valid citation, a broken one (``--check`` exits 1) and an
+repo with a desk and its sldb store as ``deskops init`` leaves it): a valid citation, a broken one (``--check``
+exits 1) and an
 orphan atom (a warning, exit 0), and ``--write`` makes ``deskops show atom`` list the citers.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import pytest
 
 from deskops import doc_access
 from deskops.cli.main import main
 from deskops.models import AtomDoc
-from deskops.services.atoms import comment_citations
-from deskops.services.atoms import docstring_citations
-
+from deskops.services.atoms import comment_citations, docstring_citations
 
 ATOM = """---
 id: {atom_id}

@@ -2,10 +2,10 @@
 
 import pytest
 from pydantic import ValidationError
+from sldb.runtime.validation import Validator, render_model_markdown
 
 from deskops.models import BoardDoc
 from deskops.models.board import Phase, PhaseIntegration
-from sldb.runtime.validation import Validator, render_model_markdown
 
 
 def board(**extra):

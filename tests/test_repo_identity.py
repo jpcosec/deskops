@@ -8,9 +8,7 @@ from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import render_model_markdown
 
 from deskops.cli.main import main
-from deskops.identity import EcosystemIdentity
-from deskops.identity import load_repository_registry
-from deskops.identity import resolve_store_context
+from deskops.identity import EcosystemIdentity, load_repository_registry, resolve_store_context
 from deskops.models import RepositoryDoc
 
 

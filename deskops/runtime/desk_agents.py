@@ -8,12 +8,12 @@ of the contract (`docs/deskops-ui.md`, view `agents`).
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from deskops import doc_access
-from deskops.models import BoardDoc
-from deskops.models import TaskDoc
+from deskops.models import BoardDoc, TaskDoc
 
 CONTRACT_VERSION = 1
 RUN_INDEX = Path("runs") / "subagents" / "index.jsonl"

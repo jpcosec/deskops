@@ -16,7 +16,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-
 ACCEPTED_SELECTOR_FORMS = "an exact id, a file name, a stem, a unique fragment, or a desk/... path"
 
 

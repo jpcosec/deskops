@@ -17,20 +17,17 @@ from __future__ import annotations
 import contextlib
 import io
 from pathlib import Path
-import sys
 
 import pytest
-
-ROOT = Path(__file__).resolve().parents[1]
+from sldb.cli import main as sldb_main
 
 from deskops.cli.main import main
-from deskops.doctor_findings import seed_drift
-from deskops.lifecycle import LifecycleSeedOutOfDate
-from deskops.lifecycle import Transition
-from deskops.lifecycle import _check_against_package
-from deskops.operations import DeskopsOperations
 from deskops.desk_seed import desk_seed_text
-from sldb.cli import main as sldb_main
+from deskops.doctor_findings import seed_drift
+from deskops.lifecycle import LifecycleSeedOutOfDate, Transition, _check_against_package
+from deskops.operations import DeskopsOperations
+
+ROOT = Path(__file__).resolve().parents[1]
 
 GOLDEN_DIR = Path(__file__).resolve().parent / "fixtures" / "golden" / "output"
 EDGE = "desk/lifecycle/execution-task_activates.md"

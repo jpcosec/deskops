@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from sldb.runtime.validation import extract_model_data, render_model_markdown
 
 from deskops.cli.main import main
 from deskops.graph.desk_graph import extract_doc_nodes
 from deskops.materializers.roles import render_pi_agent_markdown
 from deskops.models import RoleDoc
-from sldb.runtime.validation import extract_model_data
-from sldb.runtime.validation import render_model_markdown
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 SUPERVISOR_ROLE = {
     "id": "role-deskops-supervisor",

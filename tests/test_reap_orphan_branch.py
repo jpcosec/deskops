@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import pytest
-
 from deskops import dispatch
-
-from tests.test_dispatch import (  # noqa: F401  (env: fixture reutilizada)
+from tests.test_dispatch import (  # noqa: F401, F811  env es fixture reutilizada y parametro a la vez
     TASK,
     _commit_in,
     _declare_tester_job,
@@ -17,7 +14,11 @@ from tests.test_dispatch import (  # noqa: F401  (env: fixture reutilizada)
 )
 
 
-def test_reap_integrates_executor_branch_when_scion_no_longer_lists_the_agent(env, monkeypatch, capsys) -> None:
+def test_reap_integrates_executor_branch_when_scion_no_longer_lists_the_agent(
+    env,  # noqa: F811  env: fixture importado, parametro inyectado
+    monkeypatch,
+    capsys,
+) -> None:
     _declare_tester_job(env)
     name = _start_executor(env)
     worktree = env.root / ".worktrees" / name

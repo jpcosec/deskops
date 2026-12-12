@@ -1,5 +1,5 @@
-from enum import StrEnum
 import re
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import Field, field_validator
@@ -68,7 +68,8 @@ def check_atom_tags(tags: object) -> object:
             check_domain_path(value)
         elif _ATOM_TAG_SEGMENTS.fullmatch(tag) is None:
             raise ValueError(
-                f"Invalid atom tag '{tag}': the value has an empty segment; separate non-empty segments with single dots."
+                f"Invalid atom tag '{tag}': the value has an empty segment; separate non-empty segments with single "
+                f"dots."
             )
     return tags
 
@@ -141,7 +142,8 @@ pointers: ⸢optrev,list•pointers⸥
     conversation_ref: str | None = Field(
         default=None,
         description=(
-            'Optional conversation reference in the form "<thread>/<message id>" or just "<thread>" (e.g. "#acuerdos-sldb1/1234"); empty is not written.'
+            'Optional conversation reference in the form "<thread>/<message id>" or just "<thread>" (e.g. '
+            '"#acuerdos-sldb1/1234"); empty is not written.'
         ),
     )
 

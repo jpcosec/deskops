@@ -11,12 +11,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import sys
 
 import pytest
 from pydantic import ValidationError
-
-ROOT = Path(__file__).resolve().parents[1]
+from sldb.cli import main as sldb_main
 
 from deskops.cli.main import main
 from deskops.models import TaskDoc
@@ -24,7 +22,8 @@ from deskops.models.task_lifecycle import CLOSEOUT_STATES, DRAWER_STATUSES, ENTR
 from deskops.models.task_types import TaskCodeDoc, TaskDocsDoc
 from deskops.models.validation import validation_messages
 from deskops.operations import DeskopsOperations
-from sldb.cli import main as sldb_main
+
+ROOT = Path(__file__).resolve().parents[1]
 
 BASE = {"title": "T", "id": "task-t", "goal": "g", "scope": "s", "implementation_path": "i", "done_when": "d"}
 ENTRY = {**BASE, "status": "draft", "current_node": "ritual-execution", "history": []}
@@ -79,7 +78,8 @@ def test_a_drawer_task_outside_the_lifecycle_may_be_deferred() -> None:
     _rejects(
         TaskDoc,
         {**ENTRY, "status": "active", "current_node": ""},
-        "status: 'active' is not an entry status; a task with an empty history and no current_node has status 'cancelled', 'candidate', 'closed', 'complete', 'deferred', 'done', 'draft', 'resolved'",
+        "status: 'active' is not an entry status; a task with an empty history and no current_node has status "
+        "'cancelled', 'candidate', 'closed', 'complete', 'deferred', 'done', 'draft', 'resolved'",
     )
 
 
@@ -99,7 +99,8 @@ def test_entry_state_rejects_a_later_node_without_history() -> None:
     _rejects(
         TaskCodeDoc,
         {**ENTRY, "current_node": "ritual-testing"},
-        "current_node: 'ritual-testing' needs a history; with an empty history a task is at the entry node 'ritual-execution'",
+        "current_node: 'ritual-testing' needs a history; with an empty history a task is at the entry node "
+        "'ritual-execution'",
     )
 
 
@@ -337,7 +338,8 @@ def test_desk_update_reports_an_inconsistent_task_and_does_not_write_it(lifecycl
 
     root = lifecycle_desk
     text = (
-        "---\nid: task-legacy\nstatus: ready_for_testing\ncurrent_node: ritual-testing\nhistory:\n- task_activates\ntask_type: code\n---\n\n"
+        "---\nid: task-legacy\nstatus: ready_for_testing\ncurrent_node: ritual-testing\nhistory:\n- "
+        "task_activates\ntask_type: code\n---\n\n"
         "# Legacy\n\n## Goal\n\ng\n"
     )
     task = root / "desk" / "tasks" / "task-legacy.md"

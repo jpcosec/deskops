@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
+
+from sldb.runtime.validation import render_model_markdown
 
 from deskops.models import RepositoryDoc
-from sldb.runtime.validation import render_model_markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 # The CLI subprocess imports this checkout (and the sldb conftest put on sys.path), not

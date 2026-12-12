@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from deskops import doc_access
-
 from pathlib import Path
 
 import pytest
 
-from deskops import lifecycle
+from deskops import doc_access, lifecycle
 from deskops.cli.main import main
 from deskops.models import TaskDoc
 from deskops.operations import DeskopsOperations
@@ -268,7 +266,8 @@ def test_hooks_run_in_order_after_the_transition_with_env_and_leave_a_log(lifecy
                 "run": [
                     "sh",
                     "-c",
-                    'echo "$DESKOPS_TASK_ID|$DESKOPS_TRANSITION|$DESKOPS_FROM_NODE|$DESKOPS_TO_NODE|$DESKOPS_ROOT" > first.txt; pwd > cwd.txt',
+                    'echo "$DESKOPS_TASK_ID|$DESKOPS_TRANSITION|$DESKOPS_FROM_NODE|$DESKOPS_TO_NODE|$DESKOPS_ROOT" > '
+                    "first.txt; pwd > cwd.txt",
                 ],
             },
             {"name": "second", "run": ["sh", "-c", "test -f first.txt && echo said-out && echo said-err >&2"]},
@@ -309,7 +308,7 @@ def test_a_failing_hook_restores_the_task_stops_the_chain_and_advance_names_it(l
     assert code == 1
     assert _state(task_path) == before
     assert not (lifecycle_desk / "never.txt").exists()
-    line = next(l for l in out.splitlines() if l.startswith("Message: "))
+    line = next(item for item in out.splitlines() if item.startswith("Message: "))
     assert "error: [" in line and "hook 'boom'" in line and "codigo de salida 3" in line
     log = next((lifecycle_desk / "runs" / "hooks" / task_id).glob("*.log"))
     assert f"runs/hooks/{task_id}/{log.name}" in line

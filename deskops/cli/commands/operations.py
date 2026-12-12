@@ -1,27 +1,25 @@
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 from typing import Any
 
-from deskops.cli.parse_input import parse_artifact_input
-from deskops.cli.parse_input import parse_task_input
-from deskops.cli.render import normalize
-from deskops.cli.render import render
-from deskops.cli.render import render_error
+from deskops.cli.parse_input import parse_artifact_input, parse_task_input
+from deskops.cli.render import normalize, render, render_error
 from deskops.foreign_files import EXTERNAL_TASK_TYPE, foreign_repositories, task_warning
 from deskops.lifecycle import finding_line
 from deskops.models.task_types import closeout_evidence_kinds
-from deskops.operations import DeskopsOperations
-from deskops.operations import ARTIFACT_SUBJECTS
-from deskops.services.closeout_gates import CloseoutEvidenceError
-from deskops.services.closeout_gates import CLOSEOUT_EVIDENCE_VOCABULARY
-from deskops.services.closeout_gates import normalize_declared_evidence
-from deskops.services.closeout_gates import order_evidence_kinds
+from deskops.operations import ARTIFACT_SUBJECTS, DeskopsOperations
+from deskops.services.closeout_gates import (
+    CLOSEOUT_EVIDENCE_VOCABULARY,
+    CloseoutEvidenceError,
+    normalize_declared_evidence,
+    order_evidence_kinds,
+)
 
 
 class OperationsCLI:
-    def run(self, args: Any) -> int:
+    def run(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
         root = Path(getattr(args, "root", ".")).resolve()
         operations = DeskopsOperations(root)
 
@@ -106,7 +104,8 @@ class OperationsCLI:
             print(f"Path: {record.path}")
             if args.subject == "repository":
                 print(
-                    "Note: this is a local repository artifact. Use 'deskops repo register' for canonical ecosystem registration."
+                    "Note: this is a local repository artifact. Use 'deskops repo register' for canonical ecosystem "
+                    "registration."
                 )
             return 0
 
@@ -220,8 +219,7 @@ class OperationsCLI:
             )
 
         if args.command == "advance" and args.subject == "task":
-            from deskops.lifecycle import HookDefinitionError
-            from deskops.lifecycle import LifecycleGraphMissing
+            from deskops.lifecycle import HookDefinitionError, LifecycleGraphMissing
 
             back = bool(getattr(args, "back", False))
             reason = getattr(args, "reason", None)
@@ -247,7 +245,7 @@ class OperationsCLI:
 
         return 1
 
-    def _print_next_action_report(self, report: dict[str, Any], *, why: bool = False) -> None:
+    def _print_next_action_report(self, report: dict[str, Any], *, why: bool = False) -> None:  # noqa: C901  legada
         kind = report.get("kind")
         if kind == "no_board_task":
             print("Next:")
@@ -345,7 +343,7 @@ class OperationsCLI:
         return "\n".join(lines)
 
     @staticmethod
-    def _format_task_detail(task: Any, gates: list[dict[str, Any]]) -> str:
+    def _format_task_detail(task: Any, gates: list[dict[str, Any]]) -> str:  # noqa: C901  funcion legada compleja
         lines = [
             f"Task: {task.id}",
             f"Title: {task.title}",

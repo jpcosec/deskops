@@ -11,12 +11,11 @@ import json
 from pathlib import Path
 
 import pytest
+from test_doctor_alerts import _doctor, _store_check_says
+from test_doctor_unmodeled_surfaces import _init_repo, _prepare_current_modeled_surfaces
 
 from deskops.cli.main import main
 from deskops.foreign_files import task_warning
-
-from test_doctor_alerts import _doctor, _store_check_says
-from test_doctor_unmodeled_surfaces import _init_repo, _prepare_current_modeled_surfaces, _write
 
 OTHER = "infra"
 

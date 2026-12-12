@@ -5,12 +5,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from sldb.api import DeclaredStore
-from sldb.api import init_store
+from sldb.api import DeclaredStore, init_store
 from sldb.store.io import load_store_index
 
-from deskops.bootstrap import MODEL_REFS
-from deskops.bootstrap import SLDBBootstrap
+from deskops.bootstrap import MODEL_REFS, SLDBBootstrap
 
 
 def test_registering_twice_on_a_store_without_store_yaml_declares_and_builds_it(tmp_path: Path) -> None:

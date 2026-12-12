@@ -1,26 +1,21 @@
 from __future__ import annotations
 
-from dataclasses import asdict
-from dataclasses import dataclass
-from dataclasses import replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import yaml
 from sldb.api.edges.project_graph import MissingProjectTarget as MissingGraphTarget
 
-from deskops.atom_references import ALLOWED_ROLES
-from deskops.atom_references import CANONICAL_FIELD
-from deskops.atom_references import MATERIALIZATION_FIELD
-from deskops.atom_references import iter_atom_reference_values
-from deskops.atom_references import parse_atom_reference
-
-
-from deskops.graph.desk_graph import extract_declared_edges
-from deskops.graph.desk_graph import extract_doc_nodes
-from deskops.graph.view import GraphReadError
-from deskops.graph.view import GraphView
-from deskops.graph.view import read_graph_file
+from deskops.atom_references import (
+    ALLOWED_ROLES,
+    CANONICAL_FIELD,
+    MATERIALIZATION_FIELD,
+    iter_atom_reference_values,
+    parse_atom_reference,
+)
+from deskops.graph.desk_graph import extract_declared_edges, extract_doc_nodes
+from deskops.graph.view import GraphReadError, GraphView, read_graph_file
 
 
 class GraphMissingCheckError(RuntimeError):

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from deskops import doc_access
-
 import json
 from pathlib import Path
 
 import pytest
 
+from deskops import doc_access
 from deskops.models.task import TaskDoc
 from deskops.operations import DeskopsOperations
 from tests.activation_receipts import accept_receipts

@@ -12,14 +12,14 @@ import contextlib
 import hashlib
 import io
 import json
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
+from deskops import doc_access
 from deskops.cli.main import main
 from deskops.models.review import ReviewDoc
 from deskops.operations import DeskopsOperations
 from deskops.paths import package_pythonpath
-from deskops import doc_access
 
 ATOM = "atom-closeout-receipts"
 TEST_FILE = "tests/test_feature.py"

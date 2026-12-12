@@ -10,12 +10,11 @@ front-matter string that merely looks like evidence is not evidence.
 from __future__ import annotations
 
 import fnmatch
-from pathlib import Path
 import re
 import subprocess
-from typing import Any
-from typing import Callable
-from typing import TYPE_CHECKING
+from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from deskops.identity import RegisteredRepository
@@ -157,7 +156,7 @@ class CloseoutGatesService:
             path_text = path_text[2:]
         return bool(path_text) and not Path(path_text).is_absolute() and self._matches_test_pattern(path_text)
 
-    def closeout_reference_evidence(
+    def closeout_reference_evidence(  # noqa: C901  funcion legada compleja
         self,
         payload: dict[str, Any],
         *,
@@ -229,7 +228,7 @@ class CloseoutGatesService:
         excluded = ((self.root / "tests").resolve(), (self.root / "desk" / "tasks").resolve())
         return not any(resolved.is_relative_to(parent) for parent in excluded)
 
-    def reference_points_to_test(self, reference: str, files: list[Any] | None = None) -> bool:
+    def reference_points_to_test(self, reference: str, files: list[Any] | None = None) -> bool:  # noqa: C901  legada
         """True only for an existing test file inside the repository that is a test location.
 
         A test file is a ``.py`` file, a TypeScript test (``.test.ts``, ``.test.tsx``,
@@ -329,7 +328,7 @@ class CloseoutGatesService:
             return False
         return ancestor.returncode == 0
 
-    def build_closeout_graph_context(self) -> "CloseoutGraph":
+    def build_closeout_graph_context(self) -> CloseoutGraph:
         """The declared-edge graph the closeout link gate reads, built lazily.
 
         Nodes come from one pass over the repository's document surfaces and file tree,
@@ -388,19 +387,19 @@ class RepositoryReferences:
     def __init__(
         self,
         root: Path,
-        entries: "list[RegisteredRepository]",
+        entries: list[RegisteredRepository],
         *,
         own_identity: str | None = None,
-        ecosystem: "Callable[[], list[RegisteredRepository]] | None" = None,
+        ecosystem: Callable[[], list[RegisteredRepository]] | None = None,
     ) -> None:
         self.root = root.resolve()
         self.entries = {entry.id: entry for entry in entries}
         self.own_identity = (own_identity or "").strip() or None
         self._ecosystem_loader = ecosystem
-        self._ecosystem_entries: "dict[str, RegisteredRepository] | None" = None
+        self._ecosystem_entries: dict[str, RegisteredRepository] | None = None
         self._gates: dict[Path, CloseoutGatesService] = {}
 
-    def split(self, reference: str, *, ecosystem: bool = False) -> "tuple[RegisteredRepository | None, str]":
+    def split(self, reference: str, *, ecosystem: bool = False) -> tuple[RegisteredRepository | None, str]:
         """(the other repository, the value) for a qualified reference, else (None, the local reference).
 
         With ``ecosystem`` a prefix missing from the desk's registry is looked up in the
@@ -421,7 +420,7 @@ class RepositoryReferences:
             return None, value.strip()
         return entry, value.strip()
 
-    def _ecosystem_entry(self, repo_id: str) -> "RegisteredRepository | None":
+    def _ecosystem_entry(self, repo_id: str) -> RegisteredRepository | None:
         if self._ecosystem_loader is None or not REPO_ID_PATTERN.fullmatch(repo_id):
             return None
         if self._ecosystem_entries is None:
@@ -469,14 +468,14 @@ class RepositoryReferences:
         return messages
 
     @staticmethod
-    def missing_root_message(entry: "RegisteredRepository") -> str | None:
+    def missing_root_message(entry: RegisteredRepository) -> str | None:
         """The refusal for a registered repository whose root is not on this machine, else None."""
         if entry.repo_root is not None and entry.repo_root.is_dir():
             return None
         location = entry.repo_root if entry.repo_root is not None else entry.relative_path or "(no path)"
         return f"Registered repository {entry.id} is not at {location} on this machine."
 
-    def gates(self, entry: "RegisteredRepository") -> CloseoutGatesService:
+    def gates(self, entry: RegisteredRepository) -> CloseoutGatesService:
         """The evidence gates of a registered repository, rooted at its registered root."""
         assert entry.repo_root is not None
         root = entry.repo_root.resolve()

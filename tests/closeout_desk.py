@@ -10,8 +10,8 @@ tracks a hand-written task under the model of its ``task_type`` (``TaskDoc`` wit
 
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 from deskops import doc_access
 from deskops.models import TaskDoc

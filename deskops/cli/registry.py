@@ -11,23 +11,17 @@ part of the contract.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from dataclasses import field
 import functools
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from sldb.store.layout import project_root
 
-from deskops.cli.model_introspection import DEFAULT_FACTORY
-from deskops.cli.model_introspection import REQUIRED
-from deskops.cli.model_introspection import artifact_model_fields
-from deskops.cli.model_introspection import model_cli_fields
+from deskops.cli.model_introspection import DEFAULT_FACTORY, REQUIRED, artifact_model_fields, model_cli_fields
 from deskops.errors import UsageError
-from deskops.identity import find_context_root
-from deskops.identity import find_local_store
+from deskops.identity import find_context_root, find_local_store
 from deskops.operations import ARTIFACT_SUBJECTS
-
 
 ROOT_DESCRIPTION = "deskops: Workflow-domain layer for the hum-ecosystem."
 ROOT_EPILOG = """
@@ -118,7 +112,7 @@ HERDR_ARG = A("--herdr", default="herdr", help="Herdr executable.")
 RUNTIME_ROOT_ARG = A("--root", default=".", help="Target repository root.")
 
 
-def _add_subject_commands() -> list[Command]:
+def _add_subject_commands() -> list[Command]:  # noqa: C901  funcion legada compleja
     """``deskops add <artifact>`` generated from the Pydantic models."""
 
     commands: list[Command] = []
@@ -240,14 +234,16 @@ def _list_subject_commands() -> list[Command]:
             args.append(
                 A(
                     "--conv",
-                    help="Filter atoms by conversation thread: conversation_ref equal to it or starting with '<thread>/'.",
+                    help="Filter atoms by conversation thread: conversation_ref equal to it or starting with "
+                    "'<thread>/'.",
                 )
             )
             args.append(
                 A(
                     "--type",
                     dest="atom_type",
-                    help="List only the atoms of this type (atom.adr); a typed list shows by default only those in force (accepted).",
+                    help="List only the atoms of this type (atom.adr); a typed list shows by default only those in "
+                    "force (accepted).",
                 )
             )
             args.append(A("--all", action="store_true", help="With --type, also list the superseded ones."))
@@ -329,14 +325,18 @@ def _operation_shared_commands() -> list[Command]:
             args=(),
             handler="deskops.cli.commands.operations:OperationsCLI",
             mutates=True,
-            epilog="""
-Examples:
-  deskops add task --root . --title "Fix thing" --goal "..." --scope "..." --validation "pytest" --task-type task.code
-  deskops add task --root . --title "Document the API" --goal "..." --scope "..." --task-type task.docs
-  deskops add pill --root . --title "Guardrail: Keep layers clean" --what "..." --why "..." --when "..." --where "..." --how "..." --how-not "..."
-
-A task's closeout evidence is declared by its type; see `deskops add task --help`.
-""".strip(),
+            epilog=(
+                "\n"
+                "Examples:\n"
+                '  deskops add task --root . --title "Fix thing" --goal "..." --scope "..." --validation '
+                '"pytest" --task-type task.code\n'
+                '  deskops add task --root . --title "Document the API" --goal "..." --scope "..." '
+                "--task-type task.docs\n"
+                '  deskops add pill --root . --title "Guardrail: Keep layers clean" --what "..." --why "..." '
+                '--when "..." --where "..." --how "..." --how-not "..."\n'
+                "\n"
+                "A task's closeout evidence is declared by its type; see `deskops add task --help`.\n"
+            ).strip(),
             raw_text=True,
             subcommand_dest="subject",
         ),
@@ -392,7 +392,8 @@ A task's closeout evidence is declared by its type; see `deskops add task --help
                     action="extend",
                     nargs="+",
                     default=[],
-                    help="Task identifiers that provide inherited workflow context; repeat or space-separate as needed.",
+                    help="Task identifiers that provide inherited workflow context; repeat or space-separate as "
+                    "needed.",
                 ),
                 A(
                     "--atom",
@@ -570,13 +571,15 @@ Examples:
             args=(),
             handler="deskops.cli.commands.operations:OperationsCLI",
             mutates=True,
-            epilog=f"""
-Example:
-  deskops advance task task-fix-thing --root .
-
-Advancement fires the first lifecycle transition (an sldb RelationDoc between rituals) whose condition holds for the task.
-{SELECTOR_HELP}
-""".strip(),
+            epilog=(
+                "\n"
+                "Example:\n"
+                "  deskops advance task task-fix-thing --root .\n"
+                "\n"
+                "Advancement fires the first lifecycle transition (an sldb RelationDoc between rituals) "
+                "whose condition holds for the task.\n"
+                f"{SELECTOR_HELP}\n"
+            ).strip(),
             raw_text=True,
             subcommand_dest="subject",
         ),
@@ -588,22 +591,26 @@ Advancement fires the first lifecycle transition (an sldb RelationDoc between ri
                 A(
                     "--back",
                     action="store_true",
-                    help="Take the manual transition back (ritual-testing to ritual-execution) instead of advancing; needs --reason.",
+                    help="Take the manual transition back (ritual-testing to ritual-execution) instead of advancing; "
+                    "needs --reason.",
                 ),
                 A("--reason", help="Why the task goes back; recorded in history. Only with --back."),
                 ROOT_ARG,
             ),
             handler="deskops.cli.commands.operations:OperationsCLI",
             mutates=True,
-            epilog=f"""
-Example:
-  deskops advance task task-fix-thing --root .
-  deskops advance task task-fix-thing --back --reason "blocked: needs a design decision" --root .
-
-Advancement fires the first lifecycle transition (an sldb RelationDoc between rituals) whose condition holds for the task.
---back takes only the manual transitions (attributes.manual: true) leaving the task's node.
-{SELECTOR_HELP}
-""".strip(),
+            epilog=(
+                "\n"
+                "Example:\n"
+                "  deskops advance task task-fix-thing --root .\n"
+                '  deskops advance task task-fix-thing --back --reason "blocked: needs a design decision" '
+                "--root .\n"
+                "\n"
+                "Advancement fires the first lifecycle transition (an sldb RelationDoc between rituals) "
+                "whose condition holds for the task.\n"
+                "--back takes only the manual transitions (attributes.manual: true) leaving the task's node.\n"
+                f"{SELECTOR_HELP}\n"
+            ).strip(),
             raw_text=True,
         ),
     ]
@@ -871,7 +878,8 @@ Examples:
         ),
         Command(
             path=("queue", "job", "set"),
-            help="Set one field (run, timeout, retry_exit_codes) of a queue job in desk/config.json; an undeclared kind is created and validated as a whole.",
+            help="Set one field (run, timeout, retry_exit_codes) of a queue job in desk/config.json; an undeclared "
+            "kind is created and validated as a whole.",
             args=(
                 A("job", help="Job kind in queue_jobs, or a new kind to create"),
                 A("field", help="Field of the job: run, timeout or retry_exit_codes"),
@@ -944,7 +952,8 @@ Examples:
                 A(
                     "--run-dir",
                     default=None,
-                    help="Evidence directory under runs/subagents/ (created when missing; default a new timestamped dir).",
+                    help="Evidence directory under runs/subagents/ (created when missing; default a new timestamped "
+                    "dir).",
                 ),
                 A("--run-id", default=None, help="Run id (default run-<run-dir name>)."),
                 A("--mode", default="external", help="How it was launched: external, herdr, tmux, manual..."),
@@ -1032,7 +1041,8 @@ named in the receipt. Suitable as a local pre-commit hook:
         ),
         Command(
             path=("integrate",),
-            help="Run the gates of a closed task, or of every closed task in a Board phase (--phase), in a clean copy and push.",
+            help="Run the gates of a closed task, or of every closed task in a Board phase (--phase), in a clean "
+            "copy and push.",
             args=(
                 A("--task", default=None, help="Closed task id"),
                 A("--task-from-env", action="store_true", help="Take the task id from $DESKOPS_TASK_ID"),
@@ -1189,14 +1199,16 @@ Example:
         ),
         Command(
             path=("review", "record"),
-            help="Record a reproduction, goldens, owner, preflight, or bundle receipt from operator evidence (no model call).",
+            help="Record a reproduction, goldens, owner, preflight, or bundle receipt from operator evidence (no "
+            "model call).",
             args=(
                 A("task", help="Task selector."),
                 A(
                     "--kind",
                     choices=("reproduction", "goldens", "owner", "preflight", "bundle"),
                     required=True,
-                    help="Receipt kind; node comes from its own review command. A recorded preflight or bundle is a human receipt (engine human), not a model review.",
+                    help="Receipt kind; node comes from its own review command. A recorded preflight or bundle is a "
+                    "human receipt (engine human), not a model review.",
                 ),
                 A(
                     "--evidence",
@@ -1207,29 +1219,39 @@ Example:
                 A("--reason", required=True, help="What the operator checked; recorded in the ReviewDoc."),
                 A(
                     "--operator",
-                    help="Name of the human who reviewed; required for preflight and bundle, recorded as the receipt's actor.",
+                    help="Name of the human who reviewed; required for preflight and bundle, recorded as the "
+                    "receipt's actor.",
                 ),
                 ROOT_ARG,
                 OUTPUT_FORMAT_YAML_ARG,
             ),
             handler="deskops.cli.commands.review:ReviewCLI",
             mutates=True,
-            epilog="""
-Example:
-  deskops review record task-fix-thing --kind reproduction --evidence runs/repro.log --reason "..." --root .
-  deskops review record task-fix-thing --kind owner --reason "approved by the owner" --root .
-  deskops review record task-fix-thing --kind preflight --operator "Ana" --evidence desk/tasks/task-fix-thing.md --reason "read the contract; no ambiguity" --root .
-
-The receipt is a ReviewDoc with verdict pending, engine human, and input_sha256 over the sorted
-evidence files; `deskops review dispose <review-id>` writes its verdict. A preflight or bundle
-recorded by hand requires --operator and says "no model available": it is for desks without a
-model (CI scenarios, the quickstart), never a stand-in for `deskops review preflight|bundle`.
-""".strip(),
+            epilog=(
+                "\n"
+                "Example:\n"
+                "  deskops review record task-fix-thing --kind reproduction --evidence runs/repro.log "
+                '--reason "..." --root .\n'
+                '  deskops review record task-fix-thing --kind owner --reason "approved by the owner" --root '
+                ".\n"
+                '  deskops review record task-fix-thing --kind preflight --operator "Ana" --evidence '
+                'desk/tasks/task-fix-thing.md --reason "read the contract; no ambiguity" --root .\n'
+                "\n"
+                "The receipt is a ReviewDoc with verdict pending, engine human, and input_sha256 over the "
+                "sorted\n"
+                "evidence files; `deskops review dispose <review-id>` writes its verdict. A preflight or "
+                "bundle\n"
+                'recorded by hand requires --operator and says "no model available": it is for desks without '
+                "a\n"
+                "model (CI scenarios, the quickstart), never a stand-in for `deskops review "
+                "preflight|bundle`.\n"
+            ).strip(),
             raw_text=True,
         ),
         Command(
             path=("promote",),
-            help="Promote inbox notes into loose drawer candidates. Drawer items become tasks only by authoring them with `deskops add task`.",
+            help="Promote inbox notes into loose drawer candidates. Drawer items become tasks only by authoring them "
+            "with `deskops add task`.",
             args=(),
             handler="deskops.cli.commands.promote:PromoteCLI",
             mutates=True,
@@ -1244,7 +1266,9 @@ Examples:
         ),
         Command(
             path=("promote", "inbox-to-drawer-task"),
-            help="Promote one inbox note into a deferred drawer task candidate. Warning: this deletes the source note, and it is not the path for notes that are work. A note that is work becomes a task with `deskops add task`, with references to the note, and then `deskops message ack <note>`.",
+            help="Promote one inbox note into a deferred drawer task candidate. Warning: this deletes the source "
+            "note, and it is not the path for notes that are work. A note that is work becomes a task with `deskops "
+            "add task`, with references to the note, and then `deskops message ack <note>`.",
             args=(
                 A("selector", help="Inbox filename, stem, or unique slug fragment"),
                 ROOT_ARG_NO_PERIOD,
@@ -1263,7 +1287,8 @@ Examples:
         ),
         Command(
             path=("drawer", "remove"),
-            help="Remove one drawer entry (a file, an issue with its assets, or a whole plan directory), its tracking, and its bullets on the drawer board.",
+            help="Remove one drawer entry (a file, an issue with its assets, or a whole plan directory), its "
+            "tracking, and its bullets on the drawer board.",
             args=(
                 A("selector", help=f"Drawer file selector. {SELECTOR_HELP}"),
                 ROOT_ARG_NO_PERIOD,
@@ -1288,7 +1313,8 @@ Examples:
             args=(
                 A(
                     "path",
-                    help="Path of the file under desk/ to retire (pills, inbox notes, steps, roles, runtimes, faq, logbook, materializations, leftovers).",
+                    help="Path of the file under desk/ to retire (pills, inbox notes, steps, roles, runtimes, faq, "
+                    "logbook, materializations, leftovers).",
                 ),
                 ROOT_ARG_NO_PERIOD,
                 A("--reason", required=True, help="Why the document is obsolete."),
@@ -1636,7 +1662,8 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ),
                 A(
                     "--graph",
-                    help="Optional graph snapshot path consulted in addition to declared-edge findings when resolving --from-graph.",
+                    help="Optional graph snapshot path consulted in addition to declared-edge findings when "
+                    "resolving --from-graph.",
                 ),
                 ROOT_ARG,
             ),
@@ -1661,7 +1688,8 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 A(
                     "--ref",
                     action="append",
-                    help="Ancestor commit id or existing path that replaces or resolves the atom; repeat for more refs. Needs --reason.",
+                    help="Ancestor commit id or existing path that replaces or resolves the atom; repeat for more "
+                    "refs. Needs --reason.",
                 ),
             ),
             handler="deskops.cli.commands.atoms:AtomsCLI",
@@ -1684,7 +1712,8 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     action="store_true",
                     help=(
                         "Proceed when merge semantics are ambiguous, such as conflicting five_wh_one_plus values. "
-                        "Inbound atom:<source> references are rewritten to atom:<target>, and the source atom is kept as a redirect stub for traceability."
+                        "Inbound atom:<source> references are rewritten to atom:<target>, and the source atom is "
+                        "kept as a redirect stub for traceability."
                     ),
                 ),
             ),
@@ -1734,7 +1763,8 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 A("--id", dest="new_id", help="Id of the typed document; defaults to <model>-<slug>."),
                 A(
                     "--content-field",
-                    help="Target field that receives the protoatom content; defaults to 'content' when the model has it.",
+                    help="Target field that receives the protoatom content; defaults to 'content' when the model has "
+                    "it.",
                 ),
                 A("--data", help="Inline JSON with the remaining fields the target model requires."),
                 ROOT_ARG,
@@ -1771,7 +1801,8 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 A(
                     "--check",
                     action="store_true",
-                    help="Exit 1 when a citation names an atom that does not exist; atoms nobody cites are only a warning.",
+                    help="Exit 1 when a citation names an atom that does not exist; atoms nobody cites are only a "
+                    "warning.",
                 ),
                 A(
                     "--write",
@@ -1812,7 +1843,8 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
             args=(
                 A(
                     "id",
-                    help="Graph node id to inspect, formatted as type:id (e.g. atom:atom-name, task:task-name, issue:issue-name).",
+                    help="Graph node id to inspect, formatted as type:id (e.g. atom:atom-name, task:task-name, "
+                    "issue:issue-name).",
                 ),
                 ROOT_ARG,
                 A("--graph", help="Graph snapshot path; defaults to the root runtime snapshot."),
@@ -1847,7 +1879,8 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ROOT_ARG,
                 A(
                     "--out",
-                    help="Output directory override; defaults to ~/.pi/agent/agents (with --adr: the output file, default docs/decisions/<id>.md).",
+                    help="Output directory override; defaults to ~/.pi/agent/agents (with --adr: the output file, "
+                    "default docs/decisions/<id>.md).",
                 ),
                 A("--adr", help="Materialize this atom.adr (id or selector) as Markdown instead of the role prompts."),
             ),
@@ -1864,7 +1897,8 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
         ),
         Command(
             path=("tags", "migrate"),
-            help="Drop from every document the tags its model already says, repeats and class names (dry run unless --apply).",
+            help="Drop from every document the tags its model already says, repeats and class names (dry run unless "
+            "--apply).",
             args=(
                 ROOT_ARG,
                 A("--apply", action="store_true", help="Rewrite the documents; without it only report."),
@@ -2112,13 +2146,15 @@ leaves the Board, and the run index entry is marked resolved-by.
         ),
         Command(
             path=("closeout", "verify"),
-            help="Check the closeout evidence the task declared and write its evidence receipts, without committing them; print a structured report.",
+            help="Check the closeout evidence the task declared and write its evidence receipts, without committing "
+            "them; print a structured report.",
             args=(
                 ROOT_ARG,
                 A("--task", required=True, help="Task id being verified."),
                 A(
                     "--run-dir",
-                    help="Run evidence dir; also report each evidence file `closeout commit --run-dir` requires and is missing.",
+                    help="Run evidence dir; also report each evidence file `closeout commit --run-dir` requires and "
+                    "is missing.",
                 ),
             ),
             handler="deskops.cli.commands.closeout:CloseoutCLI",
@@ -2160,7 +2196,8 @@ the dir is a finding with the commit's own text and the report is not ok.
         ),
         Command(
             path=("view", "board"),
-            help="Board view: one column per lifecycle node with task cards, gates, closeout evidence, pills and atoms.",
+            help="Board view: one column per lifecycle node with task cards, gates, closeout evidence, pills and "
+            "atoms.",
             args=(ROOT_ARG, OUTPUT_FORMAT_ARG),
             handler="deskops.cli.commands.view:ViewCLI",
             mutates=False,
@@ -2174,7 +2211,8 @@ the dir is a finding with the commit's own text and the report is not ok.
         ),
         Command(
             path=("view", "drawer"),
-            help="Drawer view: deferred tasks in desk/drawer/tasks with excerpt and the add task --from-drawer command.",
+            help="Drawer view: deferred tasks in desk/drawer/tasks with excerpt and the add task --from-drawer "
+            "command.",
             args=(ROOT_ARG, OUTPUT_FORMAT_ARG),
             handler="deskops.cli.commands.view:ViewCLI",
             mutates=False,
@@ -2268,7 +2306,8 @@ the dir is a finding with the commit's own text and the report is not ok.
                     "--timeout-ms",
                     type=int,
                     default=None,
-                    help="Give up waiting after this many milliseconds per settle attempt (default: wait indefinitely).",
+                    help="Give up waiting after this many milliseconds per settle attempt (default: wait "
+                    "indefinitely).",
                 ),
             ),
             handler="deskops.cli.commands.runtime:RuntimeCLI",
@@ -2276,14 +2315,16 @@ the dir is a finding with the commit's own text and the report is not ok.
         ),
         Command(
             path=("runtime", "template"),
-            help="Materialize a RoleDoc + RuntimeProfileDoc as a Scion agent template (scion-agent.yaml, system-prompt.md, agents.md).",
+            help="Materialize a RoleDoc + RuntimeProfileDoc as a Scion agent template (scion-agent.yaml, "
+            "system-prompt.md, agents.md).",
             args=(
                 A("role_id", help="RoleDoc id or name, e.g. role-deskops-executor or deskops-executor."),
                 RUNTIME_ROOT_ARG,
                 A(
                     "--harness",
                     default=None,
-                    help="Scion harness-config / runtime kind to target (claude, codex, antigravity, pi); defaults to the role's kind.",
+                    help="Scion harness-config / runtime kind to target (claude, codex, antigravity, pi); defaults "
+                    "to the role's kind.",
                 ),
                 A("--out", default=None, help="Template directory; defaults to <root>/.scion/templates/<role-name>/."),
                 A(
@@ -2323,7 +2364,8 @@ the dir is a finding with the commit's own text and the report is not ok.
                     default=None,
                     help=(
                         "Which agents.md to write: executor (one bounded task), tester (independent verification), "
-                        "specialist (leaves the sldb store clean) or coordinator (owns a desk). Default: by the selected role's name/id; an explicit mode wins."
+                        "specialist (leaves the sldb store clean) or coordinator (owns a desk). Default: by the "
+                        "selected role's name/id; an explicit mode wins."
                     ),
                 ),
                 A(
@@ -2348,7 +2390,8 @@ the dir is a finding with the commit's own text and the report is not ok.
                 A(
                     "--run-dir",
                     default=None,
-                    help="Existing evidence directory (relative to the task root) the RunDoc points at; defaults to a new runs/subagents/<ts>-<task> path.",
+                    help="Existing evidence directory (relative to the task root) the RunDoc points at; defaults to "
+                    "a new runs/subagents/<ts>-<task> path.",
                 ),
             ),
             handler="deskops.cli.commands.runtime:RuntimeCLI",

@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-
 from deskops.config import DeskConfig
 from tests.test_queue import _cli, _configure, _sh
 

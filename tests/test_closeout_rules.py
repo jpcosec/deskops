@@ -12,23 +12,17 @@ exempt link receipt (b3), the added kinds that only alert (c5) and the two ``on_
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 
 import pytest
 import yaml
+from test_closeout_evidence_receipts import ATOM, _desk, _git, _receipts, _run
 
 from deskops import lifecycle
-from deskops.models.task_types import TASK_TYPE_MODELS
-from deskops.models.task_types import closeout_evidence_table
+from deskops.models.task_types import TASK_TYPE_MODELS, closeout_evidence_table
 from deskops.operations import DeskopsOperations
-from deskops.paths import data_path
-from deskops.paths import package_pythonpath
-from test_closeout_evidence_receipts import ATOM
-from test_closeout_evidence_receipts import _desk
-from test_closeout_evidence_receipts import _git
-from test_closeout_evidence_receipts import _receipts
-from test_closeout_evidence_receipts import _run
+from deskops.paths import data_path, package_pythonpath
 
 RULES = data_path("data", "rules")
 EVIDENCE_CLAUSE = re.compile(
@@ -36,7 +30,8 @@ EVIDENCE_CLAUSE = re.compile(
 )
 LINK_CLAUSE = (
     r'\(any\(\^subject: kind = "evidence" and fact = "atom" and anchor_state = "intact" and verdict = "accepted"\)'
-    r' or any\(\^subject: kind = "evidence" and fact = "materialization" and anchor_state = "intact" and verdict = "accepted"\)\)'
+    r' or any\(\^subject: kind = "evidence" and fact = "materialization" and anchor_state = "intact" and verdict = '
+    r'"accepted"\)\)'
 )
 GOLDENS_CLAUSE = 'any(^subject: kind = "goldens" and anchor_state = "intact" and verdict = "accepted")'
 

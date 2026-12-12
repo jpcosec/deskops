@@ -21,31 +21,32 @@ from __future__ import annotations
 import contextlib
 import difflib
 import io
-import json
-from datetime import datetime
-from datetime import timezone
 import itertools
-from pathlib import Path
+import json
 import shutil
 import subprocess
 import sys
+from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
-
-ROOT = Path(__file__).resolve().parents[1]
+from sldb.cli import main as sldb_main
+from sldb.runtime.validation import extract_model_data
 
 from deskops.cli.commands.doctor import DoctorCLI
 from deskops.cli.main import main
 from deskops.models import TaskDoc
-from deskops.models.task_lifecycle import UNMIGRATABLE_SUGGESTION
-from deskops.models.task_lifecycle import legacy_state_migration
-from deskops.models.task_lifecycle import lifecycle_errors
-from deskops.models.task_lifecycle import lifecycle_table
-from deskops.models.task_lifecycle import migration_note
-from deskops.models.task_lifecycle import summary_with_migration_note
+from deskops.models.task_lifecycle import (
+    UNMIGRATABLE_SUGGESTION,
+    legacy_state_migration,
+    lifecycle_errors,
+    lifecycle_table,
+    migration_note,
+    summary_with_migration_note,
+)
 from deskops.operations import DeskopsOperations
-from sldb.cli import main as sldb_main
-from sldb.runtime.validation import extract_model_data
+
+ROOT = Path(__file__).resolve().parents[1]
 
 GOLDEN_DIR = Path(__file__).resolve().parent / "fixtures" / "golden" / "output"
 
@@ -238,7 +239,7 @@ def test_the_table_migrates_a_non_terminal_status_with_an_empty_history_to_draft
 
 
 def test_the_migration_note_is_one_line_before_the_previous_summary() -> None:
-    day = datetime(2026, 11, 11, tzinfo=timezone.utc).date()
+    day = datetime(2026, 11, 11, tzinfo=UTC).date()
     note = "Migrada a draft por deskops desk update: estado heredado 'active' sin history (2026-11-11)."
     assert migration_note("active", day) == note
     assert summary_with_migration_note("", "active", day) == note
@@ -271,7 +272,7 @@ def test_desk_update_apply_migrates_non_terminal_tasks_to_draft_with_a_note(life
     assert "Invalid task documents" not in dry
     assert _texts(paths) == before
 
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     assert main(["desk", "update", "--root", str(root), "--apply"]) == 0
     out = capsys.readouterr().out
     lines = out.splitlines(keepends=True)
@@ -281,7 +282,7 @@ def test_desk_update_apply_migrates_non_terminal_tasks_to_draft_with_a_note(life
     assert "Skipped the other repairs" not in out
 
     after = _texts(paths)
-    for (title, status, _node, _history), (rel, path) in zip(NON_TERMINAL, paths.items()):
+    for (_title, status, _node, _history), (rel, path) in zip(NON_TERMINAL, paths.items(), strict=False):
         data = extract_model_data(TaskDoc, after[rel])  # the model reads it now
         assert data["status"] == "draft"
         assert data["current_node"] == "ritual-execution"
@@ -754,9 +755,11 @@ LEGACY_KEY_LINES = [
     "desk/tasks/task-pipeline-base-heredada.md: legacy frontmatter key routine",
 ]
 REMOVED_KEY_LINES = [
-    'desk/tasks/task-mixta-heredada.md: removed checklists = ["checklist-task-mixta-heredada-execution-ready","checklist-task-mixta-heredada-closeout-ready"]',
+    "desk/tasks/task-mixta-heredada.md: removed checklists = "
+    '["checklist-task-mixta-heredada-execution-ready","checklist-task-mixta-heredada-closeout-ready"]',
     'desk/tasks/task-mixta-heredada.md: removed routine = "routine-task-mixta-heredada"',
-    'desk/tasks/task-pipeline-base-heredada.md: removed checklists = ["checklist-task-pipeline-base-heredada-execution-ready","checklist-task-pipeline-base-heredada-closeout-ready"]',
+    "desk/tasks/task-pipeline-base-heredada.md: removed checklists = "
+    '["checklist-task-pipeline-base-heredada-execution-ready","checklist-task-pipeline-base-heredada-closeout-ready"]',
     'desk/tasks/task-pipeline-base-heredada.md: removed routine = "routine-task-pipeline-base-heredada"',
 ]
 

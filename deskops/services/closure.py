@@ -12,42 +12,30 @@ the route's trailers, and the append-only index entry.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from dataclasses import field
-from datetime import datetime
-from datetime import timezone
 import hashlib
 import json
-from pathlib import Path
 import re
 import subprocess
 import sys
-from typing import Any
-from typing import TYPE_CHECKING
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import yaml
+from sldb.core.exceptions import SLDBStoreError
 
-from deskops import doc_access
+from deskops import doc_access, lifecycle
+from deskops.config import DeskConfig
 from deskops.constants import SKILL_TREE_PREFIXES
-from deskops.models import BoardDoc
-from deskops.models import TaskDoc
-from deskops import lifecycle
-from deskops.models.task_lifecycle import DRAWER_STATUSES
-from deskops.models.task_lifecycle import LEGACY_RESOLVED_STATUSES
-from deskops.models.task_lifecycle import _frontmatter
-from deskops.models.task_types import canonical_task_type_name
-from deskops.models.task_types import closeout_evidence_kinds
-from deskops.models.task_types import declared_evidence_list
+from deskops.identity import load_ecosystem_registry, load_repository_registry
+from deskops.models import BoardDoc, TaskDoc
+from deskops.models.task_lifecycle import DRAWER_STATUSES, LEGACY_RESOLVED_STATUSES, _frontmatter
+from deskops.models.task_types import canonical_task_type_name, closeout_evidence_kinds, declared_evidence_list
 from deskops.services import closeout_gates as closeout_gates_module
 from deskops.services.atoms import reference_points_to_atom
 from deskops.services.drawer import DrawerService
-from deskops.services.references import alert_dangling
-from deskops.services.references import dangling_referrers
-from deskops.services.references import rewrite_referrers
-from deskops.config import DeskConfig
-from deskops.identity import load_ecosystem_registry
-from deskops.identity import load_repository_registry
-from sldb.core.exceptions import SLDBStoreError
+from deskops.services.references import alert_dangling, dangling_referrers, rewrite_referrers
 
 #: Statuses ``closeout retire`` also removes when the history is empty: the pre-CC31 tasks left
 #: superseded or in a drawer status at a node, which no transition can close (task.debug d3).
@@ -55,8 +43,7 @@ _RETIRABLE_WITHOUT_HISTORY = frozenset({"superseded"}) | DRAWER_STATUSES
 
 if TYPE_CHECKING:
     from deskops.operations import DeskopsOperations
-    from deskops.services.closeout_gates import CloseoutGraph
-    from deskops.services.closeout_gates import RepositoryReferences
+    from deskops.services.closeout_gates import CloseoutGraph, RepositoryReferences
 
 
 #: Engine of the ``evidence`` receipts ``deskops closeout verify`` writes (CC33a).
@@ -238,7 +225,7 @@ class ClosureService:
             resolved = (self.root / resolved).resolve()
         return resolved
 
-    def __init__(self, root: Path, operations: "DeskopsOperations") -> None:
+    def __init__(self, root: Path, operations: DeskopsOperations) -> None:
         self._ops = operations
         self.root = operations.root
         self.desk_root = operations.desk_root
@@ -353,7 +340,7 @@ class ClosureService:
             task_path.write_bytes(original)
         return outcome
 
-    def close_superseded_many(
+    def close_superseded_many(  # noqa: C901  funcion legada compleja
         self,
         task_ids: list[str],
         *,
@@ -422,17 +409,18 @@ class ClosureService:
         }
         paths_to_remove: list[Path] = []
         try:
-            for task_path, task_rel in zip(task_paths, task_rels):
+            for task_path, task_rel in zip(task_paths, task_rels, strict=False):
                 self._record_uncommitted_task(task_path.stem, task_path, task_rel)
-            with doc_access.desk_transaction(self.root) as tx:
+            with doc_access.desk_transaction(self.root):
                 routed_any = board_before is not None and any(
-                    self._board_routes(board_path, stem, task_path) for stem, task_path in zip(stems, task_paths)
+                    self._board_routes(board_path, stem, task_path)
+                    for stem, task_path in zip(stems, task_paths, strict=False)
                 )
                 if routed_any:
                     board_payload = doc_access.read_doc(board_path, BoardDoc)
                     unwanted = {
                         ref
-                        for stem, rel in zip(stems, task_rels)
+                        for stem, rel in zip(stems, task_rels, strict=False)
                         for ref in (stem, rel, f"desk/tasks/{stem}", f"desk/tasks/{stem}.md")
                     }
                     board_payload["tasks"] = [
@@ -457,7 +445,7 @@ class ClosureService:
                     if self._git("status", "--porcelain", "--", reviews_rel, check=False):
                         self._git("add", "-A", "--", reviews_rel, check=False)
                         add_commit_path(reviews_rel)
-                for task_path, task_rel in zip(task_paths, task_rels):
+                for task_path, task_rel in zip(task_paths, task_rels, strict=False):
                     if self._in_head(task_rel):
                         removed = subprocess.run(
                             ["git", "rm", "-f", "--", task_rel], cwd=self.root, capture_output=True, text=True
@@ -588,8 +576,7 @@ class ClosureService:
         # The drawer copy is a new document, so its deferred state never rewrites the
         # lifecycle of the tracked task (which the state machine would refuse): extract
         # the fields, reset the lifecycle fields, and let the model check the result.
-        from sldb.runtime.validation import extract_model_data
-        from sldb.runtime.validation import render_model_markdown
+        from sldb.runtime.validation import extract_model_data, render_model_markdown
 
         try:
             payload = extract_model_data(TaskDoc, task_path.read_text(encoding="utf-8"))
@@ -645,7 +632,7 @@ class ClosureService:
             task_path.write_bytes(original)
         return outcome
 
-    def close_resolved_by(
+    def close_resolved_by(  # noqa: C901  funcion legada compleja
         self,
         task_id: str,
         *,
@@ -826,7 +813,7 @@ class ClosureService:
             task_path.write_bytes(original)
         return outcome
 
-    def _repository_references(self, references: list[str]) -> "RepositoryReferences":
+    def _repository_references(self, references: list[str]) -> RepositoryReferences:
         """The splitter of ``<repo-id>:<value>`` references over the desk's own registry.
 
         The registry (``desk/registry/repo-*.md``) is read only when a reference has a
@@ -843,7 +830,7 @@ class ClosureService:
             self.root, entries, own_identity=own_identity, ecosystem=load_ecosystem_registry
         )
 
-    def _verify_repository_references(self, references: list[str]) -> "RepositoryReferences":
+    def _verify_repository_references(self, references: list[str]) -> RepositoryReferences:
         """``_repository_references`` for verify: a registry it cannot read resolves nothing, never raises."""
         try:
             return self._repository_references(references)
@@ -852,7 +839,7 @@ class ClosureService:
 
     @staticmethod
     def _missing_registered_root(
-        qualified: "RepositoryReferences", references: list[str], *, ecosystem: bool = False
+        qualified: RepositoryReferences, references: list[str], *, ecosystem: bool = False
     ) -> ClosureOutcome | None:
         for ref in references:
             entry, _value = qualified.split(ref, ecosystem=ecosystem)
@@ -1069,7 +1056,7 @@ class ClosureService:
                 return None
             previous = dict(payload)
             payload["outcome"] = "success"
-            payload["ended_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+            payload["ended_at"] = datetime.now(UTC).replace(microsecond=0).isoformat()
             doc_access.write_doc(self.root, path, RunDoc, payload)
             return previous
         except Exception:  # noqa: BLE001 - a malformed RunDoc must not block the close
@@ -1114,7 +1101,7 @@ class ClosureService:
             ) from exc
 
     # ---------------------------------------------------------------- internals
-    def _close(
+    def _close(  # noqa: C901  funcion legada compleja
         self,
         task_id: str,
         *,
@@ -1437,7 +1424,8 @@ class ClosureService:
                 blocked,
                 *notes,
                 *(f"- {lifecycle.finding_line(finding)}" for finding in errors),
-                f"Run 'deskops closeout verify --task {task_id}' to write the evidence receipts the rule asks for, then commit again.",
+                f"Run 'deskops closeout verify --task {task_id}' to write the evidence receipts the rule asks for, "
+                f"then commit again.",
             ],
         )
 
@@ -1457,7 +1445,7 @@ class ClosureService:
         return lifecycle.transition_findings(self.root, document, payload)
 
     # ---------------------------------------------------------------- closeout verify
-    def verify_task_closeout(
+    def verify_task_closeout(  # noqa: C901  funcion legada compleja
         self,
         task_selector: str,
         *,
@@ -1530,7 +1518,8 @@ class ClosureService:
                 alerts.append(
                     {
                         "code": "added_closeout_evidence_not_verified",
-                        "message": f"Closeout evidence '{name}' the task adds to its type was not verified ({messages}); "
+                        "message": f"Closeout evidence '{name}' the task adds to its type was not verified "
+                        f"({messages}); "
                         "this does not block closeout.",
                     }
                 )
@@ -1594,7 +1583,8 @@ class ClosureService:
                     else [
                         {
                             "code": "missing_document_evidence",
-                            "message": "No existing document (a .md/.rst/.txt/.adoc/.yaml file outside tests/ and desk/tasks/) found in references or files.",
+                            "message": "No existing document (a .md/.rst/.txt/.adoc/.yaml file outside tests/ and "
+                            "desk/tasks/) found in references or files.",
                         }
                     ],
                 ),
@@ -1662,7 +1652,7 @@ class ClosureService:
         review_dir = self.desk_root / "reviews" / task_id
         subject = f"doc:{self._task_model(task_path)}:{task_id}"
         actor = self._closeout_identity()
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         not_intact: set[str] | None = None
         pending: list[tuple[str, Path, dict[str, Any]]] = []
         for fact, verdict, items, reason in facts:
@@ -1718,7 +1708,7 @@ class ClosureService:
                 tx.create("ReviewDoc", review_id, payload, doc_access.relative_path(self.root, path))
         return [review_id for review_id, _, _ in pending]
 
-    def _evidence_facts(self, declared: list[str], gates: dict[str, Any]) -> list[tuple[str, str, list[str], str]]:
+    def _evidence_facts(self, declared: list[str], gates: dict[str, Any]) -> list[tuple[str, str, list[str], str]]:  # noqa: C901
         """``(fact, verdict, value items, reason)`` per declared kind, from the gates verify ran.
 
         Accepted when the kind's producer found evidence, rejected with the gate's finding
@@ -1891,7 +1881,7 @@ class ClosureService:
         identity = (DeskConfig.load(self.desk_root).project_identity or "").strip()
         return identity if identity and identity != "unknown-project" else self.root.name
 
-    def build_closeout_graph_context(self) -> "CloseoutGraph":
+    def build_closeout_graph_context(self) -> CloseoutGraph:
         """The closeout graph context, shared by every task read inside a read snapshot."""
         snapshot = self._ops.snapshot
         if snapshot is None:
@@ -1942,7 +1932,7 @@ class ClosureService:
             points_to_commit=lambda reference: qualified.points_to_commit(reference, local),
         )
 
-    def _closeout_link_gate(
+    def _closeout_link_gate(  # noqa: C901  funcion legada compleja
         self,
         payload: dict[str, Any],
         changed_files: list[str],
@@ -2078,7 +2068,7 @@ class ClosureService:
             return any(path.stem == identifier for path in (self.desk_root / "drawer" / "issues").rglob("issue-*.md"))
         return False
 
-    def _changed_file_link_evidence(self, relative_path: str, graph_context: "CloseoutGraph") -> list[str]:
+    def _changed_file_link_evidence(self, relative_path: str, graph_context: CloseoutGraph) -> list[str]:
         evidence: list[str] = []
         path = self.root / relative_path
         if path.suffix == ".md" and self._resolved_is_under(path, self.desk_root / "atoms"):
@@ -2097,7 +2087,7 @@ class ClosureService:
                 evidence.append(f"materialization:{materialization_id}->{relative_path}")
         return self._dedupe_preserve_order(evidence)
 
-    def _directory_materialization_targets(self, graph_context: "CloseoutGraph") -> list[tuple[str, str]]:
+    def _directory_materialization_targets(self, graph_context: CloseoutGraph) -> list[tuple[str, str]]:
         """Materializations whose declared ``target_identity`` is not a graph node, with that target.
 
         The graph only makes a node of a declared target that is a file, so a directory
@@ -2145,7 +2135,7 @@ class ClosureService:
             return ""
         return _declared_target_identity(self.root / provenance_path)
 
-    def _skill_guard_test_evidence(self, relative_path: str, graph_context: "CloseoutGraph") -> list[str]:
+    def _skill_guard_test_evidence(self, relative_path: str, graph_context: CloseoutGraph) -> list[str]:
         """Evidence for a changed skill file covered by an atom-linked guard test.
 
         Skill Markdown files are not graph nodes. A changed skill file is linked
@@ -2179,7 +2169,7 @@ class ClosureService:
         return self._dedupe_preserve_order(evidence)
 
     @staticmethod
-    def _atom_linked_test_paths(graph_context: "CloseoutGraph") -> list[str]:
+    def _atom_linked_test_paths(graph_context: CloseoutGraph) -> list[str]:
         test_node_ids: set[str] = set()
         for edge in graph_context.test_link_edges():
             if edge.source_id.startswith("test_file:") and edge.target_id.startswith("atom:"):
@@ -2203,7 +2193,8 @@ class ClosureService:
         return {
             "code": "generated_artifact_missing_declared_sources",
             "path": relative_path,
-            "message": f"Rendered artifact has sibling source {sibling.name} but does not declare source_atoms or provenance.",
+            "message": f"Rendered artifact has sibling source {sibling.name} but does not declare source_atoms or "
+            f"provenance.",
         }
 
     @staticmethod
@@ -2292,7 +2283,7 @@ class ClosureService:
         return found
 
     @staticmethod
-    def _without_depends_on(text: str, task_id: str) -> str:
+    def _without_depends_on(text: str, task_id: str) -> str:  # noqa: C901  funcion legada compleja
         """``text`` without ``task_id`` in the frontmatter ``depends_on`` block list.
 
         Only the block form (``- <id>`` lines under the key) is edited; an inline list is

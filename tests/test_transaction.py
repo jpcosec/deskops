@@ -13,24 +13,23 @@ from __future__ import annotations
 
 import ast
 import hashlib
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
 from deskops import doc_access
 from deskops.cli.main import main
 from deskops.errors import DomainError
-from deskops.models import AtomDoc
 from deskops.models import TaskDoc
 from deskops.operations import DeskopsOperations
 from deskops.services.closure import ClosureService
 from tests.activation_receipts import accept_receipts
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 WRITE_MODULE_PREFIXES = ("create_", "delete_", "update_", "track_", "untrack_")
 

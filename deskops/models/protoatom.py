@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from pydantic import Field, field_validator
+
 from sldb import StructuredNLDoc
 
-from .atom import AtomTag
-from .atom import check_atom_tags
-from .atom import check_slug_id
-from .atom import domain_paths
+from .atom import AtomTag, check_atom_tags, check_slug_id, domain_paths
 
 PROTO_PREFIX = "proto-"
 
@@ -49,7 +47,8 @@ provenance: ⸢optrev•provenance⸥
     )
     typed_as: str | None = Field(
         default=None,
-        description="Model:id of the document this protoatom was typed into; when set, the protoatom is a redirect stub.",
+        description="Model:id of the document this protoatom was typed into; when set, the protoatom is a redirect "
+        "stub.",
     )
     provenance: str | None = Field(default=None, description="Optional URL or path to the source of this knowledge.")
 

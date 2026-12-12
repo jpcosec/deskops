@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 import yaml
-
-from closeout_desk import store_repo
-from closeout_desk import track_task
-from test_closeout import _git, _make_repo, _write, _write_atom, _write_board, _write_task as _write_existing_task
+from closeout_desk import store_repo, track_task
+from test_closeout import _git, _make_repo, _write, _write_atom, _write_board
+from test_closeout import _write_task as _write_existing_task
 
 
 def _write_task(root: Path, refs: list[str], files: list[str]) -> None:

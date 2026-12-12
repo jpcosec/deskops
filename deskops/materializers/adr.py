@@ -10,7 +10,8 @@ from deskops.models.adr import AtomAdrDoc
 
 
 def render_adr_markdown(payload: dict[str, Any]) -> str:
-    """Status, Date, Decision Maker, Supersedes, Context, Decision, Consequences (and Alternatives / Applies to when present)."""
+    """Status, Date, Decision Maker, Supersedes, Context, Decision, Consequences (and Alternatives / Applies to
+    when present)."""
     supersedes = [f"`{item}`" for item in payload.get("supersedes") or []]
     section = str(payload.get("superseded_section") or "").strip()
     supersedes += [f"`{item}` (section: {section})" for item in payload.get("partial_supersedes") or []]

@@ -18,16 +18,15 @@ why it was left out.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import yaml
-
 from sldb.runtime.validation import extract_model_data
 from sldb.store.graph.language.contract_hash import contract_hash
 from sldb.store.hashing import hash_fields_with_map
@@ -153,7 +152,7 @@ def _context_absolute_path(key: str, value: object) -> Path:
     return path.resolve()
 
 
-def _validate_container_keys(context: dict[str, Any], workspace_root: Path) -> dict[str, Any]:
+def _validate_container_keys(context: dict[str, Any], workspace_root: Path) -> dict[str, Any]:  # noqa: C901  legada
     """The optional container keys, validated; absent keys are left out."""
     resolved: dict[str, Any] = {}
     if "memory_limit" in context:
@@ -207,7 +206,7 @@ def _validate_container_keys(context: dict[str, Any], workspace_root: Path) -> d
     return resolved
 
 
-def validate_scion_context(context: dict[str, Any]) -> dict[str, Any]:
+def validate_scion_context(context: dict[str, Any]) -> dict[str, Any]:  # noqa: C901  funcion legada compleja
     """Validate the five-key runtime context before any template output is written.
 
     ``project`` is a non-empty Scion slug or UUID. Every other value is an
@@ -306,7 +305,7 @@ def scion_child_identity(task_path: str | Path, role: str, attempt: int = 1) -> 
     except Exception as exc:  # noqa: BLE001 - one diagnostic for an unreadable task
         raise ValueError(f"cannot read task {path}: {exc}") from exc
     contract_sha256 = task_contract_sha256(markdown)
-    digest = hashlib.sha256(f"{task_id}\0{contract_sha256}\0{role_name}".encode("utf-8")).hexdigest()[:12]
+    digest = hashlib.sha256(f"{task_id}\0{contract_sha256}\0{role_name}".encode()).hexdigest()[:12]
     prefix = {"executor": "deskops-e", "tester": "deskops-t", "specialist": "deskops-s"}[role_name]
     name = f"{prefix}-{digest}" + ("-a2" if attempt == 2 else "")
     return {
@@ -422,7 +421,7 @@ def _command_args(role_doc: dict[str, Any], profile: dict[str, Any], harness: st
     return [f"{flag}={value}" for flag, value in zip(args[::2], args[1::2], strict=True)]
 
 
-def scion_template_files(
+def scion_template_files(  # noqa: C901  funcion legada compleja
     role_doc: dict[str, Any],
     profile: dict[str, Any],
     *,
@@ -445,7 +444,8 @@ def scion_template_files(
     ``source`` is a human-readable provenance line (role path + runtime path)
     written at the top of ``scion-agent.yaml``. ``mode`` picks the
     ``agents.md``: ``executor`` (one bounded task), ``tester`` (independent
-    verification), ``specialist`` (leaves the sldb store clean) or ``coordinator`` (owns a desk); by default the selected
+    verification), ``specialist`` (leaves the sldb store clean) or ``coordinator`` (owns a desk); by default
+    the selected
     role's own name/id decides, and an explicit mode always wins.
 
     ``context`` is the optional five-key Scion runtime context. Omitted, the
@@ -678,13 +678,15 @@ def _render_coordinator_agents_md(
         "   duplicate. Skip only tasks owned elsewhere. A conflicting owner blocks that task only; unknown or\n"
         "   unavailable Scion state is recorded as a blocker.\n"
         "2. **Select and prepare one leaf.** After reconciling your own lanes, select one dependency-ready unowned\n"
-        "   leaf from Board order (the only deterministic tie-breaker). If its preflight or bundle receipt is missing,\n"
+        "   leaf from Board order (the only deterministic tie-breaker). If its preflight or bundle receipt is "
+        "missing,\n"
         "   run the existing cheap context-review CLI/ritual and adjudicate factual findings: this is routine\n"
         "   coordinator work, not a human blocker. Do not implement until the execution gates pass.\n"
         "3. **Derive identity before dispatch.** For role `executor` or `tester`, compute the child name as\n"
         "   `deskops-e-<12hex>` or `deskops-t-<12hex>`, where the 12 hex are SHA256 of\n"
         "   `task_id + NUL + contract_sha256 + NUL + role`. `contract_sha256` is the SLDB TaskDoc `__contract__`\n"
-        "   digest, not a raw file hash. Attempt 1 uses the base name; attempt 2 appends `-a2`; there is no attempt 3.\n"
+        "   digest, not a raw file hash. Attempt 1 uses the base name; attempt 2 appends `-a2`; there is no attempt "
+        "3.\n"
         "   Labels are `deskops.task_id`, `deskops.contract_sha256`, `deskops.role`, `deskops.attempt`. The runtime\n"
         "   helper `scion_child_identity(task_path, role, attempt)` returns this name and label set.\n"
         "   Copy the helper labels exactly: native values must be printable ASCII and at most 63 characters.\n"
@@ -696,14 +698,16 @@ def _render_coordinator_agents_md(
         "   proof of start. Write that intent before the native Scion start; a retry gets a new run_dir. Never\n"
         "   overwrite a previous attempt's RunDoc or evidence. One executor or tester per repository at a time.\n"
         "5. **Dispatch the executor.** Build the prompt from `deskops show task <id> --root <desk_root>`: task id and\n"
-        "   contract, repository, exact scope, validation, evidence, assigned run_dir/attempt and prohibitions. Tell the executor to run\n"
+        "   contract, repository, exact scope, validation, evidence, assigned run_dir/attempt and prohibitions. Tell "
+        "the executor to run\n"
         f"   implementation and validation from `{desk_root}`. The executor implements one bounded task and does not\n"
         "   close it. Template artifacts and evidence stay under the assigned desk runs directory, never /tmp:\n"
         "\n"
         "```bash\n"
         f"RUN_DIR={desk_root}/runs/subagents/<run>\n"
         f'deskops runtime template {executor_role} --root {source_root} --out "$RUN_DIR/scion-template" \\\n'
-        f"  --mode executor --task <task-id> --agent deskops-e-<12hex> --task-root {desk_root} --run-dir runs/subagents/<run>\n"
+        f"  --mode executor --task <task-id> --agent deskops-e-<12hex> --task-root {desk_root} --run-dir "
+        f"runs/subagents/<run>\n"
         f'scion start deskops-e-<12hex> "<task prompt>" --type {executor_type} --project {project} \\\n'
         f"  --workspace {workspace} --harness-auth {child_auth} --non-interactive \\\n"
         '  --config "$RUN_DIR/scion-template/scion-env.yaml" \\\n'
@@ -726,7 +730,8 @@ def _render_coordinator_agents_md(
         "```bash\n"
         f"TEST_RUN={desk_root}/runs/subagents/<run>-testing\n"
         f'deskops runtime template {tester_role} --root {source_root} --out "$TEST_RUN/scion-template" \\\n'
-        f"  --mode tester --task <task-id> --agent deskops-t-<12hex> --task-root {desk_root} --run-dir runs/subagents/<run>-testing\n"
+        f"  --mode tester --task <task-id> --agent deskops-t-<12hex> --task-root {desk_root} --run-dir "
+        f"runs/subagents/<run>-testing\n"
         f'scion start deskops-t-<12hex> "<test prompt>" --type {tester_type} --project {project} \\\n'
         f"  --workspace {workspace} --harness-auth {child_auth} --non-interactive \\\n"
         '  --config "$TEST_RUN/scion-template/scion-env.yaml" \\\n'
@@ -736,10 +741,12 @@ def _render_coordinator_agents_md(
         "\n"
         "7. **Close explicitly and continue.** Review the evidence and diff, then run\n"
         f"   `deskops closeout verify --task <id> --root {desk_root}` and\n"
-        f"   `deskops closeout commit --task <id> --run-dir <run> --paths <scoped implementation, evidence and review paths> --root {desk_root}`.\n"
+        f"   `deskops closeout commit --task <id> --run-dir <run> --paths <scoped implementation, evidence and "
+        f"review paths> --root {desk_root}`.\n"
         "   Never use `git add -A` or stage unrelated work. A failed tester cannot support closeout: request one\n"
         "   bounded correction and a fresh test, preserving the failure evidence, with at most two\n"
-        "   implementation/test cycles per task contract. Reconcile the phase, then reconcile ownership and select again.\n"
+        "   implementation/test cycles per task contract. Reconcile the phase, then reconcile ownership and select "
+        "again.\n"
         f"   Stop each completed child with `scion stop <name> --project {project}`. Do not push.\n"
         "\n"
         "## Bounds and human decisions\n"
@@ -923,9 +930,11 @@ def _render_agents_md(
 ) -> str:
     _workspace, desk_root, source_root, project = _example_roots(task_repo, context)
     repo_line = (
-        f"- Your task lives in the repository `{task_repo}` at `{desk_root}` (the alias is descriptive only). Write only there."
+        f"- Your task lives in the repository `{task_repo}` at `{desk_root}` (the alias is descriptive only). Write "
+        f"only there."
         if task_repo
-        else f"- Your task lives in the repository at `{desk_root}`. Write only there; the other repositories are context."
+        else f"- Your task lives in the repository at `{desk_root}`. Write only there; the other repositories are "
+        f"context."
     )
     return (
         f"# {role_name} on Scion ({harness})\n"
@@ -970,8 +979,10 @@ def _render_agents_md(
         "\n"
         "## When done\n"
         "\n"
-        "- Leave scoped implementation changes uncommitted and clearly described in `result-summary.md`; the coordinator\n"
-        "  stages the deliverable and evidence through `deskops closeout commit`. Do not commit or close the task yourself.\n"
+        "- Leave scoped implementation changes uncommitted and clearly described in `result-summary.md`; the "
+        "coordinator\n"
+        "  stages the deliverable and evidence through `deskops closeout commit`. Do not commit or close the task "
+        "yourself.\n"
         "- With the evidence written, ask to advance your task before you finish:\n"
         "\n"
         "```bash\n"
@@ -979,7 +990,8 @@ def _render_agents_md(
         "```\n"
         "\n"
         "  Run it once, right before `sciontool status task_completed`. The transition may run post-hooks the desk\n"
-        "  declared (`deskops next` lists them). If `advance` is blocked or a hook fails (it exits non-zero and the task\n"
+        "  declared (`deskops next` lists them). If `advance` is blocked or a hook fails (it exits non-zero and the "
+        "task\n"
         "  stays where it was), put that finding line in `result-summary.md` and signal\n"
         '  `sciontool status blocked "<the finding line>"` instead of `task_completed`.\n'
         "  Advancing is the only lifecycle step you take: never close the task, commit or touch other tasks.\n"
@@ -1068,8 +1080,8 @@ def record_scion_run(
     attempts and their evidence are immutable, and a new attempt gets a new
     run_dir and ``-a2`` identity.
     """
-    now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    run_dir = run_dir or f"runs/subagents/{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{_slug(task_id)}"
+    now = datetime.now(UTC).replace(microsecond=0).isoformat()
+    run_dir = run_dir or f"runs/subagents/{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{_slug(task_id)}"
     if isinstance(attempt, bool) or attempt not in (1, 2):
         raise ValueError(f"attempt must be 1 or 2, got {attempt!r}")
     slug = _slug(agent_slug)
@@ -1120,6 +1132,6 @@ def confirm_scion_dispatch(root: Path, run_dir: str) -> bool:
     payload = doc_access.read_doc(path, RunDoc)
     if payload.get("dispatch_confirmed_at"):
         return False
-    payload["dispatch_confirmed_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    payload["dispatch_confirmed_at"] = datetime.now(UTC).replace(microsecond=0).isoformat()
     doc_access.write_doc(root, path, RunDoc, payload)
     return True

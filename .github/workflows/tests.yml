@@ -43,6 +43,11 @@ jobs:
         # installed package.
         run: sldb stores build --store .sldb
 
+      - name: Ruff check and format
+        run: |
+          ruff check deskops tests
+          ruff format --check deskops tests
+
       - name: Run tests
         # -n 2: two xdist workers on the standard 16 GB GitHub runner (pyproject
         # caps the full suite at 4 workers); the serial run took over an hour.

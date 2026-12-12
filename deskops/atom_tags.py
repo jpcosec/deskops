@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 from typing import Any
 
 import yaml
-
 
 from deskops.models.atom import ATOM_TAG_PATTERN
 
@@ -75,8 +74,7 @@ def add_namespace(
     examples: list[str],
 ) -> Path:
     """Declare a new namespace, with its SKOS notes, in the desk's ``store.yaml``; returns that file."""
-    from sldb.api import DeclaredStore
-    from sldb.api import TagNamespace
+    from sldb.api import DeclaredStore, TagNamespace
 
     namespace = namespace.strip()
     if not NAMESPACE_PATTERN.fullmatch(namespace):
@@ -245,8 +243,7 @@ _SEEN = "(seen: "
 
 def declared_namespaces(store: Path) -> dict[str, Any]:
     """The namespaces the store declares, by name (``sldb.api.tag_namespaces``)."""
-    from sldb.api import TagNamespace
-    from sldb.api import tag_namespaces
+    from sldb.api import TagNamespace, tag_namespaces
 
     return {item["name"]: TagNamespace(**item) for item in tag_namespaces(store)}
 

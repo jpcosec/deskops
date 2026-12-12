@@ -1,17 +1,13 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from deskops.graph.checks import GraphMissingFinding
-from deskops.graph.checks import find_missing_snapshot_targets
+from deskops.graph.checks import GraphMissingFinding, find_missing_snapshot_targets
 from deskops.graph.paths import DERIVED_ROOT
-from deskops.graph.view import GraphView
-from deskops.graph.view import Node
-
+from deskops.graph.view import GraphView, Node
 
 REPORT_SCHEMA = "deskops_self_reflection_report_v2"
 DECISIONS_SCHEMA = "deskops_self_reflection_decisions_v1"
@@ -381,9 +377,8 @@ def _is_excluded_source_path(path: str) -> bool:
     return any(path.endswith(suffix) for suffix in EXCLUDED_SOURCE_SUFFIXES)
 
 
-def drift_check_knowledge_surfaces(root: Path) -> list[str]:
-    from deskops.graph.checks import find_atom_reference_violations
-    from deskops.graph.checks import find_missing_graph_references
+def drift_check_knowledge_surfaces(root: Path) -> list[str]:  # noqa: C901  funcion legada compleja
+    from deskops.graph.checks import find_atom_reference_violations, find_missing_graph_references
     from deskops.graph.view import project_graph_view
 
     snapshot = project_graph_view(root)

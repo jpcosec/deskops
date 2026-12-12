@@ -1,23 +1,19 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
-import re
 from typing import Any
 
-from sldb.api import registered_model
-from sldb.api import get_store_context
-from sldb.api import transaction
-from sldb.core.exceptions import SLDBStoreError, SLDBValidationError
+from sldb.api import get_store_context, registered_model, transaction
+from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
 from sldb.store.layout import project_root
 
 from deskops import doc_access
+from deskops.identity import EcosystemIdentity, find_local_store, load_repository_registry, resolve_registered_root
 from deskops.models import RepositoryDoc
-from deskops.identity import load_repository_registry, EcosystemIdentity
-from deskops.identity import find_local_store
-from deskops.identity import resolve_registered_root
 
 
 class RepoCLI:
@@ -32,12 +28,13 @@ class RepoCLI:
             return self.remove(args)
         return 1
 
-    def register(self, args: Any) -> int:
+    def register(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
         name = args.name
         path = args.path_option or args.path
         if not path:
             print(
-                "Error: repository path is required. Use 'deskops repo register <name> --path <abs>' or provide the positional path."
+                "Error: repository path is required. Use 'deskops repo register <name> --path <abs>' or provide the "
+                "positional path."
             )
             return 1
         repo_id = args.id or self._slug(name)
@@ -100,11 +97,12 @@ class RepoCLI:
             if existing_entry.repo_root is not None and resolved_repo_root == existing_entry.repo_root:
                 print(
                     "Error: Repository root "
-                    f"'{resolved_repo_root}' is already registered as '{existing_entry.id}' by {existing_entry.source_path}."
+                    f"'{resolved_repo_root}' is already registered as '{existing_entry.id}' by "
+                    f"{existing_entry.source_path}."
                 )
                 return 1
 
-        from sldb.store.io import load_models_index, load_documents_index
+        from sldb.store.io import load_documents_index, load_models_index
 
         models_idx = load_models_index(root / entry.models_index)
         docs_idx = load_documents_index(root / models_idx.documents_index)
@@ -203,7 +201,7 @@ class RepoCLI:
             try:
                 return get_store_context(args.store)
             except (SLDBStoreError, FileNotFoundError, OSError) as e:
-                raise SLDBStoreError(str(e))
+                raise SLDBStoreError(str(e)) from e
         local_store = find_local_store()
         if local_store is None:
             raise SLDBStoreError("No store found to anchor the registry.")
@@ -221,7 +219,7 @@ class RepoCLI:
 class OwnerCLI:
     """`deskops owner <path|topic>`: which registered repo owns it."""
 
-    def run(self, args: Any) -> int:
+    def run(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
         import fnmatch
 
         from deskops.identity import ecosystem_registry_dir, load_ecosystem_registry

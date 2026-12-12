@@ -6,9 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from deskops.desk_paths import ACCEPTED_SELECTOR_FORMS
-from deskops.desk_paths import resolve_selector
-from deskops.desk_paths import selector_stem
+from deskops.desk_paths import ACCEPTED_SELECTOR_FORMS, resolve_selector, selector_stem
 
 
 def _write(path: Path) -> Path:
@@ -191,7 +189,8 @@ def test_not_found_names_the_accepted_selector_forms(tmp_path: Path) -> None:
         resolve_selector(desk_root, [directory], "desk/drawer/tasks/task-missing.md", "task-*.md", "task", True)
 
     assert str(excinfo.value) == (
-        f"No task file found for selector 'desk/drawer/tasks/task-missing.md'. Accepted forms: {ACCEPTED_SELECTOR_FORMS}."
+        f"No task file found for selector 'desk/drawer/tasks/task-missing.md'. Accepted forms: "
+        f"{ACCEPTED_SELECTOR_FORMS}."
     )
     for form in ("exact id", "file name", "stem", "unique fragment", "desk/... path"):
         assert form in str(excinfo.value)

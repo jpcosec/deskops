@@ -33,10 +33,9 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
-from deskops.paths import data_path
-from deskops.paths import package_pythonpath
 from sldb.store.layout import store_exists
+
+from deskops.paths import data_path, package_pythonpath
 
 SPEC_PATH = data_path("spec", "workflows", "task_lifecycle.yaml")
 LIFECYCLE_DIR = Path("desk") / "lifecycle"
@@ -219,7 +218,7 @@ class ReadSnapshot:
     Nothing outlives the pass: the snapshot is dropped when the block closes.
     """
 
-    transitions: dict[str, list["Transition"]] = field(default_factory=dict)
+    transitions: dict[str, list[Transition]] = field(default_factory=dict)
     graph_context: Any = None
     rule_graph: Any = None
     has_rules: bool | None = None
@@ -376,9 +375,9 @@ def transition_findings(
         from sldb.api import transition_findings as sldb_transition_findings
 
         return [finding_dict(f) for f in sldb_transition_findings(_store(root), document, payload)]
+    from sldb.api import has_rules
     from sldb.api.rules.rule_graph import rule_graph
     from sldb.api.rules.rule_subjects import resolve_subject
-    from sldb.api import has_rules
     from sldb.api.rules.rules_on_transition import payload_findings
 
     if snapshot.has_rules is None:
@@ -423,7 +422,7 @@ def lifecycle_transitions(root: Path, spec: LifecycleSpec | None = None) -> list
     return [t for node in spec.rituals for t in transitions_from(root, node)]
 
 
-def take(
+def take(  # noqa: C901  funcion legada compleja
     root: Path,
     document: str | None,
     node: str,
@@ -482,7 +481,7 @@ def take(
         return _held_back(node, status, transitions, taken.findings)
     declared = {t.relation_type: t.relation_doc for t in (manual if relation is not None else transitions)}
     transition = _taken_transition(node, taken, declared.get(str(taken.relation), ""))
-    transition.hooks  # a malformed hook entry fails here, on the dry run before the write
+    _ = transition.hooks  # a malformed hook entry fails here, on the dry run before the write
     status = str(transition.sets.get("status") or status)
     if back_reason is not None:
         return TransitionResult(
@@ -593,8 +592,7 @@ def ensure_rule_model(root: Path) -> bool:
     True when it was registered now. Tracking an activation rule needs the model, and each
     ``model <= <TypeDoc>`` of a rule's subject needs the type registered, which the deskops
     models always are."""
-    from sldb.api import add_model
-    from sldb.api import is_model_registered
+    from sldb.api import add_model, is_model_registered
 
     if is_model_registered(_store(root), RULE_MODEL):
         return False
@@ -611,12 +609,9 @@ def write_lifecycle_graph(root: Path) -> list[str]:
     (``workspace.apply_desk_includes``): the lifecycle documents and the lifecycle rituals by
     their ids. Any other declared document pending is tracked too and reported in the same way.
     """
-    from sldb.api import init_relations
-    from sldb.api import is_model_registered
+    from sldb.api import init_relations, is_model_registered
 
-    from deskops.desk_seed import apply_desk_includes
-    from deskops.desk_seed import pending_desk_includes
-    from deskops.desk_seed import seed_desk
+    from deskops.desk_seed import apply_desk_includes, pending_desk_includes, seed_desk
 
     root = root.resolve()
     changes = seed_changes(root, seed_desk(root, restore_managed=True))

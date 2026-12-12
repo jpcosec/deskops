@@ -11,11 +11,10 @@ The file is never deleted: it is the trace of why the issue closed.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date
-from pathlib import Path
 import re
-from typing import Iterable
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
 
 import yaml
 
@@ -24,7 +23,6 @@ from deskops import doc_access
 # CC35b-a3: untracked surface, resolved on disk
 from deskops.desk_paths import resolve_selector
 from deskops.errors import DomainError
-
 
 _FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
 _STATUS_SECTION_RE = re.compile(r"(?m)^##[ \t]+Status[ \t]*\r?\n")

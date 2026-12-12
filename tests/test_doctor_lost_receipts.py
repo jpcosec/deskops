@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 from test_doctor_alerts import _desk, _doctor, _store_check_says
 
@@ -69,10 +69,10 @@ def test_closeout_known_only_by_its_subject_does_not_alert(tmp_path: Path, monke
 
 
 def test_a_task_closed_with_a_real_closeout_commit_leaves_no_lost_alert(lifecycle_desk: Path, capsys) -> None:
-    from deskops.cli.main import main
     from test_closeout_rules import _desk as _closeable_task
-    from test_closeout_rules import _route
-    from test_closeout_rules import _run
+    from test_closeout_rules import _route, _run
+
+    from deskops.cli.main import main
 
     root = lifecycle_desk
     task_id = _closeable_task(root)

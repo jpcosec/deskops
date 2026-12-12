@@ -1,26 +1,23 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from sldb.runtime.validation import render_model_markdown
+
+from deskops.cli.main import CLI, main
+from deskops.constants import CURRENT_DESK_FORMAT
+from deskops.desk_inspection import classify_desk
+from deskops.models import RepositoryDoc
+from tests.activation_receipts import accept_receipts
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-from deskops.cli.main import CLI
-from tests.activation_receipts import accept_receipts
-from deskops.cli.main import main
-from deskops.constants import CURRENT_DESK_FORMAT
-from deskops.models import InboxNoteDoc
-from deskops.models import RepositoryDoc
-from deskops.desk_inspection import classify_desk
-from sldb.runtime.validation import render_model_markdown
-
 
 ATOM_PAYLOAD_ARGS = [
     "--title",
@@ -1350,7 +1347,9 @@ def test_add_task_accepts_json_payload(tmp_path: Path, capsys) -> None:
         [
             "add",
             "task",
-            '{"title":"JSON task","task_type":"task.code","goal":"Drive creation from payload.","scope":"Operational runtime only.","implementation_path":"Build from an inline JSON payload.","done_when":"The task bundle can be created from JSON.","validation":["pytest"]}',
+            '{"title":"JSON task","task_type":"task.code","goal":"Drive creation from payload.","scope":"Operational '
+            'runtime only.","implementation_path":"Build from an inline JSON payload.","done_when":"The task bundle '
+            'can be created from JSON.","validation":["pytest"]}',
             "--root",
             str(tmp_path),
         ]
@@ -1589,8 +1588,9 @@ def test_edit_pill_updates_modeled_field_from_cli(tmp_path: Path, capsys) -> Non
 
 
 def _write_task_doc(path: Path, *, goal: str, status: str = "deferred") -> None:
-    from deskops.models import TaskDoc
     from sldb.runtime.validation import render_model_markdown
+
+    from deskops.models import TaskDoc
 
     path.parent.mkdir(parents=True, exist_ok=True)
     doc = TaskDoc(
@@ -1625,7 +1625,7 @@ def test_edit_task_prefers_active_task_over_drawer_task(tmp_path: Path, capsys) 
     _write_task_doc(drawer_task, goal="Original drawer goal.")
 
     edited = main(["edit", "task", "task-shadowed", "goal", "Edited active goal.", "--root", str(tmp_path)])
-    output = capsys.readouterr()
+    capsys.readouterr()
 
     assert edited == 0
     assert "Edited active goal." in active_task.read_text(encoding="utf-8")
@@ -1633,10 +1633,10 @@ def test_edit_task_prefers_active_task_over_drawer_task(tmp_path: Path, capsys) 
 
 
 def test_edit_ritual_accepts_frontmatter_id(tmp_path: Path, capsys) -> None:
-    from deskops.models import RitualDoc
     from sldb.runtime.validation import render_model_markdown
 
     from deskops import doc_access
+    from deskops.models import RitualDoc
 
     # CC35b a7: a ritual resolves by its id through the store, so the desk has one and tracks it.
     assert main(["init", str(tmp_path)]) == 0
@@ -1862,8 +1862,9 @@ def test_edit_rejects_ambiguous_artifact_selector(tmp_path: Path, capsys) -> Non
 
 
 def test_show_task_json_resolves_inherited_workflow_context(tmp_path: Path, capsys) -> None:
-    from deskops.models import TaskDoc
     from sldb.runtime.validation import render_model_markdown
+
+    from deskops.models import TaskDoc
 
     tasks_dir = tmp_path / "desk" / "tasks"
     tasks_dir.mkdir(parents=True)
@@ -2493,7 +2494,8 @@ def test_advance_task_accepts_atom_reference_as_closeout_evidence(lifecycle_desk
             "task",
             "task-advance-with-atom-evidence",
             "references",
-            f'["desk/atoms/atom-trackable-atom.md", "pytest tests/test_atom_evidence.py::test_atom_evidence", "{commit}"]',
+            f'["desk/atoms/atom-trackable-atom.md", "pytest tests/test_atom_evidence.py::test_atom_evidence", '
+            f'"{commit}"]',
             "--root",
             str(tmp_path),
         ]
@@ -2926,9 +2928,8 @@ def test_fresh_init_scaffolds_every_ritual_the_doctor_requires(tmp_path: Path, c
 
 
 def test_doctor_reports_untracked_documents_and_missing_structure(tmp_path: Path, capsys) -> None:
+
     from deskops.cli.main import main
-    import subprocess
-    import sys
 
     root = tmp_path / "project"
     root.mkdir()
@@ -2990,6 +2991,7 @@ def test_doctor_reports_invalid_documents(tmp_path: Path, capsys) -> None:
 
 def test_edit_pill_lifecycle_slots_including_drawer(tmp_path: Path, capsys) -> None:
     from sldb.runtime.validation import render_model_markdown
+
     from deskops.models.pill import PillDoc
 
     # 1. Create a pill in desk/contexts

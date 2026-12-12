@@ -1,8 +1,6 @@
-from .adr import ATOM_TYPE_MODELS
-from .adr import AtomAdrDoc
+from .adr import ATOM_TYPE_MODELS, AtomAdrDoc
 from .atom import AtomDoc
-from .base import OperationalArtifactDoc
-from .base import PrimitiveDoc
+from .base import OperationalArtifactDoc, PrimitiveDoc
 from .board import BoardDoc
 from .crossroad import CrossroadDoc
 from .faq import DeskFAQDoc
@@ -18,13 +16,15 @@ from .run import RunDoc
 from .runtime_profile import RuntimeProfileDoc
 from .step import StepDoc
 from .task import TaskDoc
-from .task_types import TaskAggregateDoc
-from .task_types import TaskCodeDoc
-from .task_types import TaskDebugDoc
-from .task_types import TaskDecisionDoc
-from .task_types import TaskDocsDoc
-from .task_types import TaskExternalDoc
-from .task_types import TaskRefactorDoc
+from .task_types import (
+    TaskAggregateDoc,
+    TaskCodeDoc,
+    TaskDebugDoc,
+    TaskDecisionDoc,
+    TaskDocsDoc,
+    TaskExternalDoc,
+    TaskRefactorDoc,
+)
 
 __all__ = [
     "ATOM_TYPE_MODELS",

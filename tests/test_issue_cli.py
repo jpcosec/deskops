@@ -9,7 +9,6 @@ import pytest
 
 from deskops.cli.main import main
 
-
 FRONTMATTER_ISSUE = """---
 id: issue-frontmatter
 status: open

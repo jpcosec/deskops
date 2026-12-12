@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 from sldb.api import get_store_context
 from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import extract_model_data
-from sldb.store.layout import project_root
-from sldb.store.layout import store_exists
+from sldb.store.layout import project_root, store_exists
 
 from deskops.config import DeskConfig
 from deskops.models import RepositoryDoc
@@ -136,7 +135,7 @@ class EcosystemIdentity:
         self.registry_dir = self.registry_desk_root / "registry"
         self.entries = load_repository_registry(self.registry_desk_root, self.ecosystem_root)
 
-    def what_repository_am_i_in(
+    def what_repository_am_i_in(  # noqa: C901  funcion legada compleja
         self,
         repo_root: Path,
         *,
@@ -180,7 +179,8 @@ class EcosystemIdentity:
             if not matches and allow_unregistered:
                 if entry_by_root is not None:
                     raise SLDBStoreError(
-                        f"Desk config project_identity '{config_identity}' disagrees with registry root match '{entry_by_root.id}' for '{repo_root}'."
+                        f"Desk config project_identity '{config_identity}' disagrees with registry root match "
+                        f"'{entry_by_root.id}' for '{repo_root}'."
                     )
                 return config_identity
             repo_by_id = resolve_registered_repo(self.entries, config_identity, registry_dir=self.registry_dir)
@@ -188,7 +188,8 @@ class EcosystemIdentity:
                 raise SLDBStoreError(_unregistered_current_repo_message(repo_root, registry_dir=self.registry_dir))
             if repo_by_id.id != entry_by_root.id:
                 raise SLDBStoreError(
-                    f"Desk config project_identity '{config_identity}' disagrees with registry root match '{entry_by_root.id}' for '{repo_root}'."
+                    f"Desk config project_identity '{config_identity}' disagrees with registry root match "
+                    f"'{entry_by_root.id}' for '{repo_root}'."
                 )
             return config_identity
         else:
@@ -198,7 +199,8 @@ class EcosystemIdentity:
                 return None
             if config_identity != UNKNOWN_PROJECT_IDENTITY and config_identity != entry_by_root.id:
                 raise SLDBStoreError(
-                    f"Desk config project_identity '{config_identity}' disagrees with registry id '{entry_by_root.id}' for '{entry_by_root.repo_root}'."
+                    f"Desk config project_identity '{config_identity}' disagrees with registry id "
+                    f"'{entry_by_root.id}' for '{entry_by_root.repo_root}'."
                 )
             return entry_by_root.id
 
@@ -237,13 +239,13 @@ def find_registered_desk(repo_id: str, store_arg: str | None = None) -> Path:
     """
     try:
         desk_root = EcosystemIdentity(store_arg).how_do_i_find_another(repo_id)
-    except SLDBStoreError:
+    except SLDBStoreError as exc:
         if store_arg:
             raise
         # No local store to anchor a local registry: the ecosystem registry alone answers.
         entry = _ecosystem_entry(repo_id, [], None)
         if entry.desk_root is None:
-            raise SLDBStoreError(f"Repository id '{repo_id}' has no registered root path.")
+            raise SLDBStoreError(f"Repository id '{repo_id}' has no registered root path.") from exc
         desk_root = entry.desk_root.resolve()
     if not desk_root.parent.is_dir():
         raise SLDBStoreError(

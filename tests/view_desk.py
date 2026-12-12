@@ -122,10 +122,11 @@ def install_views(root: Path) -> list[str]:
     The real desks reach them through a link to the deskops store (b2); sldb's ``run_view``
     does not resolve a ViewDoc of a linked store yet (H9), so the tests track a copy locally.
     The copy is made through sldb (``add_model`` + ``create_document``), never by hand."""
-    from sldb import api
     from sldb.core.exceptions import SLDBModelError
     from sldb.models.notation.view_doc import ViewDoc
     from sldb.runtime.validation import extract_model_data
+
+    from sldb import api
 
     store = root / ".sldb"
     try:

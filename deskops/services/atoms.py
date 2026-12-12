@@ -8,28 +8,20 @@ block so a failure restores the original files and store entries.
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass
-from dataclasses import field
 import hashlib
-from pathlib import Path
 import re
 import subprocess
-from typing import Any
-from typing import TYPE_CHECKING
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
 from deskops import doc_access
-from deskops.atom_tags import axis_folder
-from deskops.atom_tags import axis_values
-from deskops.atom_tags import folder_axis_value
-from deskops.atom_tags import tag_findings
+from deskops.atom_tags import axis_folder, axis_values, folder_axis_value, tag_findings
 from deskops.doc_access import DocumentRecord
-from deskops.models import AtomDoc
-from deskops.models import PillDoc
-from deskops.models.validation import check_document
-from deskops.models.validation import validated
-from deskops.services.references import referrers_of
-from deskops.services.references import rewrite_referrers
+from deskops.models import AtomDoc, PillDoc
+from deskops.models.validation import check_document, validated
+from deskops.services.references import referrers_of, rewrite_referrers
 
 if TYPE_CHECKING:
     from deskops.operations import DeskopsOperations
@@ -161,7 +153,7 @@ def scan_citations(root: Path) -> list[AtomCitation]:
 
 def citation_doc_name(path: str, atom_id: str) -> str:
     """The RelationDoc name of one (file, atom) citation: stable across runs."""
-    digest = hashlib.sha1(f"{path}\0{atom_id}".encode("utf-8")).hexdigest()[:12]
+    digest = hashlib.sha1(f"{path}\0{atom_id}".encode()).hexdigest()[:12]
     return f"cite-{digest}"
 
 
@@ -206,7 +198,7 @@ def _atom_stems(root: Path, atoms_dir: Path) -> frozenset[str]:
 
 
 class AtomsService:
-    def __init__(self, root: Path, operations: "DeskopsOperations") -> None:
+    def __init__(self, root: Path, operations: DeskopsOperations) -> None:
         self._ops = operations
         self.root = operations.root
         self.desk_root = operations.desk_root
@@ -240,7 +232,7 @@ class AtomsService:
     def _resolve_artifact_selector_multi(self, artifact_id: str, directories: list[Path], selector: str) -> Path:
         return doc_access.resolve_artifact_selector_multi(self.root, artifact_id, directories, selector)
 
-    def list_atoms(
+    def list_atoms(  # noqa: C901  funcion legada compleja
         self,
         axis_value: str | None = None,
         conv: str | None = None,
@@ -397,7 +389,8 @@ class AtomsService:
         if inbound_references and not force:
             refs = "; ".join(inbound_references)
             raise ValueError(
-                f"Refusing to delete {atom_id}; inbound references found: {refs}. Re-run with --force to delete without rewriting references."
+                f"Refusing to delete {atom_id}; inbound references found: {refs}. Re-run with --force to delete "
+                f"without rewriting references."
             )
         untracked = doc_access.index_entry(self.root, path) is not None
         doc_access.delete_doc(self.root, path)
@@ -557,7 +550,8 @@ class AtomsService:
         source_field = field_map.get(five_wh_one_plus)
         if source_field is None:
             raise ValueError(
-                "Atom create from pill only supports questions that map directly to pill sections: what, why, how, how_not, when, where."
+                "Atom create from pill only supports questions that map directly to pill sections: what, why, how, "
+                "how_not, when, where."
             )
         directories = [self.desk_root / "contexts", self.desk_root / "drawer" / "pills"]
         pill_path = self._resolve_artifact_selector_multi("artifact.pill", directories, pill_selector)
@@ -605,21 +599,25 @@ class AtomsService:
         ]
         if not findings:
             raise FileNotFoundError(
-                f"Graph finding not found for selector {finding_selector}. Run 'deskops graph missing --root {self.root}' to inspect available findings."
+                f"Graph finding not found for selector {finding_selector}. Run 'deskops graph missing --root "
+                f"{self.root}' to inspect available findings."
             )
         if len(findings) > 1:
             kinds = ", ".join(sorted({finding.kind for finding in findings}))
             raise ValueError(
-                f"Graph finding selector {finding_selector} matched multiple findings ({kinds}). Narrow the graph input so one finding remains."
+                f"Graph finding selector {finding_selector} matched multiple findings ({kinds}). Narrow the graph "
+                f"input so one finding remains."
             )
         finding = findings[0]
         provenance = self._compose_exact_provenance(finding.provenance_path, finding.provenance_locator)
         if provenance is None:
             raise ValueError(
-                f"Graph finding {finding_selector} does not expose a resolvable provenance path; exact-source atom creation is blocked."
+                f"Graph finding {finding_selector} does not expose a resolvable provenance path; exact-source atom "
+                f"creation is blocked."
             )
         answer_lines = [
-            f"Graph finding `{finding.kind}` records a missing reference from `{finding.source_id}` to `{finding.target_id}`.",
+            f"Graph finding `{finding.kind}` records a missing reference from `{finding.source_id}` to "
+            f"`{finding.target_id}`.",
             "",
             f"- Reason: {finding.reason}",
         ]
@@ -749,8 +747,10 @@ class AtomsService:
 
     def _render_atom_merge_redirect_answer(self, source_id: str, target_id: str) -> str:
         return (
-            f"This atom has been merged into atom:{target_id}. Use atom:{target_id} instead of expanding atom:{source_id} further.\n\n"
-            "The original atom is intentionally kept as a redirect stub so the old id remains traceable after inbound references are reconciled."
+            f"This atom has been merged into atom:{target_id}. Use atom:{target_id} instead of expanding "
+            f"atom:{source_id} further.\n\n"
+            "The original atom is intentionally kept as a redirect stub so the old id remains traceable after "
+            "inbound references are reconciled."
         )
 
     def _validate_atom_path(self, path: Path, namespace_errors: list[str] | None = None) -> AtomValidationRecord:
@@ -853,8 +853,7 @@ class AtomsService:
     def _write_citations(self, report: AtomCitationReport, wanted: set[tuple[str, str]]) -> None:
         if not doc_access.has_store(self.root):
             raise ValueError("--write needs the desk's sldb store; run 'deskops init' first.")
-        from sldb.api import edge_node
-        from sldb.api import relation_type_node_id
+        from sldb.api import edge_node, relation_type_node_id
         from sldb.models.relation_doc import RelationDoc
         from sldb.models.relation_type_doc import RelationTypeDoc
 

@@ -5,10 +5,8 @@ from typing import Any
 
 from deskops.bootstrap import SLDBBootstrap
 from deskops.desk_inspection import ensure_target_directory
-from deskops.project_identity import IDENTITY_SLUG
-from deskops.project_identity import read_project_identity
 from deskops.desk_seed import seed_desk
-from deskops.project_identity import set_project_identity
+from deskops.project_identity import IDENTITY_SLUG, read_project_identity, set_project_identity
 
 
 class AboutCLI:
@@ -25,7 +23,7 @@ class BootstrapCLI:
 
 
 class InitCLI:
-    def run(self, args: Any) -> int:
+    def run(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
         target_path = Path(args.path).resolve()
         ok, error = ensure_target_directory(target_path)
         if not ok:

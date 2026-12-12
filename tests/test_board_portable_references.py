@@ -3,8 +3,8 @@
 Source atom: atom-board-context-uses-portable-document-names.
 """
 
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 from sldb.api import (
     add_model,

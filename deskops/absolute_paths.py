@@ -22,10 +22,10 @@ Rules (task-doctor-detecta-rutas-absolutas):
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import os
-from pathlib import Path, PurePosixPath
 import re
+from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
