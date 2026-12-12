@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T05:28:50Z'
+  at: '2026-12-12T05:48:43Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -51,7 +51,6 @@ tasks:
 - desk/tasks/task-e4-rediseno-del-testing-suite-nueva-por-capa-guardas-de-arquitectura-escenarios-del-workflow-y-tests.md
 - desk/tasks/task-una-parada-pedida-por-el-despacho-sigterm-exit-255-queda-como-detenida-y-no-como-falla.md
 - desk/tasks/task-integrate-por-lote-una-sola-integracion-por-desk-con-todo-lo-cerrado-pendiente-un-tip-una-suite-un-g.md
-- desk/tasks/task-el-reap-integra-la-rama-de-un-ejecutor-de-la-tarea-aunque-scion-ya-no-liste-al-agente.md
 - desk/tasks/task-closeout-encola-un-solo-integrate-cuando-cierra-la-ultima-tarea-de-la-fase.md
 - desk/tasks/task-deskops-view-board-muestra-las-fases-del-dag-con-sus-tareas-y-su-estado.md
 - desk/tasks/task-deskops-list-tasks-y-deskops-next-filtran-por-maquina-con-host-y-la-salida-muestra-el-host.md
@@ -147,7 +146,6 @@ _Generated from the task references above._
 - E4 Testing: guardas de arquitectura, tests de lo que mutó antes del CI, retiro de la suite vieja y suite liviana [draft] - Todas las subtareas de E4 cerradas.
 - Una parada pedida por el despacho (SIGTERM, exit 255) queda como detenida y no como falla [draft] - Cuando el despacho o la cola detienen un agente y scion informa exit 255 con crash=false, el job y el RunDoc quedan como stopped, no failed, y no cuentan como intento fallido.
 - integrate por fase: la unidad de integracion es la fase del Board (una suite, un grafo, un store y un push por fase) [draft] - deskops integrate --phase <fase> integra de una vez todas las tareas cerradas de esa fase del Board: un tip, una suite completa, una comprobacion de grafo y de store, un push y el commit de cierre de fase de ritual-phase. Una tarea sin fase se integra como fase de una sola tarea (--task sigue andando).
-- El reap integra la rama de un ejecutor de la tarea aunque scion ya no liste al agente [draft] - Que reap integre toda rama deskops/<ejecutor> de la tarea con commits fuera de la base aunque el agente ya no exista, y encole el tester como hoy.
 - closeout encola un solo integrate cuando cierra la ultima tarea de la fase [draft] - Al cerrar una tarea que pertenece a una fase del Board: si quedan tareas abiertas en la fase no se encola nada; si era la ultima se encola un solo trabajo integrate --phase, sin duplicar uno pendiente. Una tarea sin fase encola su integrate como hoy.
 - deskops view board muestra las fases del DAG con sus tareas y su estado [draft] - deskops view board (texto y json) lista cada fase con sus tareas y el estado de cada una, y si la fase esta completa.
 - deskops list tasks y deskops next filtran por máquina con --host y la salida muestra el host [draft] - `deskops list tasks --host <valor>` lista solo las tareas con tag host:<valor> (--host none, las que no tienen), la salida de texto agrega el host de cada tarea (o «-») y la json un campo host; `deskops next` sin task_id acepta --host y elige solo entre tareas de ese host. Sin --host, lo mismo que hoy más la columna.
