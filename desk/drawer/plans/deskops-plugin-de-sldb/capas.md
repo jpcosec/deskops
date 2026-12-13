@@ -242,6 +242,18 @@ Las rutas públicas que otros repos importan (`deskops.doc_access`, `deskops.lif
 - **D5** — `integrate`: (a) chequeo de grafo inyectado, o (b) orquestación en `operations` y efectos en `runtime` [recomendada si se acepta el alcance].
 - **D6** — Menores: (a) sede de `scan_citations` (git ls-files) si no se acepta el adaptador de R1; (b) sede de `ARTIFACT_MODELS` para romper el ciclo de R4. Y dentro de D-CLOSURE, si `verify`/recibos que escriben son `core` u `ops`.
 - **D-CLOSURE** — Sede del glue de cierre y de review: (A) `core` con protocolos inyectados, o (B) `operations` componiendo `core`+`runtime` [recomendada a mediano plazo].
+## Decisiones adoptadas para ejecutar E1 (2026-12-13)
+
+JP autorizó E1. Para no frenarlo, el coordinador adopta la opción recomendada de cada decisión pendiente; JP puede revertir cualquiera y E1 se ajusta en el paquete que toque.
+
+- **D1:** (a) protocolos en `core` que implementa `operations`.
+- **D2:** (a) protocolo `DeskSeeder` en `core`, inyectado.
+- **D3:** `identity` se mueve a `core` (R5).
+- **D4:** (a) `prompt_factory` inyectado en `dispatch`.
+- **D5:** (b) la orquestación de `integrate` va en `operations` y sus efectos en `runtime`.
+- **D6:** (a) `scan_citations` detrás del adaptador de R1; (b) `ARTIFACT_MODELS` en `core` para romper el ciclo de R4.
+- **D-CLOSURE:** (B) el glue de cierre y de review va en `operations`, componiendo `core` y `runtime`; primero el paso seguro que no toca `_close`.
+
 ## Qué no decide este mapa
 - Si `cli/commands/*` sobrevive como surface: eso lo decide E2 (CLI generado). Este mapa solo dice qué debe dejar de importar.
 - Qué se borra porque sldb ya lo hace: eso es E3. Este mapa solo pone cada cosa en su capa para que E3 la encuentre.
