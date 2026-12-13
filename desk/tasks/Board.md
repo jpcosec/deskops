@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T02:17:45Z'
+  at: '2026-12-13T03:29:01Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -38,8 +38,8 @@ tasks:
 - desk/tasks/task-e4-rediseno-del-testing-suite-nueva-por-capa-guardas-de-arquitectura-escenarios-del-workflow-y-tests.md
 - desk/tasks/task-closeout-encola-un-solo-integrate-cuando-cierra-la-ultima-tarea-de-la-fase.md
 - desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
-- desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md
 - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
+- desk/tasks/task-al-cerrar-una-tarea-se-borran-sus-reviewdoc-en-el-mismo-commit-de-cierre-y-una-pasada-unica-borra-lo.md
 # List of pill-xxx paths
 pills:
 - pill-001-task-closure-commit
@@ -110,5 +110,5 @@ _Generated from the task references above._
 - E4 Testing: guardas de arquitectura, tests de lo que mutó antes del CI, retiro de la suite vieja y suite liviana [draft] - Todas las subtareas de E4 cerradas.
 - closeout encola un solo integrate cuando cierra la ultima tarea de la fase [draft] - Al cerrar una tarea que pertenece a una fase del Board: si quedan tareas abiertas en la fase no se encola nada; si era la ultima se encola un solo trabajo integrate --phase, sin duplicar uno pendiente. Una tarea sin fase encola su integrate como hoy.
 - Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
-- Borrar las referencias de ReviewDoc a tareas que ya no existen en el desk de deskops [draft] - Las aristas subject y references rotas salen de desk/reviews/ y de las tareas que las citan, usando la CLI de deskops, y `sldb edges unresolved` deja de listarlas en este checkout.
 - Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
+- Al cerrar una tarea se borran sus ReviewDoc en el mismo commit de cierre, y una pasada única borra los de tareas ya cerradas [draft] - closeout (commit, resolved-by, supersede, retire) borra del desk y del store los ReviewDoc cuyo subject es la tarea que cierra, en el mismo commit de cierre, después de que la regla de cierre los leyó; y una pasada única (comando existente o deskops desk update --apply) borra los ReviewDoc cuyo subject ya no existe.
