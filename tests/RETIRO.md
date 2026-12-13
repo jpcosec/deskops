@@ -1,6 +1,6 @@
 # Retiro de la suite vieja — inventario
 
-Inventario de los 102 archivos `tests/test_*.py` de la suite vieja, fila por fila
+Inventario de los 99 archivos `tests/test_*.py` de la suite vieja, fila por fila
 (tarea «La suite vieja se retira a medida que cada módulo se muda a su capa»). La suite
 nueva vive en `tests/core/`, `tests/ops/`, `tests/runtime/`, `tests/operations/`,
 `tests/surfaces/` (reservada, E2),
@@ -45,7 +45,11 @@ Cuarto tramo (t153): los archivos `mantener` de una sola capa se mudan intactos 
 carpeta de su capa (consecuencia: la raíz baja de 124 a 120 con ops a 116 con runtime —`test_reap_orphan_branch.py` queda anotado sin mudar— a 114 con operations y a 102 con core —quedan anotados sin mudar los que el ban de
 subprocesos de `tests/core` rompe (ver comentarios en sus filas)—; ver cada commit).
 
-Conteo: mantener 92, candidato 0,
+Quinto tramo (t155): los archivos sin capa (`—`) que prueban la CLI como caja negra
+(subproceso `deskops ...`) se mudan intactos a `tests/acceptance/` (la raíz baja de 102
+a 99); los que vigilan documentos o la coherencia del repo siguen a `tests/arquitectura/`.
+
+Conteo: mantener 89, candidato 0,
 implementacion 5, soporte 5.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -55,7 +59,6 @@ nuevo que lo reemplaza.
 
 | Archivo | Capas que ejercita | Importado por | Veredicto | Condición de retiro |
 |---|---|---|---|---|
-| `tests/test_add_task_from_drawer.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_adr_artifact.py` | core, operations, surfaces, ops | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_agents_md.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_ascii_ids.py` | core, runtime, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
@@ -105,7 +108,6 @@ nuevo que lo reemplaza.
 | `tests/test_federated_models.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_foreign_suites.py` | operations, testing | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_frontmatter_una_fuente.py` | core, runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_global_store_isolation.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_cli.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_declared_edges.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_snapshot.py` | ops | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
@@ -129,8 +131,7 @@ nuevo que lo reemplaza.
 | `tests/test_package_declaration.py` | core, ops | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_packaging.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_promotion_nesting.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_queue.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_queue_cli.py` | core | — | mantener | no se muda intacto en t153: importa `_cli`/`_configure`/`_sh` de `tests/test_queue.py` (suite vieja) y spawnea la CLI; en `tests/core` el ban sin subprocesos lo rompe y mudarlo exige extraer el helper y reescribirlo en proceso |
+| `tests/test_queue_cli.py` | core | — | mantener | no se muda intacto en t153: importa `_cli`/`_configure`/`_sh` de `tests/acceptance/test_queue.py` (mudado en t155) y spawnea la CLI; en `tests/core` el ban sin subprocesos lo rompe y mudarlo exige extraer el helper y reescribirlo en proceso |
 | `tests/test_reap_orphan_branch.py` | runtime | — | mantener | no se muda intacto en t153: importa `env` y helpers de `tests/test_dispatch.py` (suite vieja); mudarlo exige extraerlos a un módulo de soporte (reescritura), no solo rutas |
 | `tests/test_registry_robustness.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_repo_identity.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |

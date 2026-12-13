@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from deskops.core.config import DeskConfig
-from tests.test_queue import _cli, _configure, _sh
+from tests.acceptance.test_queue import _cli, _configure, _sh
 
 ROOT = Path(__file__).resolve().parents[1]
 
