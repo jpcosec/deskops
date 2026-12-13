@@ -1661,9 +1661,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskDecisionDoc
-  paths:
-  - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
 graph_backend: networkx
 policy: {}
 project_graph:
