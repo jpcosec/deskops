@@ -348,7 +348,7 @@ def test_an_agent_left_in_error_phase_is_deleted_and_does_not_spend_the_attempt(
 
 def test_a_failed_launch_after_another_commit_commits_the_rundoc_removal(env: Env, monkeypatch) -> None:
     """When HEAD moved past the RunDoc commit, the undo is a new commit, never a reset of foreign work."""
-    from deskops import dispatch
+    from deskops.runtime import dispatch
 
     root = env.root
     _committed_desk(env)
@@ -487,7 +487,7 @@ def test_reap_crash_exit_255_still_fails(env: Env) -> None:
 
 @pytest.mark.parametrize("reason", ["max_turns", "max_duration"])
 def test_reap_limits_exceeded_records_and_prints_the_reason(env: Env, tmp_path: Path, reason: str) -> None:
-    from deskops.dispatch import _limits_reason_from_log
+    from deskops.runtime.dispatch import _limits_reason_from_log
 
     assert _limits_reason_from_log(f"noise\n[LIMITS_EXCEEDED] stopped: {reason}\n") == reason
     name = _start_executor(env)
@@ -520,7 +520,7 @@ def test_reap_limits_exceeded_records_and_prints_the_reason(env: Env, tmp_path: 
 
 
 def test_reap_limits_exceeded_without_a_cause_in_the_log(env: Env, tmp_path: Path) -> None:
-    from deskops.dispatch import _limits_reason_from_log
+    from deskops.runtime.dispatch import _limits_reason_from_log
 
     assert _limits_reason_from_log("working\nno cause here\n") == ""
     assert (
@@ -871,7 +871,7 @@ def test_start_commits_the_rundoc_so_reap_brings_an_executor_commit_touching_the
 
 
 def test_start_commits_the_run_md_with_the_rundoc_and_the_store_gate_passes(env: Env) -> None:
-    from deskops.integrate import _collect_paths
+    from deskops.runtime.integrate import _collect_paths
 
     _git(env.root, "add", ".sldb", "desk", "sldb")
     _git(env.root, "commit", "-q", "-m", "desk")
@@ -963,7 +963,7 @@ def test_reap_brings_the_commit_made_on_top_of_a_run_commit_made_in_main(env: En
 
 
 def test_reap_keeps_the_branch_when_no_commit_is_counted_but_the_tip_is_not_in_main(env: Env, monkeypatch) -> None:
-    from deskops import dispatch
+    from deskops.runtime import dispatch
 
     name = _start_executor(env)
     worktree = env.root / ".worktrees" / name
@@ -1076,7 +1076,7 @@ def test_prompt_sets_pytest_basetemp_in_container_tmp(env: Env, role: str) -> No
 
 
 def _reap_in_process(env: Env, monkeypatch, scion_tmp: Path) -> int:
-    from deskops import dispatch
+    from deskops.runtime import dispatch
 
     for key in ("PATH", "FAKE_SCION_LOG", "FAKE_SCION_LIST"):
         monkeypatch.setenv(key, env.env[key])
@@ -1138,7 +1138,7 @@ def test_reap_enqueues_the_tester_after_integrating_the_executor(env: Env) -> No
 
 def test_reap_does_not_duplicate_a_pending_tester(env: Env) -> None:
     _declare_tester_job(env)
-    from deskops import queue
+    from deskops.runtime import queue
 
     queue.enqueue(env.root, "dispatch-tester", TASK, "execution->testing")
     name = _start_executor(env)

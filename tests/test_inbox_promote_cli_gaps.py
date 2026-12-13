@@ -207,7 +207,7 @@ def _authored_task_argv(tmp_path: Path, *extra: str) -> list[str]:
 def _task_doc(tmp_path: Path, task_id: str) -> dict:
     from sldb.runtime.validation import extract_model_data
 
-    from deskops.models import TaskDoc
+    from deskops.core.models import TaskDoc
 
     return extract_model_data(TaskDoc, (tmp_path / "desk" / "tasks" / f"{task_id}.md").read_text(encoding="utf-8"))
 

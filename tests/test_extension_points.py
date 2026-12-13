@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import importlib
 
-from deskops import models
-from deskops.bootstrap import MODEL_REFS
 from deskops.cli.registry import command_registry
+from deskops.core import models
 from deskops.operations import ARTIFACT_MODELS, ARTIFACT_PATHS, ARTIFACT_SUBJECTS
+from deskops.ops.bootstrap import MODEL_REFS
 from sldb import StructuredNLDoc
 
 TASK_ARTIFACT = "artifact.task"

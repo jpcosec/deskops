@@ -20,7 +20,7 @@ from pathlib import Path
 
 from sldb.runtime.validation import render_model_markdown
 
-from deskops.models import RepositoryDoc
+from deskops.core.models import RepositoryDoc
 
 ROOT = Path(__file__).resolve().parents[1]
 # The CLI subprocess imports this checkout (and the sldb conftest put on sys.path), not

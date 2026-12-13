@@ -22,10 +22,10 @@ import pytest
 from sldb.cli import main as sldb_main
 
 from deskops.cli.main import main
-from deskops.desk_seed import desk_seed_text
-from deskops.doctor_findings import seed_drift
-from deskops.lifecycle import LifecycleSeedOutOfDate, Transition, _check_against_package
+from deskops.core.lifecycle import LifecycleSeedOutOfDate, Transition, _check_against_package
 from deskops.operations import DeskopsOperations
+from deskops.ops.desk_seed import desk_seed_text
+from deskops.ops.doctor_findings import seed_drift
 
 ROOT = Path(__file__).resolve().parents[1]
 

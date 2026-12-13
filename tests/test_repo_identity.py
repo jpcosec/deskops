@@ -8,8 +8,8 @@ from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import render_model_markdown
 
 from deskops.cli.main import main
-from deskops.identity import EcosystemIdentity, load_repository_registry, resolve_store_context
-from deskops.models import RepositoryDoc
+from deskops.core.identity import EcosystemIdentity, load_repository_registry, resolve_store_context
+from deskops.core.models import RepositoryDoc
 
 
 def _write_repo_doc(
@@ -47,7 +47,7 @@ def test_repo_identity_resolver_returns_single_registered_match(
     _write_repo_doc(registry_dir, repo_id="sender-repo", repo_path="sender-repo", name="Sender Repo")
 
     store_path = tmp_path / ".sldb"
-    monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, tmp_path))
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, tmp_path))
 
     assert EcosystemIdentity(str(store_path)).how_do_i_find_another("sender-repo") == (repo_root / "desk").resolve()
     assert (
@@ -86,7 +86,7 @@ def test_repo_whoami_prints_canonical_identity(
     _write_repo_doc(registry_dir, repo_id="deskops-child", repo_path=".")
 
     store_path = repo_root / ".sldb"
-    monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, repo_root))
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, repo_root))
 
     result = main(["repo", "whoami", "--root", str(repo_root), "--store", str(store_path)])
 
@@ -109,7 +109,7 @@ def test_repo_local_desk_without_a_registry_is_its_own_authority(
 
     store_path = repo_root / ".sldb"
     store_path.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, repo_root))
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, repo_root))
 
     assert (
         EcosystemIdentity(str(store_path)).what_repository_am_i_in(repo_root, require_registry_match=True)
@@ -131,7 +131,7 @@ def test_a_registry_that_lacks_the_repo_still_fails(tmp_path: Path, monkeypatch:
     _write_config(repo_root, "repo-local")
     store_path = repo_root / ".sldb"
     store_path.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, tmp_path))
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, tmp_path))
 
     with pytest.raises(SLDBStoreError, match="not found in registry"):
         EcosystemIdentity(str(store_path)).what_repository_am_i_in(repo_root, require_registry_match=True)

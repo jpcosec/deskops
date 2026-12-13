@@ -7,7 +7,7 @@ from sldb.api import track_document_file
 from sldb.runtime.validation import render_model_markdown
 
 from deskops.cli.main import main
-from deskops.models import RoleDoc
+from deskops.core.models import RoleDoc
 
 
 def _git(root: Path, *args: str) -> str:

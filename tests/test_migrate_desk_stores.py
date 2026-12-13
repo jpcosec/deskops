@@ -150,7 +150,7 @@ def test_changed_contract_plans_a_model_update_and_desk_update(tmp_path: Path) -
 def test_unchanged_contract_skips_the_model_update(tmp_path: Path) -> None:
     from sldb.store.hashing import hash_model_contract
 
-    from deskops.models import TaskDoc
+    from deskops.core.models import TaskDoc
 
     repo = tmp_path / "repo"
     _git_init(repo)

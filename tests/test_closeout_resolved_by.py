@@ -12,8 +12,8 @@ import pytest
 import yaml
 
 from deskops.cli.main import main
+from deskops.core.closure import ClosureService
 from deskops.operations import DeskopsOperations
-from deskops.services.closure import ClosureService
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -434,8 +434,8 @@ def test_resolved_by_closes_a_task_the_model_rejects_like_a_valid_one(
     does: the tests gate uses its declared files, and the closing commit, its trailers, the
     board, and the index entry equal those of a valid task (no store)."""
     files = ["pkg/thing.py", "checks/check_thing.py"]
-    from deskops import doc_access
-    from deskops.models import TaskDoc
+    from deskops.core import doc_access
+    from deskops.core.models import TaskDoc
 
     invalid = _make_repo(tmp_path / "invalid", _incoherent_task(files))
     with pytest.raises(Exception, match="lifecycle is inconsistent"):
@@ -471,7 +471,7 @@ def test_resolved_by_closes_a_task_the_model_rejects_like_a_valid_one(
 def _register(registry_dir: Path, repo_id: str, repo_path: str) -> None:
     from sldb.runtime.validation import render_model_markdown
 
-    from deskops.models import RepositoryDoc
+    from deskops.core.models import RepositoryDoc
 
     payload = {
         "id": repo_id,

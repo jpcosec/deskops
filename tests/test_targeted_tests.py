@@ -49,7 +49,7 @@ def sandbox(tmp_path: Path) -> Path:
 
 
 def test_changed_module_selects_only_its_tests(sandbox: Path) -> None:
-    from deskops.services.targeted_tests import changed_files, select_tests
+    from deskops.ops.targeted_tests import changed_files, select_tests
 
     (sandbox / "pkg" / "mod.py").write_text("VALUE = 1  # changed\n", encoding="utf-8")
 
@@ -63,7 +63,7 @@ def test_changed_module_selects_only_its_tests(sandbox: Path) -> None:
 
 
 def test_untracked_files_from_status_are_included(sandbox: Path) -> None:
-    from deskops.services.targeted_tests import changed_files, select_tests
+    from deskops.ops.targeted_tests import changed_files, select_tests
 
     (sandbox / "tests" / "test_new.py").write_text(
         "from pkg.mod import VALUE\n\n\ndef test_new() -> None:\n    assert VALUE == 1\n", encoding="utf-8"
@@ -75,7 +75,7 @@ def test_untracked_files_from_status_are_included(sandbox: Path) -> None:
 
 
 def test_committed_change_against_base_is_included(sandbox: Path) -> None:
-    from deskops.services.targeted_tests import changed_files, select_tests
+    from deskops.ops.targeted_tests import changed_files, select_tests
 
     (sandbox / "pkg" / "other.py").write_text("VALUE = 2  # changed\n", encoding="utf-8")
     _git(sandbox, "add", "-A")
@@ -89,7 +89,7 @@ def test_committed_change_against_base_is_included(sandbox: Path) -> None:
 def test_relative_and_nested_imports_cover_changed_modules(sandbox: Path) -> None:
     from sldb.code.runtime import available
 
-    from deskops.services.targeted_tests import select_tests
+    from deskops.ops.targeted_tests import select_tests
 
     if not available():
         pytest.skip("sldb's [code] grammar (tree-sitter-python) is not installed: code_facts gives no imports")
@@ -107,14 +107,14 @@ def test_relative_and_nested_imports_cover_changed_modules(sandbox: Path) -> Non
 
 
 def test_path_mention_maps_a_non_code_change(sandbox: Path) -> None:
-    from deskops.services.targeted_tests import select_tests
+    from deskops.ops.targeted_tests import select_tests
 
     selection = select_tests(sandbox, ["docs/guide.md"])
     assert selection.selected == ["tests/test_refs.py"]
 
 
 def test_conftest_change_selects_the_whole_suite(sandbox: Path) -> None:
-    from deskops.services.targeted_tests import select_tests
+    from deskops.ops.targeted_tests import select_tests
 
     (sandbox / "tests" / "conftest.py").write_text("", encoding="utf-8")
     selection = select_tests(sandbox, ["tests/conftest.py"])
@@ -123,7 +123,7 @@ def test_conftest_change_selects_the_whole_suite(sandbox: Path) -> None:
 
 
 def test_code_without_covering_tests_is_unmapped(sandbox: Path) -> None:
-    from deskops.services.targeted_tests import select_tests
+    from deskops.ops.targeted_tests import select_tests
 
     selection = select_tests(sandbox, ["pkg/orphan.py"])
     assert selection.selected == []
@@ -140,7 +140,7 @@ def _task(root: Path) -> None:
 
 
 def test_task_files_and_validation_add_their_tests(sandbox: Path) -> None:
-    from deskops.services.targeted_tests import select_tests
+    from deskops.ops.targeted_tests import select_tests
 
     _task(sandbox)
     selection = select_tests(sandbox, ["pkg/mod.py"], task_id="task-x")
@@ -150,7 +150,7 @@ def test_task_files_and_validation_add_their_tests(sandbox: Path) -> None:
 
 
 def test_run_leaves_a_receipt_with_only_the_mutated_module_tests(sandbox: Path) -> None:
-    from deskops.services.targeted_tests import run_targeted_tests
+    from deskops.ops.targeted_tests import run_targeted_tests
 
     (sandbox / "pkg" / "mod.py").write_text("VALUE = 1  # changed\n", encoding="utf-8")
 
@@ -170,7 +170,7 @@ def test_run_leaves_a_receipt_with_only_the_mutated_module_tests(sandbox: Path) 
 
 
 def test_run_with_failing_selected_test_records_the_failure(sandbox: Path) -> None:
-    from deskops.services.targeted_tests import run_targeted_tests
+    from deskops.ops.targeted_tests import run_targeted_tests
 
     (sandbox / "pkg" / "mod.py").write_text("VALUE = 99\n", encoding="utf-8")
 
@@ -181,7 +181,7 @@ def test_run_with_failing_selected_test_records_the_failure(sandbox: Path) -> No
 
 
 def test_dry_run_selects_without_running_pytest(sandbox: Path) -> None:
-    from deskops.services.targeted_tests import run_targeted_tests
+    from deskops.ops.targeted_tests import run_targeted_tests
 
     (sandbox / "pkg" / "mod.py").write_text("VALUE = 1  # changed\n", encoding="utf-8")
 

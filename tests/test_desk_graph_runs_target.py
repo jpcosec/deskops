@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops.graph.desk_graph import desk_graph
+from deskops.core.project_graph import desk_graph
 
 
 def _materialization(root: Path, target: str) -> None:

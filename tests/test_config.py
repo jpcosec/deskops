@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 
 from deskops.cli.main import main
-from deskops.config import DeskConfig
-from deskops.constants import CURRENT_DESK_FORMAT
+from deskops.core.config import DeskConfig
+from deskops.core.constants import CURRENT_DESK_FORMAT
 
 
 def test_load_desk_config_defaults(tmp_path: Path):
@@ -165,8 +165,8 @@ def test_a_checkout_without_config_local_still_loads_and_dispatch_names_what_is_
     """The machine-local dispatch and integrate keys live in the unversioned config.local.json:
     a checkout on a machine without it loads its desk config (every command needs that), and
     only dispatch and integrate refuse, naming the missing keys."""
-    from deskops.dispatch import _dispatch_config
-    from deskops.errors import UsageError
+    from deskops.core.errors import UsageError
+    from deskops.runtime.dispatch import _dispatch_config
 
     desk = tmp_path / "desk"
     desk.mkdir()

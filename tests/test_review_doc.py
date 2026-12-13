@@ -23,7 +23,7 @@ from sldb.api import doc_status, track_document_file
 from sldb.runtime.validation import extract_model_data, render_model_markdown
 
 from deskops.cli.main import main
-from deskops.models import ReviewDoc
+from deskops.core.models import ReviewDoc
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-m", "deskops"]

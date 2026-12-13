@@ -17,7 +17,7 @@ FIXTURE_UPDATE = (
 
 def _model_refs() -> dict[str, str]:
     """MODEL_REFS united with the models registered in this repo's store index."""
-    from deskops.bootstrap import MODEL_REFS
+    from deskops.ops.bootstrap import MODEL_REFS
 
     refs = dict(MODEL_REFS)
     store_index = yaml.safe_load((ROOT / ".sldb" / "core" / "store_index.yaml").read_text())

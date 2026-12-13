@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from deskops import doc_access
-from deskops.models.task import TaskDoc
+from deskops.core import doc_access
+from deskops.core.models.task import TaskDoc
 from deskops.operations import DeskopsOperations
 from tests.activation_receipts import accept_receipts
 from tests.test_lifecycle_end_to_end import _cli, _make_repo
@@ -120,7 +120,7 @@ def test_create_task_bundle_restores_board_when_append_fails(
 def _pill_graduation_condition() -> str:
     import yaml
 
-    from deskops.paths import data_path
+    from deskops.core.paths import data_path
 
     text = data_path("data", "rules", "rule-closeout-alert-pill-graduation.md").read_text(encoding="utf-8")
     return yaml.safe_load(text.split("---", 2)[1])["condition"]
@@ -131,7 +131,7 @@ def test_pill_graduation_is_a_rule_not_a_closure_fact() -> None:
     the rule following a reference to an atom is tested in test_closeout_rules.py."""
     from sldb.api import where_matches
 
-    from deskops.services.closure import ClosureService
+    from deskops.core.closure import ClosureService
 
     assert not hasattr(ClosureService, "has_verified_task_pill_graduation")
     condition = _pill_graduation_condition()

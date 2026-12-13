@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from deskops import absolute_paths
 from deskops.cli.main import main
-from deskops.doc_access import read_doc
-from deskops.identity import load_repository_registry
-from deskops.models import RepositoryDoc, TaskDoc
+from deskops.core.doc_access import read_doc
+from deskops.core.identity import load_repository_registry
+from deskops.core.models import RepositoryDoc, TaskDoc
+from deskops.ops import absolute_paths
 
 OTHER = "/home/jp/proyectos/eco"
 
@@ -252,7 +252,7 @@ def test_doctor_alerts_on_absolute_paths_and_credentials_in_the_versioned_config
 def test_build_neighbours_resolves_tilde_and_relative_entries_like_repository_root(
     tmp_path: Path, capsys, monkeypatch
 ) -> None:
-    from deskops.doc_access import repository_root
+    from deskops.core.doc_access import repository_root
 
     root = _eco(tmp_path, capsys)
     home = tmp_path / "home"

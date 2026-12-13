@@ -21,9 +21,9 @@ from closeout_desk import store_repo
 from sldb.core.exceptions import SLDBRuleViolationError
 
 from deskops.cli.main import main
+from deskops.core.closure import ClosureService
+from deskops.core.paths import package_pythonpath
 from deskops.operations import DeskopsOperations
-from deskops.paths import package_pythonpath
-from deskops.services.closure import ClosureService
 
 
 def _git(root: Path, *argv: str) -> str:

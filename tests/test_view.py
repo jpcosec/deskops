@@ -336,7 +336,7 @@ def test_the_old_view_service_is_gone() -> None:
 
 def test_a_gate_read_failure_is_the_card_error(desk: dict, monkeypatch: pytest.MonkeyPatch) -> None:
     """`_gates` turns a failure to read the transitions into the card's error, not a crash."""
-    from deskops import lifecycle
+    from deskops.core import lifecycle
 
     def no_graph(*args: object, **kwargs: object) -> list:
         raise RuntimeError("lifecycle graph unavailable")

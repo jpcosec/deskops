@@ -16,10 +16,10 @@ from pathlib import Path
 import pytest
 
 from deskops.cli.main import main
-from deskops.models import ATOM_TYPE_MODELS, AtomAdrDoc, AtomDoc
-from deskops.models.adr import ADR_TYPE
+from deskops.core.models import ATOM_TYPE_MODELS, AtomAdrDoc, AtomDoc
+from deskops.core.models.adr import ADR_TYPE
+from deskops.core.paths import package_pythonpath
 from deskops.operations import DeskopsOperations
-from deskops.paths import package_pythonpath
 
 
 def _run(argv: list[str]) -> tuple[int, str]:
@@ -143,7 +143,7 @@ def test_add_atom_atom_type_creates_the_record_and_it_is_tracked_under_its_model
 def test_desk_update_leaves_an_adr_tracked_under_its_model(lifecycle_desk: Path) -> None:
     """The desk's include globs every atom as ``AtomDoc``; an ADR the store holds as ``AtomAdrDoc``
     is tracked already, not pending to be tracked again under the broader model."""
-    from deskops.desk_seed import pending_desk_includes
+    from deskops.ops.desk_seed import pending_desk_includes
 
     code, out = _add_adr(lifecycle_desk, "Pron is archived")
     assert code == 0, out

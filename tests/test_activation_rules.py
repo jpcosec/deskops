@@ -21,8 +21,8 @@ import sys
 from pathlib import Path
 
 from deskops.cli.main import main
+from deskops.core.paths import package_pythonpath
 from deskops.operations import DeskopsOperations
-from deskops.paths import package_pythonpath
 from tests.activation_receipts import accept_receipts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -254,7 +254,7 @@ def test_desk_subtype_inherits_the_rules_and_a_desk_rule_adds_a_clause(tmp_path:
 
 from pydantic import Field
 
-from deskops.models import TaskCodeDoc
+from deskops.core.models import TaskCodeDoc
 
 
 class TaskCliDoc(TaskCodeDoc):

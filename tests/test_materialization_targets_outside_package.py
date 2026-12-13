@@ -385,8 +385,8 @@ Done.
     )
     # Since CC35b the task selector resolves through the store only: a task written by hand
     # is tracked as `deskops add task` would track it (the CC35b a7 adaptation).
-    from deskops import doc_access
-    from deskops.models import TaskDoc
+    from deskops.core import doc_access
+    from deskops.core.models import TaskDoc
 
     doc_access.track_created_document(root, TaskDoc, root / "desk/tasks/task-closeout-test.md", "task-closeout-test")
 
@@ -509,7 +509,7 @@ Done.
     ],
 )
 def test_target_covers_matches_the_file_or_a_containing_directory(target: str, path: str, expected: bool) -> None:
-    from deskops.services.closure import target_covers
+    from deskops.core.closure import target_covers
 
     assert target_covers(target, path) is expected
 
@@ -613,8 +613,8 @@ Implement.
 Done.
 """
     _write(root / "desk/tasks/task-directory-target.md", task_text)
-    from deskops import doc_access
-    from deskops.models import TaskDoc
+    from deskops.core import doc_access
+    from deskops.core.models import TaskDoc
 
     doc_access.track_created_document(
         root, TaskDoc, root / "desk/tasks/task-directory-target.md", "task-directory-target"

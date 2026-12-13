@@ -15,8 +15,8 @@ from sldb.store.graph.language.contract_hash import contract_hash
 from sldb.store.hashing import hash_fields_with_map
 
 from deskops.cli.main import main
-from deskops.materializers.runtime_profiles import load_runtime_profiles
-from deskops.models import RunDoc, TaskDoc
+from deskops.core.materializers.runtime_profiles import load_runtime_profiles
+from deskops.core.models import RunDoc, TaskDoc
 from deskops.runtime.scion import (
     TEMPLATE_FILES,
     find_role_doc,

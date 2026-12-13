@@ -26,7 +26,7 @@ from pathlib import Path
 import pytest
 
 from deskops.cli.main import main
-from deskops.paths import package_pythonpath
+from deskops.core.paths import package_pythonpath
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN_DIR = ROOT / "tests" / "fixtures" / "golden" / "scaffold"

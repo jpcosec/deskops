@@ -7,9 +7,9 @@ from pathlib import Path
 from sldb.api import add_model, doc_status, init_store, store_links, track_document_file
 from sldb.store.io import load_store_index
 
-from deskops.bootstrap import MODEL_REFS
 from deskops.cli.main import main
-from deskops.desk_seed import seed_desk
+from deskops.ops.bootstrap import MODEL_REFS
+from deskops.ops.desk_seed import seed_desk
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -883,7 +883,7 @@ def test_closeout_supersede_closes_a_task_whose_lifecycle_the_model_rejects(
 ) -> None:
     """A draft after task_hands_to_closeout (shared_llm-gateway, no migration decides it): supersede
     reads its frontmatter instead of the model and closes it with the same commit and trailers."""
-    from deskops.models.task_lifecycle import lifecycle_errors
+    from deskops.core.models.task_lifecycle import lifecycle_errors
 
     root = _make_repo(tmp_path)
     _write_lifecycle_task(root)
@@ -1295,7 +1295,7 @@ def test_closeout_retire_removes_a_pre_cc31_task_the_model_rejects(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], status: str
 ) -> None:
     """d3: retire reads the frontmatter, so the model's rejection of the legacy state does not stop it."""
-    from deskops.models.task_lifecycle import lifecycle_errors
+    from deskops.core.models.task_lifecycle import lifecycle_errors
 
     assert lifecycle_errors(status, "ritual-execution", [])
     root = _make_repo(tmp_path)
@@ -1750,7 +1750,7 @@ def test_closeout_with_run_dir_updates_only_the_matching_attempt_rundoc(
     from closeout_desk import store_repo
     from sldb.runtime.validation import extract_model_data
 
-    from deskops.models import RunDoc
+    from deskops.core.models import RunDoc
     from deskops.runtime.scion import record_scion_run
 
     root = store_repo(lifecycle_desk)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from deskops.config import DeskConfig
+from deskops.core.config import DeskConfig
 from tests.test_queue import _cli, _configure, _sh
 
 ROOT = Path(__file__).resolve().parents[1]

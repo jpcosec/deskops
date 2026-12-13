@@ -11,7 +11,7 @@ import pytest
 from sldb.cli.main import main as sldb_main
 
 from deskops.cli.main import main
-from deskops.materializers.runtime_profiles import load_runtime_profiles
+from deskops.core.materializers.runtime_profiles import load_runtime_profiles
 from deskops.runtime.scion import find_role_doc, scion_template_files
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `refactor(layers)`: arreglos sobre core/runtime/ops — las semillas de lifecycle se resuelven desde la constante de paquete `DESK_DATA_PATH` de `deskops/core/paths.py` (no desde la carpeta del módulo movido; `deskops/core/models/task_lifecycle.py` y el test que leía `deskops/core/data/...`) y los tests se actualizan a las rutas nuevas (`deskops.core.*`, `deskops.runtime.*`, `deskops.ops.*`, incluidos monkeypatch e importaciones simuladas), sin tocar las refs `deskops.models:<Nombre>` ya registradas en desks. Sin cambio de comportamiento.
+
 - `refactor(layers)`: E1 tercer paquete — los módulos de operación se mueven a `deskops/ops/` (bootstrap, desk_seed, desk_inspection, doctor_findings, foreign_files, absolute_paths, tag_migration, targeted_tests, graph/* y migrations/*), con shim solo en `deskops.bootstrap` (ruta que importan scion y UIs/graph_ui). Sin cambio de comportamiento; el subprocess de bootstrap/doctor_findings/targeted_tests pasa al adaptador de runtime en el cierre de contratos.
 
 - `refactor(layers)`: E1 segundo paquete — `dispatch`, `integrate`, `queue` y `wake` se mueven a `deskops/runtime/` y se actualizan los handler strings del registry CLI. Sin cambio de comportamiento; las inversiones R6/D4/D5 (prompt_factory de dispatch, orquestación de integrate en operations, queue sin imports de surfaces) quedan para el paquete operations.

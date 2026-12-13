@@ -5,8 +5,8 @@ from pathlib import Path
 
 from sldb.runtime.validation import extract_model_data, render_model_markdown
 
-from deskops.materializers import build_architecture_doc_payload
-from deskops.models import AtomDoc
+from deskops.core.materializers import build_architecture_doc_payload
+from deskops.core.models import AtomDoc
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

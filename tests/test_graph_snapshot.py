@@ -6,15 +6,15 @@ from pathlib import Path
 import pytest
 from sldb.api.graph.snapshot import GraphSnapshot
 
-from deskops.graph.export import (
+from deskops.ops.graph.export import (
     DEFAULT_SNAPSHOT_PATH,
     build_graph_snapshot,
     networkx_path_for_snapshot,
     write_graph_snapshot,
 )
-from deskops.graph.view import GraphReadError as GraphSnapshotReadError
-from deskops.graph.view import project_graph_view
-from deskops.graph.view import read_graph_file as read_graph_snapshot
+from deskops.ops.graph.view import GraphReadError as GraphSnapshotReadError
+from deskops.ops.graph.view import project_graph_view
+from deskops.ops.graph.view import read_graph_file as read_graph_snapshot
 
 
 def test_build_graph_snapshot_combines_nodes_and_declared_edges(tmp_path: Path) -> None:

@@ -708,13 +708,13 @@ def test_pr_mode_runs_on_the_task_worktree_and_leaves_the_main_checkout_branch_a
 
 
 def _suite_cfg(suite: list[str], **extra: object):
-    from deskops.config import IntegrateConfig
+    from deskops.core.config import IntegrateConfig
 
     return IntegrateConfig(remote_url="x", branch="main", suite=suite, **extra)
 
 
 def test_suite_gets_basetemp_inside_work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from deskops import integrate
+    from deskops.runtime import integrate
 
     work = tmp_path / "work"
     copy = work / "copia"
@@ -732,7 +732,7 @@ def test_suite_gets_basetemp_inside_work(tmp_path: Path, monkeypatch: pytest.Mon
 def test_stale_integrate_dirs_are_removed_under_the_lock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from deskops import integrate
+    from deskops.runtime import integrate
 
     tmpdir = tmp_path / "tmp"
     tmpdir.mkdir()

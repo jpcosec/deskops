@@ -7,9 +7,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import conftest
 
-from deskops import doc_access
-from deskops.services import atoms as atoms_service
-from deskops.services import closure as closure_service
+from deskops.core import atoms as atoms_service
+from deskops.core import closure as closure_service
+from deskops.core import doc_access
 
 
 def test_clear_global_caches_now_empties_every_per_store_cache() -> None:

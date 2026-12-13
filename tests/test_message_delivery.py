@@ -18,7 +18,7 @@ from pathlib import Path
 
 from sldb.runtime.validation import render_model_markdown
 
-from deskops.models import InboxNoteDoc, RepositoryDoc
+from deskops.core.models import InboxNoteDoc, RepositoryDoc
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -293,8 +293,8 @@ def test_send_does_not_wake_when_wake_is_false(tmp_path: Path) -> None:
 def test_send_with_memory_gate_blocked_enqueues_wake_identity(tmp_path: Path, monkeypatch) -> None:
     from types import SimpleNamespace
 
-    from deskops import queue
     from deskops.cli.commands.message import MessageCLI
+    from deskops.runtime import queue
 
     sender = _init_repo(tmp_path / "sender-repo")
     target = _init_repo(tmp_path / "target-repo")

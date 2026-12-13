@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from deskops.cli.main import main
-from deskops.graph.export import DEFAULT_SNAPSHOT_PATH, networkx_path_for_snapshot
-from deskops.graph.self_reflection import DEFAULT_REPORT_PATH
+from deskops.ops.graph.export import DEFAULT_SNAPSHOT_PATH, networkx_path_for_snapshot
+from deskops.ops.graph.self_reflection import DEFAULT_REPORT_PATH
 
 FIXTURE_GRAPH = Path(__file__).parent / "fixtures/knowledge_graph/static_desk_source_graph.json"
 
@@ -287,7 +287,7 @@ def test_graph_missing_surfaces_an_import_failure_instead_of_masking_it(tmp_path
     real_import = builtins.__import__
 
     def failing_import(name, *args, **kwargs):
-        if name == "deskops.graph.checks":
+        if name == "deskops.ops.graph.checks":
             raise SyntaxError("broken module")
         return real_import(name, *args, **kwargs)
 

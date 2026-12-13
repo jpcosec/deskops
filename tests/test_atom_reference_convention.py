@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops.atom_references import ALLOWED_ROLES, CANONICAL_FIELD, DEFAULT_ROLE, parse_atom_reference
-from deskops.graph.checks import find_atom_reference_violations
+from deskops.core.atom_references import ALLOWED_ROLES, CANONICAL_FIELD, DEFAULT_ROLE, parse_atom_reference
+from deskops.ops.graph.checks import find_atom_reference_violations
 
 
 def test_valid_roles_pass(tmp_path: Path) -> None:

@@ -58,7 +58,7 @@ def _tracked_under(path: str) -> list[str]:
 
 
 def test_init_local_store_ignores_deskops_log_once(tmp_path: Path) -> None:
-    from deskops.bootstrap import SLDBBootstrap
+    from deskops.ops.bootstrap import SLDBBootstrap
 
     repo = tmp_path / "repo"
     repo.mkdir()

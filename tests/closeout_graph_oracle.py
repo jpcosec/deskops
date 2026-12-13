@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops import lifecycle
+from deskops.core import lifecycle
 
 __all__ = ["transitions_from_v1"]
 

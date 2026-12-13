@@ -188,7 +188,7 @@ def test_retire_removes_a_pill_from_the_board_and_two_tasks_in_one_transaction(
 ) -> None:
     from contextlib import contextmanager
 
-    from deskops import doc_access
+    from deskops.core import doc_access
 
     root = _repo(tmp_path)
     relative, tasks = _pill_routed_by_board_and_two_tasks(root)
@@ -256,8 +256,8 @@ def test_retire_does_not_revalidate_foreign_tags_of_a_referrer(tmp_path: Path, c
 
 def test_retire_failing_midway_leaves_the_desk_and_store_unchanged(tmp_path: Path, monkeypatch) -> None:
 
-    from deskops import doc_access
-    from deskops.services.retire import retire_document
+    from deskops.core import doc_access
+    from deskops.core.retire import retire_document
 
     root = _repo(tmp_path)
     relative, _ = _pill_routed_by_board_and_two_tasks(root)

@@ -7,8 +7,8 @@ from pathlib import Path
 from sldb.store.semantic_tags import flatten_model_semantics
 
 from deskops.cli.main import main
-from deskops.models import ReviewDoc, TaskDoc
-from deskops.tag_vocabulary import canonical_tags, is_class_name
+from deskops.core.models import ReviewDoc, TaskDoc
+from deskops.core.tag_vocabulary import canonical_tags, is_class_name
 
 
 def test_task_model_carries_its_own_hierarchy_tags() -> None:
@@ -127,7 +127,7 @@ def test_tags_migrate_apply_reindexes_a_canonical_document_behind_its_model(
 ) -> None:
     from sldb.api import describe_model
 
-    from deskops import doc_access
+    from deskops.core import doc_access
 
     root = tmp_path
     # The model has not yet said board.tareas when the document is written and indexed.

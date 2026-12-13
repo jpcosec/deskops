@@ -11,10 +11,10 @@ from sldb.api import doc_exists
 from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import render_model_markdown
 
-from deskops.bootstrap import SLDBBootstrap
 from deskops.cli.main import main
-from deskops.identity import EcosystemIdentity, load_repository_registry
-from deskops.models import RepositoryDoc
+from deskops.core.identity import EcosystemIdentity, load_repository_registry
+from deskops.core.models import RepositoryDoc
+from deskops.ops.bootstrap import SLDBBootstrap
 
 
 def _write_repo_doc(
@@ -130,7 +130,7 @@ def test_repo_remove_missing_id_lists_existing_ids(
     registry_dir.mkdir(parents=True)
     _write_repo_doc(registry_dir, repo_id="graph-ui", repo_path="graph-ui")
     store_path = tmp_path / ".sldb"
-    monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, tmp_path))
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, tmp_path))
 
     result = main(["repo", "remove", "ghost", "--store", str(store_path)])
     captured = capsys.readouterr()
@@ -147,7 +147,7 @@ def test_resolve_registered_desk_reports_actionable_missing_registry_message(
 ) -> None:
     (tmp_path / "desk" / "registry").mkdir(parents=True)
     store_path = tmp_path / ".sldb"
-    monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, tmp_path))
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, tmp_path))
 
     with pytest.raises(SLDBStoreError, match="Supported path: run 'deskops repo register <name> --path <abs>'"):
         EcosystemIdentity(str(store_path)).how_do_i_find_another("deskops")
@@ -164,7 +164,7 @@ def test_resolve_canonical_project_identity_reports_actionable_unregistered_root
     _write_repo_doc(registry_dir, repo_id="sender-repo", repo_path="other-root")
 
     store_path = tmp_path / ".sldb"
-    monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, tmp_path))
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, tmp_path))
 
     expected = f"Supported path: run 'deskops repo register <name> --path {repo_root.resolve()}'"
     with pytest.raises(SLDBStoreError, match=re.escape(expected)):
@@ -191,7 +191,7 @@ def test_repo_register_accepts_optional_path_flag_and_does_not_crash_on_registry
     _write_repo_doc(registry_dir, repo_id="existing-repo", repo_path="tools/existing-repo")
 
     monkeypatch.setattr("deskops.cli.commands.repo.get_store_context", lambda _arg: (store_path, root))
-    monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, root))
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, root))
     monkeypatch.setattr("deskops.cli.commands.repo.find_local_store", lambda: store_path)
 
     repo_root = (tmp_path / "external" / "deskops").resolve()
@@ -266,7 +266,7 @@ def test_old_registry_entries_with_absolute_or_home_paths_still_resolve(
 ) -> None:
     """Entries written before relative paths (absolute, or with ~) resolve for every reader:
     the identity registry and doc_access.repository_root share resolve_registered_root."""
-    from deskops import doc_access
+    from deskops.core import doc_access
 
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     root = tmp_path / "ecosystem"

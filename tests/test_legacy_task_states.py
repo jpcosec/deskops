@@ -35,8 +35,8 @@ from sldb.runtime.validation import extract_model_data
 
 from deskops.cli.commands.doctor import DoctorCLI
 from deskops.cli.main import main
-from deskops.models import TaskDoc
-from deskops.models.task_lifecycle import (
+from deskops.core.models import TaskDoc
+from deskops.core.models.task_lifecycle import (
     UNMIGRATABLE_SUGGESTION,
     legacy_state_migration,
     lifecycle_errors,

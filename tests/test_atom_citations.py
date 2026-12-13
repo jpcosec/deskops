@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from deskops import doc_access
 from deskops.cli.main import main
-from deskops.models import AtomDoc
-from deskops.services.atoms import comment_citations, docstring_citations
+from deskops.core import doc_access
+from deskops.core.atoms import comment_citations, docstring_citations
+from deskops.core.models import AtomDoc
 
 ATOM = """---
 id: {atom_id}

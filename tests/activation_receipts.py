@@ -19,7 +19,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
-from deskops.paths import package_pythonpath
+from deskops.core.paths import package_pythonpath
 
 #: Receipt kinds each factory activation rule requires (deskops/data/rules/rule-activation-*.md).
 RECEIPTS: dict[str, tuple[str, ...]] = {
@@ -38,7 +38,7 @@ def tracked_task(root: Path, task_id: str) -> tuple[str, str]:
     from sldb.api.stores.doc_status import doc_status
     from sldb.runtime.validation import extract_model_data
 
-    from deskops.models import TaskDoc
+    from deskops.core.models import TaskDoc
 
     path = root / "desk" / "tasks" / f"{task_id}.md"
     status = doc_status(root / ".sldb", path.relative_to(root).as_posix())

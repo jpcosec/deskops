@@ -19,12 +19,12 @@ from pathlib import Path
 
 import pytest
 
-from deskops import doc_access
 from deskops.cli.main import main
-from deskops.errors import DomainError
-from deskops.models import TaskDoc
+from deskops.core import doc_access
+from deskops.core.closure import ClosureService
+from deskops.core.errors import DomainError
+from deskops.core.models import TaskDoc
 from deskops.operations import DeskopsOperations
-from deskops.services.closure import ClosureService
 from tests.activation_receipts import accept_receipts
 
 ROOT = Path(__file__).resolve().parents[1]

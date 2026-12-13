@@ -192,8 +192,8 @@ def test_python_changes_without_declared_tests_alert_but_do_not_block(repo: Path
 def test_task_without_a_type_is_gated_as_code_and_the_implicit_rule_names_it(repo: Path) -> None:
     from sldb.api import where_matches
 
-    from deskops import doc_access
-    from deskops.models import TaskDoc
+    from deskops.core import doc_access
+    from deskops.core.models import TaskDoc
 
     root = repo
     _write_declared_task(root, task_type=None, references=[], files=["seed.txt"])
@@ -392,7 +392,7 @@ def test_verify_without_run_dir_ignores_run_evidence(repo: Path) -> None:
 
 
 def test_commit_and_verify_share_the_run_evidence_helper(tmp_path: Path) -> None:
-    from deskops.services.closure import ClosureService
+    from deskops.core.closure import ClosureService
 
     (tmp_path / "board.txt").write_text("b\n", encoding="utf-8")
     assert ClosureService.missing_run_evidence(tmp_path) == ["task.txt", "git-status.txt", "result-summary.md"]

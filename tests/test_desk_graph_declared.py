@@ -11,8 +11,8 @@ from pathlib import Path
 
 from sldb.api import DeclaredStore
 
-from deskops.desk_seed import declare_desk_graph
-from deskops.graph.desk_graph import declared_desk_graph, desk_graph
+from deskops.core.project_graph import declared_desk_graph, desk_graph
+from deskops.ops.desk_seed import declare_desk_graph
 
 
 def _declared(root: Path) -> dict | None:

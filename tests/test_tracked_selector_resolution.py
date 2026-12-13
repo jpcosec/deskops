@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 from sldb.runtime.validation import render_model_markdown
 
-from deskops import doc_access
-from deskops.desk_paths import ACCEPTED_SELECTOR_FORMS
-from deskops.models import AtomDoc, RitualDoc
+from deskops.core import doc_access
+from deskops.core.desk_paths import ACCEPTED_SELECTOR_FORMS
+from deskops.core.models import AtomDoc, RitualDoc
 
 
 def _ritual(root: Path, file_name: str, ritual_id: str) -> Path:
@@ -185,7 +185,7 @@ def test_edit_task_names_the_accepted_forms_when_nothing_resolves(lifecycle_desk
 
 def test_deskops_edit_task_edits_a_drawer_item_named_by_its_desk_path(lifecycle_desk: Path, capsys) -> None:
     from deskops.cli.main import main
-    from deskops.models import TaskDoc
+    from deskops.core.models import TaskDoc
 
     drawer_task = lifecycle_desk / "desk" / "drawer" / "tasks" / "task-cc35b-drawer-cli.md"
     drawer_task.parent.mkdir(parents=True, exist_ok=True)

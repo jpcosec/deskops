@@ -4,8 +4,8 @@ from pathlib import Path
 
 from sldb.runtime.validation import extract_model_data
 
-from deskops import doc_access
-from deskops.models import TaskDoc
+from deskops.core import doc_access
+from deskops.core.models import TaskDoc
 from deskops.operations import DeskopsOperations
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from deskops.desk_paths import ACCEPTED_SELECTOR_FORMS, resolve_selector, selector_stem
+from deskops.core.desk_paths import ACCEPTED_SELECTOR_FORMS, resolve_selector, selector_stem
 
 
 def _write(path: Path) -> Path:

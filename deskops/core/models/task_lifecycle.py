@@ -28,13 +28,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 import yaml
 
-_PACKAGE_DIR = Path(__file__).resolve().parent.parent.parent
-LIFECYCLE_SEEDS_DIR = _PACKAGE_DIR / "data" / "lifecycle"
+from deskops.core.paths import DESK_DATA_PATH
+
+#: Packaged seeds live in ``deskops/data/`` (the package dir), not next to this module
+#: (``deskops/core/models/``); resolve them through the package constant in ``core.paths``.
+LIFECYCLE_SEEDS_DIR = DESK_DATA_PATH / "lifecycle"
 COMPLETE = "complete"
 
 #: The ritual a new task starts at: the entry node of the lifecycle graph. It is the one

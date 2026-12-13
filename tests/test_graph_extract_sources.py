@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops.graph.desk_graph import extract_source_file_nodes
+from deskops.core.project_graph import extract_source_file_nodes
 
 
 def test_extract_source_file_nodes_reads_file_level_source_surfaces(tmp_path: Path) -> None:

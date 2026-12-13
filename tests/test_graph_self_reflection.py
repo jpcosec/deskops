@@ -3,14 +3,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from deskops.graph.checks import GraphMissingFinding
-from deskops.graph.self_reflection import (
+from deskops.ops.graph.checks import GraphMissingFinding
+from deskops.ops.graph.self_reflection import (
     DEFAULT_DECISIONS_PATH,
     DEFAULT_REPORT_PATH,
     build_self_reflection_report,
     write_self_reflection_report,
 )
-from deskops.graph.view import read_graph_file as read_graph_snapshot
+from deskops.ops.graph.view import read_graph_file as read_graph_snapshot
 
 FIXTURE_GRAPH = Path(__file__).parent / "fixtures/knowledge_graph/static_desk_source_graph.json"
 

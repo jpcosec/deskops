@@ -16,8 +16,8 @@ from pathlib import Path
 import pytest
 from sldb.api.edges.project_graph.project_graph import ProjectGraph
 
-from deskops.graph.checks import find_missing_graph_references
-from deskops.graph.desk_graph import desk_graph_config
+from deskops.core.project_graph import desk_graph_config
+from deskops.ops.graph.checks import find_missing_graph_references
 
 DERIVED = (
     ".sldb/core/documents/ReviewDoc/review-task-x-reemplazo-namespaces-preflight-1.yaml",

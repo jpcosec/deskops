@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 
 from deskops.cli.main import main
-from deskops.graph.checks import find_missing_graph_references
-from deskops.graph.desk_graph import desk_graph_config, extract_declared_edges
+from deskops.core.project_graph import desk_graph_config, extract_declared_edges
+from deskops.ops.graph.checks import find_missing_graph_references
 
 
 def write(path: Path, text: str) -> None:
@@ -190,7 +190,7 @@ def test_a_closed_issue_is_history_by_its_surfaces_closed_predicate(
 
 def test_the_declared_desk_graph_names_the_reference_fields_the_models_declare() -> None:
     """The model-derived keys of ``project_graph`` in the desk declaration are what deskops' models declare."""
-    from deskops import models
+    from deskops.core import models
 
     def fields(model: type) -> tuple[str, ...]:
         return (*getattr(model, "__containment__", {}).keys(), *getattr(model, "__references__", []))

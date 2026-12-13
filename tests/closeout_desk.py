@@ -13,9 +13,9 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from deskops import doc_access
-from deskops.models import TaskDoc
-from deskops.models.task_types import TASK_TYPE_MODELS
+from deskops.core import doc_access
+from deskops.core.models import TaskDoc
+from deskops.core.models.task_types import TASK_TYPE_MODELS
 
 
 def _git(root: Path, *argv: str) -> str:

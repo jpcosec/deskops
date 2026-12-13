@@ -6,10 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from deskops.bootstrap import MODEL_REFS
 from deskops.cli.main import main
-from deskops.desk_seed import seed_desk
-from deskops.paths import package_pythonpath
+from deskops.core.paths import package_pythonpath
+from deskops.ops.bootstrap import MODEL_REFS
+from deskops.ops.desk_seed import seed_desk
 
 
 def _init_repo(root: Path, capsys) -> None:
@@ -95,7 +95,7 @@ def test_init_registers_every_deskops_model(tmp_path: Path) -> None:
     from sldb.api import registered_models
 
     names = {entry.name for entry in registered_models(root / ".sldb")}
-    from deskops.bootstrap import MODEL_REFS
+    from deskops.ops.bootstrap import MODEL_REFS
 
     expected = set(MODEL_REFS) | {
         "RelationTypeDoc",

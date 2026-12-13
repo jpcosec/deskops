@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from sldb.runtime.validation import extract_model_data, render_model_markdown
 
-from deskops.atom_tags import add_namespace, axis_folder
-from deskops.models import AtomDoc
+from deskops.core.atom_tags import add_namespace, axis_folder
+from deskops.core.models import AtomDoc
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -153,8 +153,8 @@ def test_desk_update_moves_a_legacy_registry_into_store_yaml(tmp_path: Path, cap
     (the file's notes win) and the file goes; a second run finds nothing to do."""
     from sldb.api import tag_namespaces
 
-    from deskops.atom_tags import sync_tag_declaration
     from deskops.cli.main import CLI
+    from deskops.core.atom_tags import sync_tag_declaration
 
     assert CLI().run(["init", str(tmp_path)]) == 0
     registry = tmp_path / "desk" / "atoms" / "tag-namespaces.yaml"

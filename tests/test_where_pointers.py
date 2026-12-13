@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 from deskops.cli.main import main
-from deskops.models.atom import AtomDoc
-from deskops.models.pill import PillDoc
-from deskops.models.task import TaskDoc
+from deskops.core.models.atom import AtomDoc
+from deskops.core.models.pill import PillDoc
+from deskops.core.models.task import TaskDoc
 
 GOOD = ["doc:TaskDoc:task-x", "tag:area:ui.graph", "code:src/a/b.py::Clase.metodo", "code:src/a/b.py::"]
 GOOD_EXTRA = ["tag:area:ui:graph", "code:src/a.py::foo~2", "code:src/a.py::Clase.metodo~2"]

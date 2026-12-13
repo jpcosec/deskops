@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from deskops import doc_access, lifecycle
 from deskops.cli.main import main
-from deskops.models import TaskDoc
+from deskops.core import doc_access, lifecycle
+from deskops.core.models import TaskDoc
+from deskops.core.paths import DESK_DATA_PATH, package_pythonpath
 from deskops.operations import DeskopsOperations
-from deskops.paths import package_pythonpath
 from tests.activation_receipts import accept_receipts
 
 LIFECYCLE_TEMPLATES = Path(__file__).resolve().parents[1] / "deskops" / "data" / "lifecycle"
@@ -136,7 +136,7 @@ def test_a_desk_edge_whose_sets_differ_from_the_package_is_refused_before_the_wr
     from sldb.models.relation_doc import RelationDoc
     from sldb.runtime.validation import extract_model_data
 
-    packaged_edge = Path(lifecycle.__file__).parent / "data" / "lifecycle" / "execution-task_hands_to_testing.md"
+    packaged_edge = DESK_DATA_PATH / "lifecycle" / "execution-task_hands_to_testing.md"
     packaged_before = packaged_edge.read_bytes()
     edge = lifecycle_desk / "desk" / "lifecycle" / "execution-task_hands_to_testing.md"
     payload = extract_model_data(RelationDoc, edge.read_text(encoding="utf-8"))

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from sldb.runtime.validation import extract_model_data, render_model_markdown
 
-from deskops.models import BoardDoc, RitualDoc, TaskDoc
+from deskops.core.models import BoardDoc, RitualDoc, TaskDoc
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

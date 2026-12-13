@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops.graph.desk_graph import extract_doc_nodes
+from deskops.core.project_graph import extract_doc_nodes
 
 
 def test_extract_doc_nodes_reads_only_desk_document_surfaces(tmp_path: Path) -> None:

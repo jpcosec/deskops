@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
 
-from deskops.models import (
+from deskops.core.models import (
     AtomDoc,
     BoardDoc,
     DeskFAQDoc,

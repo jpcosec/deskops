@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from deskops.services.closeout_gates import CloseoutGatesService
+from deskops.core.closeout_gates import CloseoutGatesService
 
 
 def _touch(root: Path, relative: str) -> Path:

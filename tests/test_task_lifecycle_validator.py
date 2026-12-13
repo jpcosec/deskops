@@ -17,10 +17,10 @@ from pydantic import ValidationError
 from sldb.cli import main as sldb_main
 
 from deskops.cli.main import main
-from deskops.models import TaskDoc
-from deskops.models.task_lifecycle import CLOSEOUT_STATES, DRAWER_STATUSES, ENTRY_STATUSES, lifecycle_table
-from deskops.models.task_types import TaskCodeDoc, TaskDocsDoc
-from deskops.models.validation import validation_messages
+from deskops.core.models import TaskDoc
+from deskops.core.models.task_lifecycle import CLOSEOUT_STATES, DRAWER_STATUSES, ENTRY_STATUSES, lifecycle_table
+from deskops.core.models.task_types import TaskCodeDoc, TaskDocsDoc
+from deskops.core.models.validation import validation_messages
 from deskops.operations import DeskopsOperations
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -342,7 +342,7 @@ def test_desk_update_reports_an_inconsistent_task_and_does_not_write_it(lifecycl
     """An untracked task with a status no transition wrote nor the legacy table decides:
     desk update lists it and --apply neither writes nor tracks it, and exits 1 while it waits
     for its owner."""
-    from deskops.models.task_lifecycle import UNMIGRATABLE_SUGGESTION
+    from deskops.core.models.task_lifecycle import UNMIGRATABLE_SUGGESTION
 
     root = lifecycle_desk
     text = (
@@ -396,7 +396,7 @@ def test_un_rito_es_el_unico_texto_y_los_nombres_viejos_migran() -> None:
     nombra el nuevo y `legacy_state_migration` reescribe history y status a los nombres que
     coinciden con los ritos (`task_hands_to_testing` -> ritual-testing;
     `task_hands_to_closeout` -> ready_for_closeout en ritual-closeout)."""
-    from deskops.models.task_lifecycle import legacy_state_migration, lifecycle_errors
+    from deskops.core.models.task_lifecycle import legacy_state_migration, lifecycle_errors
 
     legacy_status, legacy_node = "ready_for_testing", "ritual-closeout"
     legacy_history = ["task_activates", "task_hands_to_closeout"]

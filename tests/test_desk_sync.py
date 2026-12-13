@@ -4,9 +4,9 @@ from pathlib import Path
 import yaml
 from sldb.api.documents.track_document_file import track_document_file
 
-from deskops.bootstrap import SLDBBootstrap
 from deskops.cli.main import CLI
-from deskops.desk_seed import seed_desk
+from deskops.ops.bootstrap import SLDBBootstrap
+from deskops.ops.desk_seed import seed_desk
 
 
 def test_desk_update_command(tmp_path: Path):
@@ -116,8 +116,8 @@ def test_desk_update_retires_the_renamed_lifecycle_edges_and_keeps_the_desks_own
     asking for `desk update --apply` again (loop). One --apply must retire the old pair -- and leave a
     desk's own edge, which the package never declared, alone -- so advance takes the new edge."""
     from deskops.cli.main import main
+    from deskops.core.paths import package_pythonpath
     from deskops.operations import DeskopsOperations
-    from deskops.paths import package_pythonpath
 
     root = lifecycle_desk
     lifecycle_dir = root / "desk" / "lifecycle"
@@ -194,7 +194,7 @@ def test_desk_update_retires_the_renamed_lifecycle_edges_and_keeps_the_desks_own
 def test_write_lifecycle_graph_retires_the_renamed_edges_only_lifecycle_takes_too(lifecycle_desk: Path) -> None:
     """`desk update --apply --only lifecycle` goes through `write_lifecycle_graph`, not the full
     update above: it retires the renamed pair there too."""
-    from deskops.lifecycle import write_lifecycle_graph
+    from deskops.core.lifecycle import write_lifecycle_graph
 
     root = lifecycle_desk
     lifecycle_dir = root / "desk" / "lifecycle"
@@ -302,8 +302,8 @@ def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys)
 
 
 def test_desk_update_does_not_call_the_owner_store_models_copies(tmp_path: Path, monkeypatch, capsys) -> None:
-    from deskops.bootstrap import SLDBBootstrap
     from deskops.cli.main import main
+    from deskops.ops.bootstrap import SLDBBootstrap
 
     # Without an owner store, init registers the models directly, which is the
     # shape of the deskops owner store itself.
@@ -328,7 +328,7 @@ def test_desk_update_apply_resigns_a_moved_model_contract(tmp_path: Path, capsys
     from sldb.store.hashing import hash_model_contract
 
     from deskops.cli.main import main
-    from deskops.models import RitualDoc
+    from deskops.core.models import RitualDoc
 
     assert main(["init", str(tmp_path)]) == 0
     model_path = tmp_path / ".sldb" / "core" / "models" / "RitualDoc.yaml"
@@ -353,7 +353,7 @@ def test_declared_includes_treat_extra_boards_in_tasks_as_boards(tmp_path: Path)
     tasks/); tracking it as a TaskDoc fails validation (no `status`) and breaks `desk update --apply`.
     The declared includes (deskops/data/desk_declaration.yaml) name it a BoardDoc, track the seeded
     Board by its path (CC35b d1) and leave the tasks to the paths that track them."""
-    from deskops.desk_seed import pending_desk_includes
+    from deskops.ops.desk_seed import pending_desk_includes
 
     seed_desk(tmp_path)
     tasks = tmp_path / "desk" / "tasks"
@@ -379,7 +379,7 @@ def test_declared_includes_cover_what_desk_update_used_to_guess(tmp_path: Path) 
     by its declared paths (CC31): the RelationDocs by name, the lifecycle rituals by their ids; the
     activation rules (CC32) and the closeout rules (CC33b) by their globs, the seeded Board and phase ritual by
     theirs (CC35b d1)."""
-    from deskops.desk_seed import desk_declaration
+    from deskops.ops.desk_seed import desk_declaration
 
     include = desk_declaration("x").include
     rules: dict[str, list[str]] = {}

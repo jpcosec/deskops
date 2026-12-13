@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops.graph.checks import find_missing_graph_references, find_missing_snapshot_targets
-from deskops.graph.view import Edge, Node
-from deskops.graph.view import GraphView as GraphSnapshot
+from deskops.ops.graph.checks import find_missing_graph_references, find_missing_snapshot_targets
+from deskops.ops.graph.view import Edge, Node
+from deskops.ops.graph.view import GraphView as GraphSnapshot
 
 
 def test_find_missing_snapshot_targets_reports_dangling_edge() -> None:

@@ -6,10 +6,10 @@ import subprocess
 from pathlib import Path
 
 from deskops.cli.main import main
-from deskops.doc_access import slugify as doc_slugify
-from deskops.integrate import _receipt_commit, find_tip
-from deskops.slugs import ascii_slug
-from deskops.specs.compiler import _slugify as compiler_slugify
+from deskops.core.doc_access import slugify as doc_slugify
+from deskops.core.slugs import ascii_slug
+from deskops.core.specs.compiler import _slugify as compiler_slugify
+from deskops.runtime.integrate import _receipt_commit, find_tip
 
 
 def _git(root: Path, *argv: str) -> str:
@@ -56,7 +56,7 @@ def test_existing_accented_id_still_resolves(tmp_path: Path, capsys) -> None:
 def test_existing_accented_atom_and_protoatom_ids_still_validate() -> None:
     # Folding new ids to ASCII must not reject ids committed with accents (the atom and
     # protoatom validators check the slug convention, not the ASCII fold).
-    from deskops.models.atom import check_slug_id
+    from deskops.core.models.atom import check_slug_id
 
     accented = "atom-en-deskops-el-store-de-sldb-se-versiona-entero-y-solo-la-caché-se-ignora"
     assert check_slug_id(accented, "atom-", "atom") == accented
@@ -88,7 +88,7 @@ def test_integrate_finds_receipt_of_task_with_accented_id(tmp_path: Path) -> Non
 
 
 def test_closure_git_helper_does_not_quote_paths(tmp_path: Path) -> None:
-    from deskops.services.closure import ClosureService  # noqa: F401
+    from deskops.core.closure import ClosureService  # noqa: F401
 
     root = tmp_path / "repo"
     root.mkdir()

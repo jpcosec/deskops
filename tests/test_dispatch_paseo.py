@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from deskops.config import DispatchConfig
+from deskops.core.config import DispatchConfig
 from deskops.runtime import paseo
 from tests.test_dispatch import TASK, Env
 

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops import paths
-from deskops.bootstrap import MODEL_REFS, SLDBBootstrap
+from deskops.core import paths
+from deskops.ops.bootstrap import MODEL_REFS, SLDBBootstrap
 
 
 def test_package_pythonpath_is_the_directory_containing_deskops() -> None:
@@ -27,8 +27,8 @@ def test_desk_declaration_and_templates_ship_inside_the_package() -> None:
     """The desk scaffold is package data (CC36): the declaration and every template it names."""
     import yaml
 
-    from deskops.constants import CURRENT_DESK_FORMAT
-    from deskops.desk_seed import DESK_DATA_PATH, DESK_DECLARATION_PATH, DESK_TEMPLATES_PATH
+    from deskops.core.constants import CURRENT_DESK_FORMAT
+    from deskops.ops.desk_seed import DESK_DATA_PATH, DESK_DECLARATION_PATH, DESK_TEMPLATES_PATH
 
     assert DESK_DECLARATION_PATH == paths.data_path("data", "desk_declaration.yaml")
     assert DESK_DECLARATION_PATH.is_file()

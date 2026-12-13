@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 from sldb.runtime.validation import extract_model_data
 
-from deskops.models import ReviewDoc
+from deskops.core.models import ReviewDoc
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-m", "deskops"]
@@ -525,7 +525,7 @@ def test_status_classifies_only_current_receipts_without_mutating_evidence(
     lifecycle_desk: Path, receipts: list[tuple[str, str]], expected: str
 ) -> None:
     from deskops.cli.main import main
-    from deskops.services.review import ReviewService, _sha
+    from deskops.core.review import ReviewService, _sha
 
     root = lifecycle_desk
     assert (
@@ -716,7 +716,7 @@ CLAUDE_ENGINE = {
 
 
 def test_claude_profile_argv_is_isolated_print_mode_without_input_path(tmp_path: Path) -> None:
-    from deskops.services.review import SYSTEM, ReviewService
+    from deskops.core.review import SYSTEM, ReviewService
 
     service = ReviewService(tmp_path)
     input_path = tmp_path / "input.md"
@@ -741,8 +741,8 @@ def test_claude_profile_argv_is_isolated_print_mode_without_input_path(tmp_path:
 
 
 def test_claude_profile_without_model_is_refused(tmp_path: Path) -> None:
-    from deskops.errors import DomainError
-    from deskops.services.review import ReviewService
+    from deskops.core.errors import DomainError
+    from deskops.core.review import ReviewService
 
     engine = {**CLAUDE_ENGINE, "extra_args": ["--print"]}
     with pytest.raises(DomainError, match="names no model"):
@@ -750,7 +750,7 @@ def test_claude_profile_without_model_is_refused(tmp_path: Path) -> None:
 
 
 def test_pi_profile_argv_is_unchanged(tmp_path: Path) -> None:
-    from deskops.services.review import ReviewService
+    from deskops.core.review import ReviewService
 
     engine = {"id": "runtime-pi", "kind": "pi", "binary": "pi", "extra_args": ["--no-tools", "--print"]}
     command = ReviewService(tmp_path)._command(engine, tmp_path / "input.md", b"x")

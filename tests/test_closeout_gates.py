@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from deskops import lifecycle
+from deskops.core import lifecycle
 from deskops.operations import DeskopsOperations
 from tests.closeout_graph_oracle import transitions_from_v1
 
@@ -297,7 +297,7 @@ ECO_ID = "infra"
 def _register(registry_dir: Path, repo_id: str, repo_path: str, *, name: str | None = None) -> None:
     from sldb.runtime.validation import render_model_markdown
 
-    from deskops.models import RepositoryDoc
+    from deskops.core.models import RepositoryDoc
 
     payload = {
         "id": repo_id,

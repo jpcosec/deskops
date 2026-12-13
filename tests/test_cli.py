@@ -10,9 +10,9 @@ import pytest
 from sldb.runtime.validation import render_model_markdown
 
 from deskops.cli.main import CLI, main
-from deskops.constants import CURRENT_DESK_FORMAT
-from deskops.desk_inspection import classify_desk
-from deskops.models import RepositoryDoc
+from deskops.core.constants import CURRENT_DESK_FORMAT
+from deskops.core.models import RepositoryDoc
+from deskops.ops.desk_inspection import classify_desk
 from tests.activation_receipts import accept_receipts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,8 +112,8 @@ def test_about_prints_first_use_summary(capsys) -> None:
 
 
 def test_about_and_faq_name_every_desk_folder(capsys) -> None:
-    from deskops.about import ABOUT_TEXT, DESK_FOLDERS
-    from deskops.desk_seed import desk_declaration
+    from deskops.core.about import ABOUT_TEXT, DESK_FOLDERS
+    from deskops.ops.desk_seed import desk_declaration
 
     declared = {path.removeprefix("desk/") for path in desk_declaration("demo").folders}
     data = {name for name, _purpose in DESK_FOLDERS}
@@ -163,8 +163,8 @@ def test_desk_install_scaffolds_expected_surface(tmp_path: Path, capsys) -> None
     assert "desk/contexts/pills.md" in board_text
     # The board is rendered by its model, so the model can read it back and an
     # update cannot blank the fields it declares.
-    from deskops.doc_readability import is_unreadable_by_model
-    from deskops.models import BoardDoc
+    from deskops.core.doc_readability import is_unreadable_by_model
+    from deskops.core.models import BoardDoc
 
     assert is_unreadable_by_model(BoardDoc, board_text) == []
 
@@ -365,7 +365,7 @@ def test_init_bootstraps_local_store_and_desk(tmp_path: Path, monkeypatch, capsy
 
     monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
     monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.init_local_store", fake_init_local_store)
-    monkeypatch.setattr("deskops.lifecycle.write_lifecycle_graph", lambda root: [])
+    monkeypatch.setattr("deskops.core.lifecycle.write_lifecycle_graph", lambda root: [])
 
     result = main(["init", str(tmp_path)])
 
@@ -503,7 +503,7 @@ def _setup_inbox_identity_env(tmp_path: Path, monkeypatch) -> tuple[Path, Path, 
 
     store_path = tmp_path / ".sldb"
 
-    monkeypatch.setattr("deskops.identity.get_store_context", lambda _arg: (store_path, tmp_path))
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, tmp_path))
     monkeypatch.setattr("deskops.cli.commands.message.get_store_context", lambda _arg: (store_path, tmp_path))
     return sender_repo, target_repo, store_path
 
@@ -1388,8 +1388,8 @@ def test_edit_task_resolves_tracked_task_with_legacy_file_name(tmp_path: Path, c
     assert created == 0
     # Simulate a task written before the `task-*` naming: same tracked document, older file name
     # (CC35b a7: the store tracks it at that path through sldb, not by editing its record).
-    from deskops import doc_access
-    from deskops.models import TaskCodeDoc
+    from deskops.core import doc_access
+    from deskops.core.models import TaskCodeDoc
 
     tasks = tmp_path / "desk" / "tasks"
     doc_access.untrack_doc(tmp_path, tasks / "task-legacy-task.md")
@@ -1592,7 +1592,7 @@ def test_edit_pill_updates_modeled_field_from_cli(tmp_path: Path, capsys) -> Non
 def _write_task_doc(path: Path, *, goal: str, status: str = "deferred") -> None:
     from sldb.runtime.validation import render_model_markdown
 
-    from deskops.models import TaskDoc
+    from deskops.core.models import TaskDoc
 
     path.parent.mkdir(parents=True, exist_ok=True)
     doc = TaskDoc(
@@ -1637,8 +1637,8 @@ def test_edit_task_prefers_active_task_over_drawer_task(tmp_path: Path, capsys) 
 def test_edit_ritual_accepts_frontmatter_id(tmp_path: Path, capsys) -> None:
     from sldb.runtime.validation import render_model_markdown
 
-    from deskops import doc_access
-    from deskops.models import RitualDoc
+    from deskops.core import doc_access
+    from deskops.core.models import RitualDoc
 
     # CC35b a7: a ritual resolves by its id through the store, so the desk has one and tracks it.
     assert main(["init", str(tmp_path)]) == 0
@@ -1866,7 +1866,7 @@ def test_edit_rejects_ambiguous_artifact_selector(tmp_path: Path, capsys) -> Non
 def test_show_task_json_resolves_inherited_workflow_context(tmp_path: Path, capsys) -> None:
     from sldb.runtime.validation import render_model_markdown
 
-    from deskops.models import TaskDoc
+    from deskops.core.models import TaskDoc
 
     tasks_dir = tmp_path / "desk" / "tasks"
     tasks_dir.mkdir(parents=True)
@@ -2994,7 +2994,7 @@ def test_doctor_reports_invalid_documents(tmp_path: Path, capsys) -> None:
 def test_edit_pill_lifecycle_slots_including_drawer(tmp_path: Path, capsys) -> None:
     from sldb.runtime.validation import render_model_markdown
 
-    from deskops.models.pill import PillDoc
+    from deskops.core.models.pill import PillDoc
 
     # 1. Create a pill in desk/contexts
     ctx_path = tmp_path / "desk" / "contexts" / "pill-ctx-test.md"
@@ -3063,7 +3063,7 @@ def test_empty_selector_is_rejected_before_any_lookup(tmp_path: Path, capsys) ->
 
 def test_empty_selector_guard_holds_at_the_resolution_layer(tmp_path: Path, capsys) -> None:
     """The CLI guard is the first line; the resolver refuses too."""
-    from deskops import doc_access
+    from deskops.core import doc_access
 
     assert main(["init", str(tmp_path)]) == 0
     capsys.readouterr()

@@ -17,8 +17,8 @@ from sldb.api import (
 from sldb.api.graph.snapshot import GraphSnapshot
 
 from deskops.cli.main import main
-from deskops.graph.export import build_graph_snapshot
 from deskops.operations import DeskopsOperations
+from deskops.ops.graph.export import build_graph_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 PILLS = [

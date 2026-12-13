@@ -19,10 +19,10 @@ import pytest
 import yaml
 from test_closeout_evidence_receipts import ATOM, _desk, _git, _receipts, _run
 
-from deskops import lifecycle
-from deskops.models.task_types import TASK_TYPE_MODELS, closeout_evidence_table
+from deskops.core import lifecycle
+from deskops.core.models.task_types import TASK_TYPE_MODELS, closeout_evidence_table
+from deskops.core.paths import data_path, package_pythonpath
 from deskops.operations import DeskopsOperations
-from deskops.paths import data_path, package_pythonpath
 
 RULES = data_path("data", "rules")
 EVIDENCE_CLAUSE = re.compile(
@@ -100,8 +100,8 @@ def test_desk_update_writes_the_closeout_rules_and_a_second_run_changes_nothing(
 # ------------------------------------------------------------------ G_CONSUMER: the edge the rule blocks
 def _at_closeout(root: Path, task_id: str) -> dict:
     """The task's payload as the edge reads it at ritual-closeout (what advance gets there)."""
-    from deskops import doc_access
-    from deskops.models import TaskDoc
+    from deskops.core import doc_access
+    from deskops.core.models import TaskDoc
 
     payload = doc_access.read_doc(root / "desk" / "tasks" / f"{task_id}.md", TaskDoc)
     return {**payload, "current_node": "ritual-closeout", "status": "ready_for_closeout"}
@@ -148,8 +148,8 @@ def test_with_every_receipt_the_edge_holds_and_editing_the_goal_blocks_it_again(
 
 # ------------------------------------------------------------------ closeout commit (b2)
 def _route(root: Path, task_id: str) -> None:
-    from deskops import doc_access
-    from deskops.models import BoardDoc
+    from deskops.core import doc_access
+    from deskops.core.models import BoardDoc
 
     board = root / "desk" / "tasks" / "Board.md"
     payload = doc_access.read_doc(board, BoardDoc)
@@ -265,8 +265,8 @@ def test_an_added_kind_that_fails_alerts_and_writes_its_receipt_but_does_not_blo
         )
         .task_id
     )
-    from deskops import doc_access
-    from deskops.models import TaskDoc
+    from deskops.core import doc_access
+    from deskops.core.models import TaskDoc
 
     references = doc_access.read_doc(root / "desk" / "tasks" / f"{reference_task}.md", TaskDoc)["references"]
     code, out = _run(["edit", "task", task_id, "references", json.dumps(references), "--root", str(root)])

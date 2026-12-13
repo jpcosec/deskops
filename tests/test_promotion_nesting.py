@@ -7,9 +7,9 @@ from sldb.api import track_document_file
 from sldb.runtime.validation import extract_model_data, render_model_markdown
 
 from deskops.cli.main import main
-from deskops.models import TaskDoc
+from deskops.core.models import TaskDoc
+from deskops.core.paths import package_pythonpath
 from deskops.operations import DeskopsOperations
-from deskops.paths import package_pythonpath
 
 
 def _section(body: str, heading: str) -> str:

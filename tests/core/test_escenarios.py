@@ -27,8 +27,8 @@ from test_closeout_evidence_receipts import _desk, _git, _run  # noqa: E402
 
 
 def _route(root: Path, task_id: str) -> None:
-    from deskops import doc_access
-    from deskops.models import BoardDoc
+    from deskops.core import doc_access
+    from deskops.core.models import BoardDoc
 
     board = root / "desk" / "tasks" / "Board.md"
     payload = doc_access.read_doc(board, BoardDoc)
@@ -276,8 +276,8 @@ def _strip_alternative_close_edges(root: Path) -> None:
     """Leave the desk as seeded before the alternative-close edges: graph without them."""
     from sldb.api import untrack_document
 
-    from deskops import lifecycle
-    from deskops.paths import package_pythonpath
+    from deskops.core import lifecycle
+    from deskops.core.paths import package_pythonpath
 
     for ritual in ("execution", "testing", "closeout"):
         for edge in _ALTERNATIVE_CLOSE_EDGES:
@@ -379,7 +379,7 @@ def test_w5_retire_sin_arista_declarada_cierra_con_aviso(lifecycle_desk: Path) -
 
 def test_w5_sembrar_solo_el_ciclo_de_vida_restaura_las_aristas_y_el_aviso_cesa(lifecycle_desk: Path) -> None:
     """The command the warning names seeds only the lifecycle graph (no full desk update)."""
-    from deskops import lifecycle
+    from deskops.core import lifecycle
 
     root = lifecycle_desk
     _strip_alternative_close_edges(root)
@@ -418,7 +418,7 @@ def test_w5_sembrar_solo_el_ciclo_de_vida_restaura_las_aristas_y_el_aviso_cesa(l
 
 
 def test_n6_los_prompts_del_tester_y_del_coordinador_piden_task_hands_to_closeout() -> None:
-    from deskops.prompt_view import delivery_instructions as _base_instructions
+    from deskops.core.prompt_view import delivery_instructions as _base_instructions
     from deskops.runtime.scion import render_coordinator_agents_md, render_tester_agents_md
 
     assert "task_hands_to_closeout" in _base_instructions("tester", "task-x")

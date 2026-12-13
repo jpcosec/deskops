@@ -9,8 +9,8 @@ from sldb.api import tag_check
 from sldb.cli import main as sldb_main
 from sldb.store.io import load_documents_index, load_models_index, load_store_index
 
-from deskops.atom_tags import sync_tag_declaration
 from deskops.cli.main import main
+from deskops.core.atom_tags import sync_tag_declaration
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -142,7 +142,7 @@ def _tracked_atoms(root: Path) -> set[str]:
 def test_the_tree_is_sldbs_tag_tree_with_titles_and_the_documents_hanging_from_each_crossroad(desk: Path) -> None:
     """``atoms tree`` nests the crossroads as sldb's ``tag_tree`` of ``domain`` does and hangs
     each atom from the crossroad its tag names; an atom without a domain tag is unplaced."""
-    from deskops.domain_tree import DomainTree
+    from deskops.core.domain_tree import DomainTree
 
     _write_pizzeria_tree(desk)
     assert _atoms(desk, "proto", "proto-masa-madre", "--title", "Masa madre", "--tag", "domain:pizzeria.carta") == 0

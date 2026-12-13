@@ -17,8 +17,8 @@ from pathlib import Path
 
 import yaml
 
-from deskops import doc_access
-from deskops.models import (
+from deskops.core import doc_access
+from deskops.core.models import (
     TaskAggregateDoc,
     TaskCodeDoc,
     TaskDebugDoc,
@@ -28,7 +28,7 @@ from deskops.models import (
     TaskExternalDoc,
     TaskRefactorDoc,
 )
-from deskops.models.task_types import TASK_TYPE_MODELS, canonical_task_type_name, closeout_evidence_kinds
+from deskops.core.models.task_types import TASK_TYPE_MODELS, canonical_task_type_name, closeout_evidence_kinds
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-m", "deskops"]
@@ -360,7 +360,7 @@ def test_desk_update_apply_registers_a_local_type_and_add_task_uses_it(tmp_path:
     (models_dir / "local_types.py").write_text(
         """from typing import Literal
 from pydantic import Field
-from deskops.models import TaskCodeDoc
+from deskops.core.models import TaskCodeDoc
 
 
 class TaskCliDoc(TaskCodeDoc):
@@ -418,7 +418,7 @@ def test_desk_update_apply_declares_the_types_it_registers_so_a_clean_clone_rebu
     (models_dir / "local_types.py").write_text(
         """from typing import Literal
 from pydantic import Field
-from deskops.models import TaskCodeDoc
+from deskops.core.models import TaskCodeDoc
 
 
 class TaskCliDoc(TaskCodeDoc):
