@@ -1593,12 +1593,8 @@ include:
     name: review-atom-la-superficie-es-un-contrato-de-editores-texto-y-grafo-son-sus-dos-casos-owner-1
   - path: desk/reviews/atom-specir-cumple-capacidades-no-reproduce-el-codigo-de-spec2viz/owner-1.md
     name: review-atom-specir-cumple-capacidades-no-reproduce-el-codigo-de-spec2viz-owner-1
-  - path: desk/reviews/task-el-frontmatter-se-lee-solo-por-sldb-y-se-eliminan-los-helpers-duplicados/preflight-1.md
-    name: review-task-el-frontmatter-se-lee-solo-por-sldb-y-se-eliminan-los-helpers-duplicados-preflight-1
   - path: desk/reviews/task-escenarios-del-workflow-escritos-para-fallar-hoy-cerrar-desde-ejecucion-con-tests-rojos-fuera-del-bo/preflight-1.md
     name: review-task-escenarios-del-workflow-escritos-para-fallar-hoy-cerrar-desde-ejecucion-con-tests-rojos-fuera-del-bo-preflight-1
-  - path: desk/reviews/task-el-frontmatter-se-lee-solo-por-sldb-y-se-eliminan-los-helpers-duplicados/preflight-2.md
-    name: review-task-el-frontmatter-se-lee-solo-por-sldb-y-se-eliminan-los-helpers-duplicados-preflight-2
   - path: desk/reviews/task-escenarios-del-workflow-escritos-para-fallar-hoy-cerrar-desde-ejecucion-con-tests-rojos-fuera-del-bo/preflight-2.md
     name: review-task-escenarios-del-workflow-escritos-para-fallar-hoy-cerrar-desde-ejecucion-con-tests-rojos-fuera-del-bo-preflight-2
   - path: desk/reviews/task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph/evidence-tests-1.md
@@ -1639,7 +1635,6 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-las-operaciones-de-deskops-se-definen-una-sola-vez-como-herramientas-mcp-en-una-extension-del-servid.md
-  - desk/tasks/task-escenarios-del-workflow-escritos-para-fallar-hoy-cerrar-desde-ejecucion-con-tests-rojos-fuera-del-bo.md
   - desk/tasks/task-toda-compuerta-de-cierre-y-de-activacion-es-una-clausula-de-ruledoc-con-severidad-que-declara-el-wor.md
   - desk/tasks/task-el-board-es-una-vista-calculada-sobre-las-tareas-y-deja-de-ser-un-documento-que-reescriben-todas-las.md
   - desk/tasks/task-el-cli-de-deskops-sale-de-fastmcp-generate-cli-y-el-cli-escrito-a-mano-queda-solo-para-bootstrap-e-i.md
