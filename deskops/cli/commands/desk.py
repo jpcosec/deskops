@@ -289,6 +289,10 @@ class DeskCLI:
         lifecycle_missing = bool(scaffold_plan) and any(
             path.relative_to(root).as_posix().startswith("desk/lifecycle/") for path in scaffold_plan.created_paths
         )
+        # Edges the package renamed (e.g. task_activates) that a desk seeded earlier still
+        # carries next to the new seeds: --apply retires them, or advance keeps taking the old
+        # edge and fails asking for another desk update.
+        stale_lifecycle = lifecycle.stale_renamed_lifecycle_edges(root) if desk_dir.exists() else []
 
         bootstrap = SLDBBootstrap()
         registered_entries: dict[str, Any] = {}
@@ -386,6 +390,7 @@ class DeskCLI:
 
         if (
             not lifecycle_rewrites
+            and not stale_lifecycle
             and not legacy_faq_pending
             and not missing_store
             and not missing_desk_files
@@ -415,6 +420,8 @@ class DeskCLI:
             print(f"- Moved model contracts: {', '.join(moved_contracts)}")
         if lifecycle_rewrites:
             print(f"- Lifecycle documents to rewrite: {', '.join(lifecycle_rewrites)}")
+        if stale_lifecycle:
+            print(f"- Renamed lifecycle edges to retire: {', '.join(stale_lifecycle)}")
         if missing_desk_files:
             print(f"- Missing desk structure: {', '.join(missing_desk_files)}")
         if unregistered_models:
@@ -458,6 +465,10 @@ class DeskCLI:
             return 1
 
         print("\nApplying repairs...")
+
+        if stale_lifecycle:
+            for change in lifecycle.retire_stale_renamed_lifecycle_edges(root):
+                print(f"Lifecycle graph: {change}")
 
         if missing_desk_files or lifecycle_rewrites or lifecycle_missing:
             scaffold = seed_desk(root, restore_managed=True)

@@ -612,6 +612,69 @@ def seed_changes(root: Path, result: Any) -> list[str]:
     return [f"wrote {rel}" for rel in created if rel.startswith(prefix)] + [f"rewrote {rel}" for rel in rewritten]
 
 
+def _stale_renamed_lifecycle_edges(root: Path) -> list[tuple[str, str, str]]:
+    """``(path, old relation name, current name)`` of the desk's lifecycle documents whose relation
+    type the package renamed (``LEGACY_RELATION_NAMES``: the same registry the history migration
+    rewrites). A desk's own edge -- a relation type the package never declared, renamed or not --
+    is not in the registry and is never listed. Edges come before their ``type-`` documents, so a
+    retirement never removes a type still in use by a surviving stale edge."""
+    from deskops.models.task_lifecycle import LEGACY_RELATION_NAMES, LIFECYCLE_SEEDS_DIR, lifecycle_table
+
+    declared: set[str] = set(lifecycle_table().edges)
+    for seed in LIFECYCLE_SEEDS_DIR.glob("*.md"):
+        name = str(_frontmatter_of(seed.read_text(encoding="utf-8")).get("name") or "")
+        if name:
+            declared.add(name)
+    directory = Path(root).resolve() / LIFECYCLE_DIR
+    stale: list[tuple[str, str, str]] = []
+    if directory.is_dir():
+        for path in sorted(directory.glob("*.md")):
+            frontmatter = _frontmatter_of(path.read_text(encoding="utf-8"))
+            relation = str(frontmatter.get("relation_type") or frontmatter.get("name") or "")
+            current = LEGACY_RELATION_NAMES.get(relation)
+            if current and current in declared:
+                stale.append((f"{LIFECYCLE_DIR.as_posix()}/{path.name}", relation, current))
+    return sorted(stale, key=lambda item: (Path(item[0]).name.startswith("type-"), item[0]))
+
+
+def stale_renamed_lifecycle_edges(root: Path) -> list[str]:
+    """The desk-relative paths `desk update --apply` retires: lifecycle edges the package renamed."""
+    return [relative for relative, _old, _new in _stale_renamed_lifecycle_edges(root)]
+
+
+def retire_stale_renamed_lifecycle_edges(root: Path) -> list[str]:
+    """Retire every renamed lifecycle edge the desk still carries; return what was retired.
+
+    The equivalent of `deskops retire` for a managed seed, without its ``--reason``/``--ref``
+    ceremony (the package's rename is both): the file and its store record go in one transaction
+    and the removal is recorded in ``desk/retirements.jsonl``, so the retired path is never
+    seeded again. Without this the new edge is seeded next to the old one and `advance` keeps
+    taking the old edge, whose history the ``TaskDoc`` validator rejects, and fails asking for
+    another `desk update --apply`."""
+    from deskops import doc_access
+    from deskops.services.retire import record_retirement
+
+    root = Path(root).resolve()
+    lines: list[str] = []
+    with doc_access.desk_transaction(root) as transaction:
+        for relative, old, current in _stale_renamed_lifecycle_edges(root):
+            stem = Path(relative).stem
+            renamed_stem = stem[: -len(old)] + current if stem.endswith(old) else current
+            replacement = f"{LIFECYCLE_DIR.as_posix()}/{renamed_stem}.md"
+            refs = [replacement] if (root / replacement).is_file() else [current]
+            record_retirement(
+                root,
+                relative,
+                f"the deskops package renamed this lifecycle edge to {current}; "
+                "desk update retires the old edge so advance does not take it",
+                refs,
+                transaction=transaction,
+            )
+            doc_access.delete_doc(root, root / relative)
+            lines.append(f"retired {relative} (renamed to {current})")
+    return lines
+
+
 def _ritual_paths() -> dict[str, str]:
     return {f"desk/rituals/{node.removeprefix('ritual-')}.md": node for node in lifecycle_nodes()}
 
@@ -643,7 +706,8 @@ def write_lifecycle_graph(root: Path) -> list[str]:
     """Make the desk's store carry the lifecycle graph; return what was written or tracked.
 
     Idempotent: writes the managed lifecycle seeds (the graph and the activation rules) and
-    restores one the desk changed (``workspace.seed_desk``), registers sldb's relation models
+    restores one the desk changed (``workspace.seed_desk``), retires the renamed edges the desk
+    still carries (``retire_stale_renamed_lifecycle_edges``), registers sldb's relation models
     and ``RuleDoc`` when the store lacks them and tracks the declared desk documents
     (``workspace.apply_desk_includes``): the lifecycle documents and the lifecycle rituals by
     their ids. Any other declared document pending is tracked too and reported in the same way.
@@ -654,6 +718,7 @@ def write_lifecycle_graph(root: Path) -> list[str]:
 
     root = root.resolve()
     changes = seed_changes(root, seed_desk(root, restore_managed=True))
+    changes.extend(retire_stale_renamed_lifecycle_edges(root))
     if not all(is_model_registered(_store(root), name) for name in (RELATION_MODEL, RELATION_TYPE_MODEL)):
         init_relations(_store(root), pythonpath=package_pythonpath())
     ensure_rule_model(root)

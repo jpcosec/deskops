@@ -110,6 +110,106 @@ def test_desk_update_untracks_a_document_whose_file_is_gone(tmp_path: Path) -> N
     assert "missing" not in notes
 
 
+def test_desk_update_retires_the_renamed_lifecycle_edges_and_keeps_the_desks_own(lifecycle_desk: Path, capsys) -> None:
+    """A desk seeded before `task_activates` was renamed to `task_hands_to_testing` still tracks the old
+    RelationDoc and its RelationTypeDoc next to the new seeds; `advance` takes the old edge and fails
+    asking for `desk update --apply` again (loop). One --apply must retire the old pair -- and leave a
+    desk's own edge, which the package never declared, alone -- so advance takes the new edge."""
+    from deskops.cli.main import main
+    from deskops.operations import DeskopsOperations
+    from deskops.paths import package_pythonpath
+
+    root = lifecycle_desk
+    lifecycle_dir = root / "desk" / "lifecycle"
+    old_type = lifecycle_dir / "type-task_activates.md"
+    old_edge = lifecycle_dir / "execution-task_activates.md"
+    old_type.write_text(
+        (lifecycle_dir / "type-task_hands_to_testing.md")
+        .read_text(encoding="utf-8")
+        .replace("task_hands_to_testing", "task_activates"),
+        encoding="utf-8",
+    )
+    old_edge.write_text(
+        (lifecycle_dir / "execution-task_hands_to_testing.md")
+        .read_text(encoding="utf-8")
+        .replace("task_hands_to_testing", "task_activates"),
+        encoding="utf-8",
+    )
+    track_document_file(
+        root / ".sldb", "RelationTypeDoc", old_type, name="task_activates", pythonpath=package_pythonpath(), force=True
+    )
+    track_document_file(
+        root / ".sldb",
+        "RelationDoc",
+        old_edge,
+        name="execution-task_activates",
+        pythonpath=package_pythonpath(),
+        force=True,
+    )
+    own_edge = lifecycle_dir / "execution-own_gate.md"
+    own_edge.write_text(
+        "---\nsource_id: RitualDoc:ritual-execution\ntarget_id: RitualDoc:ritual-closeout\n"
+        "relation_type: own_gate\ncondition: ''\nattributes:\n  sets:\n    status: draft\n"
+        "  terminal: false\n---\n\n# Own gate\n",
+        encoding="utf-8",
+    )
+    task_id = (
+        DeskopsOperations(root)
+        .create_task_bundle(
+            {
+                "title": "Renamed edge",
+                "goal": "g",
+                "scope": "s",
+                "implementation_path": "i",
+                "done_when": "d",
+                "validation": ["pytest"],
+                "task_type": "task.aggregate",
+            }
+        )
+        .task_id
+    )
+    capsys.readouterr()
+
+    assert main(["desk", "update", "--root", str(root)]) == 1
+    assert "execution-task_activates" in capsys.readouterr().out
+    assert old_edge.is_file() and old_type.is_file(), "a dry run retires nothing"
+
+    assert main(["desk", "update", "--root", str(root), "--apply"]) == 0
+    capsys.readouterr()
+    assert not old_edge.exists() and not old_type.exists()
+    assert (lifecycle_dir / "execution-task_hands_to_testing.md").is_file()
+    assert (lifecycle_dir / "type-task_hands_to_testing.md").is_file()
+    assert own_edge.is_file(), "an edge the package never declared is the desk's own"
+
+    assert main(["advance", "task", task_id, "--root", str(root)]) == 0
+    advanced = capsys.readouterr().out
+    assert "ritual-testing" in advanced and "task_hands_to_testing" in advanced
+    task_text = (root / "desk" / "tasks" / f"{task_id}.md").read_text(encoding="utf-8")
+    assert "task_hands_to_testing" in task_text and "task_activates" not in task_text
+
+    assert main(["desk", "update", "--root", str(root)]) == 0
+    assert "Desk is up to date." in capsys.readouterr().out
+
+
+def test_write_lifecycle_graph_retires_the_renamed_edges_only_lifecycle_takes_too(lifecycle_desk: Path) -> None:
+    """`desk update --apply --only lifecycle` goes through `write_lifecycle_graph`, not the full
+    update above: it retires the renamed pair there too."""
+    from deskops.lifecycle import write_lifecycle_graph
+
+    root = lifecycle_desk
+    lifecycle_dir = root / "desk" / "lifecycle"
+    old_edge = lifecycle_dir / "execution-task_activates.md"
+    old_edge.write_text(
+        (lifecycle_dir / "execution-task_hands_to_testing.md")
+        .read_text(encoding="utf-8")
+        .replace("task_hands_to_testing", "task_activates"),
+        encoding="utf-8",
+    )
+    changes = write_lifecycle_graph(root)
+    assert "retired desk/lifecycle/execution-task_activates.md (renamed to task_hands_to_testing)" in changes
+    assert not old_edge.exists()
+
+
 def test_desk_update_apply_on_a_fresh_repo_writes_the_lifecycle_graph(tmp_path: Path, capsys) -> None:
     """One --apply on a fresh repo must leave a desk that the next update calls up to date."""
     cli = CLI()
