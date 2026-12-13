@@ -187,7 +187,7 @@ def store_desk(lifecycle_desk: Path) -> Path:
     root = lifecycle_desk
     _populate(root)
     _commit(root)
-    pythonpath = str(Path(__file__).resolve().parents[1])
+    pythonpath = str(Path(__file__).resolve().parents[2])
     track_document_file(
         root / ".sldb", "AtomDoc", root / "desk" / "atoms" / f"{ATOM}.md", name=ATOM, pythonpath=pythonpath, force=True
     )
@@ -245,7 +245,7 @@ def test_task_atoms_field_satisfies_the_link_gate(desk: str, request: pytest.Fix
     if desk == "store_desk":
         from sldb.api import track_document_file
 
-        pythonpath = str(Path(__file__).resolve().parents[1])
+        pythonpath = str(Path(__file__).resolve().parents[2])
         for task_id in ("task-atoms-field", "task-no-atoms"):
             path = root / "desk" / "tasks" / f"{task_id}.md"
             track_document_file(root / ".sldb", "TaskDoc", path, name=task_id, pythonpath=pythonpath, force=True)

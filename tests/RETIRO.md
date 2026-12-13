@@ -1,6 +1,6 @@
 # Retiro de la suite vieja — inventario
 
-Inventario de los 132 archivos `tests/test_*.py` de la suite vieja, fila por fila
+Inventario de los 131 archivos `tests/test_*.py` de la suite vieja, fila por fila
 (tarea «La suite vieja se retira a medida que cada módulo se muda a su capa»). La suite
 nueva vive en `tests/core/`, `tests/ops/`, `tests/surfaces/` (reservada, E2),
 `tests/acceptance/` y `tests/arquitectura/`; ver `tests/README.md`.
@@ -39,9 +39,8 @@ cobertura del resto de sus cláusulas (siembra, subtipos, alertas, evidencia dec
 registros de revisión), así que sin mudanza previa no se retiran. Sí se mudaron con su
 cobertura intacta los archivos del Board calculado, `tests/test_activation_rules.py`
 (compuertas de activación como RuleDoc, a `tests/ops/`) y, en su grupo,
-`tests/test_closeout_gates.py` (dependencias inexistentes y autorreferencia, a `tests/ops/`).
 
-Conteo: mantener 114, candidato 7,
+Conteo: mantener 113, candidato 7,
 implementacion 5, soporte 6.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -76,7 +75,6 @@ nuevo que lo reemplaza.
 | `tests/test_closeout_atomless.py` | — | `tests/test_closeout_atom_cites_file.py` | soporte | mover antes los helpers que importan `tests/test_closeout_atom_cites_file.py` |
 | `tests/test_closeout_declared_evidence.py` | core, operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout_evidence_receipts.py` | core, operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_closeout_gates.py` | core, operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout_resolved_by.py` | core, operations, surfaces | — | candidato (acceptance `test_closeout_resolved_by_closes_in_one_commit` (parcial)) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
 | `tests/test_closeout_resolved_by_xrepo.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout_rules.py` | core, operations | `tests/test_doctor_lost_receipts.py` | soporte | mover antes los helpers que importan `tests/test_doctor_lost_receipts.py` |

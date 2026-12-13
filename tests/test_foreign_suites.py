@@ -9,7 +9,7 @@ import pytest
 
 from deskops.operations import DeskopsOperations
 from deskops.testing.foreign_suites import GO_TEST, VITEST, run_foreign_suite
-from tests.test_closeout_gates import ATOM, _task, _write, bare_desk, store_desk  # noqa: F401  (fixtures)
+from tests.ops.test_closeout_gates import ATOM, _task, _write, bare_desk, store_desk  # noqa: F401  (fixtures)
 
 
 def _python(code: str) -> list[str]:

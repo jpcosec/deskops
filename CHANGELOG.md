@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `test(suite)`: las compuertas de cierre y las dependencias inexistentes se mudan de `tests/test_closeout_gates.py` a `tests/ops/test_closeout_gates.py` (con su raíz recalculada a `parents[2]` y el import de `tests/test_foreign_suites.py` apuntando a la nueva ubicación), con la misma cobertura; N7 y N11 ya tienen escenario en `tests/core/test_escenarios.py`. La raíz de `tests/` baja de 132 a 131 archivos viejos.
+
 - `test(suite)`: las compuertas de activación como RuleDoc se mudan de `tests/test_activation_rules.py` a `tests/ops/test_activation_rules.py` (con su raíz recalculada a `parents[2]`), con la misma cobertura; los escenarios N1, N3, W4/N10 y N9 ya viven en `tests/core/test_escenarios.py`, pero `test_closeout_rules.py`, `test_closeout_declared_evidence.py`, `test_task_types.py` y `test_review_record.py` conservan cobertura única del resto de cláusulas y no se retiran sin mudanza. La raíz de `tests/` baja de 133 a 132 archivos viejos.
 
 - `test(suite)`: el Board calculado ya tiene su suite en `tests/core/test_board_calc.py` y `tests/core/test_board_phases.py` y en `tests/ops/test_edit_task_refreshes_board.py` y `tests/ops/test_view_board_phases.py`; se retiran esos cuatro archivos viejos de la raíz de `tests/` y sus filas de `tests/RETIRO.md` (137 → 133 archivos viejos), sin perder cobertura.
