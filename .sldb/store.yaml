@@ -1661,9 +1661,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskDebugDoc
-  paths:
-  - desk/tasks/task-los-tests-que-fallan-en-main-se-arreglan-o-se-corrigen.md
 graph_backend: networkx
 policy: {}
 project_graph:
