@@ -61,13 +61,10 @@ LEGACY_RESOLVED_STATUSES: frozenset[str] = frozenset({"resolved", "closed", "don
 OUTSIDE_LIFECYCLE_STATUSES: frozenset[str] = ENTRY_STATUSES | DRAWER_STATUSES | LEGACY_RESOLVED_STATUSES
 
 #: ``status`` -> (last ``history`` item, required ``current_node`` or None for any node): the
-#: states closeout writes, each the record of a declared terminal edge of the packaged graph.
-#: ``closed`` is ``task_completes`` (it leads to ``complete``; ``deskops advance`` does not
-#: persist it and ``closeout commit`` removes the task, so it appears only in a direct
-#: write); ``superseded`` and ``resolved`` are the records of the manual edges ``superseded``
-#: and ``resolved-by`` that ``deskops closeout supersede`` and ``closeout resolved-by`` take
-#: from whatever node the task was in (``retire`` takes ``legacy-resolved``, which sets no
-#: status: the task keeps its own and is removed).
+#: states closeout writes. ``closed`` is the terminal edge ``task_completes`` (it leads to
+#: ``complete``; ``deskops advance`` does not persist it and ``closeout commit`` removes the
+#: task, so it appears only in a direct write); ``superseded`` and ``resolved`` are recorded by
+#: ``deskops closeout supersede`` and ``closeout resolved-by`` from whatever node the task was in.
 CLOSEOUT_STATES: dict[str, tuple[str, str | None]] = {
     "closed": ("task_completes", COMPLETE),
     "superseded": ("superseded", None),
@@ -92,9 +89,6 @@ class LifecycleEdge:
     relation_type: str
     target: str
     status: str
-    #: The seed's ``--where`` condition; one relation declared from several rituals (the
-    #: alternative closes) carries the same condition on every edge.
-    condition: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,7 +123,7 @@ def lifecycle_table() -> LifecycleTable:
         attributes = data.get("attributes") or {}
         target = COMPLETE if attributes.get("terminal") else str(data["target_id"]).rsplit(":", 1)[-1]
         status = str((attributes.get("sets") or {}).get("status") or "")
-        edges[relation_type] = LifecycleEdge(relation_type, target, status, str(data.get("condition") or ""))
+        edges[relation_type] = LifecycleEdge(relation_type, target, status)
     return LifecycleTable(entry_node, edges)
 
 

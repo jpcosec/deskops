@@ -60,23 +60,6 @@ EVIDENCE_ENGINE = "deskops-closeout"
 COMPLETES_EDGE = "task_completes"
 COMPLETES_EDGE_CODE = f"lifecycle/{COMPLETES_EDGE}"
 
-#: The manual terminal edges the alternative closes take, declared as RelationDocs in
-#: ``deskops/data/lifecycle/`` from every ritual (``superseded`` sets ``superseded``,
-#: ``resolved-by`` sets ``resolved`` and ``legacy-resolved`` sets nothing: the task keeps
-#: its status). ``manual`` means plain ``advance`` never takes them; only the closeout
-#: route that names the edge does, after checking it here as ``task_completes`` is checked.
-SUPERSEDED_EDGE = "superseded"
-RESOLVED_BY_EDGE = "resolved-by"
-RETIRE_EDGE = "legacy-resolved"
-
-
-def _leaves_any_edge(root: Path, node: str) -> bool:
-    """Whether the desk's graph declares any normal edge leaving ``node`` (``False`` when unreadable)."""
-    try:
-        return bool(lifecycle.transitions_from(root, node))
-    except Exception:  # noqa: BLE001 - an unreadable graph is judged by the packaged edge below
-        return False
-
 
 def _transition_path(by_node: dict[str, list[Any]], source: str, target: str) -> list[str]:
     """The relation types of a shortest path from ``source`` to ``target`` in the desk's
@@ -349,9 +332,6 @@ class ClosureService:
             return ClosureOutcome(1, [f"Task not found: {task_id}"])
 
         original = task_path.read_bytes()
-        payload, _ = self._read_closing_task(task_path)
-        if refusal := self._closing_edge_refusal(SUPERSEDED_EDGE, payload, str(payload.get("current_node") or "")):
-            return refusal
 
         trailers = [
             f"Task-Id: {task_id}",
@@ -437,10 +417,6 @@ class ClosureService:
         stems = [path.stem for path in task_paths]
         task_rels = [self._relative(path) for path in task_paths]
         originals = {path: path.read_bytes() for path in task_paths}
-        for path in task_paths:
-            payload, _ = self._read_closing_task(path)
-            if refusal := self._closing_edge_refusal(SUPERSEDED_EDGE, payload, str(payload.get("current_node") or "")):
-                return refusal
         board_path = self.desk_root / "tasks" / "Board.md"
         board_before = board_path.read_text(encoding="utf-8") if board_path.exists() else None
         sldb_before = self._sldb_snapshot()
@@ -865,9 +841,6 @@ class ClosureService:
                 ],
             )
 
-        if refusal := self._closing_edge_refusal(RESOLVED_BY_EDGE, payload, str(payload.get("current_node") or "")):
-            return refusal
-
         trailers = [
             f"Task-Id: {task_id}",
             "Closeout-Mode: resolved-by",
@@ -991,12 +964,6 @@ class ClosureService:
                     "candidate tasks with an empty history, can be retired."
                 ],
             )
-        if refusal := self._closing_edge_refusal(
-            RETIRE_EDGE,
-            {**payload, "status": status},
-            str(payload.get("current_node") or ""),
-        ):
-            return refusal
         trailers = [
             f"Task-Id: {task_id}",
             "Closeout-Mode: legacy-resolved",
@@ -1555,64 +1522,6 @@ class ClosureService:
                 }
             ]
         return lifecycle.transition_findings(self.root, document, payload)
-
-    def _closing_edge_refusal(self, relation_type: str, payload: dict[str, Any], node: str) -> ClosureOutcome | None:
-        """Refusal when an alternative close's declared edge does not hold for this task.
-
-        The alternative closes (``supersede``, ``resolved-by``, ``retire``) take the manual
-        edge named by ``relation_type`` as ``closeout commit`` takes ``task_completes``: the
-        edge must leave the task's real node in the desk's graph, its condition must hold on
-        the task payload and its effects must match the packaged declaration (``sets`` and
-        ``terminal``); no close writes a status without taking its edge. A desk with no
-        lifecycle graph at all (a pre-lifecycle desk, the ones ``retire`` exists for) is
-        judged by the packaged edge's condition alone.
-        """
-        from deskops.models.task_lifecycle import lifecycle_table
-
-        expected = lifecycle_table().edges.get(relation_type)
-        if expected is None:  # pragma: no cover - the packaged seeds declare every closing edge
-            return ClosureOutcome(1, [f"Closeout edge '{relation_type}' is not declared in the deskops package."])
-        effective_node = node or lifecycle.load_lifecycle_spec().entry_node
-        condition = expected.condition
-        if (self.root / ".sldb" / "store.yaml").is_file():
-            try:
-                manual = lifecycle.transitions_from(self.root, effective_node, manual=True)
-            except Exception:  # noqa: BLE001 - an unreadable graph holds the close back below
-                manual = []
-            edge = next((t for t in manual if t.relation_type == relation_type), None)
-            if edge is not None:
-                condition = edge.condition
-                landed = lifecycle.COMPLETE if edge.terminal else edge.target
-                seen_status = str(edge.sets.get("status") or "")
-                if not edge.terminal or landed != expected.target or seen_status != expected.status:
-                    return ClosureOutcome(
-                        1,
-                        [
-                            f"Closeout edge '{relation_type}' in the desk's graph does not match the declared "
-                            f"edge (sets status '{seen_status or '-'}', leads to '{landed}'); run "
-                            "'deskops desk update --apply' to restore the managed lifecycle seeds, then retry."
-                        ],
-                    )
-            elif manual or _leaves_any_edge(self.root, effective_node):
-                # The desk has a lifecycle graph but this edge does not leave the node: a
-                # seed older than the alternative closes, restored by desk update.
-                return ClosureOutcome(
-                    1,
-                    [
-                        f"Closeout edge '{relation_type}' does not leave '{effective_node}' in the desk's "
-                        "lifecycle graph; run 'deskops desk update --apply' to write the managed lifecycle "
-                        "seeds, then retry."
-                    ],
-                )
-        if condition and not lifecycle.condition_holds(condition, payload):
-            return ClosureOutcome(
-                1,
-                [
-                    f"Closeout edge '{relation_type}' condition '{condition}' does not hold "
-                    f"(status: '{payload.get('status') or ''}'); the task does not close from here."
-                ],
-            )
-        return None
 
     def _completes_edge_finding(
         self, document: str, task_id: str, node: str, payload: dict[str, Any]

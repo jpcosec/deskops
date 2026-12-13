@@ -293,15 +293,6 @@ def test_declared_includes_cover_what_desk_update_used_to_guess(tmp_path: Path) 
             "desk/lifecycle/testing-task_hands_to_closeout.md",
             "desk/lifecycle/testing-task_returns_to_execution.md",
             "desk/lifecycle/closeout-task_completes.md",
-            "desk/lifecycle/execution-superseded.md",
-            "desk/lifecycle/execution-resolved-by.md",
-            "desk/lifecycle/execution-legacy-resolved.md",
-            "desk/lifecycle/testing-superseded.md",
-            "desk/lifecycle/testing-resolved-by.md",
-            "desk/lifecycle/testing-legacy-resolved.md",
-            "desk/lifecycle/closeout-superseded.md",
-            "desk/lifecycle/closeout-resolved-by.md",
-            "desk/lifecycle/closeout-legacy-resolved.md",
         ],
         "BoardDoc": ["desk/tasks/Board.md"],
         "RitualDoc": [
@@ -312,14 +303,8 @@ def test_declared_includes_cover_what_desk_update_used_to_guess(tmp_path: Path) 
         ],
     }
     assert rules == {
-        "InboxNoteDoc": ["desk/inbox/*.md"],
-        "TaskDoc": ["desk/drawer/tasks/task-*.md"],
         "RelationTypeDoc": ["desk/lifecycle/type-*.md"],
-        "RuleDoc": [
-            "desk/lifecycle/rule-activation-*.md",
-            "desk/lifecycle/rule-closeout-*.md",
-            "desk/lifecycle/rule-adr-*.md",
-        ],
+        "RuleDoc": ["desk/lifecycle/rule-activation-*.md", "desk/lifecycle/rule-closeout-*.md"],
         "BoardDoc": ["desk/tasks/board-*.md"],
         "PillDoc": ["desk/contexts/pill-*.md"],
         "RitualDoc": ["desk/rituals/ritual-*.md"],

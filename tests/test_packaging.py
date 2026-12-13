@@ -37,12 +37,11 @@ def test_desk_declaration_and_templates_ship_inside_the_package() -> None:
         assert (DESK_DATA_PATH / relative).is_file(), relative
     lifecycle = [seed for seed in declaration["seeds"] if seed["path"].startswith("desk/lifecycle/")]
     assert all(seed["mode"] == "managed" for seed in lifecycle)
-    # CC31: the lifecycle RelationDoc seeds (4 normal edges and the 9 manual alternative-close
-    # edges, one per ritual) plus their RelationTypeDocs; CC32: one activation RuleDoc per type.
+    # CC31: the six lifecycle RelationDoc seeds; CC32: one activation RuleDoc per factory task type.
     relations = [seed for seed in lifecycle if seed["file"].startswith("lifecycle/")]
     rules = [seed for seed in lifecycle if seed["file"].startswith("rules/")]
-    # 7 activation rules (CC32), 7 closeout rules, 2 closeout field alerts (CC33b) and 2 ADR rules.
-    assert len(relations) == 20 and len(rules) == 18 and len(lifecycle) == 38
+    # 7 activation rules (CC32), 7 closeout rules and 2 closeout field alerts (CC33b).
+    assert len(relations) == 8 and len(rules) == 16 and len(lifecycle) == 24
     config = yaml.safe_load((DESK_TEMPLATES_PATH / "config.json").read_text(encoding="utf-8"))
     assert config["versions"]["desk_format"] == CURRENT_DESK_FORMAT
 
