@@ -519,7 +519,12 @@ def take(  # noqa: C901  funcion legada compleja
     try:
         # ``Model/name``: sldb reads ``A:b`` as a document of the linked store ``A``.
         taken = take_transition(
-            _store(root), document.replace(":", "/", 1), relation_name, back_reason, package_pythonpath(), dry_run=dry_run
+            _store(root),
+            document.replace(":", "/", 1),
+            relation_name,
+            back_reason,
+            package_pythonpath(),
+            dry_run=dry_run,
         )
     except Exception:
         # The new state did not validate: name the desk edge that differs from the package's (b6).
