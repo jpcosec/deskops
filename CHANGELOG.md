@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `test(suite)`: `tests/test_message_delivery.py` se muda intacto a `tests/ops/test_message_delivery.py` (raíz a `parents[2]`): la aceptación fijaba el envío mismo-desk con tracking, y lo no cubierto (identidad del remitente desde su repo, fallback a nombre de directorio, tracking solo en el store destino por --root/--to, ack con registry sin sí mismo, wake del destino y su bloqueo) queda en ops. La raíz baja de 127 a 126 archivos viejos.
+
 - `test(suite)`: `tests/test_closeout_resolved_by.py` se muda intacto a `tests/ops/test_closeout_resolved_by.py` (raíz a `parents[2]`): la aceptación fijaba solo el cierre en un commit con --ref, y lo no cubierto (evidencia --test/--validation por tipo de tarea, rechazos sin escribir nada, --ref/--test por registry del ecosistema, tarea legada que el modelo rechaza, servicio de cierre) queda en ops. La raíz baja de 128 a 127 archivos viejos.
 
 - `test(suite)`: `tests/test_atoms_merge.py` se retira: la aceptación ya fijaba el stub de redirección y ahora también la reescritura de referencias entrantes con trazabilidad (tags, proveniencia, sección de merge), el bloqueo por conflicto de pregunta y su --force, la deduplicación de la respuesta, los tokens enteros y ambas formas de mención con y sin store (`tests/acceptance/test_acceptance_atoms_messages.py`). La raíz baja de 129 a 128 archivos viejos.

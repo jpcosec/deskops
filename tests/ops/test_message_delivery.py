@@ -20,7 +20,7 @@ from sldb.runtime.validation import render_model_markdown
 
 from deskops.core.models import InboxNoteDoc, RepositoryDoc
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
