@@ -295,10 +295,10 @@ provenance: docs/target-guidance.md
 
 Keep canonical guidance on the surviving atom.
 """
-_MISMATCHED_TARGET_ATOM = _TARGET_ATOM.replace("five_wh_one_plus: how", "five_wh_one_plus: why").replace(
-    "- topic:target\n", ""
-).replace(
-    "Keep canonical guidance on the surviving atom.", "Why this guidance exists matters."
+_MISMATCHED_TARGET_ATOM = (
+    _TARGET_ATOM.replace("five_wh_one_plus: how", "five_wh_one_plus: why")
+    .replace("- topic:target\n", "")
+    .replace("Keep canonical guidance on the surviving atom.", "Why this guidance exists matters.")
 )
 _DEDUPE_TARGET_ATOM = _TARGET_ATOM + "\nPrefer explicit redirects during knowledge refactors.\n"
 
