@@ -7,7 +7,10 @@ kept verbatim: desks already registered with them must keep resolving.
 
 from __future__ import annotations
 
+from typing import Any
+
 from deskops.core import models as deskops_models
+from deskops.core.paths import data_path
 from sldb import StructuredNLDoc
 
 #: Base classes that are never registered as models in a store.
@@ -21,3 +24,56 @@ MODEL_REFS = {
     and isinstance(getattr(deskops_models, name, None), type)
     and issubclass(getattr(deskops_models, name), StructuredNLDoc)
 }
+
+#: The sldb model the package's views are seeded as (their `data/views/*.md` files are ViewDocs).
+VIEW_MODEL_REF = "sldb.models.notation_models:ViewDoc"
+
+#: Where the view seeds land in a consumer store, relative to its project root.
+VIEWS_SEED_DIR = "views"
+
+
+def view_seeds() -> list[Any]:
+    """One managed document seed per packaged view (`data/views/*.md`), payload validated by `ViewDoc`.
+
+    The payload is the one sldb's own extraction reads from the file (title from its heading,
+    description from its body), so the seeded copy renders back to the packaged file.
+    """
+    from sldb.api import Seed
+    from sldb.models.notation.view_doc import ViewDoc
+    from sldb.runtime.validation import extract_model_data
+
+    seeds = []
+    for path in sorted(data_path("data", "views").glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        payload = ViewDoc.model_validate(extract_model_data(ViewDoc, text)).model_dump(mode="json")
+        seeds.append(
+            Seed(
+                path=f"{VIEWS_SEED_DIR}/{path.name}",
+                mode="managed",
+                document={"model": "ViewDoc", "name": payload["name"], "payload": payload},
+                track=True,
+            )
+        )
+    return seeds
+
+
+def package_declaration() -> Any:
+    """deskops as a package of sldb, as data: its models (`MODEL_REFS`) plus the view seeds.
+
+    `sldb stores install-package deskops` (entry point `sldb.plugins` -> `PLUGIN` below)
+    installs exactly this through `sldb.api.install_package`, which also seeds sldb's builtin
+    relation types itself, so no consumer needs to import `MODEL_REFS` or locate
+    `data/views/board.md` to arm a deskops store. `deskops init` on a regular install (no
+    owner store to inherit from) goes through the same declaration.
+    """
+    from sldb.api import PackageDeclaration
+
+    return PackageDeclaration(
+        name="deskops",
+        models=[*MODEL_REFS.values(), VIEW_MODEL_REF],
+        seeds=view_seeds(),
+    )
+
+
+#: The `sldb.plugins` entry point contribution: the declaration, as data (`module:function` installs too).
+PLUGIN = {"declaration": package_declaration}

@@ -36,7 +36,9 @@ class SLDBBootstrap:
                 print(f"Error: {exc}")
                 return 1
 
-        result = self._register_models(global_store)
+        # The global store is a model registry, not a desk: it registers the models but
+        # does not receive the view seeds a desk's own store gets from the package.
+        result = self._register_models(global_store, seed_views=False)
         if result != 0:
             return result
 
@@ -110,26 +112,26 @@ class SLDBBootstrap:
             return []
         return [*result.get("attributes", []), *result.get("config", [])]
 
-    def _register_models(self, store_path: Path) -> int:
-        """Declare the deskops models in the store's ``store.yaml`` and build it (``sldb.api.build_store``).
+    def _register_models(self, store_path: Path, *, seed_views: bool = True) -> int:
+        """Register the deskops models in the store and build it.
 
         With the deskops owner store installed (an editable checkout), the store links it as
-        ``deskops`` and declares each model with ``origin: deskops``, so sldb inherits it; a
-        regular install ships no owner store, so each model is declared by its ``model_ref``
-        and sldb registers it from the installed package. A model the store already declares
-        or registers stays as it is (the owner store's own, with their source path). A model
-        registered earlier as a copy of the deskops class is converted in place (legacy).
+        ``deskops`` and declares each model with ``origin: deskops``, so sldb inherits it. A
+        regular install ships no owner store: registration is then deskops' own sldb package
+        (``deskops.core.models.registry.package_declaration``) installed through
+        ``sldb.api.install_package`` -- the same path `sldb stores install-package deskops`
+        takes -- which declares each model by its ``model_ref``, seeds the packaged views and
+        sldb's builtin relation types, and builds. A model the store already declares or
+        registers stays as it is (the owner store's own, with their source path). A model
+        registered earlier as a copy of the deskops class is converted in place (legacy,
+        owner path only).
         """
         from sldb.api import build_store
 
         try:
             owner = self._deskops_owner_store()
             if owner is None:
-                print(
-                    f"No deskops owner store at {Path(package_pythonpath()) / '.sldb'}; declaring the models from "
-                    f"the installed package."
-                )
-                wanted = [{"name": name, "model_ref": ref} for name, ref in MODEL_REFS.items()]
+                return self._install_package(store_path, seed_views=seed_views)
             else:
                 link_state = self._ensure_owner_link(store_path, owner)
                 if link_state is None:
@@ -144,11 +146,7 @@ class SLDBBootstrap:
                     {"name": name, "model_ref": ref, "origin": DESKOPS_STORE_LINK} for name, ref in MODEL_REFS.items()
                 ]
             for name in self._declare_models(store_path, wanted):
-                print(
-                    f"Inheriting {name} in {store_path}..."
-                    if owner is not None
-                    else f"Registering {name} in {store_path}..."
-                )
+                print(f"Inheriting {name} in {store_path}...")
 
             # The builtin relation types come from sldb, not from deskops: a store that
             # already has the relation models keeps its relation types as they are.
@@ -160,6 +158,38 @@ class SLDBBootstrap:
             print(f"Error: {exc}")
             return 1
 
+        return 0
+
+    def _install_package(self, store_path: Path, *, seed_views: bool = True) -> int:
+        """Install deskops' package declaration (`install_package`) in the store: models, views, build.
+
+        The store `sldb stores install-package deskops` arms, minus nothing: the same
+        registered models, the same seeded views. `seed_views=False` (the global registry)
+        installs the models only. Seed conflicts are an error, never a half-written store
+        pretending success.
+        """
+        from sldb.api import install_package
+
+        from deskops.core.models.registry import package_declaration
+
+        print(
+            f"No deskops owner store at {Path(package_pythonpath()) / '.sldb'}; registering the models directly "
+            f"from the installed package."
+        )
+        declaration = package_declaration()
+        if not seed_views:
+            declaration = declaration.model_copy(update={"seeds": []})
+        try:
+            report = install_package(store_path, declaration)
+        except Exception as exc:
+            print(f"Error: {exc}")
+            return 1
+        for name in report.models_added:
+            print(f"Registering {name} in {store_path}...")
+        if report.seeds_conflicts:
+            conflicts = ", ".join(report.seeds_conflicts)
+            print(f"Error: seed conflicts installing the deskops package in {store_path}: {conflicts}")
+            return 1
         return 0
 
     def _declare_models(self, store_path: Path, wanted: list[dict[str, str]]) -> list[str]:

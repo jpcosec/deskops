@@ -13,6 +13,11 @@ dependencies = [
 [project.scripts]
 deskops = "deskops.surfaces.cli.thin:main"
 
+# deskops as a package of sldb (sldb's docs/architecture/packages.md): `sldb stores
+# install-package deskops` installs its declaration (MODEL_REFS models + the views).
+[project.entry-points."sldb.plugins"]
+deskops = "deskops.core.models.registry:PLUGIN"
+
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
