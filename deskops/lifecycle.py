@@ -5,7 +5,9 @@ Transitions are sldb ``RelationDoc`` edges between those rituals, typed by a
 ``RelationTypeDoc`` whose name is the verb (``task_activates``), with a ``condition``
 written as an sldb ``--where`` predicate over the task and the transition's effects in
 ``attributes``: ``sets`` (the task fields the transition writes, ``status`` today) and
-``terminal`` (the task closes), the convention sldb reads (GO09). The six documents are
+``terminal`` (the task closes), the convention sldb reads (GO09). The alternative closes
+(``superseded``, ``resolved-by``, ``legacy-resolved``) are manual terminal edges of the same
+kind, declared from every ritual and taken only by their closeout route. The documents are
 managed seeds of the package (``deskops/data/desk_declaration.yaml``, templates in
 ``deskops/data/lifecycle/``): ``deskops init`` and ``deskops desk update --apply`` write
 them under ``desk/lifecycle/`` and rewrite a desk's copy that differs.
@@ -456,9 +458,13 @@ def take(  # noqa: C901  funcion legada compleja
     relation = None
     if back_reason is not None:
         manual = transitions_from(root, node, manual=True)
-        if not manual:
+        # The return edge is the non-terminal manual one; the alternative closes are manual
+        # terminal edges of the same node and must never be taken by going back, so a node
+        # with only closing edges has no way back.
+        back = next((t for t in manual if not t.terminal), None)
+        if back is None:
             return TransitionResult(node, status, False, True, f"no hay transicion de vuelta desde {node}")
-        relation = manual[0].relation_type
+        relation = back.relation_type
     transitions = transitions_from(root, node)
     if relation is None and not transitions:
         raise LifecycleGraphMissing(

@@ -213,6 +213,28 @@ class DeskCLI:
 
         from deskops import lifecycle
 
+        if getattr(args, "only", None) == "lifecycle":
+            # Only the lifecycle seeds: the same piece ``deskops init`` writes
+            # (``lifecycle.write_lifecycle_graph``), without the contract re-signing, legacy
+            # task migrations and untracking the full ``--apply`` below would do. This is
+            # the migration step the alternative-close warning names for desks seeded
+            # before those edges were declared.
+            if not store_dir.is_dir():
+                print(
+                    "No .sldb store yet: run 'deskops init' to create it and the lifecycle "
+                    "graph that 'deskops advance' reads."
+                )
+                return 1
+            if not apply:
+                print(f"Lifecycle seeds are written with: deskops desk update --apply --only lifecycle --root {root}")
+                return 1
+            changes = lifecycle.write_lifecycle_graph(root)
+            for change in changes:
+                print(f"Lifecycle graph: {change}")
+            if not changes:
+                print("Lifecycle graph is up to date.")
+            return 0
+
         inspection = inspect_desk(root)
 
         if apply and store_dir.exists():

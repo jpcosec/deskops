@@ -1,9 +1,11 @@
-usage: deskops desk update [-h] [--root ROOT] [--apply]
+usage: deskops desk update [-h] [--root ROOT] [--apply] [--only {lifecycle}]
 
 Report and repair divergence between the current desk, its models, and its
 store.
 
 options:
-  -h, --help   show this help message and exit
-  --root ROOT  Target repository root.
-  --apply      Apply repairs (dry run by default).
+  -h, --help          show this help message and exit
+  --root ROOT         Target repository root.
+  --apply             Apply repairs (dry run by default).
+  --only {lifecycle}  Limit the repair to the lifecycle graph seeds (the piece
+                      deskops init writes).

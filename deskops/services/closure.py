@@ -60,6 +60,23 @@ EVIDENCE_ENGINE = "deskops-closeout"
 COMPLETES_EDGE = "task_completes"
 COMPLETES_EDGE_CODE = f"lifecycle/{COMPLETES_EDGE}"
 
+#: The manual terminal edges the alternative closes take, declared as RelationDocs in
+#: ``deskops/data/lifecycle/`` from every ritual (``superseded`` sets ``superseded``,
+#: ``resolved-by`` sets ``resolved`` and ``legacy-resolved`` sets nothing: the task keeps
+#: its status). ``manual`` means plain ``advance`` never takes them; only the closeout
+#: route that names the edge does, after checking it here as ``task_completes`` is checked.
+SUPERSEDED_EDGE = "superseded"
+RESOLVED_BY_EDGE = "resolved-by"
+RETIRE_EDGE = "legacy-resolved"
+
+
+def _leaves_any_edge(root: Path, node: str) -> bool:
+    """Whether the desk's graph declares any normal edge leaving ``node`` (``False`` when unreadable)."""
+    try:
+        return bool(lifecycle.transitions_from(root, node))
+    except Exception:  # noqa: BLE001 - an unreadable graph is judged by the packaged edge below
+        return False
+
 
 def _transition_path(by_node: dict[str, list[Any]], source: str, target: str) -> list[str]:
     """The relation types of a shortest path from ``source`` to ``target`` in the desk's
@@ -332,6 +349,10 @@ class ClosureService:
             return ClosureOutcome(1, [f"Task not found: {task_id}"])
 
         original = task_path.read_bytes()
+        payload, _ = self._read_closing_task(task_path)
+        refusal, warning = self._closing_edge_check(SUPERSEDED_EDGE, payload, str(payload.get("current_node") or ""))
+        if refusal:
+            return refusal
 
         trailers = [
             f"Task-Id: {task_id}",
@@ -363,6 +384,8 @@ class ClosureService:
             raise
         if outcome.exit_code != 0:
             task_path.write_bytes(original)
+        elif warning:
+            outcome.messages.append(warning)
         return outcome
 
     def close_superseded_many(  # noqa: C901  funcion legada compleja
@@ -417,6 +440,15 @@ class ClosureService:
         stems = [path.stem for path in task_paths]
         task_rels = [self._relative(path) for path in task_paths]
         originals = {path: path.read_bytes() for path in task_paths}
+        warning: str | None = None
+        for path in task_paths:
+            payload, _ = self._read_closing_task(path)
+            refusal, task_warning = self._closing_edge_check(
+                SUPERSEDED_EDGE, payload, str(payload.get("current_node") or "")
+            )
+            if refusal:
+                return refusal
+            warning = warning or task_warning
         board_path = self.desk_root / "tasks" / "Board.md"
         board_before = board_path.read_text(encoding="utf-8") if board_path.exists() else None
         sldb_before = self._sldb_snapshot()
@@ -557,6 +589,8 @@ class ClosureService:
             f"Closing commit {commit[:12]} made in superseded mode for {len(stems)} tasks: {reason}",
             f"Index: {index_path}",
         ]
+        if warning:
+            messages.append(warning)
         return ClosureOutcome(0, messages)
 
     def defer_task(
@@ -841,6 +875,10 @@ class ClosureService:
                 ],
             )
 
+        refusal, warning = self._closing_edge_check(RESOLVED_BY_EDGE, payload, str(payload.get("current_node") or ""))
+        if refusal:
+            return refusal
+
         trailers = [
             f"Task-Id: {task_id}",
             "Closeout-Mode: resolved-by",
@@ -872,6 +910,8 @@ class ClosureService:
             raise
         if outcome.exit_code != 0:
             task_path.write_bytes(original)
+        elif warning:
+            outcome.messages.append(warning)
         return outcome
 
     def _repository_references(self, references: list[str]) -> RepositoryReferences:
@@ -964,13 +1004,20 @@ class ClosureService:
                     "candidate tasks with an empty history, can be retired."
                 ],
             )
+        refusal, warning = self._closing_edge_check(
+            RETIRE_EDGE,
+            {**payload, "status": status},
+            str(payload.get("current_node") or ""),
+        )
+        if refusal:
+            return refusal
         trailers = [
             f"Task-Id: {task_id}",
             "Closeout-Mode: legacy-resolved",
             f"Closeout-Reason: {reason}",
             *[f"Closeout-Ref: {ref}" for ref in cleaned_refs],
         ]
-        return self._close(
+        outcome = self._close(
             task_id,
             route="legacy-resolved",
             subject=message or self._default_subject(task_id),
@@ -988,6 +1035,9 @@ class ClosureService:
             },
             success_line=f"Closing commit {{commit}} made in legacy-resolved mode: {reason}",
         )
+        if warning and outcome.exit_code == 0:
+            outcome.messages.append(warning)
+        return outcome
 
     @staticmethod
     def _read_closing_task(task_path: Path) -> tuple[dict[str, Any], bool]:
@@ -1522,6 +1572,74 @@ class ClosureService:
                 }
             ]
         return lifecycle.transition_findings(self.root, document, payload)
+
+    def _closing_edge_check(
+        self, relation_type: str, payload: dict[str, Any], node: str
+    ) -> tuple[ClosureOutcome | None, str | None]:
+        """Check an alternative close's declared edge against this task: (refusal, warning).
+
+        When the desk's graph declares the edge, it is taken as ``closeout commit`` takes
+        ``task_completes``: it must leave the task's real node, its condition must hold on
+        the task payload and its effects must match the packaged declaration (``sets`` and
+        ``terminal``); a declared edge that does not hold refuses the close.
+
+        Transition path: a desk seeded before these edges existed has a lifecycle graph that
+        does not declare this one. Refusing there would break every existing desk (the full
+        ``desk update --apply`` is not a migration step), so the close proceeds exactly as
+        before the edges were declared -- judged by the packaged edge's condition alone --
+        and returns a warning naming the command that seeds only the lifecycle graph
+        (``deskops desk update --apply --only lifecycle``, the ``write_lifecycle_graph``
+        piece ``deskops init`` uses). A desk with no lifecycle graph at all (a
+        pre-lifecycle desk, the ones ``retire`` exists for) is likewise judged by the
+        packaged condition alone, without a warning: there is no graph to seed into yet.
+        """
+        from deskops.models.task_lifecycle import lifecycle_table
+
+        expected = lifecycle_table().edges.get(relation_type)
+        if expected is None:  # pragma: no cover - the packaged seeds declare every closing edge
+            return ClosureOutcome(1, [f"Closeout edge '{relation_type}' is not declared in the deskops package."]), None
+        effective_node = node or lifecycle.load_lifecycle_spec().entry_node
+        condition = expected.condition
+        warning: str | None = None
+        if (self.root / ".sldb" / "store.yaml").is_file():
+            try:
+                manual = lifecycle.transitions_from(self.root, effective_node, manual=True)
+            except Exception:  # noqa: BLE001 - an unreadable graph is judged by the packaged edge below
+                manual = []
+            edge = next((t for t in manual if t.relation_type == relation_type), None)
+            if edge is not None:
+                condition = edge.condition
+                landed = lifecycle.COMPLETE if edge.terminal else edge.target
+                seen_status = str(edge.sets.get("status") or "")
+                if not edge.terminal or landed != expected.target or seen_status != expected.status:
+                    return ClosureOutcome(
+                        1,
+                        [
+                            f"Closeout edge '{relation_type}' in the desk's graph does not match the declared "
+                            f"edge (sets status '{seen_status or '-'}', leads to '{landed}'); run "
+                            "'deskops desk update --apply --only lifecycle' to restore the managed lifecycle "
+                            "seeds, then retry."
+                        ],
+                    ), None
+            elif manual or _leaves_any_edge(self.root, effective_node):
+                # The desk has a lifecycle graph but does not declare this edge yet: a seed
+                # older than the alternative closes. Close under the packaged declaration
+                # (as before the edge was declared) and warn how to seed the graph.
+                warning = (
+                    f"Warning: closeout edge '{relation_type}' is not declared in this desk's lifecycle "
+                    f"graph from '{effective_node}'; the close proceeded under the packaged declaration. "
+                    "Seed the lifecycle graph with: "
+                    f"deskops desk update --apply --only lifecycle --root {self.root}"
+                )
+        if condition and not lifecycle.condition_holds(condition, payload):
+            return ClosureOutcome(
+                1,
+                [
+                    f"Closeout edge '{relation_type}' condition '{condition}' does not hold "
+                    f"(status: '{payload.get('status') or ''}'); the task does not close from here."
+                ],
+            ), None
+        return None, warning
 
     def _completes_edge_finding(
         self, document: str, task_id: str, node: str, payload: dict[str, Any]

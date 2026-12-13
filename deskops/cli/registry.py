@@ -1529,6 +1529,12 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
             args=(
                 ROOT_ARG,
                 A("--apply", action="store_true", help="Apply repairs (dry run by default)."),
+                A(
+                    "--only",
+                    choices=("lifecycle",),
+                    default=None,
+                    help="Limit the repair to the lifecycle graph seeds (the piece deskops init writes).",
+                ),
             ),
             handler="deskops.cli.commands.desk:DeskCLI",
             mutates=True,
