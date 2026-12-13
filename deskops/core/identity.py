@@ -255,6 +255,22 @@ class EcosystemIdentity:
                 )
             return entry_by_root.id
 
+    def _desk_here(self, repo_id: str, ecosystem_entry) -> Path | None:
+        """The desk sldb or a live ecosystem entry finds on this machine, in that order, or None."""
+        catalogued_root = repo_root_by_name(repo_id)
+        if catalogued_root is not None:
+            return (catalogued_root / "desk").resolve()
+        if (
+            ecosystem_entry is not None
+            and ecosystem_entry.desk_root is not None
+            and ecosystem_entry.desk_root.parent.is_dir()
+        ):
+            return ecosystem_entry.desk_root.resolve()
+        linked_store = _store_from_links(repo_id, self.store_path)
+        if linked_store is not None:
+            return (project_root(linked_store) / "desk").resolve()
+        return None
+
     def how_do_i_find_another(self, repo_id: str) -> Path:
         """The desk of ``repo_id``, resolved by name through sldb, then the registries.
 
@@ -274,28 +290,11 @@ class EcosystemIdentity:
             local_entry = resolve_registered_repo(self.entries, repo_id, registry_dir=self.registry_dir)
             if local_entry.repo_root is not None and local_entry.repo_root.is_dir():
                 return local_entry.desk_root.resolve()  # type: ignore[union-attr]
-        catalogued_root = repo_root_by_name(repo_id)
-        if catalogued_root is not None:
-            return (catalogued_root / "desk").resolve()
         ecosystem_entry = _ecosystem_entry_or_none(repo_id, self.registry_dir)
-        if (
-            ecosystem_entry is not None
-            and ecosystem_entry.desk_root is not None
-            and ecosystem_entry.desk_root.parent.is_dir()
-        ):
-            return ecosystem_entry.desk_root.resolve()
-        linked_store = _store_from_links(repo_id, self.store_path)
-        if linked_store is not None:
-            return (project_root(linked_store) / "desk").resolve()
-        if ecosystem_entry is not None:
-            if ecosystem_entry.desk_root is None:
-                raise SLDBStoreError(f"Repository id '{repo_id}' has no registered root path.")
-            return ecosystem_entry.desk_root.resolve()
-        if local_entry is not None:
-            if local_entry.desk_root is None:
-                raise SLDBStoreError(f"Repository id '{repo_id}' has no registered root path.")
-            return local_entry.desk_root.resolve()
-        entry = _ecosystem_entry(repo_id, self.entries, self.registry_dir)
+        found = self._desk_here(repo_id, ecosystem_entry)
+        if found is not None:
+            return found
+        entry = ecosystem_entry or local_entry or _ecosystem_entry(repo_id, self.entries, self.registry_dir)
         if entry.desk_root is None:
             raise SLDBStoreError(f"Repository id '{repo_id}' has no registered root path.")
         return entry.desk_root.resolve()

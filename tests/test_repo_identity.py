@@ -125,7 +125,8 @@ def test_list_repo_task_routes_resolves_by_name_and_skips_entries_without_path(
     tasks_dir = sibling / "desk" / "tasks"
     tasks_dir.mkdir(parents=True)
     (tasks_dir / "Board.md").write_text(
-        "---\nid: board-sibling\nscope: desk\ntasks:\n- desk/tasks/task-sibling-demo.md\npills: []\nrituals: []\ntags: []\n---\n\n# Sibling Board\n",
+        "---\nid: board-sibling\nscope: desk\ntasks:\n- desk/tasks/task-sibling-demo.md\n"
+        "pills: []\nrituals: []\ntags: []\n---\n\n# Sibling Board\n",
         encoding="utf-8",
     )
     (tasks_dir / "task-sibling-demo.md").write_text(
