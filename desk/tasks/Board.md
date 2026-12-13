@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T09:31:53Z'
+  at: '2026-12-13T09:55:29Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -18,7 +18,6 @@ tasks:
 - desk/tasks/task-toda-compuerta-de-cierre-y-de-activacion-es-una-clausula-de-ruledoc-con-severidad-que-declara-el-wor.md
 - desk/tasks/task-el-board-es-una-vista-calculada-sobre-las-tareas-y-deja-de-ser-un-documento-que-reescriben-todas-las.md
 - desk/tasks/task-deskops-lee-las-aristas-del-ciclo-de-vida-desde-el-store-enlazado-y-deja-de-copiarlas-donde-sldb-ya.md
-- desk/tasks/task-identity-resuelve-repos-y-stores-con-catalog-store-y-store-links-de-sldb.md
 - desk/tasks/task-message-usa-sldb-inbox-y-transacciones.md
 - desk/tasks/task-el-frontmatter-se-lee-solo-por-sldb-y-se-eliminan-los-helpers-duplicados.md
 - desk/tasks/task-el-cli-de-deskops-sale-de-fastmcp-generate-cli-y-el-cli-escrito-a-mano-queda-solo-para-bootstrap-e-i.md
@@ -85,7 +84,6 @@ _Generated from the task references above._
 - Toda compuerta de cierre y de activación es una cláusula de RuleDoc con severidad que declara el workflow [draft] - Cada compuerta (incluidas _closeout_link_gate, _changed_file_link_evidence, _skill_guard_test_evidence y _generated_artifact_source_finding) es una cláusula de una RuleDoc y el workflow del desk decide si es error, alerta o apagada; el sistema permite exigirla o no.
 - El Board es un documento generado desde las tareas y sus operaciones quedan mapeadas [draft] - La lista de tareas del board sale del store y ningún verbo (add task, cierres) reescribe Board.md. Board.md queda solo con la definición de las fases (decisión de JP del 2026-12-11). La fase de cada tarea es un campo de la tarea que se edita con deskops edit task; no hay comando de fases.
 - deskops lee las aristas del ciclo de vida desde el store enlazado y deja de copiarlas donde sldb ya lo permite [draft] - lifecycle.py deja de pasar include_linked=False y lee las aristas del paquete enlazado; la siembra de copias se reduce a lo que sldb todavía no aplica (las reglas, pedido C1).
-- identity resuelve repos y stores con catalog_store y store_links de sldb [draft] - deskops/identity.py deja su registro propio y resuelve por el catálogo de sldb (catalog_store, store_links, get_store_context).
 - message usa sldb inbox y transacciones [draft] - send, list, read y ack de message se apoyan en sldb inbox y transaction; deskops conserva solo --to, ack y wake.
 - El frontmatter se lee solo por sldb y se eliminan los helpers duplicados [draft] - Los siete parseos a mano de frontmatter leen con sldb.api.extract_document_payload (o load_runtime_documents cuando leen el store entero), y _git queda una sola vez en runtime/git.py y _yaml_scalar, _coerce_list, _now y _under una sola vez en core/util.py.
 - El CLI de deskops sale de fastmcp generate-cli y el CLI escrito a mano queda solo para bootstrap e init [draft] - El CLI de uso diario es el que genera fastmcp generate-cli desde las herramientas (o fastmcp call), regenerado en el build; cli/registry.py deja de existir salvo lo que no es herramienta.
