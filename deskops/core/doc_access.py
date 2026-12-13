@@ -1159,12 +1159,29 @@ def registered_repositories(root: Path) -> list[dict[str, Any]]:
     return repositories
 
 
-def repository_root(root: Path, repository: dict[str, Any]) -> Path:
-    """The registered repository's root: ``~`` expanded, a relative path against ``root``
-    (the repo that holds ``desk/registry``), the same resolution as every registry reader."""
-    from deskops.core.identity import resolve_registered_root
+def repository_root(root: Path, repository: dict[str, Any]) -> Path | None:
+    """The registered repository's root, resolved by name through sldb when its path is absent here.
 
-    return resolve_registered_root(root, str(repository["path"])) or root.resolve()
+    The recorded ``path``: ``~`` expanded, a relative path against ``root`` (the repo
+    that holds ``desk/registry``), the same resolution as every registry reader, when it
+    exists on this machine. Otherwise the repository's name — its identity, equal on
+    every machine — resolved through sldb (this store's links, then the machine's
+    catalog). None when neither answers: a registry entry without a path must not
+    crash the listing nor be silently replaced by this repo's own root.
+    """
+    from deskops.core.identity import repo_root_by_name, resolve_registered_root
+
+    stored = repository.get("path")
+    resolved = resolve_registered_root(root, str(stored)) if stored else None
+    if resolved is not None and resolved.is_dir():
+        return resolved
+    repo_id = str(repository.get("id") or "")
+    if repo_id:
+        store = root / ".sldb"
+        by_name = repo_root_by_name(repo_id, store if store.is_dir() else None)
+        if by_name is not None:
+            return by_name
+    return resolved
 
 
 def _resolve_repo_board_task_path(repo_root: Path, task_ref: str) -> Path | None:
@@ -1213,7 +1230,15 @@ def _task_route_summary(task_path: Path) -> dict[str, str]:
 def list_repo_task_routes(root: Path) -> list[RepoTaskRoute]:
     routes: list[RepoTaskRoute] = []
     for repository in registered_repositories(root):
+        repo_id = str(repository.get("id") or "")
         repo_root = repository_root(root, repository)
+        if repo_root is None:
+            print(
+                f"Warning: skipping repository '{repo_id or '(no id)'}' in list tasks --include-repos: "
+                "it has no path in the registry and sldb does not know it by name on this machine.",
+                file=sys.stderr,
+            )
+            continue
         board_path = repo_root / "desk" / "tasks" / "Board.md"
         if not board_path.exists():
             continue
@@ -1231,7 +1256,7 @@ def list_repo_task_routes(root: Path) -> list[RepoTaskRoute]:
                 continue
             routes.append(
                 RepoTaskRoute(
-                    repo_id=str(repository["id"]),
+                    repo_id=repo_id,
                     repo_root=repo_root,
                     task_id=summary["id"],
                     task_path=task_path,

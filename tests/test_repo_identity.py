@@ -7,7 +7,12 @@ import pytest
 from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import render_model_markdown
 
-from deskops.core.identity import EcosystemIdentity, load_repository_registry, resolve_store_context
+from deskops.core.identity import (
+    EcosystemIdentity,
+    find_registered_desk,
+    load_repository_registry,
+    resolve_store_context,
+)
 from deskops.core.models import RepositoryDoc
 from deskops.surfaces.cli.main import main
 
@@ -54,6 +59,94 @@ def test_repo_identity_resolver_returns_single_registered_match(
         EcosystemIdentity(str(store_path)).what_repository_am_i_in(repo_root / "subdir", require_registry_match=False)
         == "sender-repo"
     )
+
+
+def _target_on_disk(tmp_path: Path, name: str = "target-on-disk") -> tuple[Path, Path]:
+    target = tmp_path / name
+    (target / "desk").mkdir(parents=True)
+    store = target / ".sldb"
+    store.mkdir(parents=True)
+    return target, store
+
+
+def test_find_another_resolves_by_name_via_store_links_when_registered_path_is_absent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`message send --to` by name: a link sldb resolves on this machine (``by: name``)
+    wins over the registry path recorded on another machine."""
+    registry_dir = tmp_path / "desk" / "registry"
+    registry_dir.mkdir(parents=True)
+    _write_repo_doc(registry_dir, repo_id="target-repo", repo_path="no-such-place")
+    target, target_store = _target_on_disk(tmp_path)
+    store_path = tmp_path / ".sldb"
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, tmp_path))
+    monkeypatch.setattr(
+        "deskops.core.identity.store_links",
+        lambda _store: [
+            {
+                "name": "target-repo",
+                "path": "../elsewhere/.sldb",
+                "resolved": str(target_store),
+                "status": "ok",
+                "by": "name",
+            }
+        ],
+    )
+    monkeypatch.setattr("deskops.core.identity.catalog_store", lambda _name: None)
+
+    assert EcosystemIdentity(str(store_path)).how_do_i_find_another("target-repo") == (target / "desk").resolve()
+    assert find_registered_desk("target-repo", str(store_path)) == (target / "desk").resolve()
+
+
+def test_find_another_resolves_by_name_via_catalog_when_entry_has_no_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A registry entry without a path resolves by name against the machine's catalog."""
+    registry_dir = tmp_path / "desk" / "registry"
+    registry_dir.mkdir(parents=True)
+    _write_repo_doc(registry_dir, repo_id="target-repo", repo_path="")
+    target, target_store = _target_on_disk(tmp_path)
+    store_path = tmp_path / ".sldb"
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, tmp_path))
+    monkeypatch.setattr("deskops.core.identity.store_links", lambda _store: [])
+    monkeypatch.setattr("deskops.core.identity.catalog_store", lambda _name: target_store)
+
+    assert EcosystemIdentity(str(store_path)).how_do_i_find_another("target-repo") == (target / "desk").resolve()
+
+
+def test_list_repo_task_routes_resolves_by_name_and_skips_entries_without_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`list tasks --include-repos`: an entry without a path is skipped with a warning
+    (not a crash, not this repo's root); one sldb knows by name still routes its board."""
+    from deskops.core import doc_access
+
+    sibling = tmp_path / "sibling-by-name"
+    tasks_dir = sibling / "desk" / "tasks"
+    tasks_dir.mkdir(parents=True)
+    (tasks_dir / "Board.md").write_text(
+        "---\nid: board-sibling\nscope: desk\ntasks:\n- desk/tasks/task-sibling-demo.md\npills: []\nrituals: []\ntags: []\n---\n\n# Sibling Board\n",
+        encoding="utf-8",
+    )
+    (tasks_dir / "task-sibling-demo.md").write_text(
+        "---\nid: task-sibling-demo\nstatus: active\n---\n\n# Sibling demo\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(
+        doc_access,
+        "registered_repositories",
+        lambda _root: [{"id": "sibling-by-name", "path": None}, {"id": "ghost-sin-path", "path": None}],
+    )
+    monkeypatch.setattr(
+        "deskops.core.identity.repo_root_by_name",
+        lambda name, store_path=None: sibling.resolve() if name == "sibling-by-name" else None,
+    )
+
+    routes = doc_access.list_repo_task_routes(tmp_path)
+
+    assert [(route.repo_id, route.task_id) for route in routes] == [("sibling-by-name", "task-sibling-demo")]
+    err = capsys.readouterr().err
+    assert "ghost-sin-path" in err
+    assert "skipping repository" in err
 
 
 def test_repo_identity_resolver_fails_on_duplicate_id(tmp_path: Path) -> None:

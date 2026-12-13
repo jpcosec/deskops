@@ -1,4 +1,13 @@
-"""Ecosystem identity: resolve repositories, stores and desk roots through the registry."""
+"""Ecosystem identity: resolve repositories, stores and desk roots by name through sldb.
+
+A repository's identity is its name, the same on every machine; where it is checked out
+belongs to each machine. Resolution by name therefore goes through sldb: the links
+the sender's store declares (``store_links``, which already falls back to the machine's
+catalog when the recorded path is absent) and the machine's catalog (``catalog_store``).
+The ``desk/registry`` documents and the ecosystem registry remain as fallback for names
+sldb does not know (a repository whose id differs from its directory/store name, or one
+with no store on this machine).
+"""
 
 from __future__ import annotations
 
@@ -6,9 +15,10 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from sldb.api import get_store_context
+from sldb.api import get_store_context, store_links
 from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import extract_model_data
+from sldb.store.catalog import catalog_store
 from sldb.store.layout import project_root, store_exists
 
 from deskops.core.config import DeskConfig
@@ -110,6 +120,46 @@ def resolve_registered_repo(
     return matches[0]
 
 
+def resolve_store_by_name(name: str, store_path: Path | None = None) -> Path | None:
+    """The existing store this machine knows as ``name``, or None.
+
+    ``store_links`` answers first when ``store_path`` is given: a link recorded under
+    ``name`` whose target sldb resolves on this machine (by its recorded path, or by
+    ``name`` against the catalog when that path is not there). Then the machine's
+    catalog (``catalog_store``) answers for any registered store, linked or not.
+    A store that cannot be read resolves nothing here; the caller falls back to the
+    registry instead of failing.
+    """
+    linked = _store_from_links(name, store_path) if store_path is not None else None
+    if linked is not None:
+        return linked
+    return _store_from_catalog(name)
+
+
+def _store_from_links(name: str, store_path: Path) -> Path | None:
+    try:
+        links = store_links(Path(store_path))
+    except Exception:  # noqa: BLE001 - an unreadable store resolves nothing by name
+        return None
+    for link in links:
+        if link.get("name") == name and link.get("status") == "ok":
+            return Path(link["resolved"])
+    return None
+
+
+def _store_from_catalog(name: str) -> Path | None:
+    try:
+        return catalog_store(name)
+    except Exception:  # noqa: BLE001 - a catalog that cannot be read resolves nothing by name
+        return None
+
+
+def repo_root_by_name(name: str, store_path: Path | None = None) -> Path | None:
+    """The root of the repository whose store this machine knows as ``name`` (see above)."""
+    store = resolve_store_by_name(name, store_path)
+    return project_root(store) if store is not None else None
+
+
 def resolve_registered_repo_by_root(
     entries: list[RegisteredRepository],
     repo_root: Path,
@@ -207,11 +257,46 @@ class EcosystemIdentity:
             return entry_by_root.id
 
     def how_do_i_find_another(self, repo_id: str) -> Path:
-        """The desk of ``repo_id``: the local registry first, then the ecosystem registry."""
+        """The desk of ``repo_id``, resolved by name through sldb, then the registries.
+
+        The name is the identity and is equal on every machine, while a registry
+        ``path`` is where the repository happened to be on the machine that wrote it.
+        A local registry entry whose root exists here answers first (the sender
+        registered that very checkout); then this machine's catalog by name; then an
+        ecosystem registry entry whose root exists here; then a link of the sender's
+        store sldb resolves here. Catalog and ecosystem precede the links because a
+        store may link the installed package under a repository's name (the ``deskops``
+        owner link) while the catalog/ecosystem registry name that repository's own
+        checkout. An entry whose path is absent or points nowhere here falls through
+        all of them, and only then is its recorded path used as before.
+        """
+        local_entry = None
         if any(entry.id == repo_id for entry in self.entries):
-            entry = resolve_registered_repo(self.entries, repo_id, registry_dir=self.registry_dir)
-        else:
-            entry = _ecosystem_entry(repo_id, self.entries, self.registry_dir)
+            local_entry = resolve_registered_repo(self.entries, repo_id, registry_dir=self.registry_dir)
+            if local_entry.repo_root is not None and local_entry.repo_root.is_dir():
+                return local_entry.desk_root.resolve()  # type: ignore[union-attr]
+        catalogued_root = repo_root_by_name(repo_id)
+        if catalogued_root is not None:
+            return (catalogued_root / "desk").resolve()
+        ecosystem_entry = _ecosystem_entry_or_none(repo_id, self.registry_dir)
+        if (
+            ecosystem_entry is not None
+            and ecosystem_entry.desk_root is not None
+            and ecosystem_entry.desk_root.parent.is_dir()
+        ):
+            return ecosystem_entry.desk_root.resolve()
+        linked_store = _store_from_links(repo_id, self.store_path)
+        if linked_store is not None:
+            return (project_root(linked_store) / "desk").resolve()
+        if ecosystem_entry is not None:
+            if ecosystem_entry.desk_root is None:
+                raise SLDBStoreError(f"Repository id '{repo_id}' has no registered root path.")
+            return ecosystem_entry.desk_root.resolve()
+        if local_entry is not None:
+            if local_entry.desk_root is None:
+                raise SLDBStoreError(f"Repository id '{repo_id}' has no registered root path.")
+            return local_entry.desk_root.resolve()
+        entry = _ecosystem_entry(repo_id, self.entries, self.registry_dir)
         if entry.desk_root is None:
             raise SLDBStoreError(f"Repository id '{repo_id}' has no registered root path.")
         return entry.desk_root.resolve()
@@ -233,18 +318,23 @@ def load_ecosystem_registry() -> list[RegisteredRepository]:
 def find_registered_desk(repo_id: str, store_arg: str | None = None) -> Path:
     """The desk of a registered repo, resolvable from any repo of the ecosystem.
 
-    The sender's own registry answers first (when the sender has a store); a repo it does
-    not list is looked up in the ecosystem registry (``ecosystem_registry_dir``), so a repo
-    that never registered its neighbours can still write to them. The registered root must
-    exist on this machine: a path that only exists on another machine is an error, never a
-    directory to create.
+    The name is resolved through sldb first (this machine's catalog and the sender's
+    store links; see ``EcosystemIdentity.how_do_i_find_another``); a repo sldb
+    does not know by name falls back to the sender's registry and then to the ecosystem
+    registry (``ecosystem_registry_dir``), so a repo that never registered its neighbours
+    can still write to them. The resolved root must exist on this machine: a path that
+    only exists on another machine is an error, never a directory to create.
     """
     try:
         desk_root = EcosystemIdentity(store_arg).how_do_i_find_another(repo_id)
     except SLDBStoreError as exc:
         if store_arg:
             raise
-        # No local store to anchor a local registry: the ecosystem registry alone answers.
+        # No local store to anchor a local registry: this machine's catalog knows
+        # the store by name first; failing that, the ecosystem registry alone answers.
+        catalogued_root = repo_root_by_name(repo_id)
+        if catalogued_root is not None:
+            return (catalogued_root / "desk").resolve()
         entry = _ecosystem_entry(repo_id, [], None)
         if entry.desk_root is None:
             raise SLDBStoreError(f"Repository id '{repo_id}' has no registered root path.") from exc
@@ -255,6 +345,24 @@ def find_registered_desk(repo_id: str, store_arg: str | None = None) -> Path:
             "on this machine. Fix its path in the registry (a '~/...' path resolves on every machine)."
         )
     return desk_root
+
+
+def _ecosystem_entry_or_none(repo_id: str, local_registry_dir: Path | None) -> RegisteredRepository | None:
+    """The ecosystem registry's entry for ``repo_id`` when it lists one, else None.
+
+    An ecosystem registry that cannot be read, is the local registry itself, or does
+    not list the id resolves nothing here: the caller falls through to the store
+    links and, failing those, to its usual missing-repository error.
+    """
+    registry_dir = ecosystem_registry_dir()
+    if local_registry_dir is not None and registry_dir.resolve() == local_registry_dir.resolve():
+        return None
+    try:
+        entries = load_ecosystem_registry()
+    except Exception:  # noqa: BLE001 - an unreadable ecosystem registry resolves nothing here
+        return None
+    matches = [entry for entry in entries if entry.id == repo_id]
+    return matches[0] if len(matches) == 1 else None
 
 
 def _ecosystem_entry(
