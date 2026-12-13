@@ -16,27 +16,28 @@ from sldb.api import (
 )
 
 import deskops.core.models as models
-from deskops.core.atom_tags import sync_tag_declaration
 from deskops.core.errors import DeskopsEnvironmentError
 from deskops.core.paths import package_pythonpath
-from deskops.ops import desk_seed
-from deskops.ops.bootstrap import MODEL_REFS, SLDBBootstrap
-from deskops.ops.desk_inspection import ensure_target_directory, inspect_desk, migrate_desk
-from deskops.ops.desk_seed import (
+from deskops.operations import (
+    MODEL_REFS,
+    SLDBBootstrap,
     apply_desk_includes,
     declare_desk_graph,
     declare_renaming_globs,
-    pending_desk_includes,
-    seed_desk,
-)
-from deskops.ops.doctor_findings import invalid_document_findings
-from deskops.ops.migrations.task_migrations import (
+    desk_seed,
+    ensure_target_directory,
+    inspect_desk,
+    invalid_document_findings,
     legacy_frontmatter_keys,
     legacy_task_states,
+    migrate_desk,
     migrate_legacy_frontmatter_keys,
     migrate_legacy_task_states,
+    pending_desk_includes,
     pending_local_task_type_models,
     register_local_task_type_models,
+    seed_desk,
+    sync_tag_declaration,
 )
 
 #: The deskops FAQ model used to be registered with the same name sldb uses for its
@@ -133,7 +134,7 @@ class DeskCLI:
         return 1
 
     def replace(self, args: Any) -> int:
-        from deskops.core.replace import replace_text
+        from deskops.operations import replace_text
 
         result = replace_text(
             Path(args.root),
@@ -161,7 +162,7 @@ class DeskCLI:
             print(f"Rewrote {path}")
 
         if (target_path / ".sldb").exists():
-            from deskops.core.lifecycle import write_lifecycle_graph
+            from deskops.operations import write_lifecycle_graph
 
             for change in write_lifecycle_graph(target_path, seeder=desk_seed):
                 print(f"Lifecycle graph: {change}")
@@ -214,7 +215,7 @@ class DeskCLI:
         desk_dir = root / "desk"
         store_dir = root / ".sldb"
 
-        from deskops.core import lifecycle
+        from deskops.operations import lifecycle
 
         if getattr(args, "only", None) == "lifecycle":
             # Only the lifecycle seeds: the same piece ``deskops init`` writes

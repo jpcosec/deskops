@@ -12,8 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from deskops.core import doc_access
 from deskops.core.models import BoardDoc, TaskDoc
+from deskops.operations import doc_access
 
 CONTRACT_VERSION = 1
 RUN_INDEX = Path("runs") / "subagents" / "index.jsonl"
@@ -30,7 +30,7 @@ def _list_workers(herdr: str, provider: Callable[[], list[dict[str, Any]]] | Non
     if provider is not None:
         agents = provider()
     else:
-        from deskops.runtime.herdr import HerdrClient, HerdrProvider
+        from deskops.operations import HerdrClient, HerdrProvider
 
         agents = HerdrProvider(HerdrClient(herdr)).list_agents()
     from deskops.surfaces.cli.commands.runtime import RuntimeCLI

@@ -24,6 +24,6 @@ def warm() -> None:
 
 
 def before_command() -> None:
-    from deskops.core import doc_access
+    from deskops.operations import doc_access
 
     doc_access._READ_HASHES.clear()

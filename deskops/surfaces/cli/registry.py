@@ -19,8 +19,7 @@ from typing import Any
 from sldb.store.layout import project_root
 
 from deskops.core.errors import UsageError
-from deskops.core.identity import find_context_root, find_local_store
-from deskops.operations import ARTIFACT_SUBJECTS
+from deskops.operations import ARTIFACT_SUBJECTS, find_context_root, find_local_store
 from deskops.surfaces.cli.model_introspection import DEFAULT_FACTORY, REQUIRED, artifact_model_fields, model_cli_fields
 
 ROOT_DESCRIPTION = "deskops: Workflow-domain layer for the hum-ecosystem."

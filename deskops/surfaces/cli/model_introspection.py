@@ -307,4 +307,4 @@ def artifact_model_fields() -> dict[str, type[BaseModel]]:
 
 # Artifact-level defaults re-exported from ``deskops.core.specs.compiler`` (layer R4 in
 # capas.md); kept here for the existing ``cli.registry`` import surface.
-from deskops.core.specs.compiler import artifact_id_pattern, artifact_status_default, artifact_tags_default  # noqa: E402, F401
+from deskops.operations import artifact_id_pattern, artifact_status_default, artifact_tags_default  # noqa: E402, F401

@@ -65,7 +65,7 @@ def _require_board(root: Path) -> Path:
 
 def task_params(root: Path, selector: str) -> dict[str, str]:
     """The `task` ViewDoc's params for a task selector (id, unique prefix or file name)."""
-    from deskops.core import doc_access
+    from deskops.operations import doc_access
 
     root = Path(root).resolve()
     _require_board(root)
@@ -79,7 +79,7 @@ def task_params(root: Path, selector: str) -> dict[str, str]:
 def board_view(root: Path) -> dict[str, Any]:
     root = Path(root).resolve()
     _require_board(root)
-    from deskops.core import doc_access
+    from deskops.operations import doc_access
 
     with doc_access.desk_read_session(root):
         return project("board", run_view(root, "board"), root)
@@ -87,7 +87,7 @@ def board_view(root: Path) -> dict[str, Any]:
 
 def task_view(root: Path, selector: str) -> dict[str, Any]:
     root = Path(root).resolve()
-    from deskops.core import doc_access
+    from deskops.operations import doc_access
 
     with doc_access.desk_read_session(root):
         return project("task", run_view(root, "task", task_params(root, selector)), root)
@@ -228,7 +228,7 @@ class _Projection:
 
     def _gates(self, stem: str, task_id: str, node: str, errors: list[dict[str, str]]) -> list[dict[str, Any]]:
         """H1-H3: `show_task`'s gates; no gate out of a non-final node is an error with its cause."""
-        from deskops.core import lifecycle
+        from deskops.operations import lifecycle
 
         task, gates = self.ops.show_task(stem)
         if task is not None and not gates and node and node != lifecycle.COMPLETE:
@@ -280,7 +280,7 @@ class _Projection:
         ``materialization`` are one gate, either holds it. Nothing is verified here: the task
         view shows ``closeout verify``'s preview of the facts the task's references produce."""
         type_facts, extra_facts, _unknown, implicit = self.ops.closure.declared_closeout_facts(payload)
-        from deskops.core.closeout_gates import order_evidence_kinds
+        from deskops.operations import order_evidence_kinds
 
         held = {
             str(item.get("fact") or ""): str(item.get("id") or "")
@@ -328,7 +328,7 @@ class _Projection:
         the task's."""
         from sldb.api import load_edge_index
 
-        from deskops.core import doc_access
+        from deskops.operations import doc_access
 
         model = export_id.split(":", 1)[0] if ":" in export_id else "TaskDoc"
         subject = f"doc:{model}:{task_id}"
@@ -356,7 +356,7 @@ class _Projection:
         The phase is the ritual's suffix and the purpose is its own ``RitualDoc`` text,
         read through ``lifecycle.ritual_state``; a ritual the desk does not carry lists
         with its phase and no purpose."""
-        from deskops.core import lifecycle
+        from deskops.operations import lifecycle
 
         nodes = []
         for node in lifecycle.lifecycle_nodes():
@@ -384,7 +384,7 @@ class _Projection:
         finding, or waiting on their condition, in the order the lifecycle declares them."""
         from types import SimpleNamespace
 
-        from deskops.core import lifecycle
+        from deskops.operations import lifecycle
 
         if not node or node == lifecycle.COMPLETE:
             return []
@@ -411,7 +411,7 @@ class _Projection:
 
     @staticmethod
     def _gate(t: Any, holds: bool) -> dict[str, Any]:
-        from deskops.core import lifecycle
+        from deskops.operations import lifecycle
 
         return {
             "relation_type": t.relation_type,
@@ -463,8 +463,8 @@ class _Projection:
         models and the index projection sldb builds for a view row holds only scalar fields
         and lists of scalars, so this projection reads them from the Board document (the file
         `run_view` selected), like the other aggregates of this module."""
-        from deskops.core import doc_access, lifecycle
         from deskops.core.models import BoardDoc
+        from deskops.operations import doc_access, lifecycle
 
         try:
             declared = doc_access.read_doc(self.root / BOARD_REF, BoardDoc).get("phases") or []
@@ -637,9 +637,8 @@ def _rel(root: Path, path: Path) -> str:
 
 
 def drawer_view(root: Path) -> dict[str, Any]:
-    from deskops.core import doc_access
     from deskops.core.models import TaskDoc
-    from deskops.operations import DeskopsOperations
+    from deskops.operations import DeskopsOperations, doc_access
 
     root = Path(root).resolve()
     _require_board(root)
@@ -688,8 +687,8 @@ def drawer_view(root: Path) -> dict[str, Any]:
 
 
 def inbox_view(root: Path) -> dict[str, Any]:
-    from deskops.core import doc_access
     from deskops.core.models import InboxNoteDoc
+    from deskops.operations import doc_access
     from deskops.surfaces.cli.commands.message import MessageCLI
 
     root = Path(root).resolve()

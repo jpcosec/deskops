@@ -19,8 +19,7 @@ sys.path.insert(0, str(PACKAGE_ROOT))
 
 from deskops.core.about import print_about  # noqa: E402, F401  core lo lee de este modulo
 from deskops.core.errors import DeskopsError, UsageError  # noqa: E402  sys.path fijado arriba
-from deskops.core.identity import find_context_root  # noqa: E402  sys.path fijado arriba
-from deskops.ops.bootstrap import SLDBBootstrap  # noqa: E402  sys.path fijado arriba
+from deskops.operations import SLDBBootstrap, find_context_root  # noqa: E402  sys.path fijado arriba
 from deskops.surfaces.cli.parser import build_parser  # noqa: E402  sys.path fijado arriba
 from deskops.surfaces.cli.registry import command_for_path, resolve_context  # noqa: E402  sys.path fijado arriba
 from deskops.surfaces.cli.render import render_deprecation, render_error, requested_format  # noqa: E402  sys.path fijado arriba
@@ -143,7 +142,7 @@ class CLI:
             self._apply_default_pythonpath(args, bootstrap)
 
         if not command.mutates and getattr(args, "root", None) is not None:
-            from deskops.core import doc_access
+            from deskops.operations import doc_access
 
             with doc_access.desk_read_session(Path(args.root).resolve()):
                 return _load_handler(command.handler)().run(args)

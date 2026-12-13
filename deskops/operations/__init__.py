@@ -580,6 +580,7 @@ _SURFACE_EXPORTS: dict[str, tuple[str, str | None]] = {
     "wake_identity": ("deskops.runtime.wake", "wake_identity"),
     "WAKE_JOB_KIND": ("deskops.runtime.wake", "WAKE_JOB_KIND"),
     "write_graph_snapshot": ("deskops.ops.graph.export", "write_graph_snapshot"),
+    "write_lifecycle_graph": ("deskops.core.lifecycle", "write_lifecycle_graph"),
     "write_self_reflection_report": ("deskops.ops.graph.self_reflection", "write_self_reflection_report"),
 }
 

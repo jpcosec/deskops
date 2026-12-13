@@ -26,7 +26,7 @@ class GraphCLI:
             print(f"Error: graph root is not a directory: {root}")
             return 1
 
-        from deskops.ops.graph.export import (
+        from deskops.operations import (
             GraphSnapshotCapabilityError,
             networkx_path_for_snapshot,
             write_graph_snapshot,
@@ -56,7 +56,7 @@ class GraphCLI:
 
     def _neighbors(self, args: Any) -> int:
         root = Path(args.root).resolve()
-        from deskops.ops.graph.view import GraphReadError, graph_neighbors, graph_view
+        from deskops.operations import GraphReadError, graph_neighbors, graph_view
 
         graph_path = Path(args.graph).resolve() if args.graph else None
         try:
@@ -76,7 +76,7 @@ class GraphCLI:
 
         # Imported outside the try: a failing import must surface as itself,
         # not as an unbound name in the except clause.
-        from deskops.ops.graph.checks import GraphMissingCheckError, find_missing_graph_references
+        from deskops.operations import GraphMissingCheckError, find_missing_graph_references
 
         graph_path = Path(args.graph).resolve() if args.graph else None
         try:
@@ -120,9 +120,13 @@ class GraphCLI:
             print(f"Error: graph root is not a directory: {root}")
             return 1
 
-        from deskops.ops.graph.checks import GraphMissingCheckError
-        from deskops.ops.graph.self_reflection import build_self_reflection_report, write_self_reflection_report
-        from deskops.ops.graph.view import GraphReadError, graph_view
+        from deskops.operations import (
+            GraphMissingCheckError,
+            GraphReadError,
+            build_self_reflection_report,
+            graph_view,
+            write_self_reflection_report,
+        )
 
         graph_path = Path(args.graph).resolve() if args.graph else None
         try:

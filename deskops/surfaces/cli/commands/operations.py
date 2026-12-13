@@ -6,16 +6,19 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from deskops.core.closeout_gates import (
+from deskops.core.models.task_types import closeout_evidence_kinds
+from deskops.operations import (
+    ARTIFACT_SUBJECTS,
     CLOSEOUT_EVIDENCE_VOCABULARY,
+    EXTERNAL_TASK_TYPE,
     CloseoutEvidenceError,
+    DeskopsOperations,
+    finding_line,
+    foreign_repositories,
     normalize_declared_evidence,
     order_evidence_kinds,
+    task_warning,
 )
-from deskops.core.lifecycle import finding_line
-from deskops.core.models.task_types import closeout_evidence_kinds
-from deskops.operations import ARTIFACT_SUBJECTS, DeskopsOperations
-from deskops.ops.foreign_files import EXTERNAL_TASK_TYPE, foreign_repositories, task_warning
 from deskops.surfaces.cli.parse_input import parse_artifact_input, parse_task_input
 from deskops.surfaces.cli.render import normalize, render, render_error
 
@@ -221,7 +224,7 @@ class OperationsCLI:
             )
 
         if args.command == "advance" and args.subject == "task":
-            from deskops.core.lifecycle import HookDefinitionError, LifecycleGraphMissing
+            from deskops.operations import HookDefinitionError, LifecycleGraphMissing
 
             back = bool(getattr(args, "back", False))
             reason = getattr(args, "reason", None)
