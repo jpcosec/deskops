@@ -425,6 +425,24 @@ class DeskopsOperations:
 
         return set_job_field(self.root, job, field, raw_value)
 
+    # ---------------------------------------------------------------- dispatch/initializer (D4)
+    def dispatch_start(self, role: str, task_id: str, *, only_prompt: bool = False) -> int:
+        from deskops.runtime.dispatch import start
+
+        return start(self.root, role, task_id, only_prompt=only_prompt, prompt_factory=self.task_prompt)
+
+    def dispatch_reap(self, task_id: str) -> int:
+        from deskops.runtime.dispatch import reap
+
+        return reap(self.root, task_id)
+
+    def initialize_desk(self, *, agents: bool = False, executable: str = "herdr") -> Any:
+        from deskops.runtime.initializer import initialize_desk
+
+        return initialize_desk(
+            self.root, agents=agents, executable=executable, task_count=lambda: len(self.list_tasks())
+        )
+
     # ---------------------------------------------------------------- private helpers
     def _atom_doc_path(self, atom_id: str, tags: list[str]) -> Path:
         return doc_access.atom_doc_path(self.root, atom_id, tags)

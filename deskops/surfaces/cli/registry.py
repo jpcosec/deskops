@@ -900,7 +900,7 @@ Examples:
             path=("dispatch",),
             help="Launch and reap the executor and tester of one task (scion or paseo).",
             args=(),
-            handler="deskops.runtime.dispatch:DispatchCLI",
+            handler="deskops.surfaces.cli.commands.dispatch:DispatchCLI",
             mutates=True,
             epilog="""
 Examples:
@@ -924,14 +924,14 @@ Examples:
                 ),
                 ROOT_ARG,
             ),
-            handler="deskops.runtime.dispatch:DispatchCLI",
+            handler="deskops.surfaces.cli.commands.dispatch:DispatchCLI",
             mutates=True,
         ),
         Command(
             path=("dispatch", "reap"),
             help="Stop and delete the finished agents of a task.",
             args=(A("--task", required=True, help="Task id"), ROOT_ARG),
-            handler="deskops.runtime.dispatch:DispatchCLI",
+            handler="deskops.surfaces.cli.commands.dispatch:DispatchCLI",
             mutates=True,
         ),
         Command(

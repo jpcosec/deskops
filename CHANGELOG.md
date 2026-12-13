@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `refactor(layers)`: D4 — `dispatch.start` recibe el `prompt_factory` inyectado por la fachada de `operations` (runtime ya no importa `operations`) y `DispatchCLI` pasa a `deskops/surfaces/cli/commands/dispatch.py`; `initializer.initialize_desk` recibe el conteo de tareas como callable inyectado. Sin cambio de comportamiento (2 tests de `test_dispatch` ya fallaban en `origin/main`).
+
 - `refactor(layers)`: R6 — `atoms` deja de importar `ops.graph.checks` (el chequeo de grafo se inyecta por `OperationsContext` desde la fachada) y `runtime.queue` deja de importar `surfaces`: `QueueCLI` pasa a `deskops/surfaces/cli/commands/queue.py` (render y notificador de fallos vía `MessageCLI`, inyectado en `run_queue` a través de la fachada) y los handler strings del registry apuntan ahí. Sin cambio de comportamiento.
 
 - `refactor(layers)`: D2 — la siembra del desk entra a `core` por el protocolo `DeskSeeder` (en `core/effects.py`), implementado por la fachada de `operations` sobre `ops.desk_seed`: `doc_access.ensure_workspace`/`create_artifact`, `adr.create_adr`, `DomainTree` y `lifecycle.write_lifecycle_graph` reciben el seeder inyectado en vez de importar `ops` (las surfaces que aún llaman a `write_lifecycle_graph` le pasan el módulo `ops.desk_seed` hasta el grupo R8). Sin cambio de comportamiento.

@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import subprocess
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -463,7 +464,14 @@ def _unintegrated_executor_branch(root: Path, task_path: Path) -> str | None:
     return None
 
 
-def start(root: Path, role: str, task_id: str, *, only_prompt: bool = False) -> int:  # noqa: C901  funcion legada compleja
+#: Build the prompt text for a dispatch: ``DeskopsOperations.task_prompt`` in production,
+#: injected by the operations facade so runtime never imports operations (layer D4).
+PromptFactory = Callable[..., str]
+
+
+def start(  # noqa: C901  funcion legada compleja
+    root: Path, role: str, task_id: str, *, only_prompt: bool = False, prompt_factory: PromptFactory | None = None
+) -> int:
     from deskops.runtime.scion import (
         find_role_doc,
         load_scion_context,
@@ -477,10 +485,17 @@ def start(root: Path, role: str, task_id: str, *, only_prompt: bool = False) -> 
     role_cfg = getattr(cfg.roles, role)
     task_path = _task_path(root, task_id)
 
+    def _prompt(**kwargs: Any) -> str:
+        if prompt_factory is None:
+            raise RuntimeError(
+                "dispatch.start needs a prompt_factory (operations.DeskopsOperations.task_prompt, "
+                "injected by the facade) to build the task prompt."
+            )
+        return prompt_factory(role, task_id, **kwargs)
+
     if only_prompt:
         # Solo escribe prompt.md (la vista del núcleo) sin lanzar nada: ni agente,
         # ni RunDoc, ni worktree; sirve para despachar por fuera de dispatch.
-        from deskops.operations import DeskopsOperations
         from deskops.runtime.scion import find_role_doc as _find_role_doc
 
         identity = scion_child_identity(task_path, role, 1)
@@ -492,9 +507,7 @@ def start(root: Path, role: str, task_id: str, *, only_prompt: bool = False) -> 
         prompt_path = (root / only_run_dir / "prompt.md").resolve()
         prompt_path.parent.mkdir(parents=True, exist_ok=True)
         prompt_path.write_text(
-            DeskopsOperations(root).task_prompt(
-                role,
-                task_id,
+            _prompt(
                 name=identity["name"],
                 run_dir=only_run_dir,
                 runtime=cfg.runtime,
@@ -618,12 +631,8 @@ def start(root: Path, role: str, task_id: str, *, only_prompt: bool = False) -> 
 
         prompt_path = (root / run_dir / "prompt.md").resolve()
         prompt_path.parent.mkdir(parents=True, exist_ok=True)
-        from deskops.operations import DeskopsOperations
-
         prompt_path.write_text(
-            DeskopsOperations(root).task_prompt(
-                role,
-                task_id,
+            _prompt(
                 name=name,
                 run_dir=run_dir,
                 runtime=cfg.runtime,
@@ -990,16 +999,3 @@ def _role_body(role_path: Path) -> str:
         if end >= 0:
             text = text[end + 4 :]
     return text.strip()
-
-
-class DispatchCLI:
-    """`deskops dispatch {start|reap}`; the subcommand is required."""
-
-    def run(self, args: Any) -> int:
-        root = Path(args.root).resolve()
-        cmd = args.dispatch_command
-        if cmd == "start":
-            return start(root, args.agent_role, args.task, only_prompt=bool(getattr(args, "only_prompt", False)))
-        if cmd == "reap":
-            return reap(root, args.task)
-        raise UsageError(f"Unknown dispatch command: {cmd}")

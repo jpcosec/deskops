@@ -348,6 +348,7 @@ def test_an_agent_left_in_error_phase_is_deleted_and_does_not_spend_the_attempt(
 
 def test_a_failed_launch_after_another_commit_commits_the_rundoc_removal(env: Env, monkeypatch) -> None:
     """When HEAD moved past the RunDoc commit, the undo is a new commit, never a reset of foreign work."""
+    from deskops.operations import DeskopsOperations
     from deskops.runtime import dispatch
 
     root = env.root
@@ -369,7 +370,7 @@ def test_a_failed_launch_after_another_commit_commits_the_rundoc_removal(env: En
     monkeypatch.setenv("PATH", env.env["PATH"])
     monkeypatch.setenv("FAKE_SCION_LOG", env.env["FAKE_SCION_LOG"])
     monkeypatch.setenv("FAKE_SCION_LIST", env.env["FAKE_SCION_LIST"])
-    assert dispatch.start(root, "executor", TASK) == 7
+    assert dispatch.start(root, "executor", TASK, prompt_factory=DeskopsOperations(root).task_prompt) == 7
     subjects = _git(root, "log", "-3", "--format=%s").splitlines()
     assert subjects[0].startswith("run: deskops-e-") and subjects[0].endswith("deshecho (fallo tecnico de scion)")
     assert subjects[1] == "foreign"

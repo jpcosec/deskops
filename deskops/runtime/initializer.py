@@ -5,13 +5,13 @@ from __future__ import annotations
 import shutil
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from deskops.core.config import DeskConfig
 from deskops.core.materializers.roles import iter_role_doc_paths, load_role_doc
 from deskops.core.materializers.runtime_profiles import build_agent_spec_args, load_runtime_profiles
-from deskops.operations import DeskopsOperations
 from deskops.runtime.herdr import (
     AgentSpec,
     ExecutionPlan,
@@ -31,18 +31,18 @@ class DeskRuntimeInfo:
 
 
 def initialize_desk(
-    root: Path, *, agents: bool = False, executable: str = "herdr"
+    root: Path, *, agents: bool = False, executable: str = "herdr", task_count: Callable[[], int] | None = None
 ) -> tuple[DeskRuntimeInfo, WorkspaceHandle | None]:
     root = root.resolve()
     desk_config = DeskConfig.load(root / "desk")
     if desk_config.project_identity == "unknown-project":
         raise ValueError("DeskOps project_identity is not established in desk/config.json")
-    tasks = DeskopsOperations(root).list_tasks()
+    tasks = task_count() if task_count is not None else 0
     client = HerdrClient(executable)
     existing = client.call("workspace", "list").get("result", {}).get("workspaces", [])
     for workspace in existing:
         if isinstance(workspace, dict) and workspace.get("label") == desk_config.project_identity:
-            return DeskRuntimeInfo(desk_config.project_identity, len(tasks)), None
+            return DeskRuntimeInfo(desk_config.project_identity, tasks), None
 
     panes = [
         LayoutPaneSpec("root", process=ProcessSpec("editor", ("nvim", "."))),
@@ -56,7 +56,7 @@ def initialize_desk(
             desk_id=desk_config.project_identity, cwd=root, label=desk_config.project_identity, panes=tuple(panes)
         )
     )
-    return DeskRuntimeInfo(desk_config.project_identity, len(tasks)), handle
+    return DeskRuntimeInfo(desk_config.project_identity, tasks), handle
 
 
 def build_role_agent_panes(root: Path) -> list[LayoutPaneSpec]:

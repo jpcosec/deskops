@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from deskops.core.config import DeskConfig
+from deskops.operations import DeskopsOperations
 from deskops.runtime.grouping import group_agents_by_workspace
 from deskops.runtime.herdr import HerdrClient, HerdrProvider
 from deskops.runtime.initializer import ensure_herdr_server, initialize_desk
@@ -26,7 +27,12 @@ class RuntimeCLI:
                 return self._workers(args, executable)
             if args.runtime_command == "init":
                 ensure_herdr_server(executable)
-                info, handle = initialize_desk(root, agents=args.agents, executable=executable)
+                info, handle = initialize_desk(
+                    root,
+                    agents=args.agents,
+                    executable=executable,
+                    task_count=lambda: len(DeskopsOperations(root).list_tasks()),
+                )
                 if handle is None:
                     print(f"Herdr Space already exists: {info.identity}")
                 else:
