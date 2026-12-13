@@ -127,9 +127,7 @@ def wait_reason(config: DeskConfig) -> str | None:
 NotifyFailure = Callable[[Path, dict[str, Any], bool], None]
 
 
-def _notify_failure(
-    root: Path, job: dict[str, Any], *, interrupted: bool, notify: NotifyFailure | None = None
-) -> None:
+def _notify_failure(root: Path, job: dict[str, Any], *, interrupted: bool, notify: NotifyFailure | None = None) -> None:
     """Leave an inbox note with the function behind `deskops message send`, when one was injected."""
     if notify is None:
         return
@@ -149,9 +147,7 @@ def _recover_interrupted(root: Path, queue: Path, notify: NotifyFailure | None =
         _notify_failure(root, job, interrupted=True, notify=notify)
 
 
-def _execute(
-    root: Path, queue: Path, config: DeskConfig, path: Path, notify: NotifyFailure | None = None
-) -> str:
+def _execute(root: Path, queue: Path, config: DeskConfig, path: Path, notify: NotifyFailure | None = None) -> str:
     """Run one pending job; "ok", "failed" or "retry" (back to pending, exit code in retry_exit_codes)."""
     running = queue / "running" / path.name
     os.replace(path, running)
@@ -327,5 +323,3 @@ def list_jobs(root: Path) -> dict[str, list[dict[str, Any]]]:
             items.append(job)
         result[state] = items
     return result
-
-

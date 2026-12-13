@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `refactor(layers)`: contratos de import-linter en `pyproject.toml` (`[tool.importlinter]`, con `import-linter` en el extra `dev`): core no importa ops/runtime/operations/surfaces ni `subprocess`; runtime no importa ops/operations/surfaces; ops no importa operations/surfaces; surfaces solo importa `operations` y los tipos/datos de core allowlisteados. Los corre `tests/arquitectura/test_import_contracts.py` en el paso de guardas de CI. `lint-imports`: 4 contratos KEPT.
+
 - `refactor(layers)`: R8 (grupo 3) — las surfaces restantes (desk, doctor, core, graph, runtime, view, operations, main, registry, resident, model_introspection y la vista de agentes) importan desde `deskops.operations`; solo quedan directos los tipos/datos de `core` allowlisteados (`models.*`, `errors`, `config`, `paths`, `about`, `project_identity`, `doc_readability`). Sin cambio de comportamiento (2 tests de `test_cli` ya fallaban en `origin/main`).
 
 - `refactor(layers)`: R8 (grupo 2) — las surfaces de atoms, closeout, review, promote, repo y message importan sus servicios desde `deskops.operations` (incluidos los imports lazy de `wake`/`queue` de message). Sin cambio de comportamiento.
