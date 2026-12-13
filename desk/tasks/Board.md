@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T05:03:41Z'
+  at: '2026-12-13T05:13:11Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -12,7 +12,6 @@ scope: desk
 tasks:
 - desk/tasks/task-traderbot-y-sldb-migran-sus-task-type-viejos-con-deskops-desk-update-apply.md
 - desk/tasks/task-deskops-se-ordena-en-paquetes-por-capa-core-ops-runtime-operations-surfaces-con-contratos-de-imports.md
-- desk/tasks/task-verificar-fastmcp-call-generate-cli-inspect-e-install-contra-sldb-mcp-con-una-extension-de-deskops.md
 - desk/tasks/task-las-operaciones-de-deskops-se-definen-una-sola-vez-como-herramientas-mcp-en-una-extension-del-servid.md
 - desk/tasks/task-suite-de-tests-nueva-por-capa-escenarios-del-nucleo-operacion-con-repos-git-temporales-y-contrato-de.md
 - desk/tasks/task-la-suite-vieja-se-retira-a-medida-que-cada-modulo-se-muda-a-su-capa.md
@@ -83,7 +82,6 @@ _Generated from the task references above._
 
 - TraderBot y sldb migran sus task_type viejos con deskops desk update --apply [draft] - En los desks de TraderBot y sldb, `deskops desk update --apply` migro los task_type viejos y quedo commiteado; ninguna tarea de esos desks usa ya code/implementation/test/docs/spec/design/external sin prefijo task.
 - deskops se ordena en paquetes por capa (core, ops, runtime, operations, surfaces) con contratos de imports [draft] - El código de deskops/ vive en cinco paquetes (core, ops, runtime, operations, surfaces) según la tabla de desk/drawer/plans/deskops-plugin-de-sldb/capas.md, y import-linter hace cumplir tres contratos: (1) core no importa ops, runtime, operations, surfaces ni subprocess; (2) runtime no importa ops, operations ni surfaces, y ops no importa operations ni surfaces; (3) surfaces importa solo operations y core.models.
-- Verificar fastmcp call, generate-cli, inspect e install contra sldb mcp con una extensión de deskops [draft] - Saber con una prueba real si las herramientas cliente de FastMCP v3 funcionan contra el servidor de sldb (SDK oficial mcp>=2.2) con una extensión de prueba de deskops, y qué limitaciones tienen.
 - Las operaciones de deskops se definen una sola vez como herramientas MCP en una extensión del servidor de sldb [draft] - Una sola capa de operaciones (deskops/operations) expuesta como herramientas MCP con la API de extensión de sldb (build_server, extensions), con su guard, niveles y señales; CLI, MCP y UI la consumen.
 - Suite de tests nueva por capa: escenarios del núcleo, operación con repos git temporales y contrato de superficies [draft] - Existe la estructura tests/core, tests/ops y tests/surfaces con sus fixtures y su convención: el núcleo se prueba con escenarios contra las reglas sin subprocesos, la operación contra repos git temporales; tests/surfaces queda con su README y se llena en E2 (CLI y MCP llegan a la misma operación).
 - La suite vieja se retira a medida que cada módulo se muda a su capa [draft] - Cada test de la suite vieja queda reemplazado por uno de la suite nueva que prueba la misma capacidad, o se borra si fijaba implementación; al final tests/ solo tiene la suite nueva.
