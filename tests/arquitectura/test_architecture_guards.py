@@ -92,10 +92,6 @@ EXCEPCIONES: dict[str, list[str]] = {
     "subprocess_a_sldb": [],
     "include_linked_false": [
         "deskops/surfaces/cli/commands/view.py:_receipts",
-        "deskops/core/lifecycle.py:transitions_blocked",
-        "deskops/core/lifecycle.py:transitions_from",
-        "deskops/core/lifecycle.py:transitions_from",
-        "deskops/core/lifecycle.py:transitions_holding",
         "deskops/core/adr.py:_record_relation",
         "deskops/core/atoms.py:_write_citations",
     ],

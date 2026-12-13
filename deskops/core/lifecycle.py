@@ -10,7 +10,10 @@ written as an sldb ``--where`` predicate over the task and the transition's effe
 kind, declared from every ritual and taken only by their closeout route. The documents are
 managed seeds of the package (``deskops/data/desk_declaration.yaml``, templates in
 ``deskops/data/lifecycle/``): ``deskops init`` and ``deskops desk update --apply`` write
-them under ``desk/lifecycle/`` and rewrite a desk's copy that differs.
+them under ``desk/lifecycle/`` and rewrite a desk's copy that differs. The queries below
+also read the edges of a linked store (the ``current_node`` qualified as
+``<alias>:RitualDoc:<node>``), so a desk without local copies still advances. The rules
+are managed copies too (linked rules are C1's, still pending for them here).
 
 The activation gate of each factory task type is a ``RuleDoc`` (sldb GO06/GO08), also a
 managed seed (``deskops/data/rules/``, written to ``desk/lifecycle/rule-activation-<type>.md``):
@@ -338,10 +341,12 @@ def transition_of(node: str, edge: Any) -> Transition:
 
 
 def is_lifecycle_edge(edge: Any) -> bool:
-    """An authored edge (a RelationDoc) whose target is a ritual (`sldb://document/RitualDoc:<id>`)."""
-    return edge.metadata.get("origin") == "relation_doc" and edge.target.rsplit("/", 1)[-1].startswith(
-        f"{RITUAL_MODEL}:"
-    )
+    """An authored edge (a RelationDoc) whose target is a ritual (`sldb://document/RitualDoc:<id>`,
+    qualified `<alias>:RitualDoc:<id>` when it lives in a linked store)."""
+    if edge.metadata.get("origin") != "relation_doc":
+        return False
+    bare = edge.target.rsplit("/", 1)[-1]
+    return bare.rsplit(":", 2)[-2:-1] == [RITUAL_MODEL]
 
 
 def _lifecycle_edges(node: str, edges: list[Any], *, manual: bool = False) -> list[Transition]:
@@ -351,14 +356,51 @@ def _lifecycle_edges(node: str, edges: list[Any], *, manual: bool = False) -> li
     return [t for t in found if t.manual is manual]
 
 
+def _source_ids(root: Path, node: str) -> list[str]:
+    """Where the edges leaving ``node`` may live: the local ritual first, then the same ritual
+    qualified by each directly linked store that has it (``<alias>:RitualDoc:<node>``). A desk
+    that carries its own copies wins over the linked package graph for the same relation type."""
+    local = ritual_export_id(node)
+    if not store_exists(_store(root)):
+        return [local]
+    from sldb.api import load_edge_index, store_links
+
+    try:
+        index = load_edge_index(_store(root))
+        linked = [
+            f"{link['name']}:{local}"
+            for link in store_links(_store(root))
+            if index.node(f"sldb://document/{link['name']}:{local}") is not None
+        ]
+    except Exception:  # noqa: BLE001 - a broken linked index must not hide the local graph
+        return [local]
+    return [local, *linked]
+
+
+def _dedupe(transitions: list[Transition]) -> list[Transition]:
+    """The transitions by relation type, keeping the first (the local copy wins over the linked
+    one; a linked edge under a legacy renamed relation type is the same edge as the local one
+    under its current name, ``LEGACY_RELATION_NAMES``)."""
+    from deskops.core.models.task_lifecycle import LEGACY_RELATION_NAMES
+
+    seen: set[str] = set()
+    kept: list[Transition] = []
+    for transition in transitions:
+        canonical = LEGACY_RELATION_NAMES.get(transition.relation_type, transition.relation_type)
+        if canonical not in seen:
+            seen.add(canonical)
+            kept.append(transition)
+    return kept
+
+
 def transitions_from(
     root: Path, node: str, *, snapshot: ReadSnapshot | None = None, manual: bool = False
 ) -> list[Transition]:
     """The lifecycle transitions leaving ``node``, as the desk's graph declares them.
 
-    Topology, conditions and effects all come from the graph. The lifecycle graph lives in the
-    desk's own store, so only that store's edge index is read (sldb keeps it composed while
-    its shards do not move), not the index composed with every linked store.
+    Topology, conditions and effects all come from the graph: the desk's own store first and,
+    for a desk without local copies of an edge, the linked store that owns the ritual under
+    its qualified id (``_source_ids``); sldb keeps the composed index while its shards do not move.
 
     With a ``snapshot``, the transitions leaving a node are read once and reused. Manual
     transitions (``attributes.manual``) are left out unless ``manual``.
@@ -366,8 +408,12 @@ def transitions_from(
     if manual:
         from sldb.api import edges_from as manual_edges_from
 
-        return _lifecycle_edges(
-            node, manual_edges_from(_store(root), ritual_export_id(node), include_linked=False), manual=True
+        return _dedupe(
+            [
+                transition
+                for source in _source_ids(root, node)
+                for transition in _lifecycle_edges(node, manual_edges_from(_store(root), source), manual=True)
+            ]
         )
     if snapshot is not None:
         if node not in snapshot.transitions:
@@ -375,7 +421,13 @@ def transitions_from(
         return snapshot.transitions[node]
     from sldb.api import edges_from
 
-    return _lifecycle_edges(node, edges_from(_store(root), ritual_export_id(node), include_linked=False))
+    return _dedupe(
+        [
+            transition
+            for source in _source_ids(root, node)
+            for transition in _lifecycle_edges(node, edges_from(_store(root), source))
+        ]
+    )
 
 
 def transitions_holding(
@@ -386,8 +438,12 @@ def transitions_holding(
     in the store) the task's ``on_transition`` rules run too: an error finding holds every edge back."""
     from sldb.api import edges_holding
 
-    return _lifecycle_edges(
-        node, edges_holding(_store(root), ritual_export_id(node), payload, include_linked=False, document=document)
+    return _dedupe(
+        [
+            transition
+            for source in _source_ids(root, node)
+            for transition in _lifecycle_edges(node, edges_holding(_store(root), source, payload, document=document))
+        ]
     )
 
 
@@ -397,8 +453,12 @@ def transitions_blocked(root: Path, node: str, payload: dict[str, Any], document
     carrying every finding."""
     from sldb.api import edges_blocked
 
-    return _lifecycle_edges(
-        node, edges_blocked(_store(root), ritual_export_id(node), payload, include_linked=False, document=document)
+    return _dedupe(
+        [
+            transition
+            for source in _source_ids(root, node)
+            for transition in _lifecycle_edges(node, edges_blocked(_store(root), source, payload, document=document))
+        ]
     )
 
 
