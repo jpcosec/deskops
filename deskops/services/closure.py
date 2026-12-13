@@ -1,8 +1,8 @@
 """One closure path for task bundles.
 
 Every way of closing a task ends here: ``deskops closeout commit`` (run-linked
-and manual routes), ``deskops closeout supersede``, ``deskops closeout retire``,
-and the legacy ``close_auto`` hook. The service owns the whole closure, and
+and manual routes), ``deskops closeout supersede`` and ``deskops closeout retire``.
+The service owns the whole closure, and
 ``verify_task_closeout`` with it: closeout gates for a board-routed task, Board
 update, store untracking, bundle removal, exactly one closing commit carrying
 the route's trailers, and the append-only index entry.
@@ -1187,29 +1187,6 @@ class ClosureService:
             doc_access.write_doc(self.root, path, RunDoc, payload)
         except Exception:  # noqa: BLE001
             return
-
-    def close_auto(self, payload: dict[str, Any], task_path: Path) -> None:
-        """Legacy hook: close a task from its payload, committing only its own files."""
-        task_id = payload.get("id", "unknown-task")
-        files = [str(item) for item in payload.get("files") or []]
-        try:
-            self._close(
-                task_id,
-                route="legacy",
-                subject=self._default_subject(task_id, task_path),
-                trailers=[f"Task-Id: {task_id}"],
-                paths=files,
-                explicit_paths=True,
-                task_path=task_path,
-                run_gates=False,
-                index_entry={},
-                success_line="",
-            )
-        except ClosureCommitError as exc:
-            raise RuntimeError(
-                f"Failed to commit task closure for {task_id}. The bundle was not deleted "
-                f"and the desk was left unchanged. Git output: {exc}"
-            ) from exc
 
     # ---------------------------------------------------------------- internals
     def _close(  # noqa: C901  funcion legada compleja

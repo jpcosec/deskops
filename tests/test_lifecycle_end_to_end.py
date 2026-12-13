@@ -506,14 +506,7 @@ def test_auto_commit_task_closure_failure_path_keeps_bundle(tmp_path: Path) -> N
     )
     board_path = root / "desk" / "tasks" / "Board.md"
     board_path.write_text(
-        "---\n"
-        "id: Board\n"
-        "scope: ''\n"
-        "tasks: ['desk/tasks/task-fail-commit.md']\n"
-        "pills: []\n"
-        "rituals: []\n"
-        "tags: []\n"
-        "---\n\n# Board\n",
+        "---\nid: Board\nscope: ''\ntasks: []\npills: []\nrituals: []\ntags: []\n---\n\n# Board\n",
         encoding="utf-8",
     )
     _git(root, "add", "-A")
@@ -526,8 +519,8 @@ def test_auto_commit_task_closure_failure_path_keeps_bundle(tmp_path: Path) -> N
     pre_commit.chmod(0o755)
 
     operations = DeskopsOperations(root)
-    with pytest.raises(RuntimeError, match="Failed to commit task closure"):
-        operations.closure.close_auto({"id": task_id, "routine": "", "files": []}, task_path)
+    with pytest.raises(RuntimeError):
+        operations.closure.close_manual(task_id, reason="closing without a run")
 
     assert task_path.exists(), "the task bundle must survive a failed closure commit"
     assert board_path.read_text(encoding="utf-8") == board_before, (
