@@ -741,7 +741,7 @@ def render_coordinator_agents_md(
         "```\n"
         "\n"
         "7. **Close explicitly and continue.** Review the evidence and diff. Before closing, the task must have\n"
-        "   taken `task_hands_to_closeout` into `ritual-closeout` (status `ready_for_testing`): if\n"
+        "   taken `task_hands_to_closeout` into `ritual-closeout` (status `ready_for_closeout`): if\n"
         f"   `deskops show task <id> --root {desk_root}` still shows `ritual-testing`, run\n"
         f"   `deskops advance task <id> --root {desk_root}` to take that transition first;\n"
         "   `closeout commit` evaluates `task_completes` from the task's real node and refuses otherwise.\n"

@@ -6,6 +6,8 @@ purpose: Golden purpose
 trigger: Golden trigger
 preconditions: 
 steps: 
+next_actions: 
+advance_when: 
 validation: 
 failure_modes: 
 completion: Golden completion

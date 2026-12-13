@@ -130,7 +130,7 @@ def test_g_consumer_activation_gate_in_three_steps(lifecycle_desk: Path) -> None
     code, out = _advance(root, task_id)
     assert code == 0, out
     assert "Status: active" in out and "Current node: ritual-testing" in out
-    assert "Advanced to ritual-testing via task_activates." in out
+    assert "Advanced to ritual-testing via task_hands_to_testing." in out
 
     # 3. The contract changes under the receipts: they are `changed` and the gate blocks again.
     other = _task(root, "Consumer gate changed")
@@ -206,7 +206,7 @@ def test_show_and_next_print_the_findings_of_the_blocked_gate(lifecycle_desk: Pa
     code, out = _run(["show", "task", task_id, "--root", str(root), "--format", "json"])
     assert code == 0
     gates = json.loads(out)["lifecycle_gates"]
-    assert gates[0]["relation_type"] == "task_activates"
+    assert gates[0]["relation_type"] == "task_hands_to_testing"
     assert [f["code"] for f in gates[0]["findings"]] == ["rules/rule-activation-task-code"]
     assert gates[0]["findings"][0]["subject"] == f"TaskCodeDoc:{task_id}"
 

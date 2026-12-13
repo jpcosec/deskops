@@ -103,7 +103,7 @@ that differs is one finding, naming the top-level frontmatter fields that differ
 provenance is named only when nothing else differs):
 
 ```text
-lifecycle seed out of date: desk/lifecycle/execution-task_activates.md differs from the deskops package (attributes). Fix: deskops desk update --apply
+lifecycle seed out of date: desk/lifecycle/execution-task_hands_to_testing.md differs from the deskops package (attributes). Fix: deskops desk update --apply
 ```
 
 It is an **error** when a lifecycle edge's transition fields differ (`source_id`,
@@ -152,9 +152,9 @@ deskops next --diagram --root .
 
 The rendered edges include their conditions:
 
-- `task_activates` moves a draft task into execution.
+- `task_hands_to_testing` moves a task from the execution ritual into the testing ritual.
 - `task_hands_to_closeout` requires a non-empty `validation` field.
-- `task_completes` requires `status = 'ready_for_testing'` and verified
+- `task_completes` requires `status = 'ready_for_closeout'` (written by `task_hands_to_closeout`) and verified
   closeout evidence.
 
 ## Repository identity and the ecosystem registry
@@ -229,7 +229,7 @@ deskops desk update --root ../sibling --apply
   `deferred` and `candidate` (drawer), get `current_node ''`, outside the
   lifecycle. A non-terminal status with an empty history (any status that is
   not `draft` nor one of those above, nor a closeout status: `active`,
-  `ready_for_testing`, `blocked`...) is backed by no transition, so it gets
+  `ready_for_closeout`, `blocked`...) is backed by no transition, so it gets
   `status draft` at the entry node `ritual-execution` (an empty
   `current_node` stays empty), reported as
   `desk/tasks/<task>.md: status active -> draft` plus
@@ -564,7 +564,7 @@ is recorded after the last edit). This sandbox has no reviewer model, so the
 operator records a human receipt (`engine: human`, `no model available`; see
 [Cold context reviews](#cold-context-reviews)); a desk where the model runs uses
 `deskops review preflight`. The two advances move the task from `draft` to `active` and then
-`ready_for_testing`. `advance` stops at `ritual-closeout`; it never closes a
+`ready_for_closeout`. `advance` stops at `ritual-closeout`; it never closes a
 task. When no outgoing transition condition holds, it exits non-zero and names
 the blocked gate.
 
@@ -575,7 +575,7 @@ deskops ships: same `relation_type`, same target ritual and same
 first, exits 1 and leaves the task unchanged:
 
 ```text
-Error: Cannot advance task-x via task_activates: the edge desk/lifecycle/execution-task_activates.md does not set status active (attributes.sets.status is missing). The desk's lifecycle seeds are out of date: run 'deskops desk update --apply'.
+Error: Cannot advance task-x via task_hands_to_testing: the edge desk/lifecycle/execution-task_hands_to_testing.md does not set status active (attributes.sets.status is missing). The desk's lifecycle seeds are out of date: run 'deskops desk update --apply'.
 ```
 
 `deskops doctor` reports the same seed; `deskops desk update --apply` restores it.
@@ -623,7 +623,7 @@ in order, when it rewrites a seed, and `doctor` does not report it as drift):
 
 ```yaml
 attributes:
-  sets: {status: ready_for_testing}
+  sets: {status: ready_for_closeout}
   terminal: false
   hooks:
   - name: notify-coordinator

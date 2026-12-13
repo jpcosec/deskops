@@ -2,7 +2,7 @@
 
 States are the desk's tracked rituals (``RitualDoc:ritual-execution`` and its siblings).
 Transitions are sldb ``RelationDoc`` edges between those rituals, typed by a
-``RelationTypeDoc`` whose name is the verb (``task_activates``), with a ``condition``
+``RelationTypeDoc`` whose name is the verb (``task_hands_to_testing``), with a ``condition``
 written as an sldb ``--where`` predicate over the task and the transition's effects in
 ``attributes``: ``sets`` (the task fields the transition writes, ``status`` today) and
 ``terminal`` (the task closes), the convention sldb reads (GO09). The alternative closes
@@ -22,10 +22,12 @@ rules when ``edges_holding`` receives the task as ``document``; an ``error`` fin
 every edge and ``edges_blocked`` returns them with the findings ``deskops advance``, ``next``
 and ``show`` print.
 
-deskops keeps three things: the states ``deskops next`` describes
-(``deskops/spec/workflows/task_lifecycle.yaml``), the call to sldb for the edges whose
-condition holds (``sldb.api.edges_holding``) and their effects (``sldb.api.apply_effects``),
-and the task's ``history``.
+deskops keeps three things: the ritual a task is at, whose own ``RitualDoc`` says what
+``deskops next`` prints there, the call to sldb for the edges whose condition holds
+(``sldb.api.edges_holding``) and their effects (``sldb.api.apply_effects``), and the
+task's ``history``. There is no second text per ritual: no lifecycle spec file.
+The lifecycle rituals and their order come from the packaged seeds
+(``deskops.models.task_lifecycle.lifecycle_table``).
 """
 
 from __future__ import annotations
@@ -37,9 +39,8 @@ from typing import Any
 import yaml
 from sldb.store.layout import store_exists
 
-from deskops.paths import data_path, package_pythonpath
+from deskops.paths import package_pythonpath
 
-SPEC_PATH = data_path("spec", "workflows", "task_lifecycle.yaml")
 LIFECYCLE_DIR = Path("desk") / "lifecycle"
 COMPLETE = "complete"
 RELATION_TYPE_MODEL = "RelationTypeDoc"
@@ -193,22 +194,6 @@ class Transition:
         return {"sets": dict(self.sets), "terminal": self.terminal}
 
 
-@dataclass(frozen=True, slots=True)
-class LifecycleSpec:
-    """The states of ``task_lifecycle.yaml``: what ``deskops next`` says at each node."""
-
-    entry_node: str
-    states: tuple[dict[str, Any], ...] = field(default_factory=tuple)
-
-    @property
-    def rituals(self) -> list[str]:
-        return [
-            node
-            for node in (str(state.get("current_node") or "") for state in self.states)
-            if node and node != COMPLETE
-        ]
-
-
 @dataclass(slots=True)
 class ReadSnapshot:
     """Reads shared by every task of one read-only pass.
@@ -243,14 +228,63 @@ class TransitionResult:
     transition: Transition | None = None
 
 
-def load_lifecycle_spec(path: Path = SPEC_PATH) -> LifecycleSpec:
-    payload = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    states = tuple(state for state in payload.get("states") or [] if isinstance(state, dict))
-    if not states:
-        raise ValueError(f"Lifecycle spec declares no states: {path}")
-    return LifecycleSpec(
-        entry_node=str(payload.get("entry_node") or states[0].get("current_node") or ""), states=states
-    )
+def entry_node() -> str:
+    """The ritual a new task starts at, as the packaged lifecycle table declares it."""
+    from deskops.models.task_lifecycle import lifecycle_table
+
+    return lifecycle_table().entry_node
+
+
+def lifecycle_nodes() -> list[str]:
+    """The lifecycle rituals in graph order, from the packaged seeds; ``complete`` excluded."""
+    from deskops.models.task_lifecycle import lifecycle_table
+
+    return list(lifecycle_table().nodes)
+
+
+def ritual_state(root: Path, current_node: str) -> dict[str, Any]:
+    """What ``deskops next`` says at ``current_node``, read from the desk's own ritual.
+
+    The single text per ritual is the ``RitualDoc`` at the node: its ``next_actions`` and
+    ``advance_when`` when it declares them, else its ``steps`` and ``completion`` (a desk
+    written before those fields existed keeps its rite's text either way). An empty node is
+    the entry ritual; ``complete`` has no ritual and no actions."""
+    node = current_node or entry_node()
+    if node == COMPLETE:
+        return {
+            "id": COMPLETE,
+            "current_node": COMPLETE,
+            "phase": COMPLETE,
+            "ritual": "",
+            "purpose": "No further workflow action is required for this task.",
+            "next_actions": ["No active next action for this task."],
+            "advance_when": [],
+        }
+    if node not in lifecycle_nodes():
+        raise ValueError(f"No lifecycle ritual matches current node '{current_node}'")
+    from deskops import doc_access
+    from deskops.models import RitualDoc
+
+    try:
+        path = doc_access.resolve_ritual_selector(root, node)
+    except Exception:
+        # A desk scaffolded by `add` alone carries the ritual file but does not track it yet;
+        # its own text is still on disk at desk/rituals/<suffix>.md.
+        path = doc_access.desk_root(root) / "rituals" / f"{node.removeprefix('ritual-')}.md"
+        if not path.is_file():
+            raise ValueError(f"No ritual file for current node '{current_node}' at {path}") from None
+    payload = doc_access.read_doc(path, RitualDoc)
+    ritual_path = path.relative_to(root.resolve()).as_posix() if path.is_absolute() else str(path)
+    return {
+        "id": str(payload.get("id") or node),
+        "current_node": node,
+        "phase": node.removeprefix("ritual-"),
+        "ritual": ritual_path,
+        "purpose": str(payload.get("purpose") or ""),
+        "next_actions": list(payload.get("next_actions") or []) or list(payload.get("steps") or []),
+        "advance_when": list(payload.get("advance_when") or [])
+        or ([str(payload["completion"])] if payload.get("completion") else []),
+    }
 
 
 # ---------------------------------------------------------------- conditions
@@ -416,12 +450,11 @@ def task_document(root: Path, task_path: Path) -> str | None:
     return f"{entry.model}:{entry.name}"
 
 
-def lifecycle_transitions(root: Path, spec: LifecycleSpec | None = None) -> list[Transition]:
+def lifecycle_transitions(root: Path) -> list[Transition]:
     """Every transition of the desk's lifecycle graph, ritual by ritual; empty without a store."""
     if not store_exists(_store(root)):
         return []
-    spec = spec or load_lifecycle_spec()
-    return [t for node in spec.rituals for t in transitions_from(root, node)]
+    return [t for node in lifecycle_nodes() for t in transitions_from(root, node)]
 
 
 def take(  # noqa: C901  funcion legada compleja
@@ -579,15 +612,15 @@ def seed_changes(root: Path, result: Any) -> list[str]:
     return [f"wrote {rel}" for rel in created if rel.startswith(prefix)] + [f"rewrote {rel}" for rel in rewritten]
 
 
-def _ritual_paths(spec: LifecycleSpec) -> dict[str, str]:
-    return {f"desk/rituals/{node.removeprefix('ritual-')}.md": node for node in spec.rituals}
+def _ritual_paths() -> dict[str, str]:
+    return {f"desk/rituals/{node.removeprefix('ritual-')}.md": node for node in lifecycle_nodes()}
 
 
-def tracked_line(model: str, path: str, spec: LifecycleSpec | None = None) -> str | None:
+def tracked_line(model: str, path: str) -> str | None:
     """The change line for a lifecycle document the declared includes tracked; None for any other."""
     if path.startswith(LIFECYCLE_DIR.as_posix() + "/"):
         return f"tracked {path}"
-    ritual = _ritual_paths(spec or load_lifecycle_spec()).get(path)
+    ritual = _ritual_paths().get(path)
     if model == RITUAL_MODEL and ritual:
         return f"tracked {path} as {ritual_export_id(ritual)}"
     return None
@@ -624,9 +657,8 @@ def write_lifecycle_graph(root: Path) -> list[str]:
     if not all(is_model_registered(_store(root), name) for name in (RELATION_MODEL, RELATION_TYPE_MODEL)):
         init_relations(_store(root), pythonpath=package_pythonpath())
     ensure_rule_model(root)
-    spec = load_lifecycle_spec()
     pending = {path: model for model, path in pending_desk_includes(root)}
     for path in apply_desk_includes(root):
         model = pending.get(path, "")
-        changes.append(tracked_line(model, path, spec) or f"tracked {path} as {model}")
+        changes.append(tracked_line(model, path) or f"tracked {path} as {model}")
     return changes

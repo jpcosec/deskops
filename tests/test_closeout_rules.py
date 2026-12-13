@@ -82,7 +82,7 @@ def test_the_rules_ask_for_exactly_the_kinds_of_the_table() -> None:
 
 def test_the_edge_condition_no_longer_reads_a_fact() -> None:
     edge = _rule(data_path("data", "lifecycle", "closeout-task_completes.md"))
-    assert edge["condition"] == 'status = "ready_for_testing"'
+    assert edge["condition"] == 'status = "ready_for_closeout"'
 
 
 # ------------------------------------------------------------------ seeds
@@ -104,7 +104,7 @@ def _at_closeout(root: Path, task_id: str) -> dict:
     from deskops.models import TaskDoc
 
     payload = doc_access.read_doc(root / "desk" / "tasks" / f"{task_id}.md", TaskDoc)
-    return {**payload, "current_node": "ritual-closeout", "status": "ready_for_testing"}
+    return {**payload, "current_node": "ritual-closeout", "status": "ready_for_closeout"}
 
 
 def _blocked(root: Path, task_id: str) -> list[lifecycle.Transition]:

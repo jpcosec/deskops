@@ -127,7 +127,7 @@ MODEL_PAYLOADS = [
             "pills": ["pill-template-test"],
             "files": ["deskops/models/task.py"],
             "current_node": "ritual-testing",
-            "history": ["task_activates"],
+            "history": ["task_hands_to_testing"],
             "implementation_path": "Edit the task template.",
             "validation": ["pytest tests/test_model_templates.py"],
             "done_when": "The task template roundtrips.",

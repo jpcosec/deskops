@@ -350,22 +350,23 @@ class _Projection:
         ]
         return sorted(receipts, key=lambda item: (item["created_at"], item["id"]))
 
-    @staticmethod
-    def _lifecycle_nodes() -> list[dict[str, Any]]:
-        """H5: the lifecycle nodes with their phase and purpose, in the spec's order."""
+    def _lifecycle_nodes(self) -> list[dict[str, Any]]:
+        """H5: the lifecycle nodes with their phase and purpose, in graph order.
+
+        The phase is the ritual's suffix and the purpose is its own ``RitualDoc`` text,
+        read through ``lifecycle.ritual_state``; a ritual the desk does not carry lists
+        with its phase and no purpose."""
         from deskops import lifecycle
 
-        spec = lifecycle.load_lifecycle_spec()
         nodes = []
-        for state in spec.states:
-            node = str(state.get("current_node") or "")
-            if not node or node == lifecycle.COMPLETE:
-                continue
+        for node in lifecycle.lifecycle_nodes():
+            try:
+                state = lifecycle.ritual_state(self.root, node)
+            except Exception:
+                state = {"phase": node.removeprefix("ritual-"), "purpose": ""}
             nodes.append(
                 {"node": node, "phase": str(state.get("phase") or ""), "purpose": str(state.get("purpose") or "")}
             )
-        known = {item["node"] for item in nodes}
-        nodes += [{"node": node, "phase": "", "purpose": ""} for node in spec.rituals if node not in known]
         return nodes
 
     def _row_payload(self, row: dict[str, Any]) -> dict[str, Any]:

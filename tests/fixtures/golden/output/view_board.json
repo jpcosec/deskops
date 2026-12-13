@@ -64,7 +64,7 @@
                 }
               ],
               "holds": false,
-              "relation_type": "task_activates",
+              "relation_type": "task_hands_to_testing",
               "target": "ritual-testing"
             }
           ],
@@ -192,7 +192,7 @@
           "current_node": "ritual-closeout",
           "gates": [
             {
-              "condition": "status = \"ready_for_testing\"",
+              "condition": "status = \"ready_for_closeout\"",
               "findings": [
                 {
                   "code": "rules/rule-closeout-task-code",
@@ -211,7 +211,7 @@
           "id": "task-view-golden-closeout",
           "path": "desk/tasks/task-view-golden-closeout.md",
           "pills": [],
-          "status": "ready_for_testing",
+          "status": "ready_for_closeout",
           "task_type": "task.code",
           "title": "View golden closeout"
         }

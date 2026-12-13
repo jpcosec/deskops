@@ -1,8 +1,8 @@
 """A desk whose lifecycle seeds predate CC31 (task.debug: advance y doctor ante semillas anteriores).
 
-A desk migrated before CC31 carries ``desk/lifecycle/execution-task_activates.md`` with
+A desk migrated before CC31 carries ``desk/lifecycle/execution-task_hands_to_testing.md`` with
 ``attributes: {}``: the edge moves the task to ``ritual-testing`` but sets no status, and TaskDoc's
-validator (CC37, the package's table) rejects ``draft`` after ``task_activates``. Reproduction
+validator (CC37, the package's table) rejects ``draft`` after ``task_hands_to_testing``. Reproduction
 (b2/b3): a clean desk, the edge's ``attributes`` emptied through sldb, a task with its preflight
 and bundle receipts recorded by an operator and accepted. Then:
 
@@ -30,14 +30,14 @@ from deskops.operations import DeskopsOperations
 ROOT = Path(__file__).resolve().parents[1]
 
 GOLDEN_DIR = Path(__file__).resolve().parent / "fixtures" / "golden" / "output"
-EDGE = "desk/lifecycle/execution-task_activates.md"
+EDGE = "desk/lifecycle/execution-task_hands_to_testing.md"
 TASK_ID = "task-repro-advance"
 DOCTOR_LINE = (
     f"lifecycle seed out of date: {EDGE} differs from the deskops package (attributes). "
     "Fix: deskops desk update --apply"
 )
 ADVANCE_ERROR = (
-    f"Cannot advance {TASK_ID} via task_activates: the edge {EDGE} does not set status active "
+    f"Cannot advance {TASK_ID} via task_hands_to_testing: the edge {EDGE} does not set status active "
     "(attributes.sets.status is missing). The desk's lifecycle seeds are out of date: "
     "run 'deskops desk update --apply'."
 )
@@ -89,7 +89,10 @@ def pre_cc31_desk(lifecycle_desk: Path) -> Path:
     assert task.task_id == TASK_ID
     store = str(root / ".sldb")
     assert (
-        _sldb(["fields", "update", "docs/RelationDoc/execution-task_activates/attributes", "{}", "--store", store]) == 0
+        _sldb(
+            ["fields", "update", "docs/RelationDoc/execution-task_hands_to_testing/attributes", "{}", "--store", store]
+        )
+        == 0
     )
     assert "attributes: {}" in (root / EDGE).read_text(encoding="utf-8")
     evidence = root / "notes" / "evidence.txt"
@@ -161,7 +164,7 @@ def test_pre_cc31_edge_doctor_reports_it_advance_refuses_and_desk_update_fixes_b
 
     code, out, err = _run(["advance", "task", TASK_ID, "--root", str(root)])
     assert code == 0, out + err
-    assert "Status: active" in out and "via task_activates" in out
+    assert "Status: active" in out and "via task_hands_to_testing" in out
     text = task_path.read_text(encoding="utf-8")
     assert "status: active\n" in text and "current_node: ritual-testing\n" in text
 
@@ -169,9 +172,9 @@ def test_pre_cc31_edge_doctor_reports_it_advance_refuses_and_desk_update_fixes_b
 # ---------------------------------------------------------------- severity and comparison (b1)
 def test_seed_drift_of_a_transition_field_is_an_error_and_lists_the_sorted_keys() -> None:
     package = desk_seed_text("repo", EDGE)
-    desk = package.replace("relation_type: task_activates", "relation_type: task_activates\nextra: 1").replace(
-        "condition: ''", 'condition: status = "draft"'
-    )
+    desk = package.replace(
+        "relation_type: task_hands_to_testing", "relation_type: task_hands_to_testing\nextra: 1"
+    ).replace("condition: ''", 'condition: status = "draft"')
     drift = seed_drift(EDGE, package, desk)
     assert drift.fields == ("condition", "extra")
     assert drift.governs_transition
@@ -206,12 +209,12 @@ def test_seed_drift_of_a_rule_is_an_alert() -> None:
 # ---------------------------------------------------------------- the check before applying (b6)
 def _transition(**overrides) -> Transition:
     values = dict(
-        relation_type="task_activates",
+        relation_type="task_hands_to_testing",
         source="ritual-execution",
         target="ritual-testing",
         condition="",
         sets={"status": "active"},
-        relation_doc="execution-task_activates",
+        relation_doc="execution-task_hands_to_testing",
     )
     values.update(overrides)
     return Transition(**values)
@@ -231,5 +234,5 @@ def test_an_edge_leading_elsewhere_names_it() -> None:
     with pytest.raises(LifecycleSeedOutOfDate) as exc:
         _check_against_package({"id": "task-x"}, _transition(target="ritual-closeout"), "ritual-closeout")
     assert str(exc.value).startswith(
-        f"Cannot advance task-x via task_activates: the edge {EDGE} does not lead to ritual-testing"
+        f"Cannot advance task-x via task_hands_to_testing: the edge {EDGE} does not lead to ritual-testing"
     )

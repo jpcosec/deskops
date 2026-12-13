@@ -59,7 +59,7 @@ sections:
     from_field: current_node
     from_model: RitualDoc
     relation:
-    - task_activates
+    - task_hands_to_testing
     - task_hands_to_closeout
     - task_returns_to_execution
     - task_completes

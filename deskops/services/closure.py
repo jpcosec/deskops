@@ -1553,7 +1553,7 @@ class ClosureService:
             )
         payload = dict(doc_access.resolve_task_payload(self.root, task_path.stem))
         # An empty current_node is the entry node (what ``advance`` reads it as); never closeout.
-        node = str(payload.get("current_node") or lifecycle.load_lifecycle_spec().entry_node)
+        node = str(payload.get("current_node") or lifecycle.entry_node())
         payload["current_node"] = node
         edge = next(
             (t for t in lifecycle.transitions_from(self.root, node) if t.relation_type == COMPLETES_EDGE),
@@ -1598,7 +1598,7 @@ class ClosureService:
         expected = lifecycle_table().edges.get(relation_type)
         if expected is None:  # pragma: no cover - the packaged seeds declare every closing edge
             return ClosureOutcome(1, [f"Closeout edge '{relation_type}' is not declared in the deskops package."]), None
-        effective_node = node or lifecycle.load_lifecycle_spec().entry_node
+        effective_node = node or lifecycle.entry_node()
         condition = expected.condition
         warning: str | None = None
         if (self.root / ".sldb" / "store.yaml").is_file():
@@ -1646,8 +1646,7 @@ class ClosureService:
     ) -> dict[str, Any]:
         """The error finding for ``task_completes`` not leaving the task's real node: where the
         edge does leave from in the desk's graph and the transitions that lead there."""
-        spec = lifecycle.load_lifecycle_spec()
-        by_node = {name: lifecycle.transitions_from(self.root, name) for name in spec.rituals}
+        by_node = {name: lifecycle.transitions_from(self.root, name) for name in lifecycle.lifecycle_nodes()}
         source, condition = next(
             (
                 (name, t.condition)

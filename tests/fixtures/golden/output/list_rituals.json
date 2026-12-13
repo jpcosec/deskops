@@ -12,6 +12,15 @@
       "trigger": "",
       "preconditions": [],
       "steps": [],
+      "next_actions": [
+        "Confirm passing validation evidence and pill coverage.",
+        "Remove the task from the active board and delete the resolved task file when ready.",
+        "Untrack the store entry if tracked.",
+        "Create one atomic closing commit."
+      ],
+      "advance_when": [
+        "Closeout ritual obligations are satisfied."
+      ],
       "validation": [],
       "failure_modes": [],
       "completion": ""
@@ -28,6 +37,15 @@
       "trigger": "",
       "preconditions": [],
       "steps": [],
+      "next_actions": [
+        "Make the active task, scope, touched files, and validation targets explicit.",
+        "Run a fresh-context subagent review.",
+        "Bind matching board and task pills.",
+        "Start implementation only after the initialization gate is satisfied."
+      ],
+      "advance_when": [
+        "Execution gate obligations are recorded or satisfied."
+      ],
       "validation": [],
       "failure_modes": [],
       "completion": ""
@@ -44,6 +62,8 @@
       "trigger": "",
       "preconditions": [],
       "steps": [],
+      "next_actions": [],
+      "advance_when": [],
       "validation": [],
       "failure_modes": [],
       "completion": ""
@@ -60,6 +80,8 @@
       "trigger": "Golden trigger",
       "preconditions": [],
       "steps": [],
+      "next_actions": [],
+      "advance_when": [],
       "validation": [],
       "failure_modes": [],
       "completion": "Golden completion"
@@ -76,6 +98,14 @@
       "trigger": "",
       "preconditions": [],
       "steps": [],
+      "next_actions": [
+        "Confirm the handoff names the contract, touched files, and pill guardrails.",
+        "Add or update relevant tests.",
+        "Run the smallest relevant test scope, then broader validation if shared behavior changed."
+      ],
+      "advance_when": [
+        "Relevant tests pass and the testing-to-closeout handoff is explicit."
+      ],
       "validation": [],
       "failure_modes": [],
       "completion": ""

@@ -13,7 +13,7 @@ from tests.activation_receipts import accept_receipts
 
 LIFECYCLE_TEMPLATES = Path(__file__).resolve().parents[1] / "deskops" / "data" / "lifecycle"
 RULE_TEMPLATES = Path(__file__).resolve().parents[1] / "deskops" / "data" / "rules"
-RELATION_DOCS = ("execution-task_activates", "testing-task_hands_to_closeout", "closeout-task_completes")
+RELATION_DOCS = ("execution-task_hands_to_testing", "testing-task_hands_to_closeout", "closeout-task_completes")
 
 
 def _run(argv: list[str]) -> tuple[int, str]:
@@ -54,7 +54,7 @@ def test_the_lifecycle_graph_lives_in_the_store_as_rituals_and_relation_docs(lif
     store = lifecycle_desk / ".sldb"
     for ritual in ("ritual-execution", "ritual-testing", "ritual-closeout"):
         assert doc_exists(store, f"RitualDoc/{ritual}")
-    for name in ("task_activates", "task_hands_to_closeout", "task_completes"):
+    for name in ("task_hands_to_testing", "task_hands_to_closeout", "task_completes"):
         assert doc_exists(store, f"RelationTypeDoc/type-{name}")
     edges = lifecycle.transitions_from(lifecycle_desk, "ritual-testing")
     assert [(e.relation_type, e.target, e.condition) for e in edges] == [
@@ -83,14 +83,14 @@ def test_the_seeds_declare_the_effects_of_each_transition_and_one_edge_per_ritua
         for name in RELATION_DOCS
     }
     assert {name: edge["attributes"] for name, edge in edges.items()} == {
-        "execution-task_activates": {"sets": {"status": "active"}, "terminal": False},
-        "testing-task_hands_to_closeout": {"sets": {"status": "ready_for_testing"}, "terminal": False},
+        "execution-task_hands_to_testing": {"sets": {"status": "active"}, "terminal": False},
+        "testing-task_hands_to_closeout": {"sets": {"status": "ready_for_closeout"}, "terminal": False},
         "closeout-task_completes": {"sets": {"status": "closed"}, "terminal": True},
     }
     sources = [edge["source_id"] for edge in edges.values()]
-    assert sorted(sources) == sorted(f"RitualDoc:{node}" for node in lifecycle.load_lifecycle_spec().rituals)
+    assert sorted(sources) == sorted(f"RitualDoc:{node}" for node in lifecycle.lifecycle_nodes())
     assert len(set(sources)) == len(sources), "one edge leaves each ritual"
-    for node in lifecycle.load_lifecycle_spec().rituals:
+    for node in lifecycle.lifecycle_nodes():
         assert len(lifecycle.transitions_from(lifecycle_desk, node)) == 1, node
 
 
@@ -116,7 +116,7 @@ def test_desk_update_apply_rewrites_a_relation_doc_without_attributes_and_then_c
     assert code == 0, out
     assert "Lifecycle graph: rewrote desk/lifecycle/testing-task_hands_to_closeout.md" in out
     assert edge.read_bytes() == (LIFECYCLE_TEMPLATES / edge.name).read_bytes()
-    assert lifecycle.transitions_from(lifecycle_desk, "ritual-testing")[0].sets == {"status": "ready_for_testing"}
+    assert lifecycle.transitions_from(lifecycle_desk, "ritual-testing")[0].sets == {"status": "ready_for_closeout"}
 
     before = _lifecycle_tree(lifecycle_desk)
     code, out = _run(["desk", "update", "--root", str(lifecycle_desk), "--apply"])
@@ -131,17 +131,22 @@ def test_a_desk_edge_whose_sets_differ_from_the_package_is_refused_before_the_wr
     through sldb's API to set another status makes ``advance`` refuse the transition before any
     write: since the advance/doctor task.debug (d2) the refusal is ``LifecycleSeedOutOfDate``,
     naming the edge and ``desk update --apply``, instead of the model's ValidationError. The task
-    stays as it was; no YAML of the package changes."""
+    stays as it was; no seed of the package changes."""
     from sldb.api import save_document_payload
     from sldb.models.relation_doc import RelationDoc
     from sldb.runtime.validation import extract_model_data
 
-    spec_before = lifecycle.SPEC_PATH.read_bytes()
-    edge = lifecycle_desk / "desk" / "lifecycle" / "execution-task_activates.md"
+    packaged_edge = Path(lifecycle.__file__).parent / "data" / "lifecycle" / "execution-task_hands_to_testing.md"
+    packaged_before = packaged_edge.read_bytes()
+    edge = lifecycle_desk / "desk" / "lifecycle" / "execution-task_hands_to_testing.md"
     payload = extract_model_data(RelationDoc, edge.read_text(encoding="utf-8"))
     payload["attributes"]["sets"]["status"] = "in_review"
     save_document_payload(
-        lifecycle_desk / ".sldb", "RelationDoc", "execution-task_activates", payload, pythonpath=package_pythonpath()
+        lifecycle_desk / ".sldb",
+        "RelationDoc",
+        "execution-task_hands_to_testing",
+        payload,
+        pythonpath=package_pythonpath(),
     )
 
     operations = DeskopsOperations(lifecycle_desk)
@@ -154,8 +159,8 @@ def test_a_desk_edge_whose_sets_differ_from_the_package_is_refused_before_the_wr
     assert "deskops desk update --apply" in str(excinfo.value)
     stored = doc_access.read_doc(lifecycle_desk / "desk" / "tasks" / f"{task_id}.md", TaskDoc)
     assert (stored["status"], stored["current_node"], stored["history"]) == ("draft", "ritual-execution", [])
-    assert lifecycle.SPEC_PATH.read_bytes() == spec_before
-    assert "in_review" not in lifecycle.SPEC_PATH.read_text(encoding="utf-8")
+    assert packaged_edge.read_bytes() == packaged_before
+    assert "in_review" not in packaged_edge.read_text(encoding="utf-8")
 
 
 def test_advance_walks_the_graph_and_sets_status_per_transition(lifecycle_desk: Path) -> None:
@@ -167,7 +172,7 @@ def test_advance_walks_the_graph_and_sets_status_per_transition(lifecycle_desk: 
     assert (task.current_node, task.status, result.progressed) == ("ritual-testing", "active", True)
 
     task, result = operations.advance_task(task_id)
-    assert (task.current_node, task.status) == ("ritual-closeout", "ready_for_testing")
+    assert (task.current_node, task.status) == ("ritual-closeout", "ready_for_closeout")
 
     task, result = operations.advance_task(task_id)
     assert result.blocked and not result.progressed
@@ -176,7 +181,7 @@ def test_advance_walks_the_graph_and_sets_status_per_transition(lifecycle_desk: 
     assert "rules/rule-closeout-task-code" in result.message, "the blocking rule is named"
     assert 'fact = "tests"' in result.message
     payload = doc_access.read_doc(lifecycle_desk / "desk" / "tasks" / f"{task_id}.md", TaskDoc)
-    assert payload["history"] == ["task_activates", "task_hands_to_closeout"]
+    assert payload["history"] == ["task_hands_to_testing", "task_hands_to_closeout"]
 
 
 def test_testing_gate_needs_validation(lifecycle_desk: Path) -> None:
@@ -229,7 +234,7 @@ def _declare_hooks(root: Path, hooks: object) -> None:
 
     from sldb.cli import main as sldb_main
 
-    attributes = {"sets": {"status": "ready_for_testing"}, "terminal": False, "hooks": hooks}
+    attributes = {"sets": {"status": "ready_for_closeout"}, "terminal": False, "hooks": hooks}
     with contextlib.redirect_stdout(io.StringIO()):
         code = sldb_main(
             [
@@ -374,7 +379,7 @@ def test_desk_update_keeps_the_hooks_doctor_does_not_report_them_and_next_and_sh
 
     # The package seed changes under the hooks: the rewrite copies the desk's list whole, in order.
     edge.write_text(
-        edge.read_text(encoding="utf-8").replace("status: ready_for_testing", "status: active"), encoding="utf-8"
+        edge.read_text(encoding="utf-8").replace("status: ready_for_closeout", "status: active"), encoding="utf-8"
     )
     code, out = _run(["desk", "update", "--apply", "--root", str(lifecycle_desk)])
     assert code == 0, out
@@ -383,7 +388,7 @@ def test_desk_update_keeps_the_hooks_doctor_does_not_report_them_and_next_and_sh
         lifecycle.Hook("b-second", ("true",), 300),
         lifecycle.Hook("a-first", ("sh", "-c", "exit 0"), 9),
     )
-    assert "status: ready_for_testing" in edge.read_text(encoding="utf-8")
+    assert "status: ready_for_closeout" in edge.read_text(encoding="utf-8")
 
     code, out = _run(["doctor", "--root", str(lifecycle_desk)])
     assert "lifecycle seed out of date" not in out, out
@@ -436,7 +441,7 @@ def test_the_return_edge_is_seeded_manual_and_the_normal_advance_never_takes_it(
     operations, task_id, task_path = _task_at_testing(lifecycle_desk)
     task, result = operations.advance_task(task_id)
     assert result.progressed and task.current_node == "ritual-closeout"
-    assert _state(task_path)["history"] == ["task_activates", "task_hands_to_closeout"]
+    assert _state(task_path)["history"] == ["task_hands_to_testing", "task_hands_to_closeout"]
 
 
 def test_advance_back_returns_the_task_to_execution_with_the_reason_in_history(lifecycle_desk: Path) -> None:
@@ -458,7 +463,7 @@ def test_advance_back_returns_the_task_to_execution_with_the_reason_in_history(l
     assert code == 0 and "Current node: ritual-execution" in out and "Status: active" in out
     state = _state(task_path)
     assert state["status"] == "active" and state["current_node"] == "ritual-execution"
-    assert state["history"] == ["task_activates", "task_returns_to_execution: bloqueado: falta una decision"]
+    assert state["history"] == ["task_hands_to_testing", "task_returns_to_execution: bloqueado: falta una decision"]
     # the entry is a valid lifecycle state: the task goes forward again
     code, out, _ = _run_both(["advance", "task", task_id, "--root", str(lifecycle_desk)])
     assert code == 0 and "Current node: ritual-testing" in out

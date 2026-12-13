@@ -4,6 +4,8 @@ usage: deskops add ritual [-h] [--root ROOT] [--from-yaml FROM_YAML]
                           [--trigger TRIGGER]
                           [--preconditions PRECONDITIONS [PRECONDITIONS ...]]
                           [--steps STEPS [STEPS ...]]
+                          [--next-actions NEXT_ACTIONS [NEXT_ACTIONS ...]]
+                          [--advance-when ADVANCE_WHEN [ADVANCE_WHEN ...]]
                           [--validation VALIDATION [VALIDATION ...]]
                           [--failure-modes FAILURE_MODES [FAILURE_MODES ...]]
                           [--completion COMPLETION]
@@ -27,6 +29,14 @@ options:
   --steps STEPS [STEPS ...]
                         Ordered prose steps to execute as part of the ritual;
                         not document references.
+  --next-actions NEXT_ACTIONS [NEXT_ACTIONS ...]
+                        What `deskops next` prints as the next actions at this
+                        ritual; when empty, `next` prints the ritual's steps
+                        instead.
+  --advance-when ADVANCE_WHEN [ADVANCE_WHEN ...]
+                        What must hold for a task to leave this ritual by
+                        `deskops advance`; when empty, `next` prints the
+                        ritual's completion instead.
   --validation VALIDATION [VALIDATION ...]
                         Checks that confirm the ritual was performed
                         correctly.

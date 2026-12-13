@@ -9,7 +9,7 @@ Que los gates del ciclo de vida de una tarea de deskops sean documentos que sldb
 ## Por qué ahora
 
 - El dueño decidió el 2026-11-04 (sldb `decisiones.md` D2) que los gates de activación son bloqueo duro sin bandera de salto y que la vía de escape es especializar tipos de tarea (`task.refactor` ≠ `task.debug`), cada tipo con sus gates. Hoy `task_type` es un string libre (`deskops/models/task.py:144-147`) que solo rellena la evidencia de cierre desde un diccionario plano (`deskops/services/closeout_gates.py:30-38`); no hay dónde colgar un gate por tipo.
-- El gate de activación `task_activates` tiene condición vacía (`deskops/spec/workflows/task_lifecycle.yaml:26`): toda tarea se activa. El ritual de ejecución exige preflight y cold-bundle antes de despachar (`desk/rituals/execution.md`, pasos 5 a 9), pero nada lo comprueba.
+- El gate de activación `task_hands_to_testing` tiene condición vacía (`deskops/spec/workflows/task_lifecycle.yaml:26`): toda tarea se activa. El ritual de ejecución exige preflight y cold-bundle antes de despachar (`desk/rituals/execution.md`, pasos 5 a 9), pero nada lo comprueba.
 - `advance --to` escribe `status` o `current_node` sin evaluar ninguna condición (`deskops/services/tasks.py:179-192`) y `edit task` acepta cualquier campo salvo `id` (`deskops/operations.py:271-282`). Las dos contradicen D2.
 - sldb va a entregar `RuleDoc`, anclas `doc:` con hash de contrato, `edges_holding` con `effects` y `findings`, y `edges_blocked`. Sin un plan consumidor escrito, su gate `G_CONSUMER` no tiene quién lo produzca (sldb `dag.yaml` rev 9, `gates.G_CONSUMER` y `external_references.deskops_consumer_plan: not_written`).
 - Las revisiones en frío se corren con scripts copiados de plan en plan (`desk/drawer/plans/workspace-documental/context_review.py`; `sldb/desk/drawer/plans/grafo-operable/context_review.py`). El dueño pidió que el segundo quedara gobernado; el paso siguiente es un comando.
@@ -52,7 +52,7 @@ Los tipos que deskops trae de fábrica. Un desk puede agregar subtipos (p. ej. `
 ## Vocabulario
 
 - **Tipo de tarea**: modelo sldb que hereda de `TaskDoc` (directa o transitivamente). Su nombre de tipo es el valor fijo de `task_type` (p. ej. `task.code`); su familia son sus documentos y los de sus subtipos.
-- **Gate de activación**: `RuleDoc` con `moment: on_transition`, sujeto `model <= <Tipo>`, `where: current_node = "ritual-execution"`, severidad `error`. Si no se cumple, la arista `task_activates` no está en `edges_holding` y aparece en `edges_blocked` con su explicación.
+- **Gate de activación**: `RuleDoc` con `moment: on_transition`, sujeto `model <= <Tipo>`, `where: current_node = "ritual-execution"`, severidad `error`. Si no se cumple, la arista `task_hands_to_testing` no está en `edges_holding` y aparece en `edges_blocked` con su explicación.
 - **Recibo** (`ReviewDoc`): documento con `kind` (`preflight`, `bundle`, `reproduction`, `goldens`, `owner`), `subject` (ancla `doc:<Modelo>:<id>@sha256:<hash>`), `engine`, `actor`, `run_dir`, `input_sha256`, `verdict` (`pending`, `accepted`, `rejected`, `incomplete`) y `reason`. Lo escribe `deskops review`; el veredicto lo escribe quien opera el desk con `deskops review dispose`.
 - **Contrato de la tarea** (`__contract__` de `TaskDoc`): `title`, `goal`, `scope`, `implementation_path`, `files`, `validation`, `done_when`. Cambiar uno de esos campos deja los recibos `changed`; cambiar `references`, `pills`, `status`, `history` o `tags` no.
 - **Efecto de una transición**: `attributes.sets` y `attributes.terminal` del `RelationDoc` (sldb GO09).

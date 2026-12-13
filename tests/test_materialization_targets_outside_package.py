@@ -345,7 +345,7 @@ id: task-closeout-test
 status: active
 current_node: ritual-testing
 history:
-- task_activates
+- task_hands_to_testing
 references:
 - tests/test_materialization_targets_outside_package.py
 depends_on: []
@@ -420,7 +420,7 @@ id: task-closeout-test
 status: active
 current_node: ritual-testing
 history:
-- task_activates
+- task_hands_to_testing
 references:
 - tests/test_materialization_targets_outside_package.py
 - {commit_sha}
@@ -575,7 +575,7 @@ id: task-directory-target
 status: active
 current_node: ritual-testing
 history:
-- task_activates
+- task_hands_to_testing
 references:
 - tests/test_materialization_targets_outside_package.py
 depends_on: []

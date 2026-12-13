@@ -104,7 +104,7 @@ def register_local_task_type_models(root: Path) -> list[str]:
 
 # ---------------------------------------------------------------------------
 # Tasks with a legacy lifecycle state (desks migrated before CC31): a terminal or drawer status
-# with an empty history at a node, or a non-terminal one (active, ready_for_testing) with an
+# with an empty history at a node, or a non-terminal one (active, ready_for_closeout) with an
 # empty history. TaskDoc's validator (CC37) rejects them on every model read,
 # so they are listed from the frontmatter, one finding per document, and the migration table of
 # ``deskops.models.task_lifecycle.legacy_state_migration`` writes the frontmatter directly.
@@ -126,10 +126,10 @@ class LegacyTaskState:
     def written_fields(self, today: Any = None) -> dict[str, Any]:
         """The frontmatter fields the migration writes: the table's, plus the summary with the
         migration note when the status moves to draft (n2). The note is not a report line."""
-        from deskops.models.task_lifecycle import summary_with_migration_note
+        from deskops.models.task_lifecycle import MIGRATED_STATUS, summary_with_migration_note
 
         written = {name: after for name, (_before, after) in self.changes.items()}
-        if "status" in self.changes:
+        if self.changes.get("status", (None, None))[1] == MIGRATED_STATUS:
             written["summary"] = summary_with_migration_note(self.summary, str(self.changes["status"][0]), today)
         return written
 

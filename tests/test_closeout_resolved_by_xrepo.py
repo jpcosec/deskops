@@ -80,7 +80,7 @@ summary: ''
 tags: []
 current_node: ritual-testing
 history:
-- task_activates
+- task_hands_to_testing
 references: []
 depends_on: []
 pills: []

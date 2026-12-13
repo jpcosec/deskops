@@ -11,7 +11,7 @@ cancelled and a closed one (b6):
   line per field, b4), reports the rest with exit 1, and a second run migrates nothing (d1);
 * ``deskops doctor`` reports each invalid task and goes on with every other check (d2, b9).
 
-A non-terminal status with an empty history (``active``, ``ready_for_testing``; task.debug of
+A non-terminal status with an empty history (``active``, ``ready_for_closeout``; task.debug of
 non-terminal tasks, decision of the overlord) is migrated to ``draft`` at the entry node with a
 migration note in its summary (n1-n5).
 """
@@ -55,8 +55,13 @@ LEGACY = [
     ("Ci propio del gateway", "superseded", "ritual-execution", []),
     ("Workflow check obligatorio del gateway", "superseded", "ritual-execution", []),
     ("Tope por tipo y pedidos bloqueados", "deferred", "ritual-execution", []),
-    ("Linea base de lint del gateway", "draft", "ritual-closeout", ["task_activates", "task_hands_to_closeout"]),
-    ("Logs de llm gateway servir sin pii", "draft", "ritual-closeout", ["task_activates", "task_hands_to_closeout"]),
+    ("Linea base de lint del gateway", "draft", "ritual-closeout", ["task_hands_to_testing", "task_hands_to_closeout"]),
+    (
+        "Logs de llm gateway servir sin pii",
+        "draft",
+        "ritual-closeout",
+        ["task_hands_to_testing", "task_hands_to_closeout"],
+    ),
     ("Cancelada heredada", "cancelled", "ritual-execution", []),
     ("Cerrada heredada", "closed", "ritual-execution", []),
 ]
@@ -71,7 +76,7 @@ UNMIGRATABLE = [
     "desk/tasks/task-linea-base-de-lint-del-gateway.md",
     "desk/tasks/task-logs-de-llm-gateway-servir-sin-pii.md",
 ]
-DRAFT_ERROR = "status: 'draft' does not follow history 'task_hands_to_closeout'; expected 'ready_for_testing'"
+DRAFT_ERROR = "status: 'draft' does not follow history 'task_hands_to_closeout'; expected 'ready_for_closeout'"
 
 
 def _legacy_text(text: str, status: str, node: str, history: list[str]) -> str:
@@ -197,10 +202,14 @@ def test_a_coherent_task_outside_the_lifecycle_is_not_touched(status: str) -> No
 @pytest.mark.parametrize(
     ("status", "node", "history"),
     [
-        ("ready_for_testing", "ritual-execution", ["task_activates"]),  # n4: a non-empty history stays with its owner
-        ("draft", "ritual-closeout", ["task_activates", "task_hands_to_closeout"]),
+        (
+            "ready_for_closeout",
+            "ritual-execution",
+            ["task_hands_to_testing"],
+        ),  # n4: a non-empty history stays with its owner
+        ("draft", "ritual-closeout", ["task_hands_to_testing", "task_hands_to_closeout"]),
         ("draft", "ritual-testing", []),
-        ("closed", "ritual-testing", ["task_activates"]),
+        ("closed", "ritual-testing", ["task_hands_to_testing"]),
     ],
 )
 def test_any_other_incoherent_state_is_left_to_its_owner(status: str, node: str, history: list[str]) -> None:
@@ -213,7 +222,7 @@ def test_any_other_incoherent_state_is_left_to_its_owner(status: str, node: str,
     ("status", "node", "expected"),
     [
         ("active", "ritual-execution", {"status": ("active", "draft")}),
-        ("ready_for_testing", "ritual-execution", {"status": ("ready_for_testing", "draft")}),
+        ("ready_for_closeout", "ritual-execution", {"status": ("ready_for_closeout", "draft")}),
         (
             "active",
             "ritual-testing",
@@ -249,7 +258,7 @@ def test_the_migration_note_is_one_line_before_the_previous_summary() -> None:
 #: (title, status, current_node, history): the reproduction's two tasks plus one at another node.
 NON_TERMINAL = [
     ("Activa heredada", "active", "ritual-execution", []),
-    ("Lista para testing heredada", "ready_for_testing", "ritual-execution", []),
+    ("Lista para testing heredada", "ready_for_closeout", "ritual-execution", []),
     ("Activa en testing heredada", "active", "ritual-testing", []),
 ]
 
@@ -531,8 +540,8 @@ def test_retire_closes_two_invalid_tasks_one_after_the_other(lifecycle_desk: Pat
     retire closes one while the other is still invalid, then the other, and the store checks."""
     root = lifecycle_desk
     rows = [
-        ("Cerrada con historia heredada", "closed", "ritual-closeout", ["task_activates"]),
-        ("Cancelada con historia heredada", "cancelled", "ritual-closeout", ["task_activates"]),
+        ("Cerrada con historia heredada", "closed", "ritual-closeout", ["task_hands_to_testing"]),
+        ("Cancelada con historia heredada", "cancelled", "ritual-closeout", ["task_hands_to_testing"]),
     ]
     paths = _make_tasks(root, rows)
     _git(root, "add", "-A")

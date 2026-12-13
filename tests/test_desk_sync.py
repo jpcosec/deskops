@@ -289,7 +289,7 @@ def test_declared_includes_cover_what_desk_update_used_to_guess(tmp_path: Path) 
     listed = {rule["model"]: rule["paths"] for rule in include if "paths" in rule}
     assert listed == {
         "RelationDoc": [
-            "desk/lifecycle/execution-task_activates.md",
+            "desk/lifecycle/execution-task_hands_to_testing.md",
             "desk/lifecycle/testing-task_hands_to_closeout.md",
             "desk/lifecycle/testing-task_returns_to_execution.md",
             "desk/lifecycle/closeout-task_completes.md",

@@ -14,7 +14,9 @@ def test_package_pythonpath_is_the_directory_containing_deskops() -> None:
 
 
 def test_runtime_specs_and_faq_ship_inside_the_package() -> None:
-    assert paths.data_path("spec", "workflows", "task_lifecycle.yaml").is_file()
+    # The lifecycle has no spec file of its own: each ritual's RitualDoc is the only text
+    # `deskops next` prints, and the edges are the packaged RelationDoc seeds.
+    assert not paths.data_path("spec", "workflows", "task_lifecycle.yaml").exists()
     assert paths.data_path("data", "faq.md").is_file()
     # Artifact and field specs are the models now (``__artifact__`` and the fields).
     assert not paths.data_path("spec", "artifacts").exists()

@@ -22,7 +22,7 @@ from deskops.models.validation import validated
 from deskops.runtime import Task
 from deskops.runtime.task import host_of, host_values
 from deskops.specs import compile_task_spec
-from deskops.workflow.next_actions import match_workflow_state, render_workflow_mermaid
+from deskops.workflow.next_actions import render_workflow_mermaid
 
 if TYPE_CHECKING:
     from deskops.operations import DeskopsOperations
@@ -106,8 +106,7 @@ class TasksService:
         registry = self.registered_task_types()
         task_type = raw_task_type if raw_task_type in registry else canonical_task_type_name(raw_task_type)
         type_model = registry.get(task_type) or registry.get("task.code") or TaskDoc
-        spec = lifecycle.load_lifecycle_spec()
-        compiled = compile_task_spec({**raw_payload, "task_type": task_type}, entry_node=spec.entry_node)
+        compiled = compile_task_spec({**raw_payload, "task_type": task_type}, entry_node=lifecycle.entry_node())
         validated(type_model, compiled.task_payload)
         task_id = compiled.task_payload["id"]
         task_path = self._task_path(task_id)
@@ -249,8 +248,7 @@ class TasksService:
         return {t.relation_type: t.hooks_listing() for t in transitions if t.raw_hooks}
 
     def render_next_action_diagram(self) -> str:
-        spec = lifecycle.load_lifecycle_spec()
-        return render_workflow_mermaid(spec, lifecycle.lifecycle_transitions(self.root, spec))
+        return render_workflow_mermaid(lifecycle.lifecycle_nodes(), lifecycle.lifecycle_transitions(self.root))
 
     def next_action_report(self, task_selector: str | None = None, host: str | None = None) -> dict[str, Any]:
         """The next action report; without a selector, ``host`` restricts the board routes to
@@ -304,8 +302,7 @@ class TasksService:
                 task_selector = Path(str(task_refs[0])).stem
         task_path = self._next_task_path(task_selector, board_path)
         payload = doc_access.resolve_task_payload(self.root, task_path.stem)
-        spec = lifecycle.load_lifecycle_spec()
-        state = match_workflow_state(spec, str(payload.get("current_node") or ""))
+        state = lifecycle.ritual_state(self.root, str(payload.get("current_node") or ""))
         findings = self._transition_findings(task_path, dict(payload)) if payload.get("current_node") else []
         hooks = self._transition_hooks(str(payload.get("current_node") or ""))
         pills = list(
@@ -317,7 +314,7 @@ class TasksService:
         sources = {
             "task": str(task_path.relative_to(self.root)),
             "board": str(board_path.relative_to(self.root)),
-            "workflow": "deskops/spec/workflows/task_lifecycle.yaml",
+            "workflow": state.get("ritual", ""),
         }
         why = [
             "task selected by explicit selector"
@@ -327,8 +324,7 @@ class TasksService:
                 if host is not None
                 else "task selected from the single board route"
             ),
-            f"current_node {payload.get('current_node', '')} matched workflow state {state['id']} in "
-            f"{sources['workflow']}",
+            f"current_node {payload.get('current_node', '')} matched ritual {state['id']} in {sources['workflow']}",
             "pills merged from desk/tasks/Board.md and the task",
             f"source task: {sources['task']}",
             f"source board: {sources['board']}",
@@ -407,7 +403,7 @@ class TasksService:
         except FileNotFoundError:
             return None, None
         payload = doc_access.read_doc(task_path, TaskDoc)
-        node = str(payload.get("current_node") or lifecycle.load_lifecycle_spec().entry_node)
+        node = str(payload.get("current_node") or lifecycle.entry_node())
         status = str(payload.get("status") or "")
         document = lifecycle.task_document(self.root, task_path)
         planned = lifecycle.take(self.root, document, node, status, back_reason=back_reason, dry_run=True)

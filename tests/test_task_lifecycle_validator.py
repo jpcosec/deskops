@@ -48,8 +48,8 @@ def test_the_table_is_read_from_the_package_relation_docs() -> None:
     assert table.entry_node == "ritual-execution"
     edges = {name: (edge.target, edge.status) for name, edge in table.edges.items()}
     assert edges == {
-        "task_activates": ("ritual-testing", "active"),
-        "task_hands_to_closeout": ("ritual-closeout", "ready_for_testing"),
+        "task_hands_to_testing": ("ritual-testing", "active"),
+        "task_hands_to_closeout": ("ritual-closeout", "ready_for_closeout"),
         "task_returns_to_execution": ("ritual-execution", "active"),
         "task_completes": ("complete", "closed"),
         # The alternative closes: manual terminal edges whose record is the history item.
@@ -114,10 +114,10 @@ def test_entry_state_rejects_a_later_node_without_history() -> None:
 @pytest.mark.parametrize(
     ("history", "node", "status"),
     [
-        (["task_activates"], "ritual-testing", "active"),
-        (["task_activates", "task_hands_to_closeout"], "ritual-closeout", "ready_for_testing"),
-        (["task_activates", "task_returns_to_execution: falta una decision"], "ritual-execution", "active"),
-        (["task_activates", "task_hands_to_closeout", "task_completes"], "complete", "closed"),
+        (["task_hands_to_testing"], "ritual-testing", "active"),
+        (["task_hands_to_testing", "task_hands_to_closeout"], "ritual-closeout", "ready_for_closeout"),
+        (["task_hands_to_testing", "task_returns_to_execution: falta una decision"], "ritual-execution", "active"),
+        (["task_hands_to_testing", "task_hands_to_closeout", "task_completes"], "complete", "closed"),
     ],
 )
 def test_state_after_each_transition_is_valid(history: list[str], node: str, status: str) -> None:
@@ -128,16 +128,16 @@ def test_state_after_each_transition_is_valid(history: list[str], node: str, sta
 def test_status_must_be_the_sets_status_of_the_last_transition() -> None:
     _rejects(
         TaskCodeDoc,
-        {**BASE, "status": "draft", "current_node": "ritual-testing", "history": ["task_activates"]},
-        "status: 'draft' does not follow history 'task_activates'; expected 'active'",
+        {**BASE, "status": "draft", "current_node": "ritual-testing", "history": ["task_hands_to_testing"]},
+        "status: 'draft' does not follow history 'task_hands_to_testing'; expected 'active'",
     )
 
 
 def test_current_node_must_be_the_target_of_the_last_transition() -> None:
     _rejects(
         TaskCodeDoc,
-        {**BASE, "status": "active", "current_node": "ritual-closeout", "history": ["task_activates"]},
-        "current_node: 'ritual-closeout' does not follow history 'task_activates'; expected 'ritual-testing'",
+        {**BASE, "status": "active", "current_node": "ritual-closeout", "history": ["task_hands_to_testing"]},
+        "current_node: 'ritual-closeout' does not follow history 'task_hands_to_testing'; expected 'ritual-testing'",
     )
 
 
@@ -153,7 +153,7 @@ def test_last_history_item_must_be_a_transition_or_a_closeout_record() -> None:
 @pytest.mark.parametrize(("status", "record"), [("superseded", "superseded"), ("resolved", "resolved-by")])
 @pytest.mark.parametrize("node", ["ritual-execution", "ritual-testing", "ritual-closeout"])
 def test_closeout_records_are_valid_from_any_node(status: str, record: str, node: str) -> None:
-    history = [] if node == "ritual-execution" else ["task_activates"]
+    history = [] if node == "ritual-execution" else ["task_hands_to_testing"]
     task = TaskCodeDoc(**{**BASE, "status": status, "current_node": node, "history": [*history, record]})
     assert task.history[-1] == record
 
@@ -180,7 +180,7 @@ def test_closed_needs_the_terminal_transition_and_the_complete_node() -> None:
             **BASE,
             "status": "closed",
             "current_node": "ritual-closeout",
-            "history": ["task_activates", "task_completes"],
+            "history": ["task_hands_to_testing", "task_completes"],
         },
         "current_node: 'ritual-closeout' does not follow history 'task_completes'; expected 'complete'",
     )
@@ -335,7 +335,7 @@ def test_a_consistent_direct_write_is_accepted(task_desk, capsys) -> None:
 #: A non-empty history with an incoherent status: the migration table leaves it to its owner (an
 #: empty history with a non-terminal status is migrated to draft instead, task.debug of
 #: non-terminal tasks).
-ACTIVE_ERROR = "status: 'ready_for_testing' does not follow history 'task_activates'; expected 'active'"
+ACTIVE_ERROR = "status: 'ready_for_closeout' does not follow history 'task_hands_to_testing'; expected 'active'"
 
 
 def test_desk_update_reports_an_inconsistent_task_and_does_not_write_it(lifecycle_desk: Path, capsys) -> None:
@@ -346,8 +346,8 @@ def test_desk_update_reports_an_inconsistent_task_and_does_not_write_it(lifecycl
 
     root = lifecycle_desk
     text = (
-        "---\nid: task-legacy\nstatus: ready_for_testing\ncurrent_node: ritual-testing\nhistory:\n- "
-        "task_activates\ntask_type: task.code\n---\n\n"
+        "---\nid: task-legacy\nstatus: ready_for_closeout\ncurrent_node: ritual-testing\nhistory:\n- "
+        "task_hands_to_testing\ntask_type: task.code\n---\n\n"
         "# Legacy\n\n## Goal\n\ng\n"
     )
     task = root / "desk" / "tasks" / "task-legacy.md"
@@ -376,9 +376,9 @@ def test_desk_update_names_a_tracked_inconsistent_task_and_writes_nothing(task_d
     assert text.count("status: draft\n") == 1 and text.count("current_node: ritual-execution\n") == 1
     assert text.count("history: []\n") == 1
     text = (
-        text.replace("status: draft\n", "status: ready_for_testing\n")
+        text.replace("status: draft\n", "status: ready_for_closeout\n")
         .replace("current_node: ritual-execution\n", "current_node: ritual-testing\n")
-        .replace("history: []\n", "history:\n- task_activates\n")
+        .replace("history: []\n", "history:\n- task_hands_to_testing\n")
     )
     task.write_text(text, encoding="utf-8")
     capsys.readouterr()
@@ -389,3 +389,31 @@ def test_desk_update_names_a_tracked_inconsistent_task_and_writes_nothing(task_d
     assert "- Store check failed" not in out
     assert "Skipped the other repairs" not in out
     assert task.read_text(encoding="utf-8") == text
+
+
+def test_un_rito_es_el_unico_texto_y_los_nombres_viejos_migran() -> None:
+    """Los nombres viejos (`task_activates`, `ready_for_testing`) ya no validan: el error
+    nombra el nuevo y `legacy_state_migration` reescribe history y status a los nombres que
+    coinciden con los ritos (`task_hands_to_testing` -> ritual-testing;
+    `task_hands_to_closeout` -> ready_for_closeout en ritual-closeout)."""
+    from deskops.models.task_lifecycle import legacy_state_migration, lifecycle_errors
+
+    legacy_status, legacy_node = "ready_for_testing", "ritual-closeout"
+    legacy_history = ["task_activates", "task_hands_to_closeout"]
+
+    errors = lifecycle_errors(legacy_status, legacy_node, legacy_history)
+    assert errors == [
+        "history: 'task_activates' is the old name of 'task_hands_to_testing'; "
+        "run 'deskops desk update --apply' to migrate it to the current lifecycle names"
+    ]
+
+    changes = legacy_state_migration(legacy_status, legacy_node, legacy_history)
+    assert changes == {
+        "history": (legacy_history, ["task_hands_to_testing", "task_hands_to_closeout"]),
+        "status": (legacy_status, "ready_for_closeout"),
+    }
+    assert lifecycle_errors("ready_for_closeout", legacy_node, changes["history"][1]) == []
+
+    # Una tarea que quedó en testing con el nombre viejo migra solo la history.
+    only_history = legacy_state_migration("active", "ritual-testing", ["task_activates"])
+    assert only_history == {"history": (["task_activates"], ["task_hands_to_testing"])}

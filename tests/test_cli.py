@@ -768,8 +768,8 @@ def test_add_task_tracks_generated_bundle_in_local_sldb_store(tmp_path: Path, ca
     for doc_id, model_name in [
         ("task-track-bundle", "TaskCodeDoc"),
         ("ritual-execution", "RitualDoc"),
-        ("execution-task_activates", "RelationDoc"),
-        ("type-task_activates", "RelationTypeDoc"),
+        ("execution-task_hands_to_testing", "RelationDoc"),
+        ("type-task_hands_to_testing", "RelationTypeDoc"),
     ]:
         shown = sldb_main(
             [
@@ -860,7 +860,8 @@ def test_next_task_reports_current_workflow_action_without_mutating(tmp_path: Pa
     assert "Next actions:" in output.out
     assert "Run a fresh-context subagent review." in output.out
     assert "Sources:" in output.out
-    assert "deskops/spec/workflows/task_lifecycle.yaml" in output.out
+    assert "desk/rituals/execution.md" in output.out
+    assert "task_lifecycle.yaml" not in output.out
     assert task_path.read_text(encoding="utf-8") == before
 
 
@@ -898,7 +899,8 @@ def test_next_task_why_explains_selection_without_mutating(tmp_path: Path, capsy
     assert result == 0
     assert "Why:" in output.out
     assert "task selected by explicit selector" in output.out
-    assert "deskops/spec/workflows/task_lifecycle.yaml" in output.out
+    assert "desk/rituals/execution.md" in output.out
+    assert "task_lifecycle.yaml" not in output.out
     assert "desk/tasks/Board.md" in output.out
     assert task_path.read_text(encoding="utf-8") == before
 
@@ -975,9 +977,9 @@ def test_next_diagram_renders_workflow_graph_from_the_desk_graph(tmp_path: Path,
 
     assert result == 0
     assert "flowchart TD" in output.out
-    assert 'execution_gate -->|"task_activates"| testing_gate' in output.out
-    assert 'testing_gate -->|"task_hands_to_closeout: nonempty(validation)"| closeout_gate' in output.out
-    assert "closeout_gate -->|" in output.out and "| complete" in output.out
+    assert 'execution -->|"task_hands_to_testing"| testing' in output.out
+    assert 'testing -->|"task_hands_to_closeout: nonempty(validation)"| closeout' in output.out
+    assert "closeout -->|" in output.out and "| complete" in output.out
 
 
 def _create_macro_and_micro(tmp_path: Path, capsys) -> tuple[str, str]:
@@ -2064,13 +2066,13 @@ def test_show_list_and_advance_task_uses_operational_runtime(lifecycle_desk: Pat
     second_advance = main(["advance", "task", "task-advance-task-runtime", "--root", str(tmp_path)])
     second = capsys.readouterr()
     assert second_advance == 0
-    assert "Status: ready_for_testing" in second.out
+    assert "Status: ready_for_closeout" in second.out
     assert "Current node: ritual-closeout" in second.out
 
     blocked_advance = main(["advance", "task", "task-advance-task-runtime", "--root", str(tmp_path)])
     blocked = capsys.readouterr()
     assert blocked_advance == 1
-    assert "Status: ready_for_testing" in blocked.out
+    assert "Status: ready_for_closeout" in blocked.out
     assert "Current node: ritual-closeout" in blocked.out
     # Without the evidence receipts closeout verify writes, the closeout rule holds the gate (CC33b).
     assert "Message: Gate ritual-closeout is blocked by its rules" in blocked.out
@@ -2180,7 +2182,7 @@ def test_list_and_show_task_support_json_output(lifecycle_desk: Path, capsys) ->
     assert show_payload["id"] == "task-json-task-output"
     assert "routine" not in show_payload
     assert show_payload["current_node"] == "ritual-execution"
-    assert [gate["relation_type"] for gate in show_payload["lifecycle_gates"]] == ["task_activates"]
+    assert [gate["relation_type"] for gate in show_payload["lifecycle_gates"]] == ["task_hands_to_testing"]
 
 
 def test_list_and_show_artifact_support_json_output(tmp_path: Path, capsys) -> None:
@@ -2290,13 +2292,13 @@ def test_advance_task_blocks_testing_and_closeout_without_required_evidence(life
     move_to_closeout = main(["advance", "task", "task-advance-blocked-task", "--root", str(tmp_path)])
     move_to_closeout_out = capsys.readouterr()
     assert move_to_closeout == 0
-    assert "Status: ready_for_testing" in move_to_closeout_out.out
+    assert "Status: ready_for_closeout" in move_to_closeout_out.out
     assert "Current node: ritual-closeout" in move_to_closeout_out.out
 
     blocked_closeout = main(["advance", "task", "task-advance-blocked-task", "--root", str(tmp_path)])
     blocked_closeout_out = capsys.readouterr()
     assert blocked_closeout == 1
-    assert "Status: ready_for_testing" in blocked_closeout_out.out
+    assert "Status: ready_for_closeout" in blocked_closeout_out.out
     assert "Current node: ritual-closeout" in blocked_closeout_out.out
     # Without the evidence receipts closeout verify writes, the closeout rule holds the gate (CC33b).
     assert "Message: Gate ritual-closeout is blocked by its rules" in blocked_closeout_out.out

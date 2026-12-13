@@ -114,7 +114,7 @@ def test_new_task_type_is_blocked_then_activated_and_new_view_answers(tmp_path: 
                 continue
             assert result.returncode == 0, report
             if command.startswith("deskops advance"):
-                assert "Advanced to ritual-testing via task_activates" in result.stdout, report
+                assert "Advanced to ritual-testing via task_hands_to_testing" in result.stdout, report
                 activated_seen = True
             if command.startswith("sldb views run"):
                 view_output = result.stdout

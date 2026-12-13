@@ -92,7 +92,7 @@ id: {task_id}
 status: active
 current_node: ritual-testing
 history:
-- task_activates
+- task_hands_to_testing
 references:
 {yaml.safe_dump(references, sort_keys=False).rstrip()}
 depends_on: []
@@ -524,7 +524,7 @@ id: task-follow-up
 status: active
 current_node: ritual-testing
 history:
-- task_activates
+- task_hands_to_testing
 references: []
 depends_on: []
 pills: []
@@ -726,7 +726,7 @@ summary: ''
 tags: []
 current_node: ritual-testing
 history:
-- task_activates
+- task_hands_to_testing
 references: []
 depends_on: []
 pills: []
@@ -892,9 +892,11 @@ def test_closeout_supersede_closes_a_task_whose_lifecycle_the_model_rejects(
     text = text.replace("status: active\n", "status: draft\n").replace(
         "current_node: ritual-testing\n", "current_node: ritual-closeout\n"
     )
-    text = text.replace("history:\n- task_activates\n", "history:\n- task_activates\n- task_hands_to_closeout\n")
+    text = text.replace(
+        "history:\n- task_hands_to_testing\n", "history:\n- task_hands_to_testing\n- task_hands_to_closeout\n"
+    )
     path.write_text(text, encoding="utf-8")
-    assert lifecycle_errors("draft", "ritual-closeout", ["task_activates", "task_hands_to_closeout"])
+    assert lifecycle_errors("draft", "ritual-closeout", ["task_hands_to_testing", "task_hands_to_closeout"])
     _write_board(root, "task-x")
     _git(root, "add", "desk/tasks")
     _git(root, "commit", "-q", "-m", "add incoherent task and board")

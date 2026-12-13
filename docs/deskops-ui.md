@@ -74,7 +74,7 @@ extra con `in_lifecycle: false` y además en `errors`.
 {
   "id": "task-…", "title": "…", "status": "draft", "current_node": "ritual-execution",
   "task_type": "code", "path": "desk/tasks/task-….md",
-  "gates": [{"relation_type": "task_activates", "target": "ritual-testing", "condition": "", "holds": true}],
+  "gates": [{"relation_type": "task_hands_to_testing", "target": "ritual-testing", "condition": "", "holds": true}],
   "gates_holding": 1, "gates_total": 1,
   "closeout": {
     "ok": false, "declared": ["tests", "commit"], "found": [], "summary": "…",
@@ -119,7 +119,7 @@ extra con `in_lifecycle: false` y además en `errors`.
     "on_board": true,
     "why": "…", "goal": "…", "scope": "…", "implementation_path": "…",
     "validation": ["…"], "done_when": "…", "references": ["…"], "files": ["…"],
-    "depends_on": ["…"], "inherits_from": ["…"], "from_drawer": "", "history": ["task_activates"],
+    "depends_on": ["…"], "inherits_from": ["…"], "from_drawer": "", "history": ["task_hands_to_testing"],
     "receipts": [{"id": "review-task-…-reproduction-1", "kind": "reproduction", "verdict": "pending",
                   "anchor_state": "intact", "created_at": "2026-11-17T14:00:00+00:00"}],
     "pills": [{"id": "…", "title": "…", "source": "task", "what": "…", "when": "…", "how_not": "…"}],

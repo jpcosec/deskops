@@ -67,7 +67,7 @@ summary: ''
 tags: []
 current_node: ritual-testing
 history:
-- task_activates
+- task_hands_to_testing
 references: []
 depends_on: []
 pills: []
@@ -408,7 +408,7 @@ def _incoherent_task(files: list[str]) -> str:
     return (
         text.replace("status: active\n", "status: draft\n")
         .replace("current_node: ritual-testing\n", "current_node: ritual-closeout\n")
-        .replace("history:\n- task_activates\n", "history:\n- task_activates\n- task_hands_to_closeout\n")
+        .replace("history:\n- task_hands_to_testing\n", "history:\n- task_hands_to_testing\n- task_hands_to_closeout\n")
     )
 
 
@@ -449,13 +449,13 @@ def test_resolved_by_closes_a_task_the_model_rejects_like_a_valid_one(
     assert expected["rc"] == 0, capsys.readouterr().out
 
     # The history differs only by the legacy event the invalid task carried.
-    assert expected["history"] == ["task_activates"]
+    assert expected["history"] == ["task_hands_to_testing"]
     # Each closes as it is (the state is not written): only its own status and history differ.
     assert {k: v for k, v in got.items() if k not in {"history", "task_status"}} == {
         k: v for k, v in expected.items() if k not in {"history", "task_status"}
     }
     assert (got["task_status"], expected["task_status"]) == ("draft", "active")
-    assert got["history"] == ["task_activates", "task_hands_to_closeout"]
+    assert got["history"] == ["task_hands_to_testing", "task_hands_to_closeout"]
     assert "Closeout-Mode: resolved-by" in str(got["message"])
     assert "Closeout-Test: checks/check_thing.py" in str(got["message"])
     assert got["status"] == ""

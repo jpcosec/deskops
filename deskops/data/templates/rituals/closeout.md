@@ -1,6 +1,13 @@
 ---
 id: ritual-closeout
 steps: []
+next_actions:
+- Confirm passing validation evidence and pill coverage.
+- Remove the task from the active board and delete the resolved task file when ready.
+- Untrack the store entry if tracked.
+- Create one atomic closing commit.
+advance_when:
+- Closeout ritual obligations are satisfied.
 tags: []
 ---
 

@@ -128,12 +128,12 @@ def test_task_lifecycle_runs_from_intake_to_closeout_via_real_cli(tmp_path: Path
     assert "Current node: ritual-testing" in first_advance.stdout
 
     second_advance = _cli(root, "advance", "task", "task-lifecycle-e2e", "--root", str(root))
-    assert "Status: ready_for_testing" in second_advance.stdout
+    assert "Status: ready_for_closeout" in second_advance.stdout
     assert "Current node: ritual-closeout" in second_advance.stdout
 
     blocked_closeout = _cli(root, "advance", "task", "task-lifecycle-e2e", "--root", str(root), check=False)
     assert blocked_closeout.returncode == 1
-    assert "Status: ready_for_testing" in blocked_closeout.stdout
+    assert "Status: ready_for_closeout" in blocked_closeout.stdout
     assert "Current node: ritual-closeout" in blocked_closeout.stdout
     # Without evidence receipts the type's closeout rule holds task_completes back (CC33b).
     assert "rules/rule-closeout-task-code" in blocked_closeout.stdout

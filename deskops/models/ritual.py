@@ -17,6 +17,10 @@ class RitualDoc(OperationalArtifactDoc):
 id: ⸢rev•id⸥
 # Ordered prose steps; not document references
 steps: ⸢rev•steps⸥
+# What `deskops next` prints at this ritual; empty falls back to `steps`
+next_actions: ⸢rev•next_actions⸥
+# What must hold for a task to leave this ritual; empty falls back to `completion`
+advance_when: ⸢rev•advance_when⸥
 # e.g., layer:workflow, system:sldb
 tags: ⸢rev•tags⸥
 ---
@@ -72,6 +76,16 @@ _Describe what completion looks like._
     steps: list[str] = Field(
         default_factory=list,
         description="Ordered prose steps to execute as part of the ritual; not document references.",
+    )
+    next_actions: list[str] = Field(
+        default_factory=list,
+        description="What `deskops next` prints as the next actions at this ritual; "
+        "when empty, `next` prints the ritual's steps instead.",
+    )
+    advance_when: list[str] = Field(
+        default_factory=list,
+        description="What must hold for a task to leave this ritual by `deskops advance`; "
+        "when empty, `next` prints the ritual's completion instead.",
     )
     validation: list[str] = Field(
         default_factory=list,

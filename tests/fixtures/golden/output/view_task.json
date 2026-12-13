@@ -94,7 +94,7 @@
           }
         ],
         "holds": false,
-        "relation_type": "task_activates",
+        "relation_type": "task_hands_to_testing",
         "target": "ritual-testing"
       }
     ],

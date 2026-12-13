@@ -94,7 +94,7 @@ id: task-x
 status: active
 current_node: ritual-testing
 history:
-- task_activates
+- task_hands_to_testing
 references:
 {references}
 depends_on: []

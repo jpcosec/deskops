@@ -47,9 +47,9 @@ def _write_declared_task(
     payload: dict = {
         "id": TASK_ID,
         # El estado coherente tras tomar task_hands_to_closeout: desde ahí evalúa el cierre.
-        "status": "ready_for_testing",
+        "status": "ready_for_closeout",
         "current_node": "ritual-closeout",
-        "history": ["task_activates", "task_hands_to_closeout"],
+        "history": ["task_hands_to_testing", "task_hands_to_closeout"],
         "references": references,
         "depends_on": [],
         "pills": [],

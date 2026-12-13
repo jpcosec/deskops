@@ -80,7 +80,7 @@ def _task(task_id: str, files: list[str], atoms: list[str]) -> str:
         "id": task_id,
         "status": "active",
         "current_node": "ritual-testing",
-        "history": ["task_activates"],
+        "history": ["task_hands_to_testing"],
         "references": [GUARD_TEST],
         "depends_on": [],
         "pills": [],
@@ -261,7 +261,7 @@ def test_task_atoms_field_satisfies_the_link_gate(desk: str, request: pytest.Fix
 
 
 def _lifecycle_nodes() -> list[str]:
-    return sorted(set(lifecycle.load_lifecycle_spec().rituals) | {"ritual-unknown"})
+    return sorted(set(lifecycle.lifecycle_nodes()) | {"ritual-unknown"})
 
 
 def test_transitions_match_the_linked_index(lifecycle_desk: Path, tmp_path: Path) -> None:
@@ -322,7 +322,7 @@ def _commit_task(root: Path, references: list[str]) -> None:
         "id": "task-xrepo",
         "status": "active",
         "current_node": "ritual-testing",
-        "history": ["task_activates"],
+        "history": ["task_hands_to_testing"],
         "references": references,
         "depends_on": [],
         "pills": [],

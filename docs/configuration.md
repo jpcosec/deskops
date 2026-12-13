@@ -131,7 +131,7 @@ the rule's message and the clause it saw fail (`files != []`, seen `[]`).
 ### 5. Satisfy the rule and activate
 
 `deskops edit task` imports the task's model, so it needs `desk/` on `PYTHONPATH` for a desk-local
-type. Once the rule holds, `advance` takes `task_activates`.
+type. Once the rule holds, `advance` takes `task_hands_to_testing`.
 
 ```bash recipe
 PYTHONPATH=desk deskops edit task task-runbook-uno files '["docs/runbook.md"]' --root .
@@ -139,7 +139,7 @@ sldb rules explain rule-activation-task-runbook TaskRunbookDoc:task-runbook-uno 
 deskops advance task task-runbook-uno --root .
 ```
 
-The explain now prints `true` and `advance` prints `Advanced to ritual-testing via task_activates.`
+The explain now prints `true` and `advance` prints `Advanced to ritual-testing via task_hands_to_testing.`
 
 To close the type the same way, add a `rule-closeout-task-runbook.md` (`where: current_node =
 "ritual-closeout"`) over the receipts `deskops closeout verify` writes. A desk type reads the
