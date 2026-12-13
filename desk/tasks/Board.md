@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T11:18:02Z'
+  at: '2026-12-13T11:25:03Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -16,7 +16,6 @@ tasks:
 - desk/tasks/task-escenarios-del-workflow-escritos-para-fallar-hoy-cerrar-desde-ejecucion-con-tests-rojos-fuera-del-bo.md
 - desk/tasks/task-toda-compuerta-de-cierre-y-de-activacion-es-una-clausula-de-ruledoc-con-severidad-que-declara-el-wor.md
 - desk/tasks/task-el-board-es-una-vista-calculada-sobre-las-tareas-y-deja-de-ser-un-documento-que-reescriben-todas-las.md
-- desk/tasks/task-deskops-lee-las-aristas-del-ciclo-de-vida-desde-el-store-enlazado-y-deja-de-copiarlas-donde-sldb-ya.md
 - desk/tasks/task-el-frontmatter-se-lee-solo-por-sldb-y-se-eliminan-los-helpers-duplicados.md
 - desk/tasks/task-el-cli-de-deskops-sale-de-fastmcp-generate-cli-y-el-cli-escrito-a-mano-queda-solo-para-bootstrap-e-i.md
 - desk/tasks/task-deskops-se-instala-en-claude-code-y-otros-clientes-con-fastmcp-install.md
@@ -78,7 +77,6 @@ _Generated from the task references above._
 - Escenarios del workflow escritos para fallar hoy: cerrar desde ejecución, con tests rojos, fuera del Board, sin tipo, con recibo humano o autoaprobado [draft] - tests/core/test_escenarios.py tiene un escenario por hallazgo del núcleo de diagnostico.md que aserta el comportamiento correcto (el workflow bloquea) y hoy falla: W3 (closeout commit de una tarea en ritual-execution se rechaza), N3 (closeout commit con la validación de la tarea en rojo se rechaza), W4/N10 (una tarea fuera del Board no se activa ni cierra sin compuertas), N1 (una tarea sin task_type no cierra con commit si verify falla) y N9 (review record con engine human no cumple el gate de revisión en frío).
 - Toda compuerta de cierre y de activación es una cláusula de RuleDoc con severidad que declara el workflow [draft] - Cada compuerta (incluidas _closeout_link_gate, _changed_file_link_evidence, _skill_guard_test_evidence y _generated_artifact_source_finding) es una cláusula de una RuleDoc y el workflow del desk decide si es error, alerta o apagada; el sistema permite exigirla o no.
 - El Board es un documento generado desde las tareas y sus operaciones quedan mapeadas [draft] - La lista de tareas del board sale del store y ningún verbo (add task, cierres) reescribe Board.md. Board.md queda solo con la definición de las fases (decisión de JP del 2026-12-11). La fase de cada tarea es un campo de la tarea que se edita con deskops edit task; no hay comando de fases.
-- deskops lee las aristas del ciclo de vida desde el store enlazado y deja de copiarlas donde sldb ya lo permite [draft] - lifecycle.py deja de pasar include_linked=False y lee las aristas del paquete enlazado; la siembra de copias se reduce a lo que sldb todavía no aplica (las reglas, pedido C1).
 - El frontmatter se lee solo por sldb y se eliminan los helpers duplicados [draft] - Los siete parseos a mano de frontmatter leen con sldb.api.extract_document_payload (o load_runtime_documents cuando leen el store entero), y _git queda una sola vez en runtime/git.py y _yaml_scalar, _coerce_list, _now y _under una sola vez en core/util.py.
 - El CLI de deskops sale de fastmcp generate-cli y el CLI escrito a mano queda solo para bootstrap e init [draft] - El CLI de uso diario es el que genera fastmcp generate-cli desde las herramientas (o fastmcp call), regenerado en el build; cli/registry.py deja de existir salvo lo que no es herramienta.
 - deskops se instala en Claude Code y otros clientes con fastmcp install [draft] - Un comando instala el servidor de sldb con la extensión de deskops en Claude Code (y Cursor, Gemini CLI) para el desk del repo.
