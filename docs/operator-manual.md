@@ -585,7 +585,7 @@ deskops retire desk/steps/step-manual-step.md --root . \
 There is no direct drawer-to-active promotion. A person or agent authors the
 active task explicitly and records the drawer file with `--from-drawer`. The
 drawer file is kept for manual cleanup. Like every task, its type declares its
-closeout evidence: `--task-type task.docs` declares `commit` and `document`.
+closeout evidence: `--task-type task.decision` declares `commit` and `document`.
 
 When the `files` of a task name another repository of the desk's registry
 (`deskops repo register`), `add task` prints one more line after creating it, and
@@ -606,7 +606,7 @@ open task (not closed, resolved, done, complete, superseded or cancelled) that i
 ```bash runnable
 deskops add task --root . \
   --title "Close a manual task" \
-  --task-type task.docs \
+  --task-type task.decision \
   --why "Why." \
   --goal "Goal." \
   --scope "Scope." \
@@ -636,19 +636,18 @@ deskops list tasks --root .
 deskops show task task-close-a-manual-task --root .
 deskops next task-close-a-manual-task --root .
 deskops edit task task-close-a-manual-task scope "Edited scope." --root .
-deskops review record task-close-a-manual-task --kind preflight --operator "Manual operator" \
+deskops review record task-close-a-manual-task --kind owner \
   --evidence desk/tasks/task-close-a-manual-task.md --reason "Contract read; nothing ambiguous" --root .
-deskops review dispose review-task-close-a-manual-task-preflight-1 --verdict accepted --reason "Contract reviewed by the operator" --root .
+deskops review dispose review-task-close-a-manual-task-owner-1 --verdict accepted --reason "Contract reviewed by the operator" --root .
 deskops advance task task-close-a-manual-task --root .
 deskops advance task task-close-a-manual-task --root .
 ```
 
 A task leaves `ritual-execution` only with the review receipts its type asks for
-(here `task.docs`: an accepted `preflight` on the task's current contract, so it
-is recorded after the last edit). This sandbox has no reviewer model, so the
-operator records a human receipt (`engine: human`, `no model available`; see
-[Cold context reviews](#cold-context-reviews)); a desk where the model runs uses
-`deskops review preflight`. The two advances move the task from `draft` to `active` and then
+(here `task.decision`: an accepted `owner` receipt on the task's current contract, so it
+is recorded after the last edit). An `owner` receipt is not produced by a model:
+the operator records it by hand (`engine: human`; see
+[Cold context reviews](#cold-context-reviews)). The two advances move the task from `draft` to `active` and then
 `ready_for_closeout`. `advance` stops at `ritual-closeout`; it never closes a
 task. When no outgoing transition condition holds, it exits non-zero and names
 the blocked gate.
@@ -1124,7 +1123,7 @@ Verify before adding evidence. It exits `1` and prints the missing gates:
 deskops closeout verify --root . --task task-close-a-manual-task
 ```
 
-The manual task was authored with `--task-type task.docs`, so its type declares
+The manual task was authored with `--task-type task.decision`, so its type declares
 `commit` and `document`: the gate asks for no test file. The example still writes
 `tests/test_manual_smoke.py` because the task's `--validation` names it, and
 the `pytest ...` reference is extra context the gate does not read. The atom
@@ -1766,12 +1765,16 @@ paths relative to the root, sorted and without repeats (empty without evidence).
 the verdict.
 
 A desk with no model to run the reviewer (the CI scenarios, the quickstart) can
-still activate a task: whoever operates it records the `preflight` and `bundle`
-receipts by hand. `--operator <name>` is required for those two kinds; without
-it the command fails and writes nothing. The receipt keeps `engine: human`,
+still record `preflight` and `bundle` receipts by hand. `--operator <name>` is
+required for those two kinds; without it the command fails and writes nothing.
+The receipt keeps `engine: human`,
 names the operator as its `actor`, and says `no model available` in its title
 and `summary`, so nobody mistakes it for a model review. It is not a stand-in
-for `deskops review preflight|bundle` on a desk where the model runs.
+for `deskops review preflight|bundle` on a desk where the model runs, and it
+does not activate a task: the `task.code`, `task.debug`, `task.docs` and
+`task.external` activation rules require a `preflight` (and `task.code` also a
+`bundle`) with `engine != "human"`. Only the hand-recorded kinds above
+(`reproduction`, `goldens`, `owner`) activate their task types.
 
 ```bash
 deskops review record task-fix-thing --kind preflight --operator "Ana" --evidence desk/tasks/task-fix-thing.md --reason "read the contract; no ambiguity" --root .

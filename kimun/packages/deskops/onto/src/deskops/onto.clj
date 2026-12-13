@@ -13,6 +13,7 @@
 (relation acknowledged-by "Project identity that acknowledged and closed the inbox note." {:kind :property})
 (relation action "What the step should do." {:kind :property})
 (relation actor "Identity that ran or disposed of the review (deskops/identity.py)." {:kind :property})
+(relation advance-when "What must hold for a task to leave this ritual by `deskops advance`; when empty, `next` prints the ritual's completion instead." {:kind :property})
 (relation alternatives "Optional: what was considered and discarded." {:kind :property})
 (relation answer "The curated raw answer to the selected 5WH1+ question, written as one stable knowledge unit." {:kind :property})
 (relation atom-type "Atom type; fixed to 'atom.adr' for this model." {:kind :property})
@@ -65,10 +66,12 @@
 (relation input-sha256 "SHA-256 of the review input, 64 lowercase hex digits or empty." {:kind :property})
 (relation intent "Human-readable intent describing how the target materializes the source atoms." {:kind :property})
 (relation intent-at "ISO 8601 timestamp when the runtime template recorded the dispatch intent." {:kind :property})
-(relation kind "Inbox note type indicating unresolved confusion or an improvement proposal." {:kind :property})
+(relation kind "Inbox note type: unresolved confusion, an improvement proposal, or a system alert to the desk." {:kind :property})
+(relation limits-exceeded-reason "max_turns or max_duration when the run stopped with limits_exceeded (read from the agent's [LIMITS_EXCEEDED] log line); empty if not applicable or not recorded." {:kind :property})
 (relation model "Primary model ID." {:kind :property})
 (relation model-flag "CLI flag used to pass the primary model id; empty means this runtime has no model flag." {:kind :property})
 (relation name "Short human-readable name of the repository." {:kind :property})
+(relation next-actions "What `deskops next` prints as the next actions at this ritual; when empty, `next` prints the ritual's steps instead." {:kind :property})
 (relation notes "Short operational notes about the current routed set." {:kind :property})
 (relation outcome "Run outcome: in_progress, success, failure, or aborted." {:kind :property})
 (relation output-sha256 "SHA-256 of the review output, 64 lowercase hex digits or empty." {:kind :property})
@@ -76,7 +79,8 @@
 (relation owns-topics "Topics this repository owns (answers `deskops owner <topic>`)." {:kind :property})
 (relation partial-supersedes "Ids of the ADRs this one replaces only in a section; each stays 'accepted'." {:kind :object})
 (relation path "Domain path this crossroad describes, e.g. pizzeria.carta." {:kind :property})
-(relation phases "DAG phases: id, member tasks and the phase integration." {:kind :property})
+(relation phase "DAG phase id this task belongs to, as declared by the Board; empty when it belongs to none. Edited with 'deskops edit task'; there is no phase command." {:kind :property})
+(relation phases "DAG phase definitions: id and integration. A task names its phase in its own `phase` field; `Phase.tasks` is still read for boards declared before that field existed." {:kind :property})
 (relation pills "Active pill document references routed by this board." {:kind :object})
 (relation pointers "Where this applies, as pointers with a class prefix: 'doc:<Model>:<id>', 'tag:<namespace>:<value>' or 'code:<path>::<qualified_name>'. Optional; the free-text where/files stay as they are." {:kind :property})
 (relation preconditions "Conditions that must hold before running the ritual." {:kind :property})
@@ -111,7 +115,7 @@
 (relation target-project "Project the inbox note targets, resolved from the shared desk identity contract." {:kind :property})
 (relation task-id "TaskDoc identifier this run executed against." {:kind :object})
 (relation task-type "Workflow task type such as design, implementation, test, reflection, or closeout." {:kind :property})
-(relation tasks "Active task document references routed by this board." {:kind :object})
+(relation tasks "Legacy task references; no longer maintained. The routed tasks are computed from the TaskDocs under desk/tasks/ (doc_access.board_task_refs); a stale entry here is ignored and an unlisted task file still routes." {:kind :object})
 (relation title "Short, descriptive title for the atomic knowledge unit." {:kind :property})
 (relation tools "Enabled tools." {:kind :property})
 (relation tools-flag "CLI flag used to pass the tool allowlist; empty means unsupported." {:kind :property})
@@ -171,7 +175,7 @@
 (semantic-facet deskops.onto/DeskFAQDoc "workspace:docs")
 (semantic-facet deskops.onto/DeskFAQDoc "workspace:faq")
 (rdf/type deskops.onto/InboxNoteDoc rdfs/Class)
-(has-template deskops.onto/InboxNoteDoc "---\n# unclear | suggestion\nkind: ⸢rev•kind⸥\n# e.g., other_repo\nsender_project: ⸢optrev•sender_project⸥\n# e.g., target_repo\ntarget_project: ⸢optrev•target_project⸥\n# ISO 8601 timestamp\ncreated_at: ⸢rev•created_at⸥\n# open | closed\nstatus: ⸢rev•status⸥\n# project identity that acknowledged the note\nacknowledged_by: ⸢optrev•acknowledged_by⸥\n# ISO 8601 timestamp, set when acknowledged\nacknowledged_at: ⸢optrev•acknowledged_at⸥\n# why the note was acknowledged; empty when no reason was given\nack_reason: ⸢optrev•ack_reason⸥\n# conversation thread/message the note came from, e.g. #hilo/1234\nconversation_ref: ⸢optrev•conversation_ref⸥\n---\n\n# ⸢rev•title⸥\n\n_Describe the incoming message with enough evidence to triage._\n\n⸢rev,markdown•body⸥\n")
+(has-template deskops.onto/InboxNoteDoc "---\n# unclear | suggestion | alert\nkind: ⸢rev•kind⸥\n# e.g., other_repo\nsender_project: ⸢optrev•sender_project⸥\n# e.g., target_repo\ntarget_project: ⸢optrev•target_project⸥\n# ISO 8601 timestamp\ncreated_at: ⸢rev•created_at⸥\n# open | closed\nstatus: ⸢rev•status⸥\n# project identity that acknowledged the note\nacknowledged_by: ⸢optrev•acknowledged_by⸥\n# ISO 8601 timestamp, set when acknowledged\nacknowledged_at: ⸢optrev•acknowledged_at⸥\n# why the note was acknowledged; empty when no reason was given\nack_reason: ⸢optrev•ack_reason⸥\n# conversation thread/message the note came from, e.g. #hilo/1234\nconversation_ref: ⸢optrev•conversation_ref⸥\n---\n\n# ⸢rev•title⸥\n\n_Describe the incoming message with enough evidence to triage._\n\n⸢rev,markdown•body⸥\n")
 (semantic-facet deskops.onto/InboxNoteDoc "type:desk")
 (semantic-facet deskops.onto/InboxNoteDoc "type:inbox-note")
 (semantic-facet deskops.onto/InboxNoteDoc "workspace:desk")
@@ -208,7 +212,7 @@
 (semantic-facet deskops.onto/ReviewDoc "workspace:runs")
 (rdf/type deskops.onto/RitualDoc rdfs/Class)
 (rdfs/subClassOf deskops.onto/RitualDoc deskops.onto/OperationalArtifactDoc)
-(has-template deskops.onto/RitualDoc "---\n# ritual-xxx\nid: ⸢rev•id⸥\n# Ordered prose steps; not document references\nsteps: ⸢rev•steps⸥\n# e.g., layer:workflow, system:sldb\ntags: ⸢rev•tags⸥\n---\n\n# ⸢rev•title⸥\n\n## Purpose\n\n_Explain why this ritual exists._\n\n⸢rev•purpose⸥\n\n## Trigger\n\n_State when this ritual should start._\n\n⸢rev•trigger⸥\n\n## Preconditions\n\n_List the conditions that must hold before running the ritual._\n\n- ⸢rev,list•preconditions⸥\n\n## Validation\n\n_List the checks that prove the ritual was performed correctly._\n\n- ⸢rev,list•validation⸥\n\n## Failure Modes\n\n_List common mistakes this ritual prevents._\n\n- ⸢rev,list•failure_modes⸥\n\n## Completion\n\n_Describe what completion looks like._\n\n⸢rev•completion⸥")
+(has-template deskops.onto/RitualDoc "---\n# ritual-xxx\nid: ⸢rev•id⸥\n# Ordered prose steps; not document references\nsteps: ⸢rev•steps⸥\n# What `deskops next` prints at this ritual; empty falls back to `steps`\nnext_actions: ⸢rev•next_actions⸥\n# What must hold for a task to leave this ritual; empty falls back to `completion`\nadvance_when: ⸢rev•advance_when⸥\n# e.g., layer:workflow, system:sldb\ntags: ⸢rev•tags⸥\n---\n\n# ⸢rev•title⸥\n\n## Purpose\n\n_Explain why this ritual exists._\n\n⸢rev•purpose⸥\n\n## Trigger\n\n_State when this ritual should start._\n\n⸢rev•trigger⸥\n\n## Preconditions\n\n_List the conditions that must hold before running the ritual._\n\n- ⸢rev,list•preconditions⸥\n\n## Validation\n\n_List the checks that prove the ritual was performed correctly._\n\n- ⸢rev,list•validation⸥\n\n## Failure Modes\n\n_List common mistakes this ritual prevents._\n\n- ⸢rev,list•failure_modes⸥\n\n## Completion\n\n_Describe what completion looks like._\n\n⸢rev•completion⸥")
 (semantic-facet deskops.onto/RitualDoc "type:ritual")
 (semantic-facet deskops.onto/RitualDoc "type:workflow")
 (semantic-facet deskops.onto/RitualDoc "workspace:desk")
@@ -219,7 +223,7 @@
 (semantic-facet deskops.onto/RoleDoc "workspace:desk")
 (semantic-facet deskops.onto/RoleDoc "workspace:roles")
 (rdf/type deskops.onto/RunDoc rdfs/Class)
-(has-template deskops.onto/RunDoc "---\n# run-xxx\nid: ⸢rev•id⸥\n# Task identifier this run executed against\ntask_id: ⸢rev•task_id⸥\n# Role identifier dispatched for this run\nrole_id: ⸢rev•role_id⸥\n# Runtime binary identifier, matching RuntimeProfileDoc.kind\nkind: ⸢rev•kind⸥\n# Run evidence directory, relative to the project root\nrun_dir: ⸢rev•run_dir⸥\n# Herdr pane identifier, empty if not recorded\nherdr_pane_id: ⸢rev•herdr_pane_id⸥\n# Session/transcript file path, relative to the project root\nsession_path: ⸢rev•session_path⸥\n# SHA-256 digest of the session file\nsession_sha256: ⸢rev•session_sha256⸥\n# ISO 8601 start timestamp\nstarted_at: ⸢rev•started_at⸥\n# ISO 8601 timestamp when the dispatch intent was recorded\nintent_at: ⸢rev•intent_at⸥\n# ISO 8601 timestamp when the agent was observed in Scion, empty until then\ndispatch_confirmed_at: ⸢rev•dispatch_confirmed_at⸥\n# External reference, e.g. scion://agent/<slug>\nexternal_ref: ⸢rev•external_ref⸥\n# ISO 8601 end timestamp, empty while in progress\nended_at: ⸢rev•ended_at⸥\n# in_progress | success | failure | aborted\noutcome: ⸢rev•outcome⸥\n# Closeout commit hash, empty until closeout completes\ncommit_sha: ⸢rev•commit_sha⸥\n# e.g. system:deskops\ntags: ⸢rev•tags⸥\n---\n\n# ⸢rev•title⸥\n\n## Summary\n\n_Summarize what this run attempted and its result._\n\n⸢rev•summary⸥")
+(has-template deskops.onto/RunDoc "---\n# run-xxx\nid: ⸢rev•id⸥\n# Task identifier this run executed against\ntask_id: ⸢rev•task_id⸥\n# Role identifier dispatched for this run\nrole_id: ⸢rev•role_id⸥\n# Runtime binary identifier, matching RuntimeProfileDoc.kind\nkind: ⸢rev•kind⸥\n# Run evidence directory, relative to the project root\nrun_dir: ⸢rev•run_dir⸥\n# Herdr pane identifier, empty if not recorded\nherdr_pane_id: ⸢rev•herdr_pane_id⸥\n# Session/transcript file path, relative to the project root\nsession_path: ⸢rev•session_path⸥\n# SHA-256 digest of the session file\nsession_sha256: ⸢rev•session_sha256⸥\n# ISO 8601 start timestamp\nstarted_at: ⸢rev•started_at⸥\n# ISO 8601 timestamp when the dispatch intent was recorded\nintent_at: ⸢rev•intent_at⸥\n# ISO 8601 timestamp when the agent was observed in Scion, empty until then\ndispatch_confirmed_at: ⸢rev•dispatch_confirmed_at⸥\n# External reference, e.g. scion://agent/<slug>\nexternal_ref: ⸢rev•external_ref⸥\n# ISO 8601 end timestamp, empty while in progress\nended_at: ⸢rev•ended_at⸥\n# in_progress | success | failure | aborted\noutcome: ⸢rev•outcome⸥\n# max_turns | max_duration when the run stopped with limits_exceeded, empty otherwise\nlimits_exceeded_reason: ⸢rev•limits_exceeded_reason⸥\n# Closeout commit hash, empty until closeout completes\ncommit_sha: ⸢rev•commit_sha⸥\n# e.g. system:deskops\ntags: ⸢rev•tags⸥\n---\n\n# ⸢rev•title⸥\n\n## Summary\n\n_Summarize what this run attempted and its result._\n\n⸢rev•summary⸥")
 (semantic-facet deskops.onto/RunDoc "type:run")
 (semantic-facet deskops.onto/RunDoc "type:workflow")
 (semantic-facet deskops.onto/RunDoc "workspace:desk")
@@ -238,56 +242,56 @@
 (semantic-facet deskops.onto/StepDoc "workspace:desk")
 (rdf/type deskops.onto/TaskDoc rdfs/Class)
 (rdfs/subClassOf deskops.onto/TaskDoc deskops.onto/OperationalArtifactDoc)
-(has-template deskops.onto/TaskDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
+(has-template deskops.onto/TaskDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\nphase: ⸢optrev•phase⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
 (semantic-facet deskops.onto/TaskDoc "board:tareas")
 (semantic-facet deskops.onto/TaskDoc "type:task")
 (semantic-facet deskops.onto/TaskDoc "type:workflow")
 (semantic-facet deskops.onto/TaskDoc "workspace:desk")
 (rdf/type deskops.onto/TaskAggregateDoc rdfs/Class)
 (rdfs/subClassOf deskops.onto/TaskAggregateDoc deskops.onto/TaskDoc)
-(has-template deskops.onto/TaskAggregateDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
+(has-template deskops.onto/TaskAggregateDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\nphase: ⸢optrev•phase⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
 (semantic-facet deskops.onto/TaskAggregateDoc "board:tareas")
 (semantic-facet deskops.onto/TaskAggregateDoc "type:task")
 (semantic-facet deskops.onto/TaskAggregateDoc "type:workflow")
 (semantic-facet deskops.onto/TaskAggregateDoc "workspace:desk")
 (rdf/type deskops.onto/TaskCodeDoc rdfs/Class)
 (rdfs/subClassOf deskops.onto/TaskCodeDoc deskops.onto/TaskDoc)
-(has-template deskops.onto/TaskCodeDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
+(has-template deskops.onto/TaskCodeDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\nphase: ⸢optrev•phase⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
 (semantic-facet deskops.onto/TaskCodeDoc "board:tareas")
 (semantic-facet deskops.onto/TaskCodeDoc "type:task")
 (semantic-facet deskops.onto/TaskCodeDoc "type:workflow")
 (semantic-facet deskops.onto/TaskCodeDoc "workspace:desk")
 (rdf/type deskops.onto/TaskDebugDoc rdfs/Class)
 (rdfs/subClassOf deskops.onto/TaskDebugDoc deskops.onto/TaskDoc)
-(has-template deskops.onto/TaskDebugDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
+(has-template deskops.onto/TaskDebugDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\nphase: ⸢optrev•phase⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
 (semantic-facet deskops.onto/TaskDebugDoc "board:tareas")
 (semantic-facet deskops.onto/TaskDebugDoc "type:task")
 (semantic-facet deskops.onto/TaskDebugDoc "type:workflow")
 (semantic-facet deskops.onto/TaskDebugDoc "workspace:desk")
 (rdf/type deskops.onto/TaskDecisionDoc rdfs/Class)
 (rdfs/subClassOf deskops.onto/TaskDecisionDoc deskops.onto/TaskDoc)
-(has-template deskops.onto/TaskDecisionDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
+(has-template deskops.onto/TaskDecisionDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\nphase: ⸢optrev•phase⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
 (semantic-facet deskops.onto/TaskDecisionDoc "board:tareas")
 (semantic-facet deskops.onto/TaskDecisionDoc "type:task")
 (semantic-facet deskops.onto/TaskDecisionDoc "type:workflow")
 (semantic-facet deskops.onto/TaskDecisionDoc "workspace:desk")
 (rdf/type deskops.onto/TaskDocsDoc rdfs/Class)
 (rdfs/subClassOf deskops.onto/TaskDocsDoc deskops.onto/TaskDoc)
-(has-template deskops.onto/TaskDocsDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
+(has-template deskops.onto/TaskDocsDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\nphase: ⸢optrev•phase⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
 (semantic-facet deskops.onto/TaskDocsDoc "board:tareas")
 (semantic-facet deskops.onto/TaskDocsDoc "type:task")
 (semantic-facet deskops.onto/TaskDocsDoc "type:workflow")
 (semantic-facet deskops.onto/TaskDocsDoc "workspace:desk")
 (rdf/type deskops.onto/TaskExternalDoc rdfs/Class)
 (rdfs/subClassOf deskops.onto/TaskExternalDoc deskops.onto/TaskDoc)
-(has-template deskops.onto/TaskExternalDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
+(has-template deskops.onto/TaskExternalDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\nphase: ⸢optrev•phase⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
 (semantic-facet deskops.onto/TaskExternalDoc "board:tareas")
 (semantic-facet deskops.onto/TaskExternalDoc "type:task")
 (semantic-facet deskops.onto/TaskExternalDoc "type:workflow")
 (semantic-facet deskops.onto/TaskExternalDoc "workspace:desk")
 (rdf/type deskops.onto/TaskRefactorDoc rdfs/Class)
 (rdfs/subClassOf deskops.onto/TaskRefactorDoc deskops.onto/TaskCodeDoc)
-(has-template deskops.onto/TaskRefactorDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
+(has-template deskops.onto/TaskRefactorDoc "---\nid: ⸢rev•id⸥\nstatus: ⸢optrev•status⸥\nsummary: ⸢optrev•summary⸥\ntags: ⸢optrev,list•tags⸥\ncurrent_node: ⸢optrev•current_node⸥\nhistory: ⸢optrev,list•history⸥\nreferences: ⸢optrev,list•references⸥\ndepends_on: ⸢optrev,list•depends_on⸥\npills: ⸢optrev,list•pills⸥\nfiles: ⸢optrev,list•files⸥\npointers: ⸢optrev,list•pointers⸥\ntask_type: ⸢optrev•task_type⸥\nphase: ⸢optrev•phase⸥\ninherits_from: ⸢optrev,list•inherits_from⸥\ninherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥\natoms: ⸢optrev,list•atoms⸥\nfrom_drawer: ⸢optrev•from_drawer⸥\ncloseout_evidence: ⸢optrev,list•closeout_evidence⸥\n---\n\n# ⸢rev•title⸥\n\n## Rationale\n\n_Explain why this task exists or the business driver behind it._\n\n⸢rev•why⸥\n\n## Goal\n\n_Describe the concrete result this task must produce._\n\n⸢rev•goal⸥\n\n## Scope\n\n_State what is in scope and what is out of scope._\n\n⸢rev•scope⸥\n\n## Implementation Path\n\n_Outline the expected implementation route or affected surface._\n\n⸢rev•implementation_path⸥\n\n## Validation\n\n_List the checks required before this task can close._\n\n- ⸢rev,list•validation⸥\n\n## Done When\n\n_Name the observable condition that makes the task complete._\n\n⸢rev•done_when⸥")
 (semantic-facet deskops.onto/TaskRefactorDoc "board:tareas")
 (semantic-facet deskops.onto/TaskRefactorDoc "type:task")
 (semantic-facet deskops.onto/TaskRefactorDoc "type:workflow")
@@ -370,15 +374,15 @@
 (sh/NodeShape deskops.onto/InboxNoteDocShape
   {sh/targetClass deskops.onto/InboxNoteDoc
    sh/property [{sh/path deskops.onto/ack-reason sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/acknowledged-at sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/acknowledged-by sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/acknowledged-at sh/maxCount 1}
+                {sh/path deskops.onto/acknowledged-by sh/maxCount 1}
                 {sh/path deskops.onto/body sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/conversation-ref sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/conversation-ref sh/maxCount 1}
                 {sh/path deskops.onto/created-at sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/kind sh/minCount 1 sh/maxCount 1 sh/in ["suggestion" "unclear"]}
-                {sh/path deskops.onto/sender-project sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/kind sh/minCount 1 sh/maxCount 1 sh/in ["alert" "suggestion" "unclear"]}
+                {sh/path deskops.onto/sender-project sh/maxCount 1}
                 {sh/path deskops.onto/status sh/minCount 1 sh/maxCount 1 sh/in ["closed" "open"]}
-                {sh/path deskops.onto/target-project sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/target-project sh/maxCount 1}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/MaterializationContractDocShape
   {sh/targetClass deskops.onto/MaterializationContractDoc
@@ -418,11 +422,11 @@
 (sh/NodeShape deskops.onto/RepositoryDocShape
   {sh/targetClass deskops.onto/RepositoryDoc
    sh/property [{sh/path deskops.onto/description sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/id sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/id sh/maxCount 1}
                 {sh/path deskops.onto/name sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/owns-paths sh/datatype xsd/string}
                 {sh/path deskops.onto/owns-topics sh/datatype xsd/string}
-                {sh/path deskops.onto/path sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/path sh/maxCount 1}
                 {sh/path deskops.onto/status sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/tags sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/ReviewDocShape
@@ -450,11 +454,13 @@
                 {sh/path deskops.onto/verdict sh/maxCount 1 sh/in ["accepted" "incomplete" "pending" "rejected"]}]})
 (sh/NodeShape deskops.onto/RitualDocShape
   {sh/targetClass deskops.onto/RitualDoc
-   sh/property [{sh/path deskops.onto/completion sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
+   sh/property [{sh/path deskops.onto/advance-when sh/datatype xsd/string}
+                {sh/path deskops.onto/completion sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/current-node sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/failure-modes sh/datatype xsd/string}
                 {sh/path deskops.onto/history sh/datatype xsd/string}
                 {sh/path deskops.onto/id sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/next-actions sh/datatype xsd/string}
                 {sh/path deskops.onto/preconditions sh/datatype xsd/string}
                 {sh/path deskops.onto/purpose sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/status sh/maxCount 1 sh/datatype xsd/string}
@@ -488,6 +494,7 @@
                 {sh/path deskops.onto/id sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/intent-at sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/kind sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/limits-exceeded-reason sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/outcome sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/role-id sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/run-dir sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
@@ -541,6 +548,7 @@
                 {sh/path deskops.onto/implementation-path sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/inherit-acceptance-context sh/maxCount 1 sh/datatype xsd/boolean}
                 {sh/path deskops.onto/inherits-from sh/class deskops.onto/TaskDoc}
+                {sh/path deskops.onto/phase sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/pills sh/class deskops.onto/PillDoc}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
                 {sh/path deskops.onto/references sh/datatype xsd/string}
@@ -567,6 +575,7 @@
                 {sh/path deskops.onto/implementation-path sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/inherit-acceptance-context sh/maxCount 1 sh/datatype xsd/boolean}
                 {sh/path deskops.onto/inherits-from sh/class deskops.onto/TaskDoc}
+                {sh/path deskops.onto/phase sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/pills sh/class deskops.onto/PillDoc}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
                 {sh/path deskops.onto/references sh/datatype xsd/string}
@@ -593,6 +602,7 @@
                 {sh/path deskops.onto/implementation-path sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/inherit-acceptance-context sh/maxCount 1 sh/datatype xsd/boolean}
                 {sh/path deskops.onto/inherits-from sh/class deskops.onto/TaskDoc}
+                {sh/path deskops.onto/phase sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/pills sh/class deskops.onto/PillDoc}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
                 {sh/path deskops.onto/references sh/datatype xsd/string}
@@ -619,6 +629,7 @@
                 {sh/path deskops.onto/implementation-path sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/inherit-acceptance-context sh/maxCount 1 sh/datatype xsd/boolean}
                 {sh/path deskops.onto/inherits-from sh/class deskops.onto/TaskDoc}
+                {sh/path deskops.onto/phase sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/pills sh/class deskops.onto/PillDoc}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
                 {sh/path deskops.onto/references sh/datatype xsd/string}
@@ -645,6 +656,7 @@
                 {sh/path deskops.onto/implementation-path sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/inherit-acceptance-context sh/maxCount 1 sh/datatype xsd/boolean}
                 {sh/path deskops.onto/inherits-from sh/class deskops.onto/TaskDoc}
+                {sh/path deskops.onto/phase sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/pills sh/class deskops.onto/PillDoc}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
                 {sh/path deskops.onto/references sh/datatype xsd/string}
@@ -671,6 +683,7 @@
                 {sh/path deskops.onto/implementation-path sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/inherit-acceptance-context sh/maxCount 1 sh/datatype xsd/boolean}
                 {sh/path deskops.onto/inherits-from sh/class deskops.onto/TaskDoc}
+                {sh/path deskops.onto/phase sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/pills sh/class deskops.onto/PillDoc}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
                 {sh/path deskops.onto/references sh/datatype xsd/string}
@@ -697,6 +710,7 @@
                 {sh/path deskops.onto/implementation-path sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/inherit-acceptance-context sh/maxCount 1 sh/datatype xsd/boolean}
                 {sh/path deskops.onto/inherits-from sh/class deskops.onto/TaskDoc}
+                {sh/path deskops.onto/phase sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/pills sh/class deskops.onto/PillDoc}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
                 {sh/path deskops.onto/references sh/datatype xsd/string}
@@ -723,6 +737,7 @@
                 {sh/path deskops.onto/implementation-path sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/inherit-acceptance-context sh/maxCount 1 sh/datatype xsd/boolean}
                 {sh/path deskops.onto/inherits-from sh/class deskops.onto/TaskDoc}
+                {sh/path deskops.onto/phase sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/pills sh/class deskops.onto/PillDoc}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
                 {sh/path deskops.onto/references sh/datatype xsd/string}

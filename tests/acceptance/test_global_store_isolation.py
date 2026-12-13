@@ -10,11 +10,19 @@ from pathlib import Path
 REAL_HOME = Path(pwd.getpwuid(os.getuid()).pw_dir)
 
 
-def _store_index_hash() -> str | None:
-    index = REAL_HOME / ".sldb" / "core" / "store_index.yaml"
-    if not index.exists():
+def _global_store_hash() -> str | None:
+    # The global store's derived index is `core/index.sqlite` (sldb's store
+    # layout); hash it together with `core/store_index.yaml` when a store
+    # still carries the legacy file, so neither write goes unnoticed.
+    core = REAL_HOME / ".sldb" / "core"
+    parts = [
+        hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in (core / "index.sqlite", core / "store_index.yaml")
+        if path.exists()
+    ]
+    if not parts:
         return None
-    return hashlib.sha256(index.read_bytes()).hexdigest()
+    return hashlib.sha256("".join(parts).encode()).hexdigest()
 
 
 def test_home_is_isolated_from_the_real_home() -> None:
@@ -26,7 +34,7 @@ def test_home_is_isolated_from_the_real_home() -> None:
 def test_deskops_init_does_not_touch_the_real_global_store(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     root.mkdir()
-    before = _store_index_hash()
+    before = _global_store_hash()
 
     result = subprocess.run(
         [sys.executable, "-m", "deskops", "init", str(root)],
@@ -37,5 +45,5 @@ def test_deskops_init_does_not_touch_the_real_global_store(tmp_path: Path) -> No
     )
 
     assert result.returncode == 0, result.stderr or result.stdout
-    assert _store_index_hash() == before
-    assert (Path.home() / ".sldb" / "core" / "store_index.yaml").exists()
+    assert _global_store_hash() == before
+    assert (Path.home() / ".sldb" / "core" / "index.sqlite").exists()
