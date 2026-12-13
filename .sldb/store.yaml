@@ -1655,6 +1655,7 @@ include:
   - desk/tasks/task-el-cli-de-deskops-sale-de-fastmcp-generate-cli-y-el-cli-escrito-a-mano-queda-solo-para-bootstrap-e-i.md
   - desk/tasks/task-deskops-se-instala-en-claude-code-y-otros-clientes-con-fastmcp-install.md
   - desk/tasks/task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada.md
+  - desk/tasks/task-deskops-se-declara-como-paquete-de-sldb-install-package-deskops-siembra-sus-modelos-y-vistas-y-model.md
 - model: TaskDebugDoc
   paths:
   - desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
