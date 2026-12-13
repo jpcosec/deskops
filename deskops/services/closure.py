@@ -307,6 +307,7 @@ class ClosureService:
                 "mode": "manual",
             },
             success_line=f"Closing commit {{commit}} made manually (no run): {reason}",
+            closing_edge=COMPLETES_EDGE,
         )
 
     def close_superseded(
@@ -354,7 +355,6 @@ class ClosureService:
         refusal, warning = self._closing_edge_check(SUPERSEDED_EDGE, payload, str(payload.get("current_node") or ""))
         if refusal:
             return refusal
-
         trailers = [
             f"Task-Id: {task_id}",
             "Closeout-Mode: superseded",
@@ -379,6 +379,7 @@ class ClosureService:
                     "mode": "superseded",
                 },
                 success_line=f"Closing commit {{commit}} made in superseded mode: {reason}",
+                closing_edge=SUPERSEDED_EDGE,
             )
         except Exception:
             task_path.write_bytes(original)
@@ -487,6 +488,10 @@ class ClosureService:
                     doc_access.write_doc(self.root, board_path, BoardDoc, board_payload)
                     self._git("add", "--", "desk/tasks/Board.md", check=False)
                     add_commit_path("desk/tasks/Board.md")
+                for task_path in task_paths:
+                    taken = self._take_closing_edge(task_path, SUPERSEDED_EDGE)
+                    if taken is not None and not taken.progressed:
+                        raise ClosureCommitError(taken.message)
                 stale_reviews = self._untrack_closed_reviews(set(stems))
                 for task_path in task_paths:
                     doc_access.untrack_doc(self.root, task_path)
@@ -881,7 +886,6 @@ class ClosureService:
         refusal, warning = self._closing_edge_check(RESOLVED_BY_EDGE, payload, str(payload.get("current_node") or ""))
         if refusal:
             return refusal
-
         trailers = [
             f"Task-Id: {task_id}",
             "Closeout-Mode: resolved-by",
@@ -907,6 +911,7 @@ class ClosureService:
                     "mode": "resolved-by",
                 },
                 success_line=f"Closing commit {{commit}} made in resolved-by mode: {reason}",
+                closing_edge=RESOLVED_BY_EDGE,
             )
         except Exception:
             task_path.write_bytes(original)
@@ -1037,6 +1042,7 @@ class ClosureService:
                 "mode": "legacy-resolved",
             },
             success_line=f"Closing commit {{commit}} made in legacy-resolved mode: {reason}",
+            closing_edge=RETIRE_EDGE,
         )
         if warning and outcome.exit_code == 0:
             outcome.messages.append(warning)
@@ -1132,6 +1138,7 @@ class ClosureService:
                     "session_sha256": session_sha256,
                 },
                 success_line=f"Closing commit {{commit}} linked to run {rel_run_dir}",
+                closing_edge=COMPLETES_EDGE,
             )
         except Exception:
             self._restore_run_doc(rel_run_dir, previous)
@@ -1209,6 +1216,7 @@ class ClosureService:
         deferred_to: Path | None = None,
         deferred_payload: dict[str, Any] | None = None,
         skip_ci_if_desk_only: bool = False,
+        closing_edge: str | None = None,
     ) -> ClosureOutcome:
         self._gate_notes = []
         self._deferred_cleaned = []
@@ -1306,6 +1314,13 @@ class ClosureService:
                         add_commit_path(rel)
                     self._deferred_cleaned = cleaned
 
+                # The closing edge is taken with sldb's primitive inside this same
+                # transaction: the state move it writes is the one the closing commit
+                # deletes, and a refusal or failure rolls the whole close back.
+                if closing_edge is not None and task_bytes is not None:
+                    taken = self._take_closing_edge(task_path, closing_edge)
+                    if taken is not None and not taken.progressed:
+                        raise ClosureCommitError(taken.message)
                 stale_reviews = self._untrack_closed_reviews({task_id})
                 if task_bytes is not None:
                     doc_access.untrack_doc(self.root, task_path)
@@ -1554,6 +1569,64 @@ class ClosureService:
                 }
             ]
         return lifecycle.transition_findings(self.root, document, payload)
+
+    def _closing_edge_subject(self, task_path: Path, relation_type: str) -> tuple[str, str, str] | None:
+        """``(document, node, status)`` to take ``relation_type`` on this task, or ``None`` when the
+        close keeps today's path without taking the edge: no store, the task untracked in it, a
+        payload the model rejects (the legacy tasks ``retire`` and the frontmatter-read closes
+        exist for), or a desk graph that does not declare the edge from the task's node (the
+        ``_closing_edge_check`` warning case). When it returns a subject, ``_take_closing_edge``
+        still decides by dry take whether the primitive can take it here.
+        """
+        if not doc_access.has_store(self.root) or not task_path.is_file():
+            return None
+        document = lifecycle.task_document(self.root, task_path)
+        if document is None:
+            return None
+        try:
+            payload = doc_access.read_doc(task_path, TaskDoc)
+        except Exception:  # noqa: BLE001 - a task the model rejects closes as before, untaken
+            return None
+        node = str(payload.get("current_node") or lifecycle.entry_node())
+        try:
+            declared = [
+                t.relation_type
+                for t in [
+                    *lifecycle.transitions_from(self.root, node),
+                    *lifecycle.transitions_from(self.root, node, manual=True),
+                ]
+            ]
+        except Exception:  # noqa: BLE001 - an unreadable graph is judged by the packaged edge
+            return None
+        if relation_type not in declared:
+            return None
+        return document, node, str(payload.get("status") or "")
+
+    def _take_closing_edge(self, task_path: Path, relation_type: str) -> lifecycle.TransitionResult | None:
+        """Take the closing edge on the task with sldb's primitive (``lifecycle.take``), or ``None``
+        when the close keeps today's untaken path.
+
+        A dry take decides: when the primitive cannot take the edge -- the task's
+        ``on_transition`` rules block it (an activation rule at ``ritual-execution`` must not
+        block ``supersede`` of a never-activated task: the manual closes are escapes from the
+        gates, with their own evidence), its condition does not hold, or the taken payload does
+        not validate for the task's registered model (the legacy states ``retire`` exists for)
+        -- the close proceeds exactly as before the edge was taken for real, deleted by the
+        closing commit without ever being written. When the dry take progresses, the edge is
+        taken for real (inside the close's transaction) and its write runs the machine's
+        checks, ``on_write`` rules included.
+        """
+        subject = self._closing_edge_subject(task_path, relation_type)
+        if subject is None:
+            return None
+        document, node, status = subject
+        try:
+            planned = lifecycle.take(self.root, document, node, status, relation=relation_type, dry_run=True)
+        except Exception:  # noqa: BLE001 - a take the machine cannot run keeps the untaken close
+            return None
+        if not planned.progressed:
+            return None
+        return lifecycle.take(self.root, document, node, status, relation=relation_type)
 
     def _closing_edge_check(
         self, relation_type: str, payload: dict[str, Any], node: str

@@ -464,6 +464,7 @@ def take(  # noqa: C901  funcion legada compleja
     status: str,
     *,
     back_reason: str | None = None,
+    relation: str | None = None,
     dry_run: bool = False,
 ) -> TransitionResult:
     """Take the first transition out of the task's node whose condition holds, with sldb's
@@ -474,7 +475,9 @@ def take(  # noqa: C901  funcion legada compleja
 
     ``document`` is the task's ``Model:name`` in the store (``task_document``). With
     ``back_reason`` the task takes the manual transition leaving its node (the return from
-    testing to execution); the history entry is ``<relation_type>: <reason>``. With ``dry_run``
+    testing to execution); the history entry is ``<relation_type>: <reason>``. With
+    ``relation`` the task takes that named edge instead (a manual closing edge such as
+    ``superseded`` belongs to ``closeout``, never to plain ``advance``). With ``dry_run``
     nothing is written: ``advance_task`` reads first whether the edge would close the task.
     """
     from sldb.api import take_transition
@@ -488,7 +491,8 @@ def take(  # noqa: C901  funcion legada compleja
         )
     if document is None:
         raise LifecycleGraphMissing(f"The task is not tracked in {_store(root)}: run '{UPDATE_SEEDS}' to track it.")
-    relation = None
+    relation_name = None
+    pool: list[Transition] = []
     if back_reason is not None:
         manual = transitions_from(root, node, manual=True)
         # The return edge is the non-terminal manual one; the alternative closes are manual
@@ -497,9 +501,17 @@ def take(  # noqa: C901  funcion legada compleja
         back = next((t for t in manual if not t.terminal), None)
         if back is None:
             return TransitionResult(node, status, False, True, f"no hay transicion de vuelta desde {node}")
-        relation = back.relation_type
+        relation_name = back.relation_type
+        pool = manual
+    elif relation is not None:
+        normal = transitions_from(root, node)
+        named = transitions_from(root, node, manual=True)
+        pool = [*normal, *(t for t in named if t.relation_type not in {n.relation_type for n in normal})]
+        if relation not in {t.relation_type for t in pool}:
+            return TransitionResult(node, status, False, True, f"no transition '{relation}' leaves {node}")
+        relation_name = relation
     transitions = transitions_from(root, node)
-    if relation is None and not transitions:
+    if relation_name is None and not transitions:
         raise LifecycleGraphMissing(
             f"No lifecycle transition leaves '{node}' in the graph of {_store(root)}. "
             "Run 'deskops desk update --apply' to write the lifecycle graph."
@@ -507,18 +519,18 @@ def take(  # noqa: C901  funcion legada compleja
     try:
         # ``Model/name``: sldb reads ``A:b`` as a document of the linked store ``A``.
         taken = take_transition(
-            _store(root), document.replace(":", "/", 1), relation, back_reason, package_pythonpath(), dry_run=dry_run
+            _store(root), document.replace(":", "/", 1), relation_name, back_reason, package_pythonpath(), dry_run=dry_run
         )
     except Exception:
         # The new state did not validate: name the desk edge that differs from the package's (b6).
-        for candidate in manual if relation is not None else transitions:
+        for candidate in pool or transitions:
             _check_against_package(
                 {"id": document.rsplit(":", 1)[-1]}, candidate, COMPLETE if candidate.terminal else candidate.target
             )
         raise
     if not taken.taken:
-        return _held_back(node, status, transitions, taken.findings)
-    declared = {t.relation_type: t.relation_doc for t in (manual if relation is not None else transitions)}
+        return _held_back(node, status, pool if relation is not None else transitions, taken.findings)
+    declared = {t.relation_type: t.relation_doc for t in (pool or transitions)}
     transition = _taken_transition(node, taken, declared.get(str(taken.relation), ""))
     _ = transition.hooks  # a malformed hook entry fails here, on the dry run before the write
     status = str(transition.sets.get("status") or status)
