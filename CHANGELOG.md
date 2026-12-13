@@ -7,6 +7,7 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `docs(capas)`: `desk/drawer/plans/deskops-plugin-de-sldb/capas.md` se pone al día con el código de hoy (medido con grimp sobre `aacaf0ff7`): asigna los 133 módulos de `deskops/`, resuelve cada import que cruza capas (mover, invertir o reexport; decisiones de diseño marcadas pendientes) y quita el split de `dispatch`/`prompt_view` ya resuelto. Solo documentación; no mueve código.
 - `test(mcp)`: verificación de los comandos cliente de FastMCP (4.2.9, contra el SDK `mcp` 2.3.0 de sldb) contra `sldb mcp` con una extensión mínima de sonda (`deskops/mcp_extension.py`, dos herramientas): `fastmcp call` y `fastmcp generate-cli` funcionan contra el comando stdio/MCPConfig (el CLI generado es `call-tool <tool>`, no plano, con su `SKILL.md`); `fastmcp inspect` e `install claude-code` solo aceptan un `.py` que exporte el servidor (un MCPConfig se rechaza) y lo instalado queda sin `--transport stdio`, así que no sirve tal cual en Claude Code. Resultado y límites en `docs/mcp-fastmcp.md`; la prueba vive en `tests/test_fastmcp_client.py` y se salta sin el binario `fastmcp` o el extra `mcp`.
 ### Changed
 
