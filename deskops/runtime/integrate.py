@@ -162,6 +162,46 @@ def _is_ancestor(root: Path, ancestor: str, descendant: str) -> bool:
     return _run(["git", "merge-base", "--is-ancestor", ancestor, descendant], root).returncode == 0
 
 
+def _phase_tasks_from_task_fields(root: Path, phase_id: str) -> list[str]:
+    """Task ids naming ``phase_id`` in their own `phase` field.
+
+    Live tasks are read at HEAD; closed ones from the last recorded version of their file
+    before their closing commit (the closeout deleted the document).
+    """
+    found: list[str] = []
+
+    def _remember(task_id: str) -> None:
+        if task_id and task_id not in found:
+            found.append(task_id)
+
+    listing = _run(["git", "ls-tree", "--name-only", "HEAD", "desk/tasks/"], root)
+    if listing.returncode == 0:
+        for path in listing.stdout.splitlines():
+            name = path.rsplit("/", 1)[-1]
+            if not (name.startswith("task-") and name.endswith(".md")):
+                continue
+            text = _show(root, "HEAD", path)
+            if text and str(frontmatter(text).get("phase") or "") == phase_id:
+                _remember(name[: -len(".md")])
+    log = _run(["git", "log", "HEAD", "--format=%H %s"], root)
+    if log.returncode == 0:
+        for line in log.stdout.splitlines():
+            sha, _, subject = line.partition(" ")
+            if not subject.startswith("closeout: "):
+                continue
+            for task_id in subject.removeprefix("closeout: ").split("+"):
+                task_id = task_id.strip()
+                if not task_id.startswith("task-"):
+                    continue
+                rel = f"desk/tasks/{task_id}.md"
+                before = _run(["git", "log", "-1", "--format=%H", f"{sha}^", "--", rel], root)
+                revision = before.stdout.strip() if before.returncode == 0 else ""
+                recorded = _show(root, revision, rel) if revision else None
+                if recorded and str(frontmatter(recorded).get("phase") or "") == phase_id:
+                    _remember(task_id)
+    return found
+
+
 def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str, list[str], str | None]:  # noqa: C901
     """(tasks, code commits, tip, validation, closing commit) of a Board phase.
 
@@ -186,6 +226,9 @@ def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str,
     phase = matches[0]
     task_ids = [_task_ref_id(item) for item in phase.get("tasks") or []]
     task_ids = [task_id for task_id in task_ids if task_id]
+    if not task_ids:
+        # A task names its phase in its own `phase` field; the Board only defines the phase.
+        task_ids = _phase_tasks_from_task_fields(root, phase_id)
     if not task_ids:
         raise UsageError(f"la fase {phase_id} no declara tareas en el Board ({board_rel})")
     closed = []

@@ -66,6 +66,7 @@ def compile_task_spec(
         "inherit_acceptance_context": bool(raw_payload.get("inherit_acceptance_context") or False),
         "atoms": _coerce_list(raw_payload.get("atoms") or []),
         "from_drawer": str(raw_payload.get("from_drawer") or ""),
+        "phase": str(raw_payload.get("phase") or ""),
         "closeout_evidence": declared_evidence_list(raw_payload.get("closeout_evidence")),
     }
     task_payload["current_node"] = str(raw_payload.get("current_node") or entry_node)

@@ -131,6 +131,9 @@ class _Projection:
         if not boards:
             raise ViewError(f"No desk board at {root / BOARD_REF}; run 'deskops init' first.")
         self.board_row = boards[0]
+        from deskops.operations import doc_access
+
+        self.computed_task_refs = doc_access.board_task_refs(self.root, self.root / BOARD_REF)
         self.pill_rows = _rows(result, "pills")
         self.atom_rows = _rows(result, "atoms")
         self.evidence_rows: dict[str, list[dict[str, Any]]] = {}
@@ -150,11 +153,15 @@ class _Projection:
         return [str(p) for p in self.board_row["fields"].get("pills") or []]
 
     def _board_task_rows(self, errors: list[dict[str, str]]) -> list[dict[str, Any]]:
-        """The rows of the tasks the Board lists, in the Board's order (the Board is the truth)."""
+        """The rows of the routed tasks, computed from the store's task files (the store is the truth).
+
+        The order is `board_task_refs`': the legacy Board order of the survivors first, then the
+        rest by path. A task file the store does not track is an error, as a Board reference to a
+        missing file was before."""
         tasks_dir = (self.root / "desk" / "tasks").resolve()
         by_path = {(self.root / row["path"]).resolve(): row for row in _rows(self.result, "tasks")}
         chosen: list[dict[str, Any]] = []
-        for ref in self.board_row["fields"].get("tasks") or []:
+        for ref in self.computed_task_refs:
             path = (self.root / str(ref)).resolve()
             if not path.is_relative_to(tasks_dir) or path.suffix != ".md" or path.name == "Board.md":
                 _error(errors, str(ref), "Board reference is outside desk/tasks/ or is not a task file.")
@@ -511,6 +518,27 @@ class _Projection:
                         "complete": node == lifecycle.COMPLETE or status == "closed",
                     }
                 )
+            # A task names its phase in its own `phase` field (`deskops edit task`); those
+            # memberships join the legacy `Phase.tasks` declaration without rewriting the Board.
+            seen_ids = {task["id"] for task in tasks}
+            for row in _rows(self.result, "tasks"):
+                fields = row["fields"]
+                if str(fields.get("phase") or "") != phase_id or not phase_id:
+                    continue
+                task_id = str(fields.get("id") or Path(row["path"]).stem)
+                if task_id in seen_ids:
+                    continue
+                seen_ids.add(task_id)
+                tasks.append(
+                    {
+                        "id": task_id,
+                        "title": str(fields.get("title") or ""),
+                        "status": str(fields.get("status") or ""),
+                        "current_node": str(fields.get("current_node") or ""),
+                        "complete": str(fields.get("current_node") or "") == lifecycle.COMPLETE
+                        or str(fields.get("status") or "") == "closed",
+                    }
+                )
             phases.append(
                 {
                     "id": phase_id,
@@ -597,7 +625,7 @@ class _Projection:
             "root": str(self.root),
             "task": {
                 **card,
-                "on_board": row["export_id"] in (self.board_row.get("tasks") or []),
+                "on_board": row["path"] in self.computed_task_refs,
                 "why": str(fields.get("why") or ""),
                 "goal": str(fields.get("goal") or ""),
                 "scope": str(fields.get("scope") or ""),

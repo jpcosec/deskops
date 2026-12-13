@@ -35,6 +35,7 @@ sections:
   - status
   - current_node
   - task_type
+  - phase
   - closeout_evidence
   - pills__effective
   - atoms__effective

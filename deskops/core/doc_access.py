@@ -1109,6 +1109,52 @@ def edit_artifact_field(root: Path, subject: str, selector: str, field: str, raw
 _BOARD_TASK_FIELDS = frozenset({"title", "status", "goal"})
 
 
+def board_task_refs(root: Path, board_path: Path | None = None) -> list[str]:
+    """The routed task references, computed from the store's task files under `desk/tasks/`.
+
+    The Board document no longer maintains this list: a task routes by existing as a `TaskDoc`
+    there. The legacy `BoardDoc.tasks` order of the survivors is kept first (an existing desk
+    keeps its order, and a stale entry naming a deleted file drops out); task files the legacy
+    list never named follow in path order. References are repo-relative posix paths.
+    """
+    root = Path(root)
+    tasks_dir = desk_root(root) / "tasks"
+    refs: list[str] = []
+    seen: set[Path] = set()
+
+    def _add(path: Path) -> None:
+        resolved = path.resolve()
+        if resolved in seen or resolved.name == "Board.md" or resolved.name.startswith("board-"):
+            return
+        if resolved.suffix != ".md" or not resolved.is_relative_to(tasks_dir.resolve()) or not resolved.is_file():
+            return
+        seen.add(resolved)
+        try:
+            refs.append(resolved.relative_to(root.resolve()).as_posix())
+        except ValueError:
+            refs.append(resolved.as_posix())
+
+    board = board_path or (tasks_dir / "Board.md")
+    if board.is_file():
+        try:
+            legacy = read_doc(board, BoardDoc).get("tasks") or []
+        except Exception:
+            legacy = []
+        for ref in legacy:
+            text = str(ref)
+            candidates = [root / text, tasks_dir / Path(text).name]
+            if not text.endswith(".md"):
+                candidates.append(tasks_dir / f"{Path(text).name}.md")
+            for candidate in candidates:
+                if candidate.is_file():
+                    _add(candidate)
+                    break
+    if tasks_dir.is_dir():
+        for path in sorted(tasks_dir.glob("task-*.md")):
+            _add(path)
+    return refs
+
+
 def refresh_board(root: Path) -> None:
     """Save the Board again the way `add task` saves it, so sldb re-renders its composed
     Task Details after a task's title, status or goal changed."""
@@ -1223,10 +1269,10 @@ def list_repo_task_routes(root: Path) -> list[RepoTaskRoute]:
         if not board_path.exists():
             continue
         try:
-            board_payload = read_doc(board_path, BoardDoc)
+            read_doc(board_path, BoardDoc)  # validar que el Board lee antes de computar sus tareas
         except Exception:
             continue
-        for task_ref in board_payload.get("tasks") or []:
+        for task_ref in board_task_refs(repo_root, board_path):
             task_path = _resolve_repo_board_task_path(repo_root, str(task_ref))
             if task_path is None:
                 continue

@@ -12,7 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from deskops.core.models import BoardDoc, TaskDoc
+from deskops.core.models import TaskDoc
 from deskops.operations import doc_access
 
 CONTRACT_VERSION = 1
@@ -39,10 +39,10 @@ def _list_workers(herdr: str, provider: Callable[[], list[dict[str, Any]]] | Non
 
 
 def _board_task_ids(root: Path) -> set[str]:
-    """Ids of the tasks the Board lists (the `on_board` of each run)."""
+    """Ids of the routed tasks, computed from the store (the `on_board` of each run)."""
     tasks_dir = (root / "desk" / "tasks").resolve()
     ids: set[str] = set()
-    for ref in doc_access.read_doc(root / "desk" / "tasks" / "Board.md", BoardDoc).get("tasks") or []:
+    for ref in doc_access.board_task_refs(root):
         path = (root / str(ref)).resolve()
         if not path.is_relative_to(tasks_dir) or path.suffix != ".md" or path.name == "Board.md" or not path.is_file():
             continue

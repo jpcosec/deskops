@@ -1,4 +1,4 @@
-"""``BoardDoc``: the board's phases and their tasks, as the lifecycle view reads them."""
+"""``BoardDoc``: the board's own definition (phases, pills, rituals); its tasks are computed."""
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -87,7 +87,11 @@ _Generated from the task references above._
     purpose: str = Field(description="Why this board exists and what it indexes.")
     tasks: list[str] = Field(
         default_factory=list,
-        description="Active task document references routed by this board.",
+        description=(
+            "Legacy task references; no longer maintained. The routed tasks are computed from the "
+            "TaskDocs under desk/tasks/ (doc_access.board_task_refs); a stale entry here is ignored "
+            "and an unlisted task file still routes."
+        ),
     )
     pills: list[str] = Field(
         default_factory=list,
@@ -99,7 +103,10 @@ _Generated from the task references above._
     )
     phases: list[Phase] = Field(
         default_factory=list,
-        description="DAG phases: id, member tasks and the phase integration.",
+        description=(
+            "DAG phase definitions: id and integration. A task names its phase in its own `phase` "
+            "field; `Phase.tasks` is still read for boards declared before that field existed."
+        ),
     )
     notes: str = Field(
         default="No additional notes.",

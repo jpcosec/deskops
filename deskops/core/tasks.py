@@ -253,7 +253,7 @@ class TasksService:
         board_ref = str(board_path.relative_to(self.root))
         explicit_selector = task_selector
         if not task_selector:
-            task_refs = list(doc_access.read_doc(board_path, BoardDoc).get("tasks") or [])
+            task_refs = doc_access.board_task_refs(self.root, board_path)
             if host is not None:
                 task_refs = [
                     task_ref
@@ -460,8 +460,7 @@ class TasksService:
             return doc_access.resolve_artifact_selector(
                 self.root, "artifact.task", self.desk_root / "tasks", task_selector
             )
-        board_payload = doc_access.read_doc(board_path, BoardDoc)
-        task_refs = list(board_payload.get("tasks") or [])
+        task_refs = doc_access.board_task_refs(self.root, board_path)
         if not task_refs:
             raise FileNotFoundError("No active tasks routed by desk/tasks/Board.md")
         if len(task_refs) > 1:

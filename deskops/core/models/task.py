@@ -25,6 +25,7 @@ _ABSENT_FRONTMATTER_DEFAULTS = frozenset(
         "inherit_acceptance_context",
         "atoms",
         "from_drawer",
+        "phase",
         "closeout_evidence",
         "tags",
     }
@@ -90,6 +91,7 @@ pills: ⸢optrev,list•pills⸥
 files: ⸢optrev,list•files⸥
 pointers: ⸢optrev,list•pointers⸥
 task_type: ⸢optrev•task_type⸥
+phase: ⸢optrev•phase⸥
 inherits_from: ⸢optrev,list•inherits_from⸥
 inherit_acceptance_context: ⸢optrev•inherit_acceptance_context⸥
 atoms: ⸢optrev,list•atoms⸥
@@ -214,6 +216,14 @@ _Name the observable condition that makes the task complete._
         description="Repo-relative path of the desk/drawer/ file this task was authored from; empty when it was not.",
     )
 
+    phase: str = Field(
+        default="",
+        description=(
+            "DAG phase id this task belongs to, as declared by the Board; empty when it belongs to none. "
+            "Edited with 'deskops edit task'; there is no phase command."
+        ),
+    )
+
     closeout_evidence: list[str] = Field(
         default_factory=list,
         description=(
@@ -255,6 +265,8 @@ _Name the observable condition that makes the task complete._
         data = handler(self)
         if not data.get("from_drawer"):
             data.pop("from_drawer", None)
+        if not data.get("phase"):
+            data.pop("phase", None)
         if not data.get("closeout_evidence"):
             data.pop("closeout_evidence", None)
         return data

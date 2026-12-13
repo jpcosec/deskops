@@ -74,14 +74,29 @@ def _phase_task_id(ref: Any) -> str:
 
 
 def _board_phase(root: Path, task_id: str) -> tuple[str, list[str]] | None:
-    """(phase id, task ids) of the Board phase containing ``task_id``, or None when it belongs to none."""
+    """(phase id, task ids) of the phase containing ``task_id``, or None when it belongs to none.
+
+    A task names its phase in its own `phase` field; the membership of a phase is every task
+    naming it plus the legacy `Phase.tasks` declaration. Falls back to the legacy declaration
+    alone when the task file is already gone (it closed) and names no phase.
+    """
     phases = _payload(root / "desk" / "tasks" / "Board.md", BoardDoc).get("phases") or []
-    for phase in phases if isinstance(phases, list) else []:
+    declared = phases if isinstance(phases, list) else []
+    own_phase = str(_payload(root / "desk" / "tasks" / f"{task_id}.md", TaskDoc).get("phase") or "")
+    for phase in declared:
         if not isinstance(phase, dict):
             continue
-        task_ids = [tid for tid in (_phase_task_id(ref) for ref in phase.get("tasks") or []) if tid]
-        if task_id in task_ids:
-            return str(phase.get("id") or ""), task_ids
+        phase_id = str(phase.get("id") or "")
+        legacy = [tid for tid in (_phase_task_id(ref) for ref in phase.get("tasks") or []) if tid]
+        if not phase_id or (own_phase != phase_id and task_id not in legacy):
+            continue
+        members = list(legacy)
+        tasks_dir = root / "desk" / "tasks"
+        if tasks_dir.is_dir():
+            for path in sorted(tasks_dir.glob("task-*.md")):
+                if str(_payload(path, TaskDoc).get("phase") or "") == phase_id and path.stem not in members:
+                    members.append(path.stem)
+        return phase_id, members
     return None
 
 
