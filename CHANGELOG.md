@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `deskops.cli.thin` queda como shim de `deskops.surfaces.cli.thin`: los ejecutables `deskops` instalados antes de E1 importan esa ruta y siguen funcionando sin reinstalar.
+
 - `refactor(layers)`: E1 quinto paquete — las superficies se mueven a `deskops/surfaces/` (`cli/*` → `surfaces/cli/`, `mcp_extension` → `surfaces/mcp_extension.py`, `runtime/desk_agents` → `surfaces/view/desk_agents.py`), con el entry point `deskops` apuntando a `deskops.surfaces.cli.thin:main` y shims de reexportación solo en las rutas que importan otros repos (`deskops.cli.main` y `deskops.cli.commands.view`, que usa UIs/graph_ui; `deskops.mcp_extension`, cargada por ruta punteada). Sin cambio de comportamiento; bajar la lógica de los comandos CLI a `operations` (R8) y los contratos de import-linter quedan para el cierre.
 
 - `refactor(layers)`: E1 cuarto paquete — la fachada se mueve a `deskops/operations/` (misma ruta de import `deskops.operations`, sin shim: el paquete la conserva) y se aplica D1(a): los servicios de core `atoms`, `tasks` y `closure` reciben el protocolo `OperationsContext` de `deskops/core/operations_context.py` en vez de importar `DeskopsOperations` (solo tipos; la fachada lo implementa estructuralmente). Quedan para el cierre de contratos: D2 (siembra vía protocolo), D4 (`prompt_factory` en dispatch), D5 (orquestación de integrate), R1 (subprocess de core vía adaptadores de runtime) y R6 (queue sin imports de surfaces). Sin cambio de comportamiento.
