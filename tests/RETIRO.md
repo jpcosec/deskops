@@ -40,7 +40,7 @@ registros de revisión), así que sin mudanza previa no se retiran. Sí se mudar
 cobertura intacta los archivos del Board calculado, `tests/test_activation_rules.py`
 (compuertas de activación como RuleDoc, a `tests/ops/`) y, en su grupo,
 
-Conteo: mantener 113, candidato 4,
+Conteo: mantener 113, candidato 3,
 implementacion 5, soporte 6.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -72,7 +72,6 @@ nuevo que lo reemplaza.
 | `tests/test_closeout_atomless.py` | — | `tests/test_closeout_atom_cites_file.py` | soporte | mover antes los helpers que importan `tests/test_closeout_atom_cites_file.py` |
 | `tests/test_closeout_declared_evidence.py` | core, operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout_evidence_receipts.py` | core, operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_closeout_resolved_by.py` | core, operations, surfaces | — | candidato (acceptance `test_closeout_resolved_by_closes_in_one_commit` (parcial)) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
 | `tests/test_closeout_resolved_by_xrepo.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout_rules.py` | core, operations | `tests/test_doctor_lost_receipts.py` | soporte | mover antes los helpers que importan `tests/test_doctor_lost_receipts.py` |
 | `tests/test_closeout_skill_links.py` | operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
