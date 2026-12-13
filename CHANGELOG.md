@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `test(suite)`: inventario del retiro de la suite vieja en `tests/RETIRO.md` (los 136 `tests/test_*.py` con veredicto —mantener/candidato/implementación/soporte— y condición de retiro) y guarda `tests/arquitectura/test_suite_retirement.py` que exige inventario y directorio en sincronía y que la suite nueva no importe de la vieja. Los helpers de recibos de cierre (`receipt_desk`, `run_cli`, `git`, `evidence_receipts`) se mudan de `tests/test_closeout_evidence_receipts.py` a `tests/closeout_desk.py`, así `tests/core/test_escenarios.py` deja de importar del archivo viejo.
+
 - `refactor(lifecycle)`: las RuleDoc de activación y cierre dejan de ser copias locales en un desk enlazado al paquete: `seed_desk` no siembra las que sldb ya aplica desde el store enlazado (`lifecycle.linked_rule_names`) y `desk update --apply` retira las copias que ese store reemplaza (`retire_local_lifecycle_rules`, con registro en `desk/retirements.jsonl`). Un desk sin store enlazado conserva su siembra; las reglas ADR y las propias del desk (tipos propios) quedan locales y trackeadas. Escenarios en `tests/core/test_lifecycle_linked.py`.
 - `test(workflow)`: escenarios del núcleo para los hallazgos N3, W4/N10, N1 y N9 del diagnóstico, escritos para fallar hoy con `xfail(strict=True)` y el id del hallazgo en la razón (cierre con los tests en rojo, tarea fuera del Board que cierra sin compuertas, tarea sin `task_type` que cierra aunque `verify` falle, y recibo `engine: human` que cumple la barrera de revisión). W3 no lleva marca: ya está arreglado y sus escenarios pasan.
 

@@ -43,7 +43,7 @@ pytestmark = pytest.mark.allow_subprocess
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from activation_receipts import accept_receipts  # noqa: E402
-from test_closeout_evidence_receipts import _desk, _git, _run  # noqa: E402
+from closeout_desk import git, receipt_desk, run_cli  # noqa: E402
 
 
 def _route(root: Path, task_id: str) -> None:
@@ -59,7 +59,7 @@ def _route(root: Path, task_id: str) -> None:
 
 
 def _commit(root: Path, task_id: str) -> tuple[int, str]:
-    return _run(
+    return run_cli(
         [
             "closeout",
             "commit",
@@ -78,28 +78,28 @@ def _commit(root: Path, task_id: str) -> tuple[int, str]:
 
 def test_w3_una_tarea_en_ejecucion_no_cierra_con_los_recibos_aceptados(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
-    code, out = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    code, out = run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
     assert code == 0, out
-    before = _git(root, "rev-parse", "HEAD")
+    before = git(root, "rev-parse", "HEAD")
 
     code, out = _commit(root, task_id)
 
     assert code == 1, out
     assert "task_completes" in out and "task_hands_to_closeout" in out
     assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "rev-parse", "HEAD") == before
+    assert git(root, "rev-parse", "HEAD") == before
 
 
 def test_w3_una_tarea_en_testing_no_cierra_sin_tomar_task_hands_to_closeout(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     accept_receipts(root, task_id)
-    code, out = _run(["advance", "task", task_id, "--root", str(root)])
+    code, out = run_cli(["advance", "task", task_id, "--root", str(root)])
     assert code == 0, out
-    code, out = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    code, out = run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
     assert code == 0, out
 
     code, out = _commit(root, task_id)
@@ -111,13 +111,13 @@ def test_w3_una_tarea_en_testing_no_cierra_sin_tomar_task_hands_to_closeout(life
 
 def test_w3_tras_tomar_task_hands_to_closeout_la_tarea_si_cierra(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     accept_receipts(root, task_id)
     for _ in range(2):  # execution -> testing -> closeout (task_hands_to_closeout)
-        code, out = _run(["advance", "task", task_id, "--root", str(root)])
+        code, out = run_cli(["advance", "task", task_id, "--root", str(root)])
         assert code == 0, out
-    code, out = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    code, out = run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
     assert code == 0, out
 
     code, out = _commit(root, task_id)
@@ -142,12 +142,12 @@ def _tamper_edge_condition(root: Path, aliased: str, condition: str) -> None:
 
 def test_w5_supersede_no_cierra_si_la_condicion_de_su_arista_no_se_cumple(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     _tamper_edge_condition(root, "execution-superseded", 'status = "never"')
-    before = _git(root, "rev-parse", "HEAD")
+    before = git(root, "rev-parse", "HEAD")
 
-    code, out = _run(
+    code, out = run_cli(
         [
             "closeout",
             "supersede",
@@ -165,22 +165,22 @@ def test_w5_supersede_no_cierra_si_la_condicion_de_su_arista_no_se_cumple(lifecy
     assert code == 1, out
     assert "superseded" in out and 'status = "never"' in out
     assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "rev-parse", "HEAD") == before
+    assert git(root, "rev-parse", "HEAD") == before
 
 
 def test_w5_supersede_toma_la_arista_desde_testing_y_advance_no_la_toma(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     accept_receipts(root, task_id)
 
     # La arista superseded es manual: advance toma task_activates, no el cierre.
-    code, out = _run(["advance", "task", task_id, "--root", str(root)])
+    code, out = run_cli(["advance", "task", task_id, "--root", str(root)])
     assert code == 0, out
     task_text = (root / "desk" / "tasks" / f"{task_id}.md").read_text(encoding="utf-8")
     assert "current_node: ritual-testing" in task_text and "status: active" in task_text
 
-    code, out = _run(
+    code, out = run_cli(
         [
             "closeout",
             "supersede",
@@ -189,7 +189,7 @@ def test_w5_supersede_toma_la_arista_desde_testing_y_advance_no_la_toma(lifecycl
             "--reason",
             "el tema ya no existe",
             "--ref",
-            _git(root, "rev-parse", "HEAD"),
+            git(root, "rev-parse", "HEAD"),
             "--root",
             str(root),
         ]
@@ -197,17 +197,17 @@ def test_w5_supersede_toma_la_arista_desde_testing_y_advance_no_la_toma(lifecycl
 
     assert code == 0, out
     assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "superseded"
+    assert git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "superseded"
 
 
 def test_w5_resolved_by_no_cierra_si_la_condicion_de_su_arista_no_se_cumple(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     _tamper_edge_condition(root, "execution-resolved-by", 'status = "never"')
-    before = _git(root, "rev-parse", "HEAD")
+    before = git(root, "rev-parse", "HEAD")
 
-    code, out = _run(
+    code, out = run_cli(
         [
             "closeout",
             "resolved-by",
@@ -227,7 +227,7 @@ def test_w5_resolved_by_no_cierra_si_la_condicion_de_su_arista_no_se_cumple(life
     assert code == 1, out
     assert "resolved-by" in out and 'status = "never"' in out
     assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "rev-parse", "HEAD") == before
+    assert git(root, "rev-parse", "HEAD") == before
 
 
 def _legacy_task(root: Path, task_id: str) -> None:
@@ -250,36 +250,36 @@ def _legacy_task(root: Path, task_id: str) -> None:
 
 def test_w5_retire_toma_la_arista_legacy_resolved(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     _legacy_task(root, task_id)
-    ref = _git(root, "rev-parse", "HEAD")
+    ref = git(root, "rev-parse", "HEAD")
 
-    code, out = _run(
+    code, out = run_cli(
         ["closeout", "retire", "--task", task_id, "--reason", "ya resuelta", "--ref", ref, "--root", str(root)]
     )
 
     assert code == 0, out
     assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "legacy-resolved"
+    assert git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "legacy-resolved"
 
 
 def test_w5_retire_no_cierra_si_la_condicion_de_su_arista_no_se_cumple(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     _legacy_task(root, task_id)
     _tamper_edge_condition(root, "execution-legacy-resolved", 'status = "never"')
-    before = _git(root, "rev-parse", "HEAD")
+    before = git(root, "rev-parse", "HEAD")
 
-    code, out = _run(
+    code, out = run_cli(
         ["closeout", "retire", "--task", task_id, "--reason", "ya resuelta", "--ref", before, "--root", str(root)]
     )
 
     assert code == 1, out
     assert "legacy-resolved" in out and 'status = "never"' in out
     assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "rev-parse", "HEAD") == before
+    assert git(root, "rev-parse", "HEAD") == before
 
 
 # ------------------------------------------------------- camino de transición
@@ -324,11 +324,11 @@ def _assert_seed_warning(out: str, edge: str) -> None:
 def test_w5_supersede_sin_arista_declarada_cierra_con_aviso(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
     _strip_alternative_close_edges(root)
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
-    ref = _git(root, "rev-parse", "HEAD")
+    ref = git(root, "rev-parse", "HEAD")
 
-    code, out = _run(
+    code, out = run_cli(
         [
             "closeout",
             "supersede",
@@ -346,17 +346,17 @@ def test_w5_supersede_sin_arista_declarada_cierra_con_aviso(lifecycle_desk: Path
     assert code == 0, out
     _assert_seed_warning(out, "superseded")
     assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "superseded"
+    assert git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "superseded"
 
 
 def test_w5_resolved_by_sin_arista_declarada_cierra_con_aviso(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
     _strip_alternative_close_edges(root)
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
-    ref = _git(root, "rev-parse", "HEAD")
+    ref = git(root, "rev-parse", "HEAD")
 
-    code, out = _run(
+    code, out = run_cli(
         [
             "closeout",
             "resolved-by",
@@ -376,25 +376,25 @@ def test_w5_resolved_by_sin_arista_declarada_cierra_con_aviso(lifecycle_desk: Pa
     assert code == 0, out
     _assert_seed_warning(out, "resolved-by")
     assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "resolved-by"
+    assert git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "resolved-by"
 
 
 def test_w5_retire_sin_arista_declarada_cierra_con_aviso(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
     _strip_alternative_close_edges(root)
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     _legacy_task(root, task_id)
-    ref = _git(root, "rev-parse", "HEAD")
+    ref = git(root, "rev-parse", "HEAD")
 
-    code, out = _run(
+    code, out = run_cli(
         ["closeout", "retire", "--task", task_id, "--reason", "ya resuelta", "--ref", ref, "--root", str(root)]
     )
 
     assert code == 0, out
     _assert_seed_warning(out, "legacy-resolved")
     assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "legacy-resolved"
+    assert git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "legacy-resolved"
 
 
 def test_w5_sembrar_solo_el_ciclo_de_vida_restaura_las_aristas_y_el_aviso_cesa(lifecycle_desk: Path) -> None:
@@ -404,7 +404,7 @@ def test_w5_sembrar_solo_el_ciclo_de_vida_restaura_las_aristas_y_el_aviso_cesa(l
     root = lifecycle_desk
     _strip_alternative_close_edges(root)
 
-    code, out = _run(["desk", "update", "--apply", "--only", "lifecycle", "--root", str(root)])
+    code, out = run_cli(["desk", "update", "--apply", "--only", "lifecycle", "--root", str(root)])
 
     assert code == 0, out
     declared = {
@@ -412,13 +412,13 @@ def test_w5_sembrar_solo_el_ciclo_de_vida_restaura_las_aristas_y_el_aviso_cesa(l
     }
     assert declared & set(_ALTERNATIVE_CLOSE_EDGES) == set(_ALTERNATIVE_CLOSE_EDGES), declared
     # Idempotent: a second run has nothing to seed.
-    code, out = _run(["desk", "update", "--apply", "--only", "lifecycle", "--root", str(root)])
+    code, out = run_cli(["desk", "update", "--apply", "--only", "lifecycle", "--root", str(root)])
     assert code == 0 and "up to date" in out, out
 
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
-    ref = _git(root, "rev-parse", "HEAD")
-    code, out = _run(
+    ref = git(root, "rev-parse", "HEAD")
+    code, out = run_cli(
         [
             "closeout",
             "supersede",
@@ -479,8 +479,8 @@ def _write_closeout_task(root: Path, task_id: str, *, task_type: str | None, rou
         _route(root, task_id)
     track_task(root, task_id)
     paths = [rel, *(["desk/tasks/Board.md"] if routed else [])]
-    _git(root, "add", "--", *paths)
-    _git(root, "commit", "-q", "-m", "route task")
+    git(root, "add", "--", *paths)
+    git(root, "commit", "-q", "-m", "route task")
 
 
 @pytest.mark.xfail(
@@ -489,25 +489,25 @@ def _write_closeout_task(root: Path, task_id: str, *, task_type: str | None, rou
 )
 def test_n3_el_cierre_con_los_tests_en_rojo_se_rechaza(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     accept_receipts(root, task_id)
     for _ in range(2):  # execution -> testing -> closeout (task_hands_to_closeout)
-        code, out = _run(["advance", "task", task_id, "--root", str(root)])
+        code, out = run_cli(["advance", "task", task_id, "--root", str(root)])
         assert code == 0, out
     # The cited test file exists but its test fails: the evidence must not
     # count as a passing validation however the fix surfaces it.
     (root / "tests" / "test_feature.py").write_text(
         "def test_feature() -> None:\n    assert False, 'rojo'\n", encoding="utf-8"
     )
-    _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
-    before = _git(root, "rev-parse", "HEAD")
+    run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    before = git(root, "rev-parse", "HEAD")
 
     code, out = _commit(root, task_id)
 
     assert code == 1, out
     assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "rev-parse", "HEAD") == before
+    assert git(root, "rev-parse", "HEAD") == before
 
 
 @pytest.mark.xfail(
@@ -518,8 +518,8 @@ def test_w4_n10_una_tarea_fuera_del_board_no_se_activa_ni_cierra_sin_compuertas(
     root = lifecycle_desk
     # Activation: off the Board and without the accepted receipts its type
     # asks for, advance must not leave ritual-execution.
-    task_id = _desk(root)
-    code, out = _run(["advance", "task", task_id, "--root", str(root)])
+    task_id = receipt_desk(root)
+    code, out = run_cli(["advance", "task", task_id, "--root", str(root)])
     assert code == 1, out
     task_text = (root / "desk" / "tasks" / f"{task_id}.md").read_text(encoding="utf-8")
     assert "current_node: ritual-execution" in task_text
@@ -528,9 +528,9 @@ def test_w4_n10_una_tarea_fuera_del_board_no_se_activa_ni_cierra_sin_compuertas(
     # closeout commit must still run the gate and refuse.
     other_id = "task-fuera-del-board"
     _write_closeout_task(root, other_id, task_type="task.code", routed=False)
-    before = _git(root, "rev-parse", "HEAD")
+    before = git(root, "rev-parse", "HEAD")
 
-    code, out = _run(
+    code, out = run_cli(
         [
             "closeout",
             "commit",
@@ -548,7 +548,7 @@ def test_w4_n10_una_tarea_fuera_del_board_no_se_activa_ni_cierra_sin_compuertas(
 
     assert code == 1, out
     assert (root / "desk" / "tasks" / f"{other_id}.md").exists()
-    assert _git(root, "rev-parse", "HEAD") == before
+    assert git(root, "rev-parse", "HEAD") == before
 
 
 @pytest.mark.xfail(
@@ -560,11 +560,11 @@ def test_n1_una_tarea_sin_task_type_no_cierra_si_verify_falla(lifecycle_desk: Pa
     task_id = "task-sin-tipo"
     _write_closeout_task(root, task_id, task_type=None, routed=True)
 
-    code, out = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    code, out = run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
     assert code == 1, out  # verify fails: no evidence of gated-as-code kinds
-    before = _git(root, "rev-parse", "HEAD")
+    before = git(root, "rev-parse", "HEAD")
 
-    code, out = _run(
+    code, out = run_cli(
         [
             "closeout",
             "commit",
@@ -582,7 +582,7 @@ def test_n1_una_tarea_sin_task_type_no_cierra_si_verify_falla(lifecycle_desk: Pa
 
     assert code == 1, out
     assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
-    assert _git(root, "rev-parse", "HEAD") == before
+    assert git(root, "rev-parse", "HEAD") == before
 
 
 @pytest.mark.xfail(
@@ -591,7 +591,7 @@ def test_n1_una_tarea_sin_task_type_no_cierra_si_verify_falla(lifecycle_desk: Pa
 )
 def test_n9_un_recibo_engine_human_no_cumple_la_barrera_de_revision(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     evidence = root / "runs" / "review" / "notes.md"
     evidence.parent.mkdir(parents=True, exist_ok=True)
@@ -600,7 +600,7 @@ def test_n9_un_recibo_engine_human_no_cumple_la_barrera_de_revision(lifecycle_de
     # the operator themselves. That must not satisfy the cold-review gate of
     # the activation rule.
     for kind in ("preflight", "bundle"):
-        code, out = _run(
+        code, out = run_cli(
             [
                 "review",
                 "record",
@@ -620,12 +620,12 @@ def test_n9_un_recibo_engine_human_no_cumple_la_barrera_de_revision(lifecycle_de
         assert code == 0, out
         assert "engine: human" in out
         review_id = next(line.split(": ", 1)[1] for line in out.splitlines() if line.startswith("review: "))
-        code, out = _run(
+        code, out = run_cli(
             ["review", "dispose", review_id, "--verdict", "accepted", "--reason", "ok", "--root", str(root)]
         )
         assert code == 0, out
 
-    code, out = _run(["advance", "task", task_id, "--root", str(root)])
+    code, out = run_cli(["advance", "task", task_id, "--root", str(root)])
 
     assert code == 1, out
     task_text = (root / "desk" / "tasks" / f"{task_id}.md").read_text(encoding="utf-8")

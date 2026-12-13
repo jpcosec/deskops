@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from test_closeout_evidence_receipts import ATOM, _desk, _git, _receipts, _run
+from closeout_desk import RECEIPT_ATOM, evidence_receipts, git, receipt_desk, run_cli
 
 from deskops.core import lifecycle
 from deskops.core.models.task_types import TASK_TYPE_MODELS, closeout_evidence_table
@@ -123,10 +123,10 @@ def test_without_an_accepted_commit_receipt_task_completes_is_blocked_on_the_com
     lifecycle_desk: Path,
 ) -> None:
     root = lifecycle_desk
-    task_id = _desk(root, with_commit=False)
-    code, _ = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    task_id = receipt_desk(root, with_commit=False)
+    code, _ = run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
     assert code == 1
-    assert _receipts(root, task_id)["evidence-commit-1"]["verdict"] == "rejected"
+    assert evidence_receipts(root, task_id)["evidence-commit-1"]["verdict"] == "rejected"
 
     blocked = _blocked(root, task_id)
     assert [t.relation_type for t in blocked] == ["task_completes"]
@@ -137,15 +137,15 @@ def test_without_an_accepted_commit_receipt_task_completes_is_blocked_on_the_com
 
 def test_with_every_receipt_the_edge_holds_and_editing_the_goal_blocks_it_again(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
-    code, _ = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    task_id = receipt_desk(root)
+    code, _ = run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
     assert code == 0
     assert _blocked(root, task_id) == []
     document = lifecycle.task_document(root, root / "desk" / "tasks" / f"{task_id}.md")
     holding = lifecycle.transitions_holding(root, "ritual-closeout", _at_closeout(root, task_id), document)
     assert [t.relation_type for t in holding] == ["task_completes"]
 
-    code, out = _run(["edit", "task", task_id, "goal", "a different goal", "--root", str(root)])
+    code, out = run_cli(["edit", "task", task_id, "goal", "a different goal", "--root", str(root)])
     assert code == 0, out
     blocked = _blocked(root, task_id)
     assert [t.relation_type for t in blocked] == ["task_completes"]
@@ -171,18 +171,18 @@ def _advance_to_closeout(root: Path, task_id: str) -> None:
 
     accept_receipts(root, task_id)
     for _ in range(2):  # execution -> testing -> closeout (task_hands_to_closeout)
-        code, out = _run(["advance", "task", task_id, "--root", str(root)])
+        code, out = run_cli(["advance", "task", task_id, "--root", str(root)])
         assert code == 0, out
 
 
 def test_closeout_commit_writes_no_receipt_and_blocks_until_verify_wrote_them(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     _route(root, task_id)
     _advance_to_closeout(root, task_id)
-    before = _git(root, "rev-parse", "HEAD")
+    before = git(root, "rev-parse", "HEAD")
 
-    code, out = _run(
+    code, out = run_cli(
         ["closeout", "commit", "--task", task_id, "--no-run", "--reason", "rule test", "--root", str(root)]
     )
     assert code == 1, out
@@ -190,11 +190,11 @@ def test_closeout_commit_writes_no_receipt_and_blocks_until_verify_wrote_them(li
     assert "[rules/rule-closeout-task-code]" in out and 'fact = "tests"' in out
     assert f"Run 'deskops closeout verify --task {task_id}'" in out
     assert not list((root / "desk" / "reviews" / task_id).glob("evidence-*.md")), "closeout commit writes no receipt"
-    assert _git(root, "rev-parse", "HEAD") == before
+    assert git(root, "rev-parse", "HEAD") == before
 
-    code, _ = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    code, _ = run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
     assert code == 0
-    code, out = _run(
+    code, out = run_cli(
         [
             "closeout",
             "commit",
@@ -220,8 +220,8 @@ def test_an_exempt_link_gate_writes_an_accepted_atom_receipt_naming_why(lifecycl
     test_file = root / "tests" / "test_feature.py"
     test_file.parent.mkdir(parents=True, exist_ok=True)
     test_file.write_text("def test_feature() -> None:\n    assert True\n", encoding="utf-8")
-    _git(root, "add", "--", "tests/test_feature.py")
-    _git(root, "commit", "-q", "-m", "feature")
+    git(root, "add", "--", "tests/test_feature.py")
+    git(root, "commit", "-q", "-m", "feature")
     task_id = (
         DeskopsOperations(root)
         .create_task_bundle(
@@ -237,15 +237,15 @@ def test_an_exempt_link_gate_writes_an_accepted_atom_receipt_naming_why(lifecycl
         )
         .task_id
     )
-    references = ["tests/test_feature.py", _git(root, "rev-parse", "HEAD")]
-    code, out = _run(["edit", "task", task_id, "references", json.dumps(references), "--root", str(root)])
+    references = ["tests/test_feature.py", git(root, "rev-parse", "HEAD")]
+    code, out = run_cli(["edit", "task", task_id, "references", json.dumps(references), "--root", str(root)])
     assert code == 0, out
 
-    code, out = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    code, out = run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
     report = json.loads(out)
     assert code == 0 and report["ok"], report
     assert "atom|materialization (exento: sin atoms locales)" in report["found"]
-    atom = _receipts(root, task_id)["evidence-atom-1"]
+    atom = evidence_receipts(root, task_id)["evidence-atom-1"]
     assert atom["verdict"] == "accepted"
     assert atom["value"] == "exempt: knowledge-coverage-exempt: no local atom documents"
     assert _blocked(root, task_id) == []
@@ -254,7 +254,7 @@ def test_an_exempt_link_gate_writes_an_accepted_atom_receipt_naming_why(lifecycl
 # ------------------------------------------------------------------ c5: --evidence only adds
 def test_an_added_kind_that_fails_alerts_and_writes_its_receipt_but_does_not_block(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
-    reference_task = _desk(root)  # an atom, a test and a HEAD commit to reference
+    reference_task = receipt_desk(root)  # an atom, a test and a HEAD commit to reference
     task_id = (
         DeskopsOperations(root)
         .create_task_bundle(
@@ -275,14 +275,14 @@ def test_an_added_kind_that_fails_alerts_and_writes_its_receipt_but_does_not_blo
     from deskops.core.models import TaskDoc
 
     references = doc_access.read_doc(root / "desk" / "tasks" / f"{reference_task}.md", TaskDoc)["references"]
-    code, out = _run(["edit", "task", task_id, "references", json.dumps(references), "--root", str(root)])
+    code, out = run_cli(["edit", "task", task_id, "references", json.dumps(references), "--root", str(root)])
     assert code == 0, out
-    code, out = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    code, out = run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
     report = json.loads(out)
     assert code == 0 and report["ok"], report
     assert report["declared"] == ["tests", "commit", "atom", "materialization", "external"]
     assert "added_closeout_evidence_not_verified" in {alert["code"] for alert in report["alerts"]}
-    assert _receipts(root, task_id)["evidence-external-1"]["verdict"] == "rejected"
+    assert evidence_receipts(root, task_id)["evidence-external-1"]["verdict"] == "rejected"
     assert _blocked(root, task_id) == []
 
 
@@ -321,11 +321,11 @@ def test_the_pill_graduation_alert_follows_the_reference_to_an_atom(lifecycle_de
         if "rule-closeout-alert-pill-graduation" in lifecycle.linked_rule_names(root)
         else "RuleDoc:rule-closeout-alert-pill-graduation"
     )
-    task_id = _desk(root)
+    task_id = receipt_desk(root)
     # The rule follows the references sldb resolves to a document: the atom's path (a bare
     # atom id is not a reference the store resolves; see the report's sldb hypotheses).
-    code, out = _run(
-        ["edit", "task", task_id, "references", json.dumps([f"desk/atoms/{ATOM}.md"]), "--root", str(root)]
+    code, out = run_cli(
+        ["edit", "task", task_id, "references", json.dumps([f"desk/atoms/{RECEIPT_ATOM}.md"]), "--root", str(root)]
     )
     assert code == 0, out
     pill = DeskopsOperations(root).create_artifact(
@@ -350,7 +350,7 @@ def test_the_pill_graduation_alert_follows_the_reference_to_an_atom(lifecycle_de
     )
     assert explained["finding"]["holds"] == "true", explained
     references = ["tests/test_feature.py"]
-    code, out = _run(["edit", "task", task_id, "references", json.dumps(references), "--root", str(root)])
+    code, out = run_cli(["edit", "task", task_id, "references", json.dumps(references), "--root", str(root)])
     assert code == 0, out
     explained = rules_explain(
         root / ".sldb",

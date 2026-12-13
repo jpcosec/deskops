@@ -2,7 +2,11 @@
 
 La suite nueva se ordena por capa de uso, además de las carpetas previas
 (`tests/acceptance`, `tests/arquitectura`, los `tests/test_*.py` de la suite
-vieja, que se retira a medida que cada módulo se muda a su capa).
+vieja, que se retira a medida que cada módulo se muda a su capa). El inventario
+de ese retiro, archivo por archivo y con su condición de borrado, está en
+[`RETIRO.md`](RETIRO.md); la suite nueva no importa de la suite vieja (lo vigila
+`tests/arquitectura/test_suite_retirement.py`) y los helpers compartidos viven en
+módulos de soporte (`closeout_desk.py`, `activation_receipts.py`).
 
 ## Capas
 
