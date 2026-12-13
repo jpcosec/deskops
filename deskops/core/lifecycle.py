@@ -776,9 +776,7 @@ def local_lifecycle_rules_to_retire(root: Path) -> list[str]:
     if not names or not directory.is_dir():
         return []
     return [
-        f"{LIFECYCLE_DIR.as_posix()}/{path.name}"
-        for path in sorted(directory.glob("rule-*.md"))
-        if path.stem in names
+        f"{LIFECYCLE_DIR.as_posix()}/{path.name}" for path in sorted(directory.glob("rule-*.md")) if path.stem in names
     ]
 
 
@@ -804,8 +802,7 @@ def retire_local_lifecycle_rules(root: Path) -> list[str]:
             record_retirement(
                 root,
                 relative,
-                f"the linked package store applies the lifecycle rule {path.stem}; "
-                "desk update retires the local copy",
+                f"the linked package store applies the lifecycle rule {path.stem}; desk update retires the local copy",
                 [f"RuleDoc:{path.stem}"],
                 transaction=transaction,
             )
