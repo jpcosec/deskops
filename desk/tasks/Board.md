@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T00:19:39Z'
+  at: '2026-12-13T00:19:40Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -26,7 +26,6 @@ tasks:
 - desk/tasks/task-message-usa-sldb-inbox-y-transacciones.md
 - desk/tasks/task-el-frontmatter-se-lee-solo-por-sldb-y-se-eliminan-los-helpers-duplicados.md
 - desk/tasks/task-se-borra-el-codigo-muerto-y-cada-modulo-publico-dice-su-proposito.md
-- desk/tasks/task-el-prompt-de-una-tarea-es-una-vista-del-nucleo-un-solo-texto-sin-contradicciones.md
 - desk/tasks/task-el-cli-de-deskops-sale-de-fastmcp-generate-cli-y-el-cli-escrito-a-mano-queda-solo-para-bootstrap-e-i.md
 - desk/tasks/task-deskops-se-instala-en-claude-code-y-otros-clientes-con-fastmcp-install.md
 - desk/tasks/task-la-skill-deskops-workflow-es-el-skill-md-generado-por-fastmcp-mas-una-parte-corta-del-workflow-desde.md
@@ -102,7 +101,6 @@ _Generated from the task references above._
 - message usa sldb inbox y transacciones [draft] - send, list, read y ack de message se apoyan en sldb inbox y transaction; deskops conserva solo --to, ack y wake.
 - El frontmatter se lee solo por sldb y se eliminan los helpers duplicados [draft] - Los siete parseos a mano de frontmatter leen con sldb.api.extract_document_payload (o load_runtime_documents cuando leen el store entero), y _git queda una sola vez en runtime/git.py y _yaml_scalar, _coerce_list, _now y _under una sola vez en core/util.py.
 - Se borra el código muerto y cada módulo público dice su propósito [draft] - ClosureService.close_auto (services/closure.py:720), graph/atom_trace.py y las funciones sin llamadores se borran antes de la mudanza por capas; cada módulo de deskops/ tiene un docstring de módulo que dice qué hace y quién lo usa.
-- El prompt de una tarea es una vista del núcleo, un solo texto sin contradicciones [draft] - Una operación devuelve el prompt de una tarea: la tarea, su contexto (pills, átomos, archivos), lo que advance exige y las reglas de entrega del RoleDoc del rol, sin las instrucciones contradictorias de hoy (N5); dispatch start --only-prompt lo escribe sin lanzar nada.
 - El CLI de deskops sale de fastmcp generate-cli y el CLI escrito a mano queda solo para bootstrap e init [draft] - El CLI de uso diario es el que genera fastmcp generate-cli desde las herramientas (o fastmcp call), regenerado en el build; cli/registry.py deja de existir salvo lo que no es herramienta.
 - deskops se instala en Claude Code y otros clientes con fastmcp install [draft] - Un comando instala el servidor de sldb con la extensión de deskops en Claude Code (y Cursor, Gemini CLI) para el desk del repo.
 - La skill deskops-workflow es el SKILL.md generado por fastmcp más una parte corta del workflow desde átomos [draft] - La skill que leen los agentes se arma con el SKILL.md que genera fastmcp generate-cli (no puede divergir del CLI) más una parte escrita sobre los ritos, materializada desde átomos.
