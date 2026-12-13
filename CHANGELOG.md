@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `deskops.paths` queda como shim de `deskops.core.paths`: la fixture sintética de specIR lo importa y E1 la había roto.
+
 - `refactor(layers)`: D5 — el chequeo de grafo de `integrate` entra inyectado por la fachada de `operations` (runtime ya no importa `ops.graph.checks`) y `IntegrateCLI` pasa a `deskops/surfaces/cli/commands/integrate.py`. Sin cambio de comportamiento.
 
 - `refactor(layers)`: D4 — `dispatch.start` recibe el `prompt_factory` inyectado por la fachada de `operations` (runtime ya no importa `operations`) y `DispatchCLI` pasa a `deskops/surfaces/cli/commands/dispatch.py`; `initializer.initialize_desk` recibe el conteo de tareas como callable inyectado. Sin cambio de comportamiento (2 tests de `test_dispatch` ya fallaban en `origin/main`).
