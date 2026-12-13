@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T05:17:53Z'
+  at: '2026-12-13T05:26:32Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -37,6 +37,7 @@ tasks:
 - desk/tasks/task-closeout-encola-un-solo-integrate-cuando-cierra-la-ultima-tarea-de-la-fase.md
 - desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
 - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
+- desk/tasks/task-capas-md-se-pone-al-dia-con-el-codigo-de-hoy-antes-de-mover-modulos-en-e1.md
 # List of pill-xxx paths
 pills:
 - pill-001-task-closure-commit
@@ -106,3 +107,4 @@ _Generated from the task references above._
 - closeout encola un solo integrate cuando cierra la ultima tarea de la fase [draft] - Al cerrar una tarea que pertenece a una fase del Board: si quedan tareas abiertas en la fase no se encola nada; si era la ultima se encola un solo trabajo integrate --phase, sin duplicar uno pendiente. Una tarea sin fase encola su integrate como hoy.
 - Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
 - Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
+- capas.md se pone al dia con el codigo de hoy antes de mover modulos en E1 [draft] - Que desk/drawer/plans/deskops-plugin-de-sldb/capas.md asigne cada modulo actual de deskops/ a su paquete y diga como se resuelve cada import que hoy cruza capas, para que E1 pueda ejecutarse moviendo codigo.
