@@ -124,6 +124,11 @@ class DeskopsOperations:
 
         return list_tracked_files(root)
 
+    def find_missing_graph_references(self, root: Path, graph_path: Path | None = None) -> list[Any]:
+        from deskops.ops.graph.checks import find_missing_graph_references
+
+        return find_missing_graph_references(root, graph_path)
+
     def run_hooks(
         self, root: Path, task_id: str, transition: Any, target: str, hooks: tuple[Hook, ...]
     ) -> HookFailure | None:
@@ -398,6 +403,27 @@ class DeskopsOperations:
         force: bool = False,
     ) -> AtomMergeResult:
         return self.atoms.merge_atom(selector, into_selector=into_selector, force=force)
+
+    # ---------------------------------------------------------------- queue
+    def queue_add(self, kind: str, task_id: str | None, transition: str | None) -> str:
+        from deskops.runtime.queue import enqueue
+
+        return enqueue(self.root, kind, task_id, transition)
+
+    def queue_run(self, run_all: bool, *, notify_failure: Any = None) -> int:
+        from deskops.runtime.queue import run_queue
+
+        return run_queue(self.root, run_all, notify_failure)
+
+    def queue_list(self) -> dict[str, list[dict[str, Any]]]:
+        from deskops.runtime.queue import list_jobs
+
+        return list_jobs(self.root)
+
+    def queue_set_job_field(self, job: str, field: str, raw_value: str) -> str:
+        from deskops.runtime.queue import set_job_field
+
+        return set_job_field(self.root, job, field, raw_value)
 
     # ---------------------------------------------------------------- private helpers
     def _atom_doc_path(self, atom_id: str, tags: list[str]) -> Path:

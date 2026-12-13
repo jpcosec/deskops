@@ -51,6 +51,10 @@ class OperationsContext(Protocol):
         """The versioned files under ``root`` (``git ls-files``), for atom citations."""
         ...
 
+    def find_missing_graph_references(self, root: Path, graph_path: Path | None = None) -> list[Any]:
+        """The desk graph's missing-reference findings (the ops graph check, injected)."""
+        ...
+
     def run_hooks(
         self, root: Path, task_id: str, transition: Transition, target: str, hooks: tuple[Hook, ...]
     ) -> HookFailure | None:

@@ -578,8 +578,6 @@ class AtomsService:
         tags: list[str],
         graph_path: str | None,
     ) -> tuple[dict[str, Any], str, str]:
-        from deskops.ops.graph.checks import find_missing_graph_references
-
         source_id, target_id = self._parse_graph_finding_selector(finding_selector)
         resolved_graph_path = None
         if graph_path:
@@ -588,7 +586,7 @@ class AtomsService:
                 resolved_graph_path = (self.root / resolved_graph_path).resolve()
         findings = [
             finding
-            for finding in find_missing_graph_references(self.root, resolved_graph_path)
+            for finding in self._ops.find_missing_graph_references(self.root, resolved_graph_path)
             if finding.source_id == source_id and finding.target_id == target_id
         ]
         if not findings:

@@ -834,7 +834,7 @@ read/ack selector: filename, stem, or unique slug fragment.
             path=("queue",),
             help="Enqueue and run heavy host jobs from the repo's runs/queue.",
             args=(),
-            handler="deskops.runtime.queue:QueueCLI",
+            handler="deskops.surfaces.cli.commands.queue:QueueCLI",
             mutates=True,
             epilog="""
 Examples:
@@ -855,7 +855,7 @@ Examples:
                 A("--transition", default=None, help="Transition relation; defaults to $DESKOPS_TRANSITION"),
                 ROOT_ARG,
             ),
-            handler="deskops.runtime.queue:QueueCLI",
+            handler="deskops.surfaces.cli.commands.queue:QueueCLI",
             mutates=True,
         ),
         Command(
@@ -865,14 +865,14 @@ Examples:
                 A("--all", action="store_true", help="Keep running until the queue is empty or a job fails"),
                 ROOT_ARG,
             ),
-            handler="deskops.runtime.queue:QueueCLI",
+            handler="deskops.surfaces.cli.commands.queue:QueueCLI",
             mutates=True,
         ),
         Command(
             path=("queue", "job"),
             help="Edit a queue_jobs entry in desk/config.json; an undeclared kind is created.",
             args=(),
-            handler="deskops.runtime.queue:QueueCLI",
+            handler="deskops.surfaces.cli.commands.queue:QueueCLI",
             mutates=True,
             subcommand_dest="queue_job_command",
         ),
@@ -886,14 +886,14 @@ Examples:
                 A("value", help='JSON value (e.g. \'[3]\', 600, \'["sh", "-c", "x"]\'); anything else is a string'),
                 ROOT_ARG,
             ),
-            handler="deskops.runtime.queue:QueueCLI",
+            handler="deskops.surfaces.cli.commands.queue:QueueCLI",
             mutates=True,
         ),
         Command(
             path=("queue", "list"),
             help="List queued jobs grouped by state.",
             args=(ROOT_ARG, OUTPUT_FORMAT_ARG),
-            handler="deskops.runtime.queue:QueueCLI",
+            handler="deskops.surfaces.cli.commands.queue:QueueCLI",
             mutates=False,
         ),
         Command(

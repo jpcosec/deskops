@@ -10,21 +10,17 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
-import io
 import json
 import os
 import signal
 import subprocess
-import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 from deskops.core.config import DeskConfig
 from deskops.core.errors import UsageError
-from deskops.surfaces.cli.render import render
 
 STATES = ("pending", "running", "done", "failed")
 LOCK_NAME = "run.lock"
@@ -125,52 +121,37 @@ def wait_reason(config: DeskConfig) -> str | None:
     return None
 
 
-def _notify_failure(root: Path, job: dict[str, Any], *, interrupted: bool) -> None:
-    """Leave an inbox note with the function behind `deskops message send`."""
-    from deskops.surfaces.cli.commands.message import MessageCLI
+#: Leave an inbox note about a failed or interrupted job. Injected by the surface
+#: that runs the queue (``deskops.surfaces.cli.commands.queue``), which owns the
+#: message command; runtime never imports a surface (layer R6).
+NotifyFailure = Callable[[Path, dict[str, Any], bool], None]
 
-    if interrupted:
-        body = f"Trabajo {job['id']} interrumpido. Tipo: {job['kind']}. Tarea: {job['task_id']}."
-    else:
-        code = "timeout" if job.get("timeout") else job.get("exit_code")
-        body = f"Tipo: {job['kind']}. Tarea: {job['task_id']}. Codigo de salida: {code}. Log: {job.get('log')}"
-    args = SimpleNamespace(
-        title=f"queue: {job['id']}",
-        message=body,
-        kind="unclear",
-        root=str(root),
-        desk_root=None,
-        repo=None,
-        store=None,
-        pythonpath=None,
-        sender=None,
-        format="json",
-    )
-    cwd = os.getcwd()
-    try:
-        os.chdir(root)
-        with contextlib.redirect_stdout(io.StringIO()):
-            MessageCLI()._deliver_note(args)
-    except Exception as exc:  # the job already failed; a lost note must not hide that
-        print(f"Warning: could not leave the inbox note for {job['id']}: {exc}", file=sys.stderr)
-    finally:
-        os.chdir(cwd)
+
+def _notify_failure(
+    root: Path, job: dict[str, Any], *, interrupted: bool, notify: NotifyFailure | None = None
+) -> None:
+    """Leave an inbox note with the function behind `deskops message send`, when one was injected."""
+    if notify is None:
+        return
+    notify(root, job, interrupted)
 
 
 def _now() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def _recover_interrupted(root: Path, queue: Path) -> None:
+def _recover_interrupted(root: Path, queue: Path, notify: NotifyFailure | None = None) -> None:
     for path in _jobs(queue, "running"):
         job = _read_job(path)
         job.update({"ended_at": _now(), "exit_code": None, "interrupted": True})
         _write_job(path, job)
         os.replace(path, queue / "failed" / path.name)
-        _notify_failure(root, job, interrupted=True)
+        _notify_failure(root, job, interrupted=True, notify=notify)
 
 
-def _execute(root: Path, queue: Path, config: DeskConfig, path: Path) -> str:
+def _execute(
+    root: Path, queue: Path, config: DeskConfig, path: Path, notify: NotifyFailure | None = None
+) -> str:
     """Run one pending job; "ok", "failed" or "retry" (back to pending, exit code in retry_exit_codes)."""
     running = queue / "running" / path.name
     os.replace(path, running)
@@ -229,7 +210,7 @@ def _execute(root: Path, queue: Path, config: DeskConfig, path: Path) -> str:
     _write_job(running, job)
     os.replace(running, queue / ("done" if ok else "failed") / path.name)
     if not ok:
-        _notify_failure(root, job, interrupted=False)
+        _notify_failure(root, job, interrupted=False, notify=notify)
     return "ok" if ok else "failed"
 
 
@@ -247,7 +228,7 @@ def _try_lock(queue: Path) -> Iterator[bool]:
             fcntl.flock(handle, fcntl.LOCK_UN)
 
 
-def run_queue(root: Path, run_all: bool) -> int:
+def run_queue(root: Path, run_all: bool, notify_failure: NotifyFailure | None = None) -> int:
     queue = queue_dir(root)
     _ensure_dirs(queue)
     config = _load_config(root)
@@ -255,7 +236,7 @@ def run_queue(root: Path, run_all: bool) -> int:
         if not locked:
             print("ocupado: otro queue run en curso")
             return 0
-        _recover_interrupted(root, queue)
+        _recover_interrupted(root, queue, notify_failure)
         waiting: set[str] = set()  # jobs left pending in this run; not retried until the next one
         while True:
             pending = [p for p in _jobs(queue, "pending") if p.stem not in waiting]
@@ -268,7 +249,7 @@ def run_queue(root: Path, run_all: bool) -> int:
                 return 0
             path = pending[0]
             print(f"ejecutando {path.stem}")
-            outcome = _execute(root, queue, config, path)
+            outcome = _execute(root, queue, config, path, notify_failure)
             if outcome.startswith("retry:"):
                 print(f"en espera: {path.stem} ocupado (exit {outcome.split(':', 1)[1]})")
                 if not run_all:
@@ -348,32 +329,3 @@ def list_jobs(root: Path) -> dict[str, list[dict[str, Any]]]:
     return result
 
 
-class QueueCLI:
-    """`deskops queue {add|run|list|job set}`; the subcommand is required."""
-
-    def run(self, args: Any) -> int:
-        root = Path(args.root).resolve()
-        cmd = args.queue_command
-        if cmd == "add":
-            print(enqueue(root, args.kind, args.task, args.transition))
-            return 0
-        if cmd == "run":
-            return run_queue(root, bool(args.all))
-        if cmd == "job" and args.queue_job_command == "set":
-            print(set_job_field(root, args.job, args.field, args.value))
-            return 0
-        if cmd == "list":
-            return render(list_jobs(root), args.format, _format_list)
-        raise UsageError(f"Unknown queue command: {cmd}")
-
-
-def _format_list(data: dict[str, list[dict[str, Any]]]) -> str:
-    lines: list[str] = []
-    for state in STATES:
-        lines.append(f"{state} ({len(data[state])})")
-        for job in data[state]:
-            extra = ""
-            if state in ("done", "failed"):
-                extra = " | timeout" if job.get("timeout") else f" | exit {job.get('exit_code')}"
-            lines.append(f"  {job['id']} | {job['kind']} | {job['task_id']}{extra}")
-    return "\n".join(lines)
