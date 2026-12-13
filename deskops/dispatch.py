@@ -579,7 +579,11 @@ def _base_instructions(role: str, task_id: str) -> str:
             "cuando exista para cada modulo de codigo tocado; de a uno, con `TMPDIR=/tmp python -m pytest -q "
             "<archivo>`. "
             "No corras la suite completa: la corre integrate en el host.\n\n"
-            "Escribe result-summary.md con el veredicto PASA o FALLA en la primera linea.\n"
+            "Escribe result-summary.md con el veredicto PASA o FALLA en la primera linea.\n\n"
+            "Si el veredicto es PASA, toma `task_hands_to_closeout` antes de entregar: corre una vez\n"
+            "`deskops advance task` desde `ritual-testing` (la tarea queda en `ritual-closeout`, lista para\n"
+            "el cierre) y anotalo en result-summary.md. Si es FALLA, no avances la tarea. `closeout commit`\n"
+            "evalua `task_completes` desde el nodo real y rechaza una tarea que no tomo esa arista.\n"
         )
     return ""
 

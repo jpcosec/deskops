@@ -707,6 +707,15 @@ No additional notes.
     )
 
 
+def _advance_to_closeout(root: Path, task_id: str) -> None:
+    """Deja la tarea en ritual-closeout tomando task_hands_to_closeout, como pide el flujo."""
+    from activation_receipts import accept_receipts
+
+    accept_receipts(root, task_id)
+    for _ in range(2):  # execution -> testing -> closeout (task_hands_to_closeout)
+        assert main(["advance", "task", task_id, "--root", str(root)]) == 0
+
+
 def _write_lifecycle_task(root: Path, task_id: str = "task-x") -> None:
     _write(
         root / "desk" / "tasks" / f"{task_id}.md",
@@ -1608,6 +1617,7 @@ def test_closeout_commit_folds_the_verify_receipt_projection_into_the_closing_co
         .task_id
     )
     assert main(["edit", "task", task_id, "references", '["https://example.com/e"]', "--root", str(root)]) == 0
+    _advance_to_closeout(root, task_id)
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "task")
 
@@ -1854,6 +1864,7 @@ def test_closeout_commit_without_paths_commits_the_task_and_the_board(
         .task_id
     )
     assert main(["edit", "task", task_id, "references", '["https://example.com/e"]', "--root", str(root)]) == 0
+    _advance_to_closeout(root, task_id)
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "task")
     assert main(["closeout", "verify", "--task", task_id, "--root", str(root)]) == 0
@@ -1938,6 +1949,7 @@ def test_closeout_commit_without_paths_leaves_foreign_sldb_and_staged_changes_ou
         .task_id
     )
     assert main(["edit", "task", task_id, "references", '["https://example.com/e"]', "--root", str(root)]) == 0
+    _advance_to_closeout(root, task_id)
     tracked_model = ".sldb/foreign/models/UnusedDoc.yaml"
     tracked_doc = ".sldb/foreign/documents/unused-other.yaml"
     _write(root / tracked_model, "id: unused\n")

@@ -159,10 +159,21 @@ def _route(root: Path, task_id: str) -> None:
         doc_access.write_doc(root, board, BoardDoc, payload)
 
 
+def _advance_to_closeout(root: Path, task_id: str) -> None:
+    """Deja la tarea en ritual-closeout tomando task_hands_to_closeout, como pide el flujo."""
+    from activation_receipts import accept_receipts
+
+    accept_receipts(root, task_id)
+    for _ in range(2):  # execution -> testing -> closeout (task_hands_to_closeout)
+        code, out = _run(["advance", "task", task_id, "--root", str(root)])
+        assert code == 0, out
+
+
 def test_closeout_commit_writes_no_receipt_and_blocks_until_verify_wrote_them(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
     task_id = _desk(root)
     _route(root, task_id)
+    _advance_to_closeout(root, task_id)
     before = _git(root, "rev-parse", "HEAD")
 
     code, out = _run(
@@ -172,7 +183,7 @@ def test_closeout_commit_writes_no_receipt_and_blocks_until_verify_wrote_them(li
     assert f"Closeout gate blocked {task_id}; the closing commit was not made." in out
     assert "[rules/rule-closeout-task-code]" in out and 'fact = "tests"' in out
     assert f"Run 'deskops closeout verify --task {task_id}'" in out
-    assert not (root / "desk" / "reviews" / task_id).exists(), "closeout commit writes no receipt"
+    assert not list((root / "desk" / "reviews" / task_id).glob("evidence-*.md")), "closeout commit writes no receipt"
     assert _git(root, "rev-parse", "HEAD") == before
 
     code, _ = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])

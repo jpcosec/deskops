@@ -144,7 +144,8 @@ def test_start_tester_runs_in_the_main_checkout(penv: PaseoEnv) -> None:
     assert _opt(run, "--provider") == "pi" and "--mode" not in run
     assert _opt(run, "--cwd") == str(penv.root)
     text = (penv.root / f"runs/subagents/exec-{_opt(run, '--title')}-testing" / "prompt.md").read_text()
-    assert "PASA o FALLA" in text and "deskops advance task" not in text
+    # El tester que aprueba toma task_hands_to_closeout y deja la tarea en ritual-closeout.
+    assert "PASA o FALLA" in text and "task_hands_to_closeout" in text and "deskops advance task" in text
 
 
 def test_start_failure_gives_the_attempt_back(penv: PaseoEnv) -> None:

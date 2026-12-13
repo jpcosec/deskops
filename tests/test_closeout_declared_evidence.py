@@ -46,9 +46,10 @@ def _write_declared_task(
     """A routed, committed, tracked task; ``task_type=None`` writes a task that predates types."""
     payload: dict = {
         "id": TASK_ID,
-        "status": "active",
-        "current_node": "ritual-testing",
-        "history": ["task_activates"],
+        # El estado coherente tras tomar task_hands_to_closeout: desde ahí evalúa el cierre.
+        "status": "ready_for_testing",
+        "current_node": "ritual-closeout",
+        "history": ["task_activates", "task_hands_to_closeout"],
         "references": references,
         "depends_on": [],
         "pills": [],

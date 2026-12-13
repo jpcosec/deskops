@@ -20,6 +20,12 @@ def _write_task(root: Path, refs: list[str], files: list[str]) -> None:
     path = root / "desk/tasks/task-x.md"
     _, frontmatter, body = path.read_text().split("---", 2)
     payload = yaml.safe_load(frontmatter)
+    # El estado coherente tras tomar task_hands_to_closeout: desde ahí evalúa el cierre.
+    payload.update(
+        status="ready_for_testing",
+        current_node="ritual-closeout",
+        history=["task_activates", "task_hands_to_closeout"],
+    )
     payload["files"] = files
     payload.pop("checklists", None)  # not a TaskDoc field: a tracked task would refuse it
     path.write_text("---\n" + yaml.safe_dump(payload, sort_keys=False) + "---" + body)

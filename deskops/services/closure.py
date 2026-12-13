@@ -55,8 +55,27 @@ if TYPE_CHECKING:
 #: Engine of the ``evidence`` receipts ``deskops closeout verify`` writes (CC33a).
 EVIDENCE_ENGINE = "deskops-closeout"
 
-#: The lifecycle node the closeout rules read the task at (the source of ``task_completes``).
-CLOSEOUT_NODE = "ritual-closeout"
+#: The terminal lifecycle edge ``closeout commit`` takes, and the code of the finding that
+#: blocks closure when that edge does not hold from the task's real node.
+COMPLETES_EDGE = "task_completes"
+COMPLETES_EDGE_CODE = f"lifecycle/{COMPLETES_EDGE}"
+
+
+def _transition_path(by_node: dict[str, list[Any]], source: str, target: str) -> list[str]:
+    """The relation types of a shortest path from ``source`` to ``target`` in the desk's
+    lifecycle graph (``[]`` when there is none); naming the way to ``task_completes``."""
+    seen: dict[str, list[str]] = {source: []}
+    frontier = [source]
+    while frontier:
+        current = frontier.pop(0)
+        for transition in by_node.get(current) or []:
+            if transition.target in seen:
+                continue
+            seen[transition.target] = [*seen[current], transition.relation_type]
+            if transition.target == target:
+                return seen[transition.target]
+            frontier.append(transition.target)
+    return []
 
 
 def _normalize_validation_command(value: Any) -> str:
@@ -1439,7 +1458,7 @@ class ClosureService:
         evidence receipts ``deskops closeout verify`` wrote; this path writes none (b2).
 
         The rule runs as it does on the ``task_completes`` edge: ``on_transition`` with the task
-        read at ``ritual-closeout``. An error finding blocks the commit and is printed with the
+        read at its real ``current_node``. An error finding blocks the commit and is printed with the
         rule, clause and values seen; verify runs read-only first so its declared/found line and
         alerts are always reported.
         """
@@ -1460,21 +1479,21 @@ class ClosureService:
         errors = [finding for finding in findings if finding.get("level") == "error"]
         if not errors:
             return None
-        return ClosureOutcome(
-            1,
-            [
-                blocked,
-                *notes,
-                *(f"- {lifecycle.finding_line(finding)}" for finding in errors),
+        lines = [blocked, *notes, *(f"- {lifecycle.finding_line(finding)}" for finding in errors)]
+        if not all(finding.get("code") == COMPLETES_EDGE_CODE for finding in errors):
+            lines.append(
                 f"Run 'deskops closeout verify --task {task_id}' to write the evidence receipts the rule asks for, "
-                f"then commit again.",
-            ],
-        )
+                "then commit again."
+            )
+        return ClosureOutcome(1, lines)
 
     def closeout_rule_findings(self, task_id: str) -> list[dict[str, Any]]:
-        """The findings of the task's ``on_transition`` rules read at ``ritual-closeout``: its
-        type's closeout rule and any rule the desk adds there. A task the store does not track
-        cannot be evaluated and raises."""
+        """The findings of the task's ``on_transition`` rules read at its real ``current_node``:
+        its type's closeout rule and any rule the desk adds there. The whole ``task_completes``
+        edge is evaluated from that node (source and condition): a task that is not at the
+        edge's source, or whose payload does not hold its condition, is blocked with a
+        ``lifecycle/task_completes`` error finding instead of being read as if it were there.
+        A task the store does not track cannot be evaluated and raises."""
         task_path = self._task_path(task_id)
         document = self._ops.task_document(task_path)
         if document is None:
@@ -1483,8 +1502,53 @@ class ClosureService:
                 "track it with 'deskops desk update --apply'."
             )
         payload = dict(doc_access.resolve_task_payload(self.root, task_path.stem))
-        payload["current_node"] = CLOSEOUT_NODE
+        # An empty current_node is the entry node (what ``advance`` reads it as); never closeout.
+        node = str(payload.get("current_node") or lifecycle.load_lifecycle_spec().entry_node)
+        payload["current_node"] = node
+        edge = next(
+            (t for t in lifecycle.transitions_from(self.root, node) if t.relation_type == COMPLETES_EDGE),
+            None,
+        )
+        if edge is None:
+            return [self._completes_edge_finding(document, task_id, node, payload)]
+        if edge.condition and not lifecycle.condition_holds(edge.condition, payload):
+            return [
+                {
+                    "level": "error",
+                    "code": COMPLETES_EDGE_CODE,
+                    "subject": document,
+                    "what": f"{COMPLETES_EDGE} condition '{edge.condition}' does not hold at '{node}' "
+                    f"(status: '{payload.get('status') or ''}'); the task does not close from here.",
+                }
+            ]
         return lifecycle.transition_findings(self.root, document, payload)
+
+    def _completes_edge_finding(
+        self, document: str, task_id: str, node: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        """The error finding for ``task_completes`` not leaving the task's real node: where the
+        edge does leave from in the desk's graph and the transitions that lead there."""
+        spec = lifecycle.load_lifecycle_spec()
+        by_node = {name: lifecycle.transitions_from(self.root, name) for name in spec.rituals}
+        source, condition = next(
+            (
+                (name, t.condition)
+                for name, transitions in by_node.items()
+                for t in transitions
+                if t.relation_type == COMPLETES_EDGE
+            ),
+            ("", ""),
+        )
+        path = _transition_path(by_node, node, source) if source else []
+        if path:
+            route = f"take {' -> '.join(path)} first ('deskops advance task {task_id}')"
+        else:
+            route = f"the task has no lifecycle path from '{node}' to '{source}'"
+        what = (
+            f"{COMPLETES_EDGE}" + (f" ({condition})" if condition else "") + f" leaves '{source}', not the "
+            f"task's real node '{node}' (status: '{payload.get('status') or ''}'); {route}, then close."
+        )
+        return {"level": "error", "code": COMPLETES_EDGE_CODE, "subject": document, "what": what}
 
     # ---------------------------------------------------------------- closeout verify
     def verify_task_closeout(  # noqa: C901  funcion legada compleja
