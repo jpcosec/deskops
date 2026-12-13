@@ -356,3 +356,4 @@
 {"task_id": "task-desk-update-trackea-los-taskdoc-que-aparecen-en-desk-tasks-sin-pasar-por-add-task", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-los-tests-que-fallan-en-main-se-arreglan-o-se-corrigen", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-e3-responsabilidades-a-sldb-deskops-deja-de-envolver-sldb-y-declara-su-workflow-como-dato-que-sldb-e", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-la-suite-por-capas-queda-en-verde-los-4-tests-que-fallaban-en-main-y-ahora-viven-en-capas", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}

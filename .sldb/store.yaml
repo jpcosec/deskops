@@ -1662,7 +1662,6 @@ include:
   name_prefix: drawer-
 - model: TaskDebugDoc
   paths:
-  - desk/tasks/task-la-suite-por-capas-queda-en-verde-los-4-tests-que-fallaban-en-main-y-ahora-viven-en-capas.md
   - desk/tasks/task-los-3-tests-de-aceptacion-y-arquitectura-que-fallan-en-main-pasan.md
 graph_backend: networkx
 policy: {}
