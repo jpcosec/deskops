@@ -146,8 +146,8 @@ class MessageCLI:
     @staticmethod
     def _wake_after_delivery(desk_root: Path, note_name: str) -> None:
         """Wake the target's identity; a failure or a block never fails the send."""
-        from deskops import queue
-        from deskops.wake import WAKE_JOB_KIND, wake_identity
+        from deskops.runtime import queue
+        from deskops.runtime.wake import WAKE_JOB_KIND, wake_identity
 
         root = desk_root.parent
         try:
@@ -166,7 +166,7 @@ class MessageCLI:
             print(f"Warning: could not enqueue {WAKE_JOB_KIND}: {exc}", file=sys.stderr)
 
     def _wake(self, args: Any) -> int:
-        from deskops.wake import wake_identity
+        from deskops.runtime.wake import wake_identity
 
         desk_root = self._desk_root(args)
         note_name = args.note

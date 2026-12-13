@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `refactor(layers)`: E1 segundo paquete — `dispatch`, `integrate`, `queue` y `wake` se mueven a `deskops/runtime/` y se actualizan los handler strings del registry CLI. Sin cambio de comportamiento; las inversiones R6/D4/D5 (prompt_factory de dispatch, orquestación de integrate en operations, queue sin imports de surfaces) quedan para el paquete operations.
+
 - `refactor(layers)`: E1 primer paquete — los módulos de núcleo se mueven a `deskops/core/` según `capas.md` (modelos, lifecycle, doc_access, servicios de dominio, materializers, specs, workflow; `graph/desk_graph` → `core/project_graph` y `runtime/task` → `core/task_view`), con shims de reexportación solo en las rutas públicas que importan otros repos (`deskops.doc_access`, `deskops.lifecycle`, `deskops.models`). Se aplican R2 (`DESK_*` a `core/paths`), R3 (`MODEL_REFS` a `core/models/registry` y `registered_model_entries` a `core/store_models`) y R4 (`slug_form` a `core/slugs`, helpers de artefactos a `core/specs/compiler`). `services/closure` y `services/review` se mueven enteros a `core/` sin tocar `_close` (su partición core/runtime/operations sigue pendiente). Sin cambio de comportamiento.
 
 - `docs(capas)`: `desk/drawer/plans/deskops-plugin-de-sldb/capas.md` se pone al día con el código de hoy (medido con grimp sobre `aacaf0ff7`): asigna los 133 módulos de `deskops/`, resuelve cada import que cruza capas (mover, invertir o reexport; decisiones de diseño marcadas pendientes) y quita el split de `dispatch`/`prompt_view` ya resuelto. Solo documentación; no mueve código.

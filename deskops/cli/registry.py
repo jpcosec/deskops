@@ -834,7 +834,7 @@ read/ack selector: filename, stem, or unique slug fragment.
             path=("queue",),
             help="Enqueue and run heavy host jobs from the repo's runs/queue.",
             args=(),
-            handler="deskops.queue:QueueCLI",
+            handler="deskops.runtime.queue:QueueCLI",
             mutates=True,
             epilog="""
 Examples:
@@ -855,7 +855,7 @@ Examples:
                 A("--transition", default=None, help="Transition relation; defaults to $DESKOPS_TRANSITION"),
                 ROOT_ARG,
             ),
-            handler="deskops.queue:QueueCLI",
+            handler="deskops.runtime.queue:QueueCLI",
             mutates=True,
         ),
         Command(
@@ -865,14 +865,14 @@ Examples:
                 A("--all", action="store_true", help="Keep running until the queue is empty or a job fails"),
                 ROOT_ARG,
             ),
-            handler="deskops.queue:QueueCLI",
+            handler="deskops.runtime.queue:QueueCLI",
             mutates=True,
         ),
         Command(
             path=("queue", "job"),
             help="Edit a queue_jobs entry in desk/config.json; an undeclared kind is created.",
             args=(),
-            handler="deskops.queue:QueueCLI",
+            handler="deskops.runtime.queue:QueueCLI",
             mutates=True,
             subcommand_dest="queue_job_command",
         ),
@@ -886,21 +886,21 @@ Examples:
                 A("value", help='JSON value (e.g. \'[3]\', 600, \'["sh", "-c", "x"]\'); anything else is a string'),
                 ROOT_ARG,
             ),
-            handler="deskops.queue:QueueCLI",
+            handler="deskops.runtime.queue:QueueCLI",
             mutates=True,
         ),
         Command(
             path=("queue", "list"),
             help="List queued jobs grouped by state.",
             args=(ROOT_ARG, OUTPUT_FORMAT_ARG),
-            handler="deskops.queue:QueueCLI",
+            handler="deskops.runtime.queue:QueueCLI",
             mutates=False,
         ),
         Command(
             path=("dispatch",),
             help="Launch and reap the executor and tester of one task (scion or paseo).",
             args=(),
-            handler="deskops.dispatch:DispatchCLI",
+            handler="deskops.runtime.dispatch:DispatchCLI",
             mutates=True,
             epilog="""
 Examples:
@@ -924,14 +924,14 @@ Examples:
                 ),
                 ROOT_ARG,
             ),
-            handler="deskops.dispatch:DispatchCLI",
+            handler="deskops.runtime.dispatch:DispatchCLI",
             mutates=True,
         ),
         Command(
             path=("dispatch", "reap"),
             help="Stop and delete the finished agents of a task.",
             args=(A("--task", required=True, help="Task id"), ROOT_ARG),
-            handler="deskops.dispatch:DispatchCLI",
+            handler="deskops.runtime.dispatch:DispatchCLI",
             mutates=True,
         ),
         Command(
@@ -1055,7 +1055,7 @@ named in the receipt. Suitable as a local pre-commit hook:
                 A("--dry-run", action="store_true", help="Run every gate but print the pushes instead of running them"),
                 ROOT_ARG,
             ),
-            handler="deskops.integrate:IntegrateCLI",
+            handler="deskops.runtime.integrate:IntegrateCLI",
             mutates=True,
             epilog="""
 Examples:

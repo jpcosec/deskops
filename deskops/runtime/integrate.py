@@ -28,7 +28,7 @@ import yaml
 from deskops.core.config import DeskConfig, IntegrateConfig
 from deskops.core.errors import UsageError
 from deskops.core.models.task_lifecycle import CLOSEOUT_STATES
-from deskops.queue import _read_job, queue_dir, wait_reason
+from deskops.runtime.queue import _read_job, queue_dir, wait_reason
 
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 DESK_ONLY_PREFIXES = ("desk/", ".sldb/", "runs/")
@@ -396,7 +396,7 @@ def integrate(root: Path, task_id: str, dry_run: bool, phase_id: str | None = No
         label = task_id
         task_ids = [task_id]
         if cfg.mode == "pr":
-            from deskops.dispatch import pr_task_root
+            from deskops.runtime.dispatch import pr_task_root
 
             repo = pr_task_root(root, task_id)  # task/<id> lives in its own worktree, not in the main checkout
             if repo != root:
@@ -651,7 +651,7 @@ def _open_pr(
     dry_run: bool,
 ) -> None:
     """pr mode: push the tip as ``task/<id>`` and open the PR to ``cfg.branch`` unless one is open already."""
-    from deskops.dispatch import task_branch
+    from deskops.runtime.dispatch import task_branch
 
     head = task_branch(task_id)
     title = _task_title(root, tip, task_id)

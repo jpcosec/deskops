@@ -17,7 +17,7 @@ def _task_root(args: Any) -> Path:
     The closeout of a pr-mode task travels inside its PR, so it is verified and committed on
     ``task/<id>``, in that branch's own worktree; the main checkout never changes branch.
     """
-    from deskops.dispatch import pr_task_root
+    from deskops.runtime.dispatch import pr_task_root
 
     root = Path(args.root).resolve()
     selector = str(getattr(args, "task", "") or "").strip()

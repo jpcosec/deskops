@@ -506,7 +506,7 @@ def start(root: Path, role: str, task_id: str, *, only_prompt: bool = False) -> 
         print(f"prompt {prompt_path}")
         return 0
 
-    from deskops.queue import wait_reason
+    from deskops.runtime.queue import wait_reason
 
     reason = wait_reason(DeskConfig.load(root / "desk"))
     if reason:
@@ -760,7 +760,7 @@ def _clean_scion_pytest_tmp(cfg: DispatchConfig, reaped: set[str]) -> bool:
 
 def _kind_queued(root: Path, task_id: str, kind: str) -> bool:
     """True when a job of ``kind`` for the task is pending or running, whatever the attempt."""
-    from deskops import queue
+    from deskops.runtime import queue
 
     base = queue.queue_dir(root)
     for state in ("pending", "running"):
@@ -789,7 +789,7 @@ def _delivered(root: Path, task_id: str, role: str, name: str) -> int:
     if "dispatch-reap" in DeskConfig.load(root / "desk").queue_jobs and not _kind_queued(
         root, task_id, "dispatch-reap"
     ):
-        from deskops import queue
+        from deskops.runtime import queue
 
         queue.enqueue(root, "dispatch-reap", task_id, None)
         print("encolado: dispatch-reap")
@@ -967,7 +967,7 @@ def reap(root: Path, task_id: str) -> int:  # noqa: C901  funcion legada complej
         and "dispatch-tester" in DeskConfig.load(root / "desk").queue_jobs
         and not _tester_queued(root, task_id)
     ):
-        from deskops import queue
+        from deskops.runtime import queue
 
         queue.enqueue(root, "dispatch-tester", task_id, "reap")
         print("encolado: dispatch-tester")
