@@ -36,9 +36,7 @@ def test_una_tarea_avanza_por_sus_aristas_y_la_regla_rechaza_el_salto_a_cierre(d
     # nodo de entrada, así que no se toma y el archivo no cambia.
     start_node = _current_node(root, task_id)
     before = task_path.read_bytes()
-    rejected = lifecycle.take(
-        root, document, start_node, "active", relation="task_completes", dry_run=True
-    )
+    rejected = lifecycle.take(root, document, start_node, "active", relation="task_completes", dry_run=True)
     assert not rejected.progressed
     assert "task_completes" in rejected.message and start_node in rejected.message
     assert task_path.read_bytes() == before

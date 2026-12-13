@@ -14,8 +14,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_init_deja_un_store_que_sldb_stores_check_acepta(git_repo: Path) -> None:
-    from deskops.surfaces.cli.main import main as deskops_main
     from sldb.cli import main as sldb_main
+
+    from deskops.surfaces.cli.main import main as deskops_main
 
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
@@ -24,7 +25,5 @@ def test_init_deja_un_store_que_sldb_stores_check_acepta(git_repo: Path) -> None
     assert (git_repo / ".sldb" / "store.yaml").is_file()
 
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        check = sldb_main(
-            ["stores", "check", "--store", str(git_repo / ".sldb"), "--pythonpath", str(REPO_ROOT)]
-        )
+        check = sldb_main(["stores", "check", "--store", str(git_repo / ".sldb"), "--pythonpath", str(REPO_ROOT)])
     assert check == 0
