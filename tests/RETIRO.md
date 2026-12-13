@@ -40,7 +40,7 @@ registros de revisión), así que sin mudanza previa no se retiran. Sí se mudar
 cobertura intacta los archivos del Board calculado, `tests/test_activation_rules.py`
 (compuertas de activación como RuleDoc, a `tests/ops/`) y, en su grupo,
 
-Conteo: mantener 113, candidato 5,
+Conteo: mantener 113, candidato 4,
 implementacion 5, soporte 6.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -60,7 +60,6 @@ nuevo que lo reemplaza.
 | `tests/test_atom_reference_convention.py` | core, ops | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_atom_tags.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_atoms_create_from_source.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_atoms_merge.py` | surfaces | — | candidato (acceptance `test_atoms_merge_keeps_the_source_as_a_redirect_stub`) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
 | `tests/test_board_portable_references.py` | operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_ci_integration.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_cli.py` | core, ops, surfaces, runtime | `tests/test_message_cli.py` | soporte | mover antes los helpers que importan `tests/test_message_cli.py` |
