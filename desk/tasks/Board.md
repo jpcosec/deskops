@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T00:19:34Z'
+  at: '2026-12-13T00:19:39Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -17,7 +17,6 @@ tasks:
 - desk/tasks/task-suite-de-tests-nueva-por-capa-escenarios-del-nucleo-operacion-con-repos-git-temporales-y-contrato-de.md
 - desk/tasks/task-la-suite-vieja-se-retira-a-medida-que-cada-modulo-se-muda-a-su-capa.md
 - desk/tasks/task-escenarios-del-workflow-escritos-para-fallar-hoy-cerrar-desde-ejecucion-con-tests-rojos-fuera-del-bo.md
-- desk/tasks/task-el-cierre-toma-la-arista-task-completes-desde-el-nodo-real-de-la-tarea.md
 - desk/tasks/task-supersede-resolved-by-y-retire-son-aristas-declaradas-del-ciclo-de-vida.md
 - desk/tasks/task-toda-compuerta-de-cierre-y-de-activacion-es-una-clausula-de-ruledoc-con-severidad-que-declara-el-wor.md
 - desk/tasks/task-un-solo-texto-por-rito-next-actions-y-nombres-de-nodo-salen-del-ritualdoc-y-se-borra-task-lifecycle.md
@@ -94,7 +93,6 @@ _Generated from the task references above._
 - Suite de tests nueva por capa: escenarios del núcleo, operación con repos git temporales y contrato de superficies [draft] - Existe la estructura tests/core, tests/ops y tests/surfaces con sus fixtures y su convención: el núcleo se prueba con escenarios contra las reglas sin subprocesos, la operación contra repos git temporales; tests/surfaces queda con su README y se llena en E2 (CLI y MCP llegan a la misma operación).
 - La suite vieja se retira a medida que cada módulo se muda a su capa [draft] - Cada test de la suite vieja queda reemplazado por uno de la suite nueva que prueba la misma capacidad, o se borra si fijaba implementación; al final tests/ solo tiene la suite nueva.
 - Escenarios del workflow escritos para fallar hoy: cerrar desde ejecución, con tests rojos, fuera del Board, sin tipo, con recibo humano o autoaprobado [draft] - tests/core/test_escenarios.py tiene un escenario por hallazgo del núcleo de diagnostico.md que aserta el comportamiento correcto (el workflow bloquea) y hoy falla: W3 (closeout commit de una tarea en ritual-execution se rechaza), N3 (closeout commit con la validación de la tarea en rojo se rechaza), W4/N10 (una tarea fuera del Board no se activa ni cierra sin compuertas), N1 (una tarea sin task_type no cierra con commit si verify falla) y N9 (review record con engine human no cumple el gate de revisión en frío).
-- El cierre toma la arista task_completes desde el nodo real de la tarea [draft] - closeout commit evalúa la arista task_completes completa (condición y nodo) desde el current_node real, en vez de forzar ritual-closeout; los prompts piden tomar task_hands_to_closeout.
 - supersede, resolved-by y retire son aristas declaradas del ciclo de vida [draft] - Los cierres alternativos son RelationDoc con su condición y efectos y se toman como cualquier arista; ninguno escribe status directo, y resolved-by queda en el rito de cierre.
 - Toda compuerta de cierre y de activación es una cláusula de RuleDoc con severidad que declara el workflow [draft] - Cada compuerta (incluidas _closeout_link_gate, _changed_file_link_evidence, _skill_guard_test_evidence y _generated_artifact_source_finding) es una cláusula de una RuleDoc y el workflow del desk decide si es error, alerta o apagada; el sistema permite exigirla o no.
 - Un solo texto por rito: next_actions y nombres de nodo salen del RitualDoc y se borra task_lifecycle.yaml [draft] - deskops next y los prompts dicen lo que dice el rito; los nombres de nodo y los estados que escriben las aristas coinciden con los ritos; deskops/spec/workflows/task_lifecycle.yaml no existe.
