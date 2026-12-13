@@ -587,7 +587,7 @@ def scion_template_files(  # noqa: C901  funcion legada compleja
     agent_yaml = "\n".join(lines) + "\n"
     system_prompt = (body or f"# {role_name}") + "\n"
     if resolved_mode == "coordinator":
-        agents_md = _render_coordinator_agents_md(
+        agents_md = render_coordinator_agents_md(
             role_name,
             harness,
             task_repo,
@@ -597,7 +597,7 @@ def scion_template_files(  # noqa: C901  funcion legada compleja
             tester_role=tester_role,
         )
     elif resolved_mode == "tester":
-        agents_md = _render_tester_agents_md(role_name, harness, task_repo, runtime_context)
+        agents_md = render_tester_agents_md(role_name, harness, task_repo, runtime_context)
     elif resolved_mode == "specialist":
         agents_md = _render_specialist_agents_md(role_name, harness, task_repo, runtime_context)
     else:
@@ -620,7 +620,7 @@ def _example_roots(task_repo: str | None, context: dict[str, str] | None) -> tup
     return "/workspace", f"/workspace/{repo}", "/workspace/deskops", "<project>"
 
 
-def _render_coordinator_agents_md(
+def render_coordinator_agents_md(
     role_name: str,
     harness: str,
     task_repo: str | None,
@@ -782,7 +782,7 @@ def _render_coordinator_agents_md(
     )
 
 
-def _render_tester_agents_md(
+def render_tester_agents_md(
     role_name: str,
     harness: str,
     task_repo: str | None,
