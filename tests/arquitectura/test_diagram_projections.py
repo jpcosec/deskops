@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DIAGRAMS = ROOT / "docs" / "diagrams" / "codebase"
 COMPONENTS_MD = DIAGRAMS / "sldb-primitives-docs-cli-components.md"
 COMPONENTS_MMD = DIAGRAMS / "sldb-primitives-docs-cli-components.mmd"

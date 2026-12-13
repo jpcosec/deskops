@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 MANUAL = REPO_ROOT / "docs" / "operator-manual.md"
 RUNNABLE_BLOCK = re.compile(
     r"^```bash runnable[ \t]*\n(.*?)^```[ \t]*$",
