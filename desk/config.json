@@ -58,11 +58,9 @@
     },
     "integrate": {
       "run": [
-        "deskops",
-        "integrate",
-        "--task-from-env",
-        "--root",
-        "."
+        "sh",
+        "-c",
+        "if [ -n \"$DESKOPS_PHASE_ID\" ]; then deskops integrate --phase \"$DESKOPS_PHASE_ID\" --root .; else deskops integrate --task-from-env --root .; fi"
       ],
       "timeout": 7200
     }

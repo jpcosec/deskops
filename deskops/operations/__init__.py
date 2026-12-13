@@ -411,7 +411,7 @@ class DeskopsOperations:
         return self.atoms.merge_atom(selector, into_selector=into_selector, force=force)
 
     # ---------------------------------------------------------------- queue
-    def queue_add(self, kind: str, task_id: str | None, transition: str | None) -> str:
+    def queue_add(self, kind: str, task_id: str | None, transition: str | None) -> str | None:
         from deskops.runtime.queue import enqueue
 
         return enqueue(self.root, kind, task_id, transition)

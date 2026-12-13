@@ -720,7 +720,14 @@ deskops queue list --root . --format json
 
 - `queue add` takes `--task` and `--transition` from `DESKOPS_TASK_ID` and
   `DESKOPS_TRANSITION` when they are not given (the variables post-hooks
-  receive). An undeclared kind, or a missing task id, exits 2.
+  receive). An undeclared kind, or a missing task id, exits 2. For
+  `integrate`, a task that belongs to a Board phase enqueues nothing while
+  other tasks of the phase are still open (it says so and exits 0); when the
+  last one closes it enqueues a single job carrying `phase_id` (and
+  `DESKOPS_PHASE_ID` for the job command), never a second one while another
+  already covers the phase. A task in no phase enqueues its integrate as
+  before, so the declared `integrate` job should branch on
+  `DESKOPS_PHASE_ID` as in the `integrate` example below.
 - `queue run` takes an exclusive lock on `runs/queue/run.lock`; if another
   `queue run` holds it, it prints `ocupado: otro queue run en curso` and exits 0.
   It then fails jobs left in `running` by a dead run (`interrupted: true`),
@@ -894,7 +901,14 @@ exits 2 with `falta el campo integrate en desk/config.json`):
     "push_env": {"GIT_SSH_COMMAND": "ssh -i /abs/path/key"}
   },
   "queue_jobs": {
-    "integrate": {"run": ["deskops", "integrate", "--task-from-env", "--root", "."], "timeout": 7200}
+    "integrate": {
+      "run": [
+        "sh",
+        "-c",
+        "if [ -n \"$DESKOPS_PHASE_ID\" ]; then deskops integrate --phase \"$DESKOPS_PHASE_ID\" --root .; else deskops integrate --task-from-env --root .; fi"
+      ],
+      "timeout": 7200
+    }
   }
 }
 ```

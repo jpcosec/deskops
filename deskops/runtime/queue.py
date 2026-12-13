@@ -19,8 +19,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from deskops.core.config import DeskConfig
 from deskops.core.errors import UsageError
+from deskops.core.models.task_lifecycle import TERMINAL_STATUSES
 
 STATES = ("pending", "running", "done", "failed")
 LOCK_NAME = "run.lock"
@@ -49,7 +52,81 @@ def _read_job(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def enqueue(root: Path, kind: str, task_id: str | None, transition: str | None) -> str:
+def _frontmatter(path: Path) -> dict[str, Any]:
+    try:
+        parts = path.read_text(encoding="utf-8").split("---", 2)
+    except OSError:
+        return {}
+    if len(parts) < 3:
+        return {}
+    try:
+        data = yaml.safe_load(parts[1])
+    except yaml.YAMLError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _phase_task_id(ref: Any) -> str:
+    """Task id of a Board phase entry: a plain id, a ``desk/tasks/<id>.md`` path or a dict naming either."""
+    if isinstance(ref, dict):
+        ref = ref.get("id") or ref.get("path") or ""
+    text = str(ref).strip()
+    if text.endswith(".md"):
+        text = text[: -len(".md")]
+    return text.rsplit("/", 1)[-1]
+
+
+def _board_phase(root: Path, task_id: str) -> tuple[str, list[str]] | None:
+    """(phase id, task ids) of the Board phase containing ``task_id``, or None when it belongs to none."""
+    phases = _frontmatter(root / "desk" / "tasks" / "Board.md").get("phases") or []
+    for phase in phases if isinstance(phases, list) else []:
+        if not isinstance(phase, dict):
+            continue
+        task_ids = [tid for tid in (_phase_task_id(ref) for ref in phase.get("tasks") or []) if tid]
+        if task_id in task_ids:
+            return str(phase.get("id") or ""), task_ids
+    return None
+
+
+def _open_phase_tasks(root: Path, task_ids: list[str], closing_task_id: str) -> list[str]:
+    """Phase tasks still open besides the one closing.
+
+    A closed task is gone from ``desk/tasks`` (the closeout removed it) and one that is still
+    on disk in a terminal status is closed too; anything else on disk is open.
+    """
+    open_ids = []
+    for task_id in task_ids:
+        if task_id == closing_task_id:
+            continue
+        path = root / "desk" / "tasks" / f"{task_id}.md"
+        if not path.is_file() or str(_frontmatter(path).get("status") or "") in TERMINAL_STATUSES:
+            continue
+        open_ids.append(task_id)
+    return open_ids
+
+
+def _pending_integrate(root: Path, phase_id: str, task_id: str) -> str | None:
+    """Id of a pending or running integrate job already covering this phase (or this task), if any."""
+    queue = queue_dir(root)
+    for state in ("pending", "running"):
+        for path in _jobs(queue, state):
+            try:
+                job = _read_job(path)
+            except (OSError, ValueError):
+                continue
+            if job.get("kind") == "integrate" and (job.get("phase_id") == phase_id or job.get("task_id") == task_id):
+                return str(job.get("id") or path.stem)
+    return None
+
+
+def enqueue(root: Path, kind: str, task_id: str | None, transition: str | None) -> str | None:
+    """Enqueue a job and return its id.
+
+    An ``integrate`` job for a task that belongs to a Board phase is a phase job: while other
+    tasks of the phase are still open nothing is enqueued (``None`` is returned and said aloud),
+    and once the last one closes a single job carrying ``phase_id`` is enqueued, never a second
+    one while another already covers the phase. A task in no phase enqueues its integrate as before.
+    """
     config = _load_config(root)
     if kind not in config.queue_jobs:
         declared = ", ".join(sorted(config.queue_jobs)) or "(none)"
@@ -61,6 +138,18 @@ def enqueue(root: Path, kind: str, task_id: str | None, transition: str | None) 
 
     queue = queue_dir(root)
     _ensure_dirs(queue)
+    phase_id = ""
+    if kind == "integrate":
+        found = _board_phase(root, task_id)
+        if found is not None and found[0]:
+            phase_id, phase_tasks = found
+            open_tasks = _open_phase_tasks(root, phase_tasks, task_id)
+            if open_tasks:
+                print(f"no encolado: integrate de la fase {phase_id}: quedan abiertas {', '.join(open_tasks)}")
+                return None
+            existing = _pending_integrate(root, phase_id, task_id)
+            if existing is not None:
+                return existing
     now = datetime.now(UTC).replace(microsecond=0)
     while True:
         job_id = f"{now.strftime('%Y%m%dT%H%M%SZ')}-{kind}-{task_id}"
@@ -72,16 +161,16 @@ def enqueue(root: Path, kind: str, task_id: str | None, transition: str | None) 
             continue
         os.close(fd)
         break
-    _write_job(
-        path,
-        {
-            "id": job_id,
-            "kind": kind,
-            "task_id": task_id,
-            "transition": transition,
-            "enqueued_at": now.isoformat().replace("+00:00", "Z"),
-        },
-    )
+    job = {
+        "id": job_id,
+        "kind": kind,
+        "task_id": task_id,
+        "transition": transition,
+    }
+    if phase_id:
+        job["phase_id"] = phase_id
+    job["enqueued_at"] = now.isoformat().replace("+00:00", "Z")
+    _write_job(path, job)
     return job_id
 
 
@@ -168,6 +257,7 @@ def _execute(root: Path, queue: Path, config: DeskConfig, path: Path, notify: No
             DESKOPS_TRANSITION=job.get("transition", ""),
             DESKOPS_JOB_ID=job["id"],
             DESKOPS_JOB_KIND=job["kind"],
+            DESKOPS_PHASE_ID=str(job.get("phase_id") or ""),
         )
         with log_path.open("wb") as log:
             try:

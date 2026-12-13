@@ -59,7 +59,9 @@ class QueueCLI:
         operations = DeskopsOperations(root)
         cmd = args.queue_command
         if cmd == "add":
-            print(operations.queue_add(args.kind, args.task, args.transition))
+            job_id = operations.queue_add(args.kind, args.task, args.transition)
+            if job_id is not None:  # None: nothing enqueued, and enqueue already said why
+                print(job_id)
             return 0
         if cmd == "run":
             return operations.queue_run(bool(args.all), notify_failure=_notify_failure)
