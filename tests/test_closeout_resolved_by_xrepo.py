@@ -213,7 +213,9 @@ def test_resolved_by_closes_with_a_commit_and_a_test_of_another_registered_repo(
     tests = _git(desk, "log", "-1", "--format=%(trailers:key=Closeout-Test,valueonly)").splitlines()
     assert tests == [test]
     assert not (desk / "desk" / "tasks" / "task-x.md").exists()
-    assert "desk/tasks/task-x.md" not in (desk / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
+    from deskops.core.doc_access import board_task_refs
+
+    assert "desk/tasks/task-x.md" not in board_task_refs(desk)
     entry = json.loads((desk / "runs" / "subagents" / "index.jsonl").read_text(encoding="utf-8").splitlines()[-1])
     assert entry["mode"] == "resolved-by"
     assert _git(desk, "status", "--porcelain") == ""

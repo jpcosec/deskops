@@ -85,36 +85,28 @@ def test_create_task_bundle_writes_only_the_task(tmp_path: Path) -> None:
     assert not (tmp_path / "desk" / "primitives").exists()
 
 
-def test_create_task_bundle_restores_board_when_append_fails(
-    lifecycle_desk: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_create_task_bundle_never_touches_the_board(lifecycle_desk: Path) -> None:
+    """No append to roll back: creating a task writes only its TaskDoc; the Board is computed."""
     tmp_path = lifecycle_desk
     operations = DeskopsOperations(tmp_path)
     operations.ensure_workspace()
     board_path = tmp_path / "desk" / "tasks" / "Board.md"
     original_board_text = board_path.read_text(encoding="utf-8")
-    original_append = operations.tasks._append_task_to_board
 
-    def fail_after_append(task_id: str) -> None:
-        original_append(task_id)
-        raise RuntimeError("board append failed")
+    assert not hasattr(operations.tasks, "_append_task_to_board")
+    bundle = operations.create_task_bundle(
+        {
+            "title": "Rollback board",
+            "goal": "Prove board rollback.",
+            "scope": "Board mutation.",
+            "implementation_path": "deskops/operations.py",
+            "done_when": "Board is restored.",
+        }
+    )
 
-    monkeypatch.setattr(operations.tasks, "_append_task_to_board", fail_after_append)
-
-    with pytest.raises(RuntimeError, match="board append failed"):
-        operations.create_task_bundle(
-            {
-                "title": "Rollback board",
-                "goal": "Prove board rollback.",
-                "scope": "Board mutation.",
-                "implementation_path": "deskops/operations.py",
-                "done_when": "Board is restored.",
-            }
-        )
-
+    assert bundle.task_path.is_file()
     assert board_path.read_text(encoding="utf-8") == original_board_text
-    assert not list((tmp_path / "desk" / "tasks").glob("task-rollback-board.md"))
-    assert not list((tmp_path / "desk").rglob("*task-rollback-board*.md"))
+    assert "desk/tasks/task-rollback-board.md" in doc_access.board_task_refs(tmp_path)
 
 
 def _pill_graduation_condition() -> str:

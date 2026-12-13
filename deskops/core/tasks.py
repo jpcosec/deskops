@@ -93,7 +93,7 @@ class TasksService:
 
     # ---------------------------------------------------------------- create
     def create_task_bundle(self, raw_payload: dict[str, Any]) -> TaskBundle:
-        """Write one task and route it on the Board. Its lifecycle is the desk's graph
+        """Write one task; it routes on the computed Board by existing in desk/tasks/. Its lifecycle is the desk's graph
         (deskops/lifecycle.py), so nothing else is written per task."""
         self._ops.ensure_workspace()
         # A task's closeout evidence is declared by its type, not written into the task. The
@@ -109,18 +109,7 @@ class TasksService:
 
         with doc_access.desk_transaction(self.root, defer_reindex=True):
             doc_access.create_doc(self.root, task_path, type_model, compiled.task_payload, task_id)
-            self._append_task_to_board(task_id)
         return TaskBundle(task_id=task_id, task_path=task_path)
-
-    def _append_task_to_board(self, task_id: str) -> None:
-        board_path = self.desk_root / "tasks" / "Board.md"
-        board_payload = doc_access.read_doc(board_path, BoardDoc)
-        task_ref = f"desk/tasks/{task_id}.md"
-        tasks = list(board_payload.get("tasks") or [])
-        if task_ref not in tasks:
-            tasks.append(task_ref)
-            board_payload["tasks"] = tasks
-            doc_access.write_doc(self.root, board_path, BoardDoc, board_payload)
 
     def bind_pill_to_task(self, task_selector: str, pill_selector: str) -> tuple[doc_access.DocumentRecord, str, bool]:
         self._ops.ensure_workspace()

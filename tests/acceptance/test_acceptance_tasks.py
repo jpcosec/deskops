@@ -39,12 +39,15 @@ def _advance_to_closeout(desk: Desk, task_id: str, env_extra: dict[str, str] | N
 
 # ------------------------------------------------------------------ tareas
 def test_add_task_creates_the_bundle_on_the_board(desk: Desk) -> None:
+    board_before = desk.text("desk/tasks/Board.md")
     task_id = desk.add_task("Fix thing", references=[URL])
 
     path = desk.root / "desk" / "tasks" / f"{task_id}.md"
     assert path.is_file()
     assert f"id: {task_id}" in desk.text(f"desk/tasks/{task_id}.md")
-    assert task_id in desk.text("desk/tasks/Board.md")
+    # On the computed board: Board.md is not rewritten, the view lists the task.
+    assert desk.text("desk/tasks/Board.md") == board_before
+    assert task_id in desk.run("view", "board", "--format", "json").stdout
     doc = desk.find_doc(task_id)
     assert doc["path"] == f"desk/tasks/{task_id}.md"
 
@@ -148,7 +151,7 @@ def test_closeout_commit_closes_with_a_trailers_commit(desk: Desk, fake_pi_env: 
     assert f"closeout: {task_id}" in message
     assert f"Task-Id: {task_id}" in message
     assert "Closeout-Mode: manual" in message
-    assert task_id not in desk.text("desk/tasks/Board.md")
+    assert task_id not in desk.run("view", "board", "--format", "json").stdout
 
 
 # ------------------------------------------------------------------ closeout supersede
@@ -248,7 +251,7 @@ def test_closeout_retire_removes_a_legacy_task(desk: Desk) -> None:
     )
 
     assert not (desk.root / "desk" / "tasks" / "task-legacy-thing.md").exists()
-    assert "task-legacy-thing" not in desk.text("desk/tasks/Board.md")
+    assert "task-legacy-thing" not in desk.run("view", "board", "--format", "json").stdout
     message = desk.git("log", "-1", "--format=%B")
     assert "Closeout-Mode: legacy-resolved" in message
     assert f"Closeout-Ref: {ref}" in message

@@ -119,8 +119,9 @@ def test_task_lifecycle_runs_from_intake_to_closeout_via_real_cli(tmp_path: Path
     assert "desk/drawer/tasks/task-lifecycle-e2e.md" in active_task.read_text(encoding="utf-8")
     assert drawer_task.exists(), "the drawer candidate is kept for manual cleanup"
 
-    board_text = (root / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
-    assert "desk/tasks/task-lifecycle-e2e.md" in board_text
+    from deskops.core.doc_access import board_task_refs
+
+    assert "desk/tasks/task-lifecycle-e2e.md" in board_task_refs(root)
 
     accept_receipts(root, "task-lifecycle-e2e")
     first_advance = _cli(root, "advance", "task", "task-lifecycle-e2e", "--root", str(root))
@@ -195,15 +196,14 @@ def test_task_lifecycle_runs_from_intake_to_closeout_via_real_cli(tmp_path: Path
 
     assert not active_task.exists()
 
-    final_board_text = (root / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
-    assert "desk/tasks/task-lifecycle-e2e.md" not in final_board_text
+    assert "desk/tasks/task-lifecycle-e2e.md" not in board_task_refs(root)
 
     closing_message = _git(root, "log", "-1", "--format=%B")
     assert "closeout: task-lifecycle-e2e" in closing_message
     assert "Task-Id: task-lifecycle-e2e" in closing_message
 
     committed_files = _git(root, "show", "--name-only", "--format=", "HEAD").split()
-    assert "desk/tasks/Board.md" in committed_files
+    assert "desk/tasks/Board.md" not in committed_files
     assert "desk/atoms/atom-lifecycle-cli-end-to-end-evidence.md" in committed_files
     assert "tests/test_lifecycle_smoke.py" in committed_files
 
@@ -389,7 +389,7 @@ def test_auto_commit_task_closure_commits_only_its_own_paths(tmp_path: Path) -> 
     assert "unrelated.txt" in staged, "unrelated staged work must stay staged"
     committed = _git(root, "show", "--name-only", "--format=", "HEAD").split()
     assert "unrelated.txt" not in committed, "unrelated staged work must stay out of the closeout"
-    assert "desk/tasks/Board.md" in committed
+    assert "desk/tasks/Board.md" not in committed
     assert atom in committed
     assert test_file in committed
     status = _git(root, "show", "--name-status", "--format=", "HEAD")
@@ -480,14 +480,14 @@ def test_auto_commit_task_closure_commits_only_its_own_paths(tmp_path: Path) -> 
     assert "unrelated-amend.txt" in staged
     committed = _git(root, "show", "--name-only", "--format=", "HEAD").split()
     assert "unrelated-amend.txt" not in committed
-    assert "desk/tasks/Board.md" in committed
+    assert "desk/tasks/Board.md" not in committed
     assert amend_atom in committed
     assert amend_test in committed
     status = _git(root, "show", "--name-status", "--format=", "HEAD")
     assert "D\tdesk/tasks/task-pathspec-amend.md" in status
 
 
-def test_auto_commit_task_closure_failure_path_keeps_bundle(tmp_path: Path) -> None:
+def test_auto_commit_task_closure_failure_path_keeps_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A closeout that cannot commit must leave the desk exactly as it found it."""
     root = _make_repo(tmp_path)
 
@@ -519,6 +519,9 @@ def test_auto_commit_task_closure_failure_path_keeps_bundle(tmp_path: Path) -> N
     pre_commit.chmod(0o755)
 
     operations = DeskopsOperations(root)
+    # The task routes by computation (its file is in desk/tasks/), so the gates run first;
+    # stub them out to reach the commit this test wants to fail.
+    monkeypatch.setattr(operations.closure, "_gate_outcome", lambda task_id: None)
     with pytest.raises(RuntimeError):
         operations.closure.close_manual(task_id, reason="closing without a run")
 

@@ -1100,13 +1100,27 @@ def edit_artifact_field(root: Path, subject: str, selector: str, field: str, raw
     )
     with desk_transaction(root):
         write_doc(root, path, model, payload)
-        if subject == "task" and field_name in _BOARD_TASK_FIELDS:
-            refresh_board(root)
     return DocumentRecord(kind=kind, doc_id=str(payload.get("id", path.stem)), path=path)
 
 
-# Fields of a task the Board's `task_summaries` composition renders (BoardDoc.__compositions__).
-_BOARD_TASK_FIELDS = frozenset({"title", "status", "goal"})
+def _legacy_board_task_paths(root: Path, tasks_dir: Path, board: Path) -> list[Path]:
+    """Task files named by the legacy `BoardDoc.tasks`, in its order; missing names drop out."""
+    if not board.is_file():
+        return []
+    try:
+        legacy = read_doc(board, BoardDoc).get("tasks") or []
+    except Exception:
+        return []
+    paths: list[Path] = []
+    for ref in legacy:
+        text = str(ref)
+        candidates = [root / text, tasks_dir / Path(text).name]
+        if not text.endswith(".md"):
+            candidates.append(tasks_dir / f"{Path(text).name}.md")
+        first = next((candidate for candidate in candidates if candidate.is_file()), None)
+        if first is not None:
+            paths.append(first)
+    return paths
 
 
 def board_task_refs(root: Path, board_path: Path | None = None) -> list[str]:
@@ -1135,34 +1149,12 @@ def board_task_refs(root: Path, board_path: Path | None = None) -> list[str]:
             refs.append(resolved.as_posix())
 
     board = board_path or (tasks_dir / "Board.md")
-    if board.is_file():
-        try:
-            legacy = read_doc(board, BoardDoc).get("tasks") or []
-        except Exception:
-            legacy = []
-        for ref in legacy:
-            text = str(ref)
-            candidates = [root / text, tasks_dir / Path(text).name]
-            if not text.endswith(".md"):
-                candidates.append(tasks_dir / f"{Path(text).name}.md")
-            for candidate in candidates:
-                if candidate.is_file():
-                    _add(candidate)
-                    break
+    for path in _legacy_board_task_paths(root, tasks_dir, board):
+        _add(path)
     if tasks_dir.is_dir():
         for path in sorted(tasks_dir.glob("task-*.md")):
             _add(path)
     return refs
-
-
-def refresh_board(root: Path) -> None:
-    """Save the Board again the way `add task` saves it, so sldb re-renders its composed
-    Task Details after a task's title, status or goal changed."""
-    from deskops.core.models import BoardDoc
-
-    board_path = desk_root(root) / "tasks" / "Board.md"
-    if board_path.exists():
-        write_doc(root, board_path, BoardDoc, read_doc(board_path, BoardDoc))
 
 
 # ---------------------------------------------------------------- registry

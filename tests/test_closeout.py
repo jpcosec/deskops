@@ -766,6 +766,13 @@ Closed.
     )
 
 
+def _assert_unrouted(root: Path, task_id: str) -> None:
+    """The closed task left the computed board (its file is gone); Board.md is not rewritten."""
+    from deskops.core import doc_access
+
+    assert f"desk/tasks/{task_id}.md" not in doc_access.board_task_refs(root)
+
+
 def _commit_task_on_board(root: Path, task_id: str = "task-x") -> None:
     _write_lifecycle_task(root, task_id)
     _write_board(root, task_id)
@@ -796,7 +803,7 @@ def test_closeout_supersede_closes_a_task_with_a_reason_and_commit_ref(
     assert _git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "superseded"
 
     assert not (root / "desk" / "tasks" / "task-x.md").exists()
-    assert "desk/tasks/task-x.md" not in (root / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
+    _assert_unrouted(root, "task-x")
     assert _git(root, "status", "--porcelain") == ""
 
     entry = json.loads((root / "runs" / "subagents" / "index.jsonl").read_text(encoding="utf-8").splitlines()[-1])
@@ -810,7 +817,6 @@ def test_closeout_supersede_closes_a_task_with_a_reason_and_commit_ref(
     }
     assert _git(root, "log", "-1", "--format=%H", "--grep", "Task-Id: task-x") == _git(root, "rev-parse", "HEAD")
     assert sorted(_git(root, "show", "--name-only", "--format=", "HEAD").splitlines()) == [
-        "desk/tasks/Board.md",
         "desk/tasks/task-x.md",
         "runs/subagents/index.jsonl",
     ]
@@ -836,6 +842,7 @@ def test_closeout_supersede_closes_two_tasks_in_one_commit(tmp_path: Path, capsy
     _git(root, "commit", "-q", "-m", "add tasks, board and a receipt")
     before = _git(root, "rev-parse", "HEAD")
     ref = before
+    board_before_bytes = board.read_bytes()
 
     rc = main(
         [
@@ -867,8 +874,9 @@ def test_closeout_supersede_closes_two_tasks_in_one_commit(tmp_path: Path, capsy
     assert "Reviews-Path: desk/reviews/task-x" in message
     assert not (root / "desk" / "tasks" / "task-x.md").exists()
     assert not (root / "desk" / "tasks" / "task-y.md").exists()
-    board_text = board.read_text(encoding="utf-8")
-    assert "task-x.md" not in board_text and "task-y.md" not in board_text
+    _assert_unrouted(root, "task-x")
+    _assert_unrouted(root, "task-y")
+    assert board.read_bytes() == board_before_bytes
     assert _git(root, "status", "--porcelain") == ""
     entries = [
         json.loads(line)
@@ -912,10 +920,9 @@ def test_closeout_supersede_closes_a_task_whose_lifecycle_the_model_rejects(
     assert "Closeout-Reason: The owner replaced it" in message
     assert f"Closeout-Ref: {ref}" in message
     assert not path.exists()
-    assert "desk/tasks/task-x.md" not in (root / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
+    _assert_unrouted(root, "task-x")
     assert _git(root, "status", "--porcelain") == ""
     assert sorted(_git(root, "show", "--name-only", "--format=", "HEAD").splitlines()) == [
-        "desk/tasks/Board.md",
         "desk/tasks/task-x.md",
         "runs/subagents/index.jsonl",
     ]
@@ -1077,7 +1084,7 @@ def test_closeout_defer_moves_a_task_to_the_drawer_and_cleans_its_macro(
         "task-micro-step-one"
         not in _frontmatter_of(root / "desk" / "tasks" / "task-macro-plan-umbrella.md")["depends_on"]
     )
-    assert "desk/tasks/task-micro-step-one.md" not in (root / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
+    _assert_unrouted(root, "task-micro-step-one")
     assert "desk/drawer/tasks/task-micro-step-one.md" in _git(root, "ls-files")
     assert _git(root, "status", "--porcelain") == ""
     entry = json.loads((root / "runs" / "subagents" / "index.jsonl").read_text(encoding="utf-8").splitlines()[-1])
@@ -1256,7 +1263,7 @@ def test_closeout_retire_removes_a_legacy_resolved_task(
 
     assert not (root / "desk" / "tasks" / "task-x.md").exists()
     assert f"status: {status}" in before
-    assert "desk/tasks/task-x.md" not in (root / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
+    _assert_unrouted(root, "task-x")
     assert _git(root, "status", "--porcelain") == ""
 
     entry = json.loads((root / "runs" / "subagents" / "index.jsonl").read_text(encoding="utf-8").splitlines()[-1])
@@ -1270,7 +1277,6 @@ def test_closeout_retire_removes_a_legacy_resolved_task(
     }
     assert _git(root, "log", "-1", "--format=%H", "--grep", "Task-Id: task-x") == _git(root, "rev-parse", "HEAD")
     assert sorted(_git(root, "show", "--name-only", "--format=", "HEAD").splitlines()) == [
-        "desk/tasks/Board.md",
         "desk/tasks/task-x.md",
         "runs/subagents/index.jsonl",
     ]
@@ -1309,7 +1315,7 @@ def test_closeout_retire_removes_a_pre_cc31_task_the_model_rejects(
     assert "Task-Id: task-x" in message
     assert "Closeout-Mode: legacy-resolved" in message
     assert not (root / "desk" / "tasks" / "task-x.md").exists()
-    assert "desk/tasks/task-x.md" not in (root / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
+    _assert_unrouted(root, "task-x")
     assert _git(root, "status", "--porcelain") == ""
 
 
@@ -1879,7 +1885,7 @@ def test_closeout_commit_without_paths_commits_the_task_and_the_board(
     assert "Nothing staged" not in out
     changed = _git(root, "show", "--name-only", "--format=", "HEAD").split()
     assert f"desk/tasks/{task_id}.md" in changed
-    assert "desk/tasks/Board.md" in changed
+    assert "desk/tasks/Board.md" not in changed  # el cierre no reescribe el Board
 
 
 def test_closeout_commit_without_paths_and_nothing_to_stage_lists_modified_paths(

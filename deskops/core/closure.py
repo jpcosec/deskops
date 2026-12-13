@@ -34,7 +34,7 @@ from deskops.core.constants import SKILL_TREE_PREFIXES
 from deskops.core.drawer import DrawerService
 from deskops.core.effects import ProcessResult
 from deskops.core.identity import load_ecosystem_registry, load_repository_registry
-from deskops.core.models import BoardDoc, TaskDoc
+from deskops.core.models import TaskDoc
 from deskops.core.models.task_types import (
     LEGACY_TASK_TYPE_MAP,
     TASK_TYPE_MODELS,
@@ -450,7 +450,6 @@ class ClosureService:
                 return refusal
             warning = warning or task_warning
         board_path = self.desk_root / "tasks" / "Board.md"
-        board_before = board_path.read_text(encoding="utf-8") if board_path.exists() else None
         sldb_before = self._sldb_snapshot()
         for path in paths or []:
             self._git_text("add", "-A", "--", path, check=False)
@@ -469,23 +468,7 @@ class ClosureService:
             for task_path, task_rel in zip(task_paths, task_rels, strict=False):
                 self._record_uncommitted_task(task_path.stem, task_path, task_rel)
             with doc_access.desk_transaction(self.root):
-                routed_any = board_before is not None and any(
-                    self._board_routes(board_path, stem, task_path)
-                    for stem, task_path in zip(stems, task_paths, strict=False)
-                )
-                if routed_any:
-                    board_payload = doc_access.read_doc(board_path, BoardDoc)
-                    unwanted = {
-                        ref
-                        for stem, rel in zip(stems, task_rels, strict=False)
-                        for ref in (stem, rel, f"desk/tasks/{stem}", f"desk/tasks/{stem}.md")
-                    }
-                    board_payload["tasks"] = [
-                        str(item) for item in board_payload.get("tasks") or [] if str(item) not in unwanted
-                    ]
-                    doc_access.write_doc(self.root, board_path, BoardDoc, board_payload)
-                    self._git_text("add", "--", "desk/tasks/Board.md", check=False)
-                    add_commit_path("desk/tasks/Board.md")
+                # No Board write: a superseded task leaves the computed board when its file does.
                 for task_path in task_paths:
                     taken = self._take_closing_edge(task_path, SUPERSEDED_EDGE)
                     if taken is not None and not taken.progressed:
@@ -550,8 +533,6 @@ class ClosureService:
             for path, saved in originals.items():
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(saved)
-            if board_before is not None:
-                board_path.write_text(board_before, encoding="utf-8")
             raise
         for task_rel in task_rels:
             alert_dangling(task_rel, dangling_by_rel.get(task_rel, []))
@@ -1211,8 +1192,7 @@ class ClosureService:
         task_path = task_path or self._task_path(task_id)
         task_rel = self._relative(task_path)
         board_path = self.desk_root / "tasks" / "Board.md"
-        board_before = board_path.read_text(encoding="utf-8") if board_path.exists() else None
-        routed = self._board_routes(board_path, task_id, task_path) if board_before is not None else False
+        routed = self._board_routes(board_path, task_id, task_path)
 
         # W4/N10: the gate is not board-routing's to skip -- it runs for every tracked
         # task (and, as before, for a routed one, whose untracked state the gate names).
@@ -1243,7 +1223,8 @@ class ClosureService:
             self._cited_commit_evidence(task_id, task_path) if task_bytes is not None else ([], set())
         )
         paths_to_remove: list[Path] = []
-        # The close deletes the task and unroutes it from the Board; what else names it is left as it is and reported.
+        # The close deletes the task, which unroutes it from the computed Board; what else
+        # names it is left as it is and reported.
         dangling = (
             dangling_referrers(self.root, task_path, excluded=(board_path,) if routed else ())
             if task_bytes is not None
@@ -1263,17 +1244,7 @@ class ClosureService:
                 self._record_uncommitted_task(task_id, task_path, task_rel)
 
             with doc_access.desk_transaction(self.root) as tx:
-                if routed and board_before is not None:
-                    board_payload = doc_access.read_doc(board_path, BoardDoc)
-                    references = [
-                        str(item)
-                        for item in board_payload.get("tasks") or []
-                        if not self._board_reference_matches(str(item), task_id, task_rel)
-                    ]
-                    board_payload["tasks"] = references
-                    doc_access.write_doc(self.root, board_path, BoardDoc, board_payload)
-                    self._git_text("add", "--", "desk/tasks/Board.md", check=False)
-                    add_commit_path("desk/tasks/Board.md")
+                # No Board write: the deleted task file is what unroutes it from the computed board.
 
                 if deferred_to is not None and task_bytes is not None:
                     # Before untracking: drop the depends_on field references to the moved
@@ -1435,8 +1406,6 @@ class ClosureService:
             if task_bytes is not None:
                 task_path.parent.mkdir(parents=True, exist_ok=True)
                 task_path.write_bytes(task_bytes)
-            if board_before is not None:
-                board_path.write_text(board_before, encoding="utf-8")
             if deferred_to is not None:
                 if deferred_to.exists():
                     deferred_to.unlink()
@@ -2662,20 +2631,20 @@ class ClosureService:
         return f"closeout: {path.stem}"
 
     def _board_routes(self, board_path: Path, task_id: str, task_path: Path) -> bool:
-        try:
-            payload = doc_access.read_doc(board_path, BoardDoc)
-        except Exception:
-            return False
-        task_rel = self._relative(task_path)
-        return any(self._board_reference_matches(str(item), task_id, task_rel) for item in payload.get("tasks") or [])
+        """Computed routing: the task routes when its file lives in the Board's own directory.
 
-    @staticmethod
-    def _board_reference_matches(reference: str, task_id: str, task_rel: str) -> bool:
-        return reference in {
-            task_rel,
-            f"desk/tasks/{task_id}",
-            f"desk/tasks/{task_id}.md",
-        }
+        The board list is calculated from the task files under `desk/tasks/`, so no Board
+        document has to name the task; a task elsewhere (the drawer) does not route here.
+        """
+        if not board_path.is_file():
+            return False
+        resolved = task_path.resolve()
+        return (
+            resolved.is_relative_to(board_path.resolve().parent)
+            and resolved.suffix == ".md"
+            and resolved.name != "Board.md"
+            and not resolved.name.startswith("board-")
+        )
 
     def _sldb_snapshot(self) -> dict[str, tuple[str, str | None]]:
         """Path -> (porcelain status code, content sha256) for everything under ``.sldb``.

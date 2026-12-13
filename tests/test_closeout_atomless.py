@@ -154,5 +154,7 @@ def test_atomless_board_routed_task_closes_with_one_commit(lifecycle_desk: Path)
     assert _git(root, "rev-list", "--count", f"{before}..HEAD") == "1"
     assert "Task-Id: task-x" in _git(root, "log", "-1", "--format=%B")
     assert not (root / "desk/tasks/task-x.md").exists()
-    assert "desk/tasks/task-x.md" not in (root / "desk/tasks/Board.md").read_text()
+    from deskops.core.doc_access import board_task_refs
+
+    assert "desk/tasks/task-x.md" not in board_task_refs(root)
     assert _git(root, "status", "--porcelain") == ""

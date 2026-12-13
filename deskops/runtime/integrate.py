@@ -187,19 +187,23 @@ def _phase_tasks_from_task_fields(root: Path, phase_id: str) -> list[str]:
     if log.returncode == 0:
         for line in log.stdout.splitlines():
             sha, _, subject = line.partition(" ")
-            if not subject.startswith("closeout: "):
-                continue
-            for task_id in subject.removeprefix("closeout: ").split("+"):
-                task_id = task_id.strip()
-                if not task_id.startswith("task-"):
-                    continue
-                rel = f"desk/tasks/{task_id}.md"
-                before = _run(["git", "log", "-1", "--format=%H", f"{sha}^", "--", rel], root)
-                revision = before.stdout.strip() if before.returncode == 0 else ""
-                recorded = _show(root, revision, rel) if revision else None
-                if recorded and str(frontmatter(recorded).get("phase") or "") == phase_id:
-                    _remember(task_id)
+            if subject.startswith("closeout: "):
+                _remember_closed(root, sha, subject, phase_id, _remember)
     return found
+
+
+def _remember_closed(root: Path, sha: str, subject: str, phase_id: str, remember: Any) -> None:
+    """Remember the tasks of one closing commit whose recorded version names `phase_id`."""
+    for task_id in subject.removeprefix("closeout: ").split("+"):
+        task_id = task_id.strip()
+        if not task_id.startswith("task-"):
+            continue
+        rel = f"desk/tasks/{task_id}.md"
+        before = _run(["git", "log", "-1", "--format=%H", f"{sha}^", "--", rel], root)
+        revision = before.stdout.strip() if before.returncode == 0 else ""
+        recorded = _show(root, revision, rel) if revision else None
+        if recorded and str(frontmatter(recorded).get("phase") or "") == phase_id:
+            remember(task_id)
 
 
 def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str, list[str], str | None]:  # noqa: C901

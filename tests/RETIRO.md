@@ -52,6 +52,7 @@ nuevo que lo reemplaza.
 | `tests/test_atoms_cli.py` | surfaces | — | candidato (acceptance `test_acceptance_atoms_messages` (add/validate/delete de átomos)) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
 | `tests/test_atoms_create_from_source.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_atoms_merge.py` | surfaces | — | candidato (acceptance `test_atoms_merge_keeps_the_source_as_a_redirect_stub`) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
+| `tests/test_board_calc.py` | core, operations, surfaces | — | mantener | «El Board es una vista calculada»: dos sesiones sin tocar Board.md, la fase como campo de la tarea y la forma del JSON de `view board`; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_board_phases.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_board_portable_references.py` | operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_bootstrap_declares_models.py` | ops | — | candidato (acceptance `test_bootstrap_registers_the_models_in_the_global_store` (el caso sin `store.yaml` no está cubierto: cubrirlo o aceptarlo antes de borrar)) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
