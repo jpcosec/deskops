@@ -258,6 +258,7 @@ def test_retire_failing_midway_leaves_the_desk_and_store_unchanged(tmp_path: Pat
 
     from deskops.core import doc_access
     from deskops.core.retire import retire_document
+    from deskops.runtime.git_refs import GitRefChecker
 
     root = _repo(tmp_path)
     relative, _ = _pill_routed_by_board_and_two_tasks(root)
@@ -268,7 +269,9 @@ def test_retire_failing_midway_leaves_the_desk_and_store_unchanged(tmp_path: Pat
 
     monkeypatch.setattr(doc_access, "delete_doc", failing_delete)
     with pytest.raises(RuntimeError, match="forced failure"):
-        retire_document(root, relative, "Describes a retired surface", [_git(root, "rev-parse", "HEAD")])
+        retire_document(
+            root, relative, "Describes a retired surface", [_git(root, "rev-parse", "HEAD")], git_refs=GitRefChecker()
+        )
 
     assert _desk_bytes(root) == before
 

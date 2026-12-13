@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `refactor(layers)`: R1 — `core` deja de importar `subprocess`: los efectos (git de cierre y de compuertas, hooks de lifecycle, `git ls-files` de las citas de átomos y el motor de review con el digest de contrato) pasan a adaptadores de `deskops/runtime/` detrás de los protocolos de `deskops/core/effects.py`, inyectados por la fachada de `operations`; el digest de contrato de review llega como callable inyectado en vez del import lazy a `runtime.scion`. Sin cambio de comportamiento.
+
 - `deskops.cli.thin` queda como shim de `deskops.surfaces.cli.thin`: los ejecutables `deskops` instalados antes de E1 importan esa ruta y siguen funcionando sin reinstalar.
 
 - `refactor(layers)`: E1 quinto paquete — las superficies se mueven a `deskops/surfaces/` (`cli/*` → `surfaces/cli/`, `mcp_extension` → `surfaces/mcp_extension.py`, `runtime/desk_agents` → `surfaces/view/desk_agents.py`), con el entry point `deskops` apuntando a `deskops.surfaces.cli.thin:main` y shims de reexportación solo en las rutas que importan otros repos (`deskops.cli.main` y `deskops.cli.commands.view`, que usa UIs/graph_ui; `deskops.mcp_extension`, cargada por ruta punteada). Sin cambio de comportamiento; bajar la lógica de los comandos CLI a `operations` (R8) y los contratos de import-linter quedan para el cierre.

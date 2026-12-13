@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from deskops.core import doc_access
+from deskops.core.effects import GitRefChecker
 from deskops.core.errors import DomainError
 from deskops.core.references import referrers_of, rewrite_referrers
 
@@ -51,6 +52,7 @@ def retire_document(  # noqa: C901  funcion legada compleja
     *,
     force: bool = False,
     ref_resolves=None,
+    git_refs: GitRefChecker | None = None,
 ) -> RetireResult:
     """Delete one file under desk/ (and its store record) after checking the reason, refs and inbound links.
 
@@ -86,7 +88,7 @@ def retire_document(  # noqa: C901  funcion legada compleja
     clean_refs = tuple(ref.strip() for ref in refs if ref.strip())
     if not clean_refs:
         raise DomainError("Give at least one --ref: the commit or file that replaces or resolves this document.")
-    unresolved = [ref for ref in clean_refs if not _ref_resolves(root, ref, ref_resolves)]
+    unresolved = [ref for ref in clean_refs if not _ref_resolves(root, ref, ref_resolves, git_refs)]
     if unresolved:
         raise DomainError(f"Unresolvable --ref: {', '.join(unresolved)} (use an ancestor commit or an existing path).")
 
@@ -186,11 +188,11 @@ def ref_resolves(root: Path, ref: str) -> bool:
     return _ref_resolves(Path(root), ref, None)
 
 
-def _ref_resolves(root: Path, ref: str, ref_resolves) -> bool:
+def _ref_resolves(root: Path, ref: str, ref_resolves, git_refs: GitRefChecker | None = None) -> bool:
     if ref_resolves is not None:
         return ref_resolves(ref)
     if (root / ref).exists():
         return True
     from deskops.core.closeout_gates import CloseoutGatesService
 
-    return CloseoutGatesService(root).reference_points_to_commit(ref)
+    return CloseoutGatesService(root, git_refs=git_refs).reference_points_to_commit(ref)

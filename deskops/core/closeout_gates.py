@@ -11,12 +11,12 @@ from __future__ import annotations
 
 import fnmatch
 import re
-import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from deskops.core.effects import GitRefChecker
     from deskops.core.identity import RegisteredRepository
 
 
@@ -126,8 +126,9 @@ def _normalize_test_pattern(pattern: Any) -> str | None:
 
 
 class CloseoutGatesService:
-    def __init__(self, root: Path, test_patterns: Any = None) -> None:
+    def __init__(self, root: Path, test_patterns: Any = None, git_refs: GitRefChecker | None = None) -> None:
         self.root = root.resolve()
+        self._git_refs = git_refs
         if test_patterns is None:
             test_patterns = self._configured_test_patterns()
         patterns = (test_patterns,) if isinstance(test_patterns, str) else (test_patterns or [])
@@ -281,52 +282,36 @@ class CloseoutGatesService:
                     return True
         return False
 
+    def _checker(self) -> GitRefChecker:
+        """The injected git adapter; core never runs git itself (layer R1)."""
+        if self._git_refs is None:
+            raise RuntimeError(
+                "CloseoutGatesService needs a GitRefChecker (from deskops.runtime.git_refs, "
+                "injected by deskops.operations) to resolve commit references."
+            )
+        return self._git_refs
+
     def full_commit_sha(self, reference: str) -> str:
         """The full id of a commit reference that passes ``reference_points_to_commit``, else ''."""
         if not self.reference_points_to_commit(reference):
             return ""
-        resolved = subprocess.run(
-            ["git", "rev-parse", "--verify", f"{reference.strip()}^{{commit}}"],
-            cwd=self.root,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        return resolved.stdout.strip() if resolved.returncode == 0 else ""
+        return self._checker().resolve_commit(self.root, reference.strip())
 
     def reference_points_to_commit(self, reference: str) -> bool:
         """True only for a lowercase hex id resolving to HEAD or an ancestor.
 
         The pattern rejects symbolic names such as ``HEAD`` or ``main``; an
-        ambiguous abbreviation fails ``rev-parse --verify``; an unrelated or
+        ambiguous abbreviation does not resolve; an unrelated or
         descendant commit fails the ancestor check.
         """
         candidate = reference.strip()
         if not COMMIT_ID_PATTERN.fullmatch(candidate):
             return False
-        try:
-            resolved = subprocess.run(
-                ["git", "rev-parse", "--verify", f"{candidate}^{{commit}}"],
-                cwd=self.root,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if resolved.returncode != 0:
-                return False
-            full_sha = resolved.stdout.strip()
-            if not full_sha:
-                return False
-            ancestor = subprocess.run(
-                ["git", "merge-base", "--is-ancestor", full_sha, "HEAD"],
-                cwd=self.root,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-        except FileNotFoundError:
+        checker = self._checker()
+        full_sha = checker.resolve_commit(self.root, candidate)
+        if not full_sha:
             return False
-        return ancestor.returncode == 0
+        return checker.is_ancestor(self.root, full_sha, "HEAD")
 
     def build_closeout_graph_context(self) -> CloseoutGraph:
         """The declared-edge graph the closeout link gate reads, built lazily.
@@ -391,6 +376,7 @@ class RepositoryReferences:
         *,
         own_identity: str | None = None,
         ecosystem: Callable[[], list[RegisteredRepository]] | None = None,
+        git_refs: GitRefChecker | None = None,
     ) -> None:
         self.root = root.resolve()
         self.entries = {entry.id: entry for entry in entries}
@@ -398,6 +384,7 @@ class RepositoryReferences:
         self._ecosystem_loader = ecosystem
         self._ecosystem_entries: dict[str, RegisteredRepository] | None = None
         self._gates: dict[Path, CloseoutGatesService] = {}
+        self._git_refs = git_refs
 
     def split(self, reference: str, *, ecosystem: bool = False) -> tuple[RegisteredRepository | None, str]:
         """(the other repository, the value) for a qualified reference, else (None, the local reference).
@@ -480,7 +467,7 @@ class RepositoryReferences:
         assert entry.repo_root is not None
         root = entry.repo_root.resolve()
         if root not in self._gates:
-            self._gates[root] = CloseoutGatesService(root)
+            self._gates[root] = CloseoutGatesService(root, git_refs=self._git_refs)
         return self._gates[root]
 
 

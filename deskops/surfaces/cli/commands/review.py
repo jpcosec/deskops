@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from deskops.core.errors import DomainError, UsageError
-from deskops.core.review import DEFAULT_ENGINE, ReviewService
+from deskops.core.review import DEFAULT_ENGINE
+from deskops.operations import DeskopsOperations
 from deskops.surfaces.cli.render import render, render_error
 
 
@@ -65,7 +66,7 @@ def _format_record(data: dict[str, Any]) -> str:
 class ReviewCLI:
     def run(self, args: Any) -> int:
         root = Path(args.root).resolve()
-        service = ReviewService(root)
+        service = DeskopsOperations(root).review_service()
         fmt = getattr(args, "format", "text")
 
         command = getattr(args, "review_command", None)
@@ -84,7 +85,7 @@ class ReviewCLI:
             return self._record(service, args, fmt)
         return 1
 
-    def _run_task(self, service: ReviewService, args: Any, fmt: str, mode: str) -> int:
+    def _run_task(self, service: Any, args: Any, fmt: str, mode: str) -> int:
         try:
             result = service.run_task(
                 mode,
@@ -100,7 +101,7 @@ class ReviewCLI:
             return render_error(str(exc), fmt, type_name=type(exc).__name__, text=f"Error: {exc}", code=exc.exit_code)
         return render(result, fmt, _format_run_report)
 
-    def _run_nodes(self, service: ReviewService, args: Any, fmt: str) -> int:
+    def _run_nodes(self, service: Any, args: Any, fmt: str) -> int:
         try:
             results = service.run_nodes(
                 args.plan_dir,
@@ -116,21 +117,21 @@ class ReviewCLI:
             return render_error(str(exc), fmt, type_name=type(exc).__name__, text=f"Error: {exc}", code=exc.exit_code)
         return render(results, fmt, _format_run_reports)
 
-    def _status(self, service: ReviewService, args: Any, fmt: str) -> int:
+    def _status(self, service: Any, args: Any, fmt: str) -> int:
         try:
             results = service.status(getattr(args, "target", None))
         except (DomainError, UsageError) as exc:
             return render_error(str(exc), fmt, type_name=type(exc).__name__, text=f"Error: {exc}", code=exc.exit_code)
         return render(results, fmt, _format_status)
 
-    def _dispose(self, service: ReviewService, args: Any, fmt: str) -> int:
+    def _dispose(self, service: Any, args: Any, fmt: str) -> int:
         try:
             result = service.dispose(args.review_id, args.verdict, args.reason)
         except (DomainError, UsageError) as exc:
             return render_error(str(exc), fmt, type_name=type(exc).__name__, text=f"Error: {exc}", code=exc.exit_code)
         return render(result, fmt, _format_dispose)
 
-    def _record(self, service: ReviewService, args: Any, fmt: str) -> int:
+    def _record(self, service: Any, args: Any, fmt: str) -> int:
         try:
             result = service.record_receipt(
                 args.task, args.kind, list(args.evidence or []), args.reason, getattr(args, "operator", None)

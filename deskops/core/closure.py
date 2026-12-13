@@ -16,7 +16,6 @@ import hashlib
 import json
 import re
 import shutil
-import subprocess
 import sys
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -32,6 +31,7 @@ from deskops.core.atoms import reference_points_to_atom
 from deskops.core.config import DeskConfig
 from deskops.core.constants import SKILL_TREE_PREFIXES
 from deskops.core.drawer import DrawerService
+from deskops.core.effects import ProcessResult
 from deskops.core.identity import load_ecosystem_registry, load_repository_registry
 from deskops.core.models import BoardDoc, TaskDoc
 from deskops.core.models.task_lifecycle import DRAWER_STATUSES, LEGACY_RESOLVED_STATUSES, _frontmatter
@@ -268,8 +268,9 @@ class ClosureService:
             resolved = (self.root / resolved).resolve()
         return resolved
 
-    def __init__(self, root: Path, operations: OperationsContext) -> None:
+    def __init__(self, root: Path, operations: OperationsContext, runner: Any = None) -> None:
         self._ops = operations
+        self._runner = runner if runner is not None else getattr(operations, "process_runner", None)
         self.root = operations.root
         self.desk_root = operations.desk_root
         self._gate_notes: list[str] = []
@@ -512,9 +513,7 @@ class ClosureService:
                 self._remove_reviews(stale_reviews, add_commit_path)
                 for task_path, task_rel in zip(task_paths, task_rels, strict=False):
                     if self._in_head(task_rel):
-                        removed = subprocess.run(
-                            ["git", "rm", "-f", "--", task_rel], cwd=self.root, capture_output=True, text=True
-                        )
+                        removed = self._run_git(["git", "rm", "-f", "--", task_rel])
                         if removed.returncode != 0:
                             raise ClosureCommitError(
                                 removed.stderr.strip() or removed.stdout.strip() or f"git rm failed for {task_rel}"
@@ -542,12 +541,7 @@ class ClosureService:
                 if "[skip ci]" not in subject and all(path.startswith(("desk/", ".sldb/")) for path in pathspec):
                     subject = f"{subject} [skip ci]"
                 commit_message = subject + "\n\n" + "\n".join(trailers) + "\n"
-                result = subprocess.run(
-                    ["git", "commit", "-m", commit_message, "--", *pathspec],
-                    cwd=self.root,
-                    capture_output=True,
-                    text=True,
-                )
+                result = self._run_git(["git", "commit", "-m", commit_message, "--", *pathspec])
                 if result.returncode != 0:
                     raise ClosureCommitError(result.stderr.strip() or result.stdout.strip())
             for path in paths_to_remove:
@@ -936,7 +930,11 @@ class ClosureService:
             entries = load_repository_registry(self.desk_root, self.root)
             own_identity = DeskConfig.load(self.desk_root).project_identity
         return closeout_gates_module.RepositoryReferences(
-            self.root, entries, own_identity=own_identity, ecosystem=load_ecosystem_registry
+            self.root,
+            entries,
+            own_identity=own_identity,
+            ecosystem=load_ecosystem_registry,
+            git_refs=getattr(self._ops, "git_ref_checker", None),
         )
 
     def _verify_repository_references(self, references: list[str]) -> RepositoryReferences:
@@ -944,7 +942,9 @@ class ClosureService:
         try:
             return self._repository_references(references)
         except SLDBStoreError:
-            return closeout_gates_module.RepositoryReferences(self.root, [], ecosystem=load_ecosystem_registry)
+            return closeout_gates_module.RepositoryReferences(
+                self.root, [], ecosystem=load_ecosystem_registry, git_refs=getattr(self._ops, "git_ref_checker", None)
+            )
 
     @staticmethod
     def _missing_registered_root(
@@ -1368,12 +1368,7 @@ class ClosureService:
                     if not in_head:
                         self._git("rm", "--cached", "-q", "--ignore-unmatch", "--", task_rel, check=False)
                     if in_head:
-                        removed = subprocess.run(
-                            ["git", "rm", "-f", "--", task_rel],
-                            cwd=self.root,
-                            capture_output=True,
-                            text=True,
-                        )
+                        removed = self._run_git(["git", "rm", "-f", "--", task_rel])
                         if removed.returncode != 0:
                             raise ClosureCommitError(
                                 removed.stderr.strip() or removed.stdout.strip() or f"git rm failed for {task_rel}"
@@ -1437,7 +1432,7 @@ class ClosureService:
                 if pathspec:
                     argv.extend(["--", *pathspec])
 
-                result = subprocess.run(["git", *argv], cwd=self.root, capture_output=True, text=True)
+                result = self._run_git(["git", *argv])
                 if result.returncode != 0:
                     raise ClosureCommitError(result.stderr.strip() or result.stdout.strip())
 
@@ -2638,12 +2633,7 @@ class ClosureService:
         Untracked files are listed one by one. The hash tells a file the close rewrote
         from one that merely sat there changed (same code, different bytes).
         """
-        result = subprocess.run(
-            ["git", "status", "--porcelain", "-z", "--untracked-files=all", "--", ".sldb"],
-            cwd=self.root,
-            capture_output=True,
-            text=True,
-        )
+        result = self._run_git(["git", "status", "--porcelain", "-z", "--untracked-files=all", "--", ".sldb"])
         entries = result.stdout.split("\0")
         snapshot: dict[str, tuple[str, str | None]] = {}
         index = 0
@@ -2682,14 +2672,7 @@ class ClosureService:
 
     def _in_head(self, path: str) -> bool:
         """Whether `path` is already committed in HEAD."""
-        return (
-            subprocess.run(
-                ["git", "cat-file", "-e", f"HEAD:{path}"],
-                cwd=self.root,
-                capture_output=True,
-            ).returncode
-            == 0
-        )
+        return self._run_git(["git", "cat-file", "-e", f"HEAD:{path}"]).returncode == 0
 
     def _record_uncommitted_task(self, task_id: str, task_path: Path, task_rel: str) -> None:
         """Commit the body of a task HEAD never saw, before the closing commit removes it.
@@ -2700,23 +2683,16 @@ class ClosureService:
         if self._in_head(task_rel):
             return
         message = f"desk: registra {task_path.stem}\n\nTask-Id: {task_id}\nCloseout-Mode: record\n"
-        added = subprocess.run(["git", "add", "--", task_rel], cwd=self.root, capture_output=True, text=True)
+        added = self._run_git(["git", "add", "--", task_rel])
         if added.returncode != 0:
             raise ClosureCommitError(added.stderr.strip() or added.stdout.strip() or f"git add failed for {task_rel}")
-        result = subprocess.run(
-            ["git", "commit", "-m", message, "--", task_rel],
-            cwd=self.root,
-            capture_output=True,
-            text=True,
-        )
+        result = self._run_git(["git", "commit", "-m", message, "--", task_rel])
         if result.returncode != 0:
             raise ClosureCommitError(result.stderr.strip() or result.stdout.strip())
 
     def _git_ignores(self, path: str) -> bool:
         """Whether `path` is excluded by the project's ignore rules (a tracked file never is)."""
-        result = subprocess.run(
-            ["git", "check-ignore", "-q", "--", path], cwd=self.root, capture_output=True, text=True
-        )
+        result = self._run_git(["git", "check-ignore", "-q", "--", path])
         return result.returncode == 0
 
     def _unknown_registered_run_docs(self) -> list[str]:
@@ -2755,21 +2731,13 @@ class ClosureService:
         """Which of ``paths`` the project's ignore rules exclude, in one ``git check-ignore``."""
         if not paths:
             return set()
-        result = subprocess.run(
-            ["git", "check-ignore", "--stdin", "-z"],
-            cwd=self.root,
-            input="\0".join(paths) + "\0",
-            capture_output=True,
-            text=True,
-        )
+        result = self._run_git(["git", "check-ignore", "--stdin", "-z"], input="\0".join(paths) + "\0")
         return {path for path in result.stdout.split("\0") if path}
 
     def _git_knows(self, path: str) -> bool:
         """Whether `path` matches anything in the index or in HEAD."""
         for argv in (["ls-files", "--", path], ["ls-tree", "-r", "--name-only", "HEAD", "--", path]):
-            listed = subprocess.run(
-                ["git", "-c", "core.quotepath=false", *argv], cwd=self.root, capture_output=True, text=True
-            )
+            listed = self._run_git(["git", "-c", "core.quotepath=false", *argv])
             if listed.returncode == 0 and listed.stdout.strip():
                 return True
         return False
@@ -2812,10 +2780,17 @@ class ClosureService:
                 add_commit_path(rel)
             shutil.rmtree(folder, ignore_errors=True)
 
+    def _run_git(self, argv: list[str], *, input: str | None = None) -> ProcessResult:
+        """Run one git argv through the injected process runner (layer R1); core spawns no process."""
+        if self._runner is None:
+            raise RuntimeError(
+                "ClosureService needs a ProcessRunner (from deskops.runtime.process_runner, "
+                "injected by deskops.operations) to run git."
+            )
+        return self._runner.run(argv, cwd=self.root, input=input)
+
     def _git(self, *argv: str, check: bool = True) -> str:
-        result = subprocess.run(
-            ["git", "-c", "core.quotepath=false", *argv], cwd=self.root, capture_output=True, text=True
-        )
+        result = self._run_git(["git", "-c", "core.quotepath=false", *argv])
         if check and result.returncode != 0:
             raise ClosureCommitError(f"git {' '.join(argv)} failed: {result.stderr.strip()}")
         return result.stdout.strip()

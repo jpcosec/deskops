@@ -19,6 +19,9 @@ from deskops.core.lifecycle import ReadSnapshot
 
 if TYPE_CHECKING:
     from deskops.core.closeout_gates import CloseoutGatesService
+    from deskops.core.effects import GitRefChecker, ProcessRunner
+    from deskops.core.lifecycle import Hook, Transition
+    from deskops.core.lifecycle_hooks import HookFailure
 
 
 class OperationsContext(Protocol):
@@ -32,6 +35,26 @@ class OperationsContext(Protocol):
     @property
     def closeout_gates(self) -> CloseoutGatesService:
         """The closeout-gates service of the same facade (core service, built by operations)."""
+        ...
+
+    @property
+    def process_runner(self) -> ProcessRunner:
+        """The subprocess adapter the facade injects into core services (layer R1)."""
+        ...
+
+    @property
+    def git_ref_checker(self) -> GitRefChecker:
+        """The git commit resolver the facade injects into the closeout gates (layer R1)."""
+        ...
+
+    def tracked_files(self, root: Path) -> list[str]:
+        """The versioned files under ``root`` (``git ls-files``), for atom citations."""
+        ...
+
+    def run_hooks(
+        self, root: Path, task_id: str, transition: Transition, target: str, hooks: tuple[Hook, ...]
+    ) -> HookFailure | None:
+        """Run a transition's post-hooks through the runtime adapter (layer R1)."""
         ...
 
     def read_snapshot(self) -> AbstractContextManager[None] | Iterator[None]:

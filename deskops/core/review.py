@@ -27,7 +27,6 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +36,7 @@ from sldb.runtime.validation import extract_model_data
 
 from deskops.core import doc_access
 from deskops.core.config import DeskConfig
+from deskops.core.effects import ContractSha256, ProcessRunner
 from deskops.core.errors import DomainError, UsageError
 from deskops.core.models import BoardDoc, ReviewDoc, RuntimeProfileDoc, TaskDoc
 
@@ -105,14 +105,15 @@ def _now() -> str:
     return datetime.datetime.now(datetime.UTC).isoformat()
 
 
-def _task_contract_text(markdown: str) -> str | None:
+def _task_contract_text(markdown: str, contract_sha256: ContractSha256 | None = None) -> str | None:
     """The TaskDoc ``__contract__`` digest that stands for the task text in a receipt's
     ``contract_sha256`` input (the same sldb digest the dispatch contract uses); ``None`` when the
-    task does not parse, so the state falls back to the whole-input comparison."""
-    from deskops.runtime.scion import task_contract_sha256
-
+    task does not parse, so the state falls back to the whole-input comparison. The digest itself
+    is computed by the injected callable (``deskops.runtime.scion`` in production; layer R1)."""
+    if contract_sha256 is None:
+        return None
     try:
-        return task_contract_sha256(markdown)
+        return contract_sha256(markdown)
     except ValueError:
         return None
 
@@ -176,9 +177,13 @@ def _technical_ok(attempt_dir: Path) -> bool:
 
 
 class ReviewService:
-    def __init__(self, root: Path) -> None:
+    def __init__(
+        self, root: Path, runner: ProcessRunner | None = None, contract_sha256: ContractSha256 | None = None
+    ) -> None:
         self.root = root.resolve()
         self.desk_root = self.root / "desk"
+        self._runner = runner
+        self._contract_sha256 = contract_sha256
 
     # ------------------------------------------------------------------ paths
     def _reviews_dir(self) -> Path:
@@ -611,19 +616,21 @@ class ReviewService:
         command = self._command(engine, attempt_dir / "input.md", input_data)
         argv = command["argv"]
         start = _now()
-        try:
-            if command["stdin"] is None:
-                result = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
-            else:
-                result = subprocess.run(argv, input=command["stdin"], capture_output=True, text=True, timeout=timeout)
+        if self._runner is None:
+            raise RuntimeError(
+                "ReviewService needs a ProcessRunner (from deskops.runtime.process_runner, "
+                "injected by deskops.operations) to run the review engine."
+            )
+        result = self._runner.run(
+            argv,
+            input=command["stdin"],
+            stdin_devnull=command["stdin"] is None,
+            timeout=timeout,
+        )
+        if result.timed_out:
+            stdout, stderr, returncode = "", f"timeout after {timeout}s\n{result.stderr}", None
+        else:
             stdout, stderr, returncode = result.stdout, result.stderr, result.returncode
-        except subprocess.TimeoutExpired as exc:
-            detail = ""
-            if isinstance(getattr(exc, "stderr", None), bytes):
-                detail = exc.stderr.decode(errors="replace")
-            elif isinstance(getattr(exc, "stderr", None), str):
-                detail = exc.stderr or ""
-            stdout, stderr, returncode = "", f"timeout after {timeout}s\n{detail}", None
         end = _now()
 
         (attempt_dir / "output.md").write_text(stdout, encoding="utf-8")
@@ -907,7 +914,7 @@ class ReviewService:
         digest: what a preflight/bundle receipt's ``contract_sha256`` records and what the state
         compares, so the sldb header, tags, status, current_node, history and references of the
         task do not make a receipt stale. Empty when the task contract cannot be read."""
-        digest = _task_contract_text(task_path.read_text(encoding="utf-8"))
+        digest = _task_contract_text(task_path.read_text(encoding="utf-8"), self._contract_sha256)
         if digest is None:
             return ""
         builder = self._preflight_input if mode == "preflight" else self._bundle_input

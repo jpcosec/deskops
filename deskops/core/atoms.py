@@ -10,7 +10,6 @@ from __future__ import annotations
 import ast
 import hashlib
 import re
-import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -19,6 +18,7 @@ from urllib.parse import urlparse
 from deskops.core import doc_access
 from deskops.core.atom_tags import axis_folder, axis_values, folder_axis_value, tag_findings
 from deskops.core.doc_access import DocumentRecord
+from deskops.core.effects import TrackedFiles
 from deskops.core.models import AtomDoc, PillDoc
 from deskops.core.models.validation import check_document, validated
 from deskops.core.operations_context import OperationsContext
@@ -123,20 +123,16 @@ def comment_citations(text: str) -> list[tuple[int, str]]:
     return found
 
 
-def scan_citations(root: Path) -> list[AtomCitation]:
-    """Every code -> atom citation in the files ``git ls-files`` lists under ``root``.
+def scan_citations(root: Path, tracked_files: TrackedFiles) -> list[AtomCitation]:
+    """Every code -> atom citation in the versioned files under ``root``.
 
-    ``*.py`` files cite in the ``Atoms:`` block of the module docstring; every other file with a
-    ``# Atom: <id>`` comment. Files that do not decode as UTF-8 (or are gone) are skipped.
+    ``tracked_files`` lists them (the runtime ``git ls-files`` adapter, injected by
+    operations; layer R1). ``*.py`` files cite in the ``Atoms:`` block of the module
+    docstring; every other file with a ``# Atom: <id>`` comment. Files that do not
+    decode as UTF-8 (or are gone) are skipped.
     """
-    try:
-        listed = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True).stdout.decode(
-            "utf-8", "surrogateescape"
-        )
-    except (OSError, subprocess.CalledProcessError) as exc:
-        raise ValueError(f"Cannot list the versioned files of {root} with git ls-files: {exc}") from exc
     citations: list[AtomCitation] = []
-    for relative in sorted(name for name in listed.split("\0") if name):
+    for relative in sorted(tracked_files(root)):
         path = root / relative
         if not path.is_file():
             continue
@@ -808,7 +804,7 @@ class AtomsService:
         (file, atom) citation in the desk's store and drop the ones no file makes any more."""
         self.ensure_workspace()
         known = self.atom_ids()
-        citations = scan_citations(self.root)
+        citations = scan_citations(self.root, self._ops.tracked_files)
         broken = [item for item in citations if item.atom_id not in known]
         cited = {item.atom_id for item in citations}
         report = AtomCitationReport(

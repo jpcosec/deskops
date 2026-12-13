@@ -35,6 +35,10 @@ if TYPE_CHECKING:
     from deskops.core.closeout_gates import CloseoutGatesService
     from deskops.core.closure import ClosureService
     from deskops.core.drawer import DrawerService
+    from deskops.core.effects import GitRefChecker, ProcessRunner
+    from deskops.core.lifecycle import Hook
+    from deskops.core.lifecycle_hooks import HookFailure
+    from deskops.core.review import ReviewService
     from deskops.core.tasks import TasksService
 
 __all__ = [
@@ -64,6 +68,8 @@ class DeskopsOperations:
         self._closeout_gates: CloseoutGatesService | None = None
         self._closure: ClosureService | None = None
         self._atoms: AtomsService | None = None
+        self._process_runner: ProcessRunner | None = None
+        self._git_ref_checker: GitRefChecker | None = None
         self._setup_logging()
 
     def _setup_logging(self) -> None:
@@ -96,12 +102,47 @@ class DeskopsOperations:
             self.snapshot = None
 
     # ---------------------------------------------------------------- services
+    # ------------------------------------------------------------- effects (R1)
+    @property
+    def process_runner(self) -> ProcessRunner:
+        if self._process_runner is None:
+            from deskops.runtime.process_runner import SubprocessRunner
+
+            self._process_runner = SubprocessRunner()
+        return self._process_runner
+
+    @property
+    def git_ref_checker(self) -> GitRefChecker:
+        if self._git_ref_checker is None:
+            from deskops.runtime.git_refs import GitRefChecker as _GitRefChecker
+
+            self._git_ref_checker = _GitRefChecker()
+        return self._git_ref_checker
+
+    def tracked_files(self, root: Path) -> list[str]:
+        from deskops.runtime.git_files import list_tracked_files
+
+        return list_tracked_files(root)
+
+    def run_hooks(
+        self, root: Path, task_id: str, transition: Any, target: str, hooks: tuple[Hook, ...]
+    ) -> HookFailure | None:
+        from deskops.runtime.hooks import run_hooks
+
+        return run_hooks(root, task_id, transition, target, hooks)
+
+    def review_service(self) -> ReviewService:
+        from deskops.core.review import ReviewService
+        from deskops.runtime.scion import task_contract_sha256
+
+        return ReviewService(self.root, runner=self.process_runner, contract_sha256=task_contract_sha256)
+
     @property
     def closeout_gates(self) -> CloseoutGatesService:
         if self._closeout_gates is None:
             from deskops.core.closeout_gates import CloseoutGatesService
 
-            self._closeout_gates = CloseoutGatesService(self.root)
+            self._closeout_gates = CloseoutGatesService(self.root, git_refs=self.git_ref_checker)
         return self._closeout_gates
 
     @property

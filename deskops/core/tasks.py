@@ -15,7 +15,6 @@ from typing import Any
 
 from deskops.core import doc_access, lifecycle
 from deskops.core.lifecycle import TransitionResult
-from deskops.core.lifecycle_hooks import run_hooks
 from deskops.core.models import BoardDoc, PillDoc, TaskDoc
 from deskops.core.models.task_types import TASK_TYPE_MODELS, canonical_task_type_name
 from deskops.core.models.validation import validated
@@ -415,7 +414,7 @@ class TasksService:
         advanced = doc_access.read_doc(task_path, TaskDoc)
         transition = result.transition
         failure = (
-            run_hooks(self.root, task_id, transition, result.current_node, transition.hooks)
+            self._ops.run_hooks(self.root, task_id, transition, result.current_node, transition.hooks)
             if result.progressed and transition is not None
             else None
         )

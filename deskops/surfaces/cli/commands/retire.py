@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from deskops.core.retire import retire_document
+from deskops.runtime.git_refs import GitRefChecker
 
 
 class RetireCLI:
@@ -18,6 +19,7 @@ class RetireCLI:
             args.reason,
             list(args.ref or []),
             force=args.force,
+            git_refs=GitRefChecker(),
         )
         print(f"Retired {result.path}")
         print(f"Reason: {result.reason}")
