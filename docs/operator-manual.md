@@ -261,6 +261,89 @@ deskops desk update --root ../sibling
 # Run with --apply to repair these issues.
 ```
 
+### Merge two desks into one: the recipe (there is no merge command)
+
+There is deliberately no `deskops desk merge` verb: merging two desks is a
+recipe over the verbs that already exist, and it is reversible because the
+absorbed desk's git history is kept. Pick the surviving desk (DEST) and the
+desk being absorbed (SRC), commit both with clean trees, and work in DEST.
+`tests/ops/test_desk_merge_recipe.py` executes this recipe on two synthetic
+desks created with `deskops init`.
+
+Inventory first, in both desks: `deskops list tasks|pills|rituals|boards|atoms
+--root <desk>`, `sldb docs list --store <desk>/.sldb` (each document with the
+model its store tracks it under), and the `models:` and `tag_namespaces:`
+sections of each `.sldb/store.yaml`. Every scaffolding document seeded by
+`deskops init` exists in both desks under the *same id and path*, and that is
+where the collisions are:
+
+| Collision | What happens | What to do |
+| --- | --- | --- |
+| `desk/config.json` (`project_identity`, queue jobs, paths) | One identity per repo, but two desks claim two | DEST's `config.json` wins and is never copied over. Keep DEST's identity, or choose the merged one with `deskops repo whoami --set <identity> --root DEST` (the only verb that rewrites `project_identity`). Do not copy SRC's `desk/registry/` wholesale: register the merged repo once (`deskops repo register`) and remove SRC's registration from the ecosystem registry (`deskops repo remove <src-id>`) when it still names the SRC root. |
+| Board: `desk/tasks/Board.md`, id `board-001` | Same path and id in both desks; copying SRC's over DEST's would drop DEST's board from the working tree (it would survive only in git history) | Never copy SRC's `Board.md`. The board is a calculated view over the tracked `TaskDoc`s under `desk/tasks/`, so SRC tasks join DEST's board as soon as they are tracked (step 5) and no board is lost. Board-only declarations of SRC (its `phases`, `pills` and `rituals` lists) and its board notes are ported by hand onto the surviving board with `deskops edit board board-001 <field> <value>`; the `tasks` list itself is calculated, not copied. |
+| Rituals: `desk/rituals/ritual-*.md` (`id: ritual-execution`, ...) | Same ritual ids in both; task `current_node` fields name these ids, so renaming them would orphan every task | Keep DEST's rituals. A SRC ritual with a *new* id is copied and tracked like any other document (step 5). A same-id ritual whose `steps`/`next_actions`/`advance_when` DEST customized differently is reconciled field by field with `deskops edit ritual <id> <field> <value>` after step 5 — side by side, before anything is copied. |
+| Lifecycle seeds and rules: `desk/lifecycle/<edge\|type\|rule>-*.md` | Same paths in both desks, seeded from the deskops package | Do not copy SRC's seeds at all: `deskops desk update --apply` restores DEST's managed seeds (edges, types, package rules) to the installed package. A SRC-only rule file (a desk-local `RuleDoc` the package does not seed) is copied and tracked in step 5. Limit: a same-path rule SRC customized has no `deskops edit` subject; port the differing text consciously (e.g. with `deskops desk replace`, which revalidates a tracked file) or accept the package seed — copying the file over silently does nothing, because the next `desk update --apply` rewrites it. |
+| Pills: `desk/contexts/pills.md` (`id: contexts-pills`), `desk/contexts/pill-*.md` | The seeded `pills.md` collides by path and id; extra pills usually have unique ids | Keep DEST's `pills.md`; port SRC-only adjustments with `deskops edit pill contexts-pills <field> <value>` (`deskops desk replace` refuses modeled pills and points at `edit`). Unique pills are copied in step 4 and tracked by `desk update --apply`. Limit: pill *body* prose has no edit verb, so a same-id pill whose body differs is merged by typing the surviving text through the modeled fields, or kept as-is with the SRC text left in SRC's git history. |
+| Atoms: `desk/atoms/atom-*.md` | Unique ids copy cleanly; the same id with different content in both desks cannot coexist | Copy the unique ones (step 4). Same id, same content: drop the SRC copy. Same id, different content: keep DEST's atom, port what is missing through `deskops edit atom <id> ...`, and let `deskops atoms merge` absorb a *different* SRC atom into an existing DEST one when the SRC atom can live in DEST under its own id. References `atom:<id>` in copied tasks keep resolving to the surviving atom. |
+| Task ids: `desk/tasks/task-*.md` | A copied task whose id already exists in DEST duplicates the id; ids are immutable (`deskops edit task <id> id ...` refuses, and `sldb move` changes the path, not the frontmatter id) | Copy tasks with unique ids (the normal case). For a colliding id there is no rename verb: recreate the task in DEST with `deskops add task` (a tweaked title yields a new id), port its fields with `deskops edit task`, and rewrite `depends_on`/`inherits_from` references to it. Never track a copied file under a different `--name`: the store then lists two documents with the same frontmatter id. |
+| Tag namespaces: `tag_namespaces:` in `.sldb/store.yaml` | SRC may declare namespaces DEST does not (a legacy `desk/atoms/tag-namespaces.yaml` also lands here); atoms tagged with an undeclared namespace do not validate cleanly once copied | Before copying tagged documents, declare each SRC-only namespace in DEST with the meaning SRC gives it: `deskops atoms add-namespace <ns> --meaning ... --use-when ... --do-not-use-when ...`. Same namespace name with a different meaning in both desks is reconciled by hand first — there is no namespace merge. |
+| Models registered in `store.yaml`: `models:` | Both desks register the same deskops model set (normal case: no collision). SRC-only models live in SRC's registry, and desk-local task types in `desk/models/*.py` | DEST's `store.yaml` wins for same-name, same-ref models. Copy SRC-only `desk/models/*.py` files and register them with `deskops desk update --apply` (it registers desk-local task types); other SRC-only model refs are registered with `sldb models add`. Limit: the same model name backed by different code in each desk is reconciled by hand — never overwrite DEST's model file silently. |
+
+The steps, in order:
+
+1. **Identity.** Decide DEST's `project_identity` (keep it, or
+   `deskops repo whoami --set <identity> --root DEST`).
+2. **Namespaces.** Declare SRC-only tag namespaces in DEST (table above),
+   before any tagged document is copied.
+3. **Models.** Copy SRC-only `desk/models/*.py` if any, so step 5 registers
+   them; do not copy SRC's `.sldb/store.yaml` or `desk/config.json`.
+4. **Copy the non-colliding documents** from SRC to the same paths in DEST:
+   tasks with unique ids, unique pills, unique atoms, SRC-only rituals and
+   rules, roles, steps and the like. Never copy over DEST's `Board.md`,
+   `desk/contexts/pills.md`, `desk/rituals/`, `desk/lifecycle/` seeds,
+   `desk/config.json` or `.sldb/store.yaml/store` state.
+5. **Track what was copied.** `deskops desk update --apply --root DEST`
+   tracks the documents the store's declared includes cover (the copied
+   pills and atoms, and it registers copied desk-local models). Tasks are
+   *not* covered by an include — `desk update` can report "up to date"
+   while `doctor` still alerts on the untracked task — so track each copied
+   task with the model `sldb docs list --store SRC/.sldb` names for it:
+
+   ```bash
+   deskops desk update --root DEST --apply
+   sldb docs track desk/tasks/<task-id>.md --model <ModelInSRC> --store DEST/.sldb
+   ```
+
+   Any other copied document that is still untracked afterwards gets the
+   same `sldb docs track` treatment with its SRC model.
+6. **Port the declared collisions** the copy could not carry: SRC board
+   phases/lists, same-id ritual or pill fields, same-id atom content (table).
+7. **Retire leftovers instead of deleting them.** A document copied in
+   step 4 that in the end does not enter the merged desk (a duplicate pill,
+   a superseded atom) is removed with
+   `deskops retire <path> --root DEST --reason "..." --ref <commit-or-path>`
+   so its tracking and declared inbound references are cleaned up by the
+   transaction, not by `rm`.
+8. **Verify against the pre-merge baseline.**
+
+   ```bash
+   deskops doctor --root DEST
+   deskops view board --root DEST
+   sldb stores check --store DEST/.sldb --pythonpath .
+   ```
+
+   `doctor` must report no errors that DEST did not already report before
+   the merge (an "untracked" alert means step 5 missed a document), and
+   `view board` must list the tasks of both desks. Only then archive SRC:
+   its repository history is the provenance of everything that was
+   deliberately not carried over.
+
+Limits of the recipe, stated plainly: there is no automated textual merge
+of same-id documents, no task/atom/pill id renamer, and no capture of a
+same-id model's divergent code. Each of those is a conscious, by-hand
+decision in steps 6-7; anything the recipe cannot carry stays reachable in
+SRC's git history rather than being silently overwritten.
+
 ### Desk-only changes
 
 Desk-only changes go straight on the main checkout, never in a worktree. Creating a task, sending inbox notes, editing a field or committing a closeout is done with deskops in the repo main checkout on its integration branch: sync with the remote first, git add only the desk/ and .sldb files deskops touched (never git add -A: other sessions may have uncommitted work there), commit with [skip ci] and push. Worktrees are for code changes that go through a PR.
