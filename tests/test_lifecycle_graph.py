@@ -65,7 +65,9 @@ def test_the_lifecycle_graph_lives_in_the_store_as_rituals_and_relation_docs(lif
 
 
 def test_write_lifecycle_graph_is_idempotent(lifecycle_desk: Path) -> None:
-    assert lifecycle.write_lifecycle_graph(lifecycle_desk) == []
+    from deskops.operations import DeskopsOperations
+
+    assert lifecycle.write_lifecycle_graph(lifecycle_desk, seeder=DeskopsOperations(lifecycle_desk)) == []
     assert _lifecycle_tree(lifecycle_desk) == _managed_templates()
 
 

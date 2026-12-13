@@ -365,7 +365,7 @@ def test_init_bootstraps_local_store_and_desk(tmp_path: Path, monkeypatch, capsy
 
     monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
     monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.init_local_store", fake_init_local_store)
-    monkeypatch.setattr("deskops.core.lifecycle.write_lifecycle_graph", lambda root: [])
+    monkeypatch.setattr("deskops.core.lifecycle.write_lifecycle_graph", lambda root, seeder=None: [])
 
     result = main(["init", str(tmp_path)])
 

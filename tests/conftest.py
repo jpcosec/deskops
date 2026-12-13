@@ -198,6 +198,7 @@ def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """One initialized desk (store, scaffold, lifecycle graph), built once per session."""
     from deskops.core.atom_tags import sync_tag_declaration
     from deskops.core.lifecycle import write_lifecycle_graph
+    from deskops.operations import DeskopsOperations
     from deskops.ops.bootstrap import SLDBBootstrap
     from deskops.ops.desk_seed import declare_desk_graph, seed_desk
 
@@ -206,7 +207,7 @@ def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     with contextlib.redirect_stdout(io.StringIO()):
         assert SLDBBootstrap().init_local_store(root) == 0
     seed_desk(root)
-    write_lifecycle_graph(root)
+    write_lifecycle_graph(root, seeder=DeskopsOperations(root))
     # `deskops init` also declares the seeded tag namespaces in .sldb/store.yaml (CC35d resto);
     # without this step the template is not "as deskops init leaves it" and desk update repairs it.
     sync_tag_declaration(root)

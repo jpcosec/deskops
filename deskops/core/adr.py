@@ -9,11 +9,14 @@ is checked by the ``rule-adr-supersedes`` RuleDoc, not here.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from deskops.core import doc_access
 from deskops.core.doc_access import DocumentRecord
 from deskops.core.models.adr import AtomAdrDoc
+
+if TYPE_CHECKING:
+    from deskops.core.effects import DeskSeeder
 
 SUPERSEDES = "supersedes"
 SUPERSESSIONS_DIR = Path("desk") / "supersessions"
@@ -27,7 +30,7 @@ def _adr_path(root: Path, adr_id: str) -> Path:
     return path
 
 
-def create_adr(root: Path, raw_payload: dict[str, Any]) -> DocumentRecord:
+def create_adr(root: Path, raw_payload: dict[str, Any], seeder: DeskSeeder | None = None) -> DocumentRecord:
     """Create the ADR; with ``supersedes`` / ``partial_supersedes`` also update the earlier ones."""
     full = [str(item) for item in raw_payload.get("supersedes") or []]
     partial = [str(item) for item in raw_payload.get("partial_supersedes") or []]
@@ -37,7 +40,7 @@ def create_adr(root: Path, raw_payload: dict[str, Any]) -> DocumentRecord:
         raise ValueError("superseded_section only goes with partial_supersedes.")
     previous = {adr_id: _adr_path(root, adr_id) for adr_id in [*full, *partial]}
     with doc_access.desk_transaction(root):
-        record = doc_access.create_artifact(root, "artifact.atom", raw_payload)
+        record = doc_access.create_artifact(root, "artifact.atom", raw_payload, seeder)
         for adr_id in full:
             path = previous[adr_id]
             payload = doc_access.read_doc(path, AtomAdrDoc)

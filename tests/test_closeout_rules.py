@@ -92,9 +92,11 @@ def test_desk_update_writes_the_closeout_rules_and_a_second_run_changes_nothing(
         written = root / "desk" / "lifecycle" / path.name
         assert written.read_text(encoding="utf-8") == path.read_text(encoding="utf-8")
         written.unlink()
-    changes = lifecycle.write_lifecycle_graph(root)
+    from deskops.operations import DeskopsOperations
+
+    changes = lifecycle.write_lifecycle_graph(root, seeder=DeskopsOperations(root))
     assert {f"wrote desk/lifecycle/{path.name}" for path in RULES.glob("rule-closeout-*.md")} <= set(changes)
-    assert lifecycle.write_lifecycle_graph(root) == []
+    assert lifecycle.write_lifecycle_graph(root, seeder=DeskopsOperations(root)) == []
 
 
 # ------------------------------------------------------------------ G_CONSUMER: the edge the rule blocks

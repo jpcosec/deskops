@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `refactor(layers)`: D2 — la siembra del desk entra a `core` por el protocolo `DeskSeeder` (en `core/effects.py`), implementado por la fachada de `operations` sobre `ops.desk_seed`: `doc_access.ensure_workspace`/`create_artifact`, `adr.create_adr`, `DomainTree` y `lifecycle.write_lifecycle_graph` reciben el seeder inyectado en vez de importar `ops` (las surfaces que aún llaman a `write_lifecycle_graph` le pasan el módulo `ops.desk_seed` hasta el grupo R8). Sin cambio de comportamiento.
+
 - `refactor(layers)`: R1 — `core` deja de importar `subprocess`: los efectos (git de cierre y de compuertas, hooks de lifecycle, `git ls-files` de las citas de átomos y el motor de review con el digest de contrato) pasan a adaptadores de `deskops/runtime/` detrás de los protocolos de `deskops/core/effects.py`, inyectados por la fachada de `operations`; el digest de contrato de review llega como callable inyectado en vez del import lazy a `runtime.scion`. Sin cambio de comportamiento.
 
 - `deskops.cli.thin` queda como shim de `deskops.surfaces.cli.thin`: los ejecutables `deskops` instalados antes de E1 importan esa ruta y siguen funcionando sin reinstalar.

@@ -69,6 +69,22 @@ class OperationsContext(Protocol):
         """The ``Model:name`` a task's on-transition rules run under, once per pass."""
         ...
 
+    def ensure_workspace(self) -> None:
+        """Seed this facade's desk (the ``DeskSeeder`` effect, injected by operations)."""
+        ...
+
+    def seed_desk(self, root: Path, *, apply: bool = True, restore_managed: bool = False) -> Any:
+        """Scaffold ``root``'s desk through the ops seeder (the facade is its own DeskSeeder)."""
+        ...
+
+    def apply_desk_includes(self, root: Path) -> list[str]:
+        """Track every declared desk document of ``root`` the store does not track yet."""
+        ...
+
+    def pending_desk_includes(self, root: Path) -> list[tuple[str, str]]:
+        """``(model, path)`` of every declared document of ``root`` not tracked yet."""
+        ...
+
     def registered_task_types(self) -> dict[str, type[Any]]:
         """The task type registry of this desk."""
         ...

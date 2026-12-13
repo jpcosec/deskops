@@ -29,7 +29,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 from sldb.api import (
@@ -79,7 +79,9 @@ from deskops.core.paths import package_pythonpath
 from deskops.core.slugs import ascii_slug, slug_form  # noqa: F401  (slug_form lives in slugs; re-exported here)
 from deskops.core.specs import compile_artifact_spec, compile_task_spec
 from deskops.core.task_view import Task
-from deskops.ops.desk_seed import seed_desk
+
+if TYPE_CHECKING:
+    from deskops.core.effects import DeskSeeder
 
 ARTIFACT_MODELS = {
     "artifact.task": TaskDoc,
@@ -191,10 +193,13 @@ def desk_root(root: Path) -> Path:
 
 
 # ---------------------------------------------------------------- workspace
-def ensure_workspace(root: Path) -> None:
+def ensure_workspace(root: Path, seeder: DeskSeeder | None = None) -> None:
     """The desk scaffold: its declared folders (the artifact directories among them), seed files
-    and default tag namespaces, whichever are missing (``seed_desk``)."""
-    seed_desk(root)
+    and default tag namespaces, whichever are missing. The seeding itself is ops work behind the
+    ``DeskSeeder`` protocol (layer D2), injected by the caller (the operations facade in
+    production); without a seeder this is a no-op and the caller's desk must already be seeded."""
+    if seeder is not None:
+        seeder.seed_desk(root)
 
 
 # ---------------------------------------------------------------- store
@@ -1057,8 +1062,10 @@ def show_artifact(root: Path, artifact_id: str, doc_id: str) -> dict[str, Any]:
     return read_doc(resolve_artifact_selector_multi(root, artifact_id, directories, doc_id), model)
 
 
-def create_artifact(root: Path, artifact_id: str, raw_payload: dict[str, Any]) -> DocumentRecord:
-    ensure_workspace(root)
+def create_artifact(
+    root: Path, artifact_id: str, raw_payload: dict[str, Any], seeder: DeskSeeder | None = None
+) -> DocumentRecord:
+    ensure_workspace(root, seeder)
     model = ARTIFACT_MODELS[artifact_id]
     if artifact_id == "artifact.atom" and raw_payload.get("atom_type"):
         atom_type = str(raw_payload["atom_type"])

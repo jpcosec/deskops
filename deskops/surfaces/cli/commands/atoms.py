@@ -38,7 +38,7 @@ class AtomsCLI:
             try:
                 results = operations.validate_atoms(args.doc_id if not getattr(args, "all", False) else None)
                 if getattr(args, "all", False):
-                    results = _with_domain_checks(results, DomainTree(root).check())
+                    results = _with_domain_checks(results, DomainTree(root, seeder=operations).check())
             except (FileNotFoundError, ValueError) as exc:
                 print(f"Error: {exc}")
                 return 1
@@ -170,7 +170,7 @@ class AtomsCLI:
         return 1
 
     def _run_domain_tree(self, args: Any, root: Path) -> int:
-        tree = DomainTree(root)
+        tree = DomainTree(root, seeder=DeskopsOperations(root))
         try:
             if args.atoms_command == "crossroad":
                 created = tree.create_crossroad(args.path, title=args.title, content=args.content)

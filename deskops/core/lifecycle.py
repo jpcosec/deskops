@@ -34,12 +34,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 from sldb.store.layout import store_exists
 
 from deskops.core.paths import package_pythonpath
+
+if TYPE_CHECKING:
+    from deskops.core.effects import DeskSeeder
 
 LIFECYCLE_DIR = Path("desk") / "lifecycle"
 COMPLETE = "complete"
@@ -719,7 +722,7 @@ def ensure_rule_model(root: Path) -> bool:
     return True
 
 
-def write_lifecycle_graph(root: Path) -> list[str]:
+def write_lifecycle_graph(root: Path, seeder: DeskSeeder | None = None) -> list[str]:
     """Make the desk's store carry the lifecycle graph; return what was written or tracked.
 
     Idempotent: writes the managed lifecycle seeds (the graph and the activation rules) and
@@ -731,16 +734,14 @@ def write_lifecycle_graph(root: Path) -> list[str]:
     """
     from sldb.api import init_relations, is_model_registered
 
-    from deskops.ops.desk_seed import apply_desk_includes, pending_desk_includes, seed_desk
-
     root = root.resolve()
-    changes = seed_changes(root, seed_desk(root, restore_managed=True))
+    changes = seed_changes(root, seeder.seed_desk(root, restore_managed=True)) if seeder is not None else []
     changes.extend(retire_stale_renamed_lifecycle_edges(root))
     if not all(is_model_registered(_store(root), name) for name in (RELATION_MODEL, RELATION_TYPE_MODEL)):
         init_relations(_store(root), pythonpath=package_pythonpath())
     ensure_rule_model(root)
-    pending = {path: model for model, path in pending_desk_includes(root)}
-    for path in apply_desk_includes(root):
+    pending = {path: model for model, path in seeder.pending_desk_includes(root)} if seeder is not None else {}
+    for path in seeder.apply_desk_includes(root) if seeder is not None else []:
         model = pending.get(path, "")
         changes.append(tracked_line(model, path) or f"tracked {path} as {model}")
     return changes

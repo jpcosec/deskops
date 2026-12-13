@@ -95,7 +95,7 @@ class TasksService:
     def create_task_bundle(self, raw_payload: dict[str, Any]) -> TaskBundle:
         """Write one task and route it on the Board. Its lifecycle is the desk's graph
         (deskops/lifecycle.py), so nothing else is written per task."""
-        doc_access.ensure_workspace(self.root)
+        self._ops.ensure_workspace()
         # A task's closeout evidence is declared by its type, not written into the task. The
         # task is stored under its type's model so `model <= TaskCodeDoc` finds it.
         raw_task_type = str(raw_payload.get("task_type") or "").strip()
@@ -123,7 +123,7 @@ class TasksService:
             doc_access.write_doc(self.root, board_path, BoardDoc, board_payload)
 
     def bind_pill_to_task(self, task_selector: str, pill_selector: str) -> tuple[doc_access.DocumentRecord, str, bool]:
-        doc_access.ensure_workspace(self.root)
+        self._ops.ensure_workspace()
         task_path = doc_access.resolve_artifact_selector(
             self.root, "artifact.task", self.desk_root / "tasks", task_selector
         )

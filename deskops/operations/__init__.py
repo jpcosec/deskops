@@ -178,15 +178,34 @@ class DeskopsOperations:
         return self._atoms
 
     # ---------------------------------------------------------------- documents
+    # ------------------------------------------------------------- seeding (D2)
+    def seed_desk(self, root: Path, *, apply: bool = True, restore_managed: bool = False) -> Any:
+        from deskops.ops.desk_seed import seed_desk
+
+        return seed_desk(root, apply=apply, restore_managed=restore_managed)
+
+    def apply_desk_includes(self, root: Path) -> list[str]:
+        from deskops.ops.desk_seed import apply_desk_includes
+
+        return apply_desk_includes(root)
+
+    def pending_desk_includes(self, root: Path) -> list[tuple[str, str]]:
+        from deskops.ops.desk_seed import pending_desk_includes
+
+        return pending_desk_includes(root)
+
     def ensure_workspace(self) -> None:
-        doc_access.ensure_workspace(self.root)
+        self.seed_desk(self.root)
+
+    def write_lifecycle_graph(self, root: Path | None = None) -> list[str]:
+        return lifecycle.write_lifecycle_graph(self.root if root is None else root, seeder=self)
 
     def create_artifact(self, artifact_id: str, raw_payload: dict[str, Any]) -> DocumentRecord:
         if artifact_id == "artifact.atom" and raw_payload.get("atom_type") == ADR_TYPE:
             from deskops.core.adr import create_adr
 
-            return create_adr(self.root, raw_payload)
-        return doc_access.create_artifact(self.root, artifact_id, raw_payload)
+            return create_adr(self.root, raw_payload, seeder=self)
+        return doc_access.create_artifact(self.root, artifact_id, raw_payload, seeder=self)
 
     def edit_artifact_field(self, subject: str, selector: str, field: str, raw_value: str) -> DocumentRecord:
         return doc_access.edit_artifact_field(self.root, subject, selector, field, raw_value)

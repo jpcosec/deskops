@@ -65,8 +65,9 @@ class InitCLI:
         else:
             print(f"Desk already exists at {target_path / 'desk'}.")
         from deskops.core.lifecycle import write_lifecycle_graph
+        from deskops.ops import desk_seed
 
-        for change in write_lifecycle_graph(target_path):
+        for change in write_lifecycle_graph(target_path, seeder=desk_seed):
             print(f"Lifecycle graph: {change}")
         # The store declares the package's tag namespaces for sldb's tag family (CC35d resto);
         # a declaration already equal is left alone.

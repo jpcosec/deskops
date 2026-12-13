@@ -19,6 +19,7 @@ import deskops.core.models as models
 from deskops.core.atom_tags import sync_tag_declaration
 from deskops.core.errors import DeskopsEnvironmentError
 from deskops.core.paths import package_pythonpath
+from deskops.ops import desk_seed
 from deskops.ops.bootstrap import MODEL_REFS, SLDBBootstrap
 from deskops.ops.desk_inspection import ensure_target_directory, inspect_desk, migrate_desk
 from deskops.ops.desk_seed import (
@@ -162,7 +163,7 @@ class DeskCLI:
         if (target_path / ".sldb").exists():
             from deskops.core.lifecycle import write_lifecycle_graph
 
-            for change in write_lifecycle_graph(target_path):
+            for change in write_lifecycle_graph(target_path, seeder=desk_seed):
                 print(f"Lifecycle graph: {change}")
         else:
             print(
@@ -230,7 +231,7 @@ class DeskCLI:
             if not apply:
                 print(f"Lifecycle seeds are written with: deskops desk update --apply --only lifecycle --root {root}")
                 return 1
-            changes = lifecycle.write_lifecycle_graph(root)
+            changes = lifecycle.write_lifecycle_graph(root, seeder=desk_seed)
             for change in changes:
                 print(f"Lifecycle graph: {change}")
             if not changes:

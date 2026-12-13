@@ -200,7 +200,7 @@ class AtomsService:
 
     # Document access is ``deskops.doc_access``; these keep the service's own vocabulary.
     def ensure_workspace(self) -> None:
-        doc_access.ensure_workspace(self.root)
+        self._ops.ensure_workspace()
 
     def _read_doc(self, path: Path, model: type[Any]) -> dict[str, Any]:
         return doc_access.read_doc(path, model)

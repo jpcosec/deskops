@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sldb.runtime.validation import extract_model_data, render_model_markdown
 
@@ -32,6 +32,9 @@ from deskops.core.models.crossroad import CROSSROAD_PREFIX, CrossroadDoc, crossr
 from deskops.core.models.protoatom import PROTO_PREFIX, ProtoAtomDoc
 from deskops.core.models.registry import MODEL_REFS
 from deskops.core.models.validation import check_document, validated
+
+if TYPE_CHECKING:
+    from deskops.core.effects import DeskSeeder
 
 __all__ = ["DOMAIN", "PROTO_PREFIX", "CROSSROAD_PREFIX", "domain_paths", "crossroad_id", "DomainTree"]
 
@@ -67,13 +70,14 @@ class Typed:
 class DomainTree:
     """Crossroads, protoatoms and typing over one repository's desk/atoms."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, seeder: DeskSeeder | None = None) -> None:
         self.root = Path(root).resolve()
+        self._seeder = seeder
         self.desk_root = doc_access.desk_root(self.root)
         self.atoms_dir = self.desk_root / "atoms"
 
     def create_crossroad(self, path: str, *, title: str, content: str) -> Created:
-        doc_access.ensure_workspace(self.root)
+        doc_access.ensure_workspace(self.root, self._seeder)
         payload = validated(
             CrossroadDoc, {"id": crossroad_id(path), "path": path, "title": title, "content": content}
         ).model_dump(mode="json")
@@ -85,7 +89,7 @@ class DomainTree:
         return self._create(CrossroadDoc, payload, [f"{DOMAIN}:{path}"])
 
     def create_protoatom(self, doc_id: str, *, title: str, content: str = "", tags: list[str]) -> Created:
-        doc_access.ensure_workspace(self.root)
+        doc_access.ensure_workspace(self.root, self._seeder)
         tags = list(tags)
         payload = validated(ProtoAtomDoc, {"id": doc_id, "title": title, "content": content, "tags": tags}).model_dump(
             mode="json"
@@ -102,7 +106,7 @@ class DomainTree:
         data: dict[str, Any] | None = None,
     ) -> Typed:
         """Create the typed document, then turn the protoatom into its redirect stub."""
-        doc_access.ensure_workspace(self.root)
+        doc_access.ensure_workspace(self.root, self._seeder)
         proto_path = self._find_protoatom(selector)
         proto = doc_access.read_doc(proto_path, ProtoAtomDoc)
         if proto.get("typed_as"):

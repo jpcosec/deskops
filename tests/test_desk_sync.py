@@ -205,7 +205,9 @@ def test_write_lifecycle_graph_retires_the_renamed_edges_only_lifecycle_takes_to
         .replace("task_hands_to_testing", "task_activates"),
         encoding="utf-8",
     )
-    changes = write_lifecycle_graph(root)
+    from deskops.operations import DeskopsOperations
+
+    changes = write_lifecycle_graph(root, seeder=DeskopsOperations(root))
     assert "retired desk/lifecycle/execution-task_activates.md (renamed to task_hands_to_testing)" in changes
     assert not old_edge.exists()
 
