@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.core.runs import RUN_INDEX, list_runs, register_run
+from deskops.operations import RUN_INDEX, list_runs, register_run
 from deskops.surfaces.cli.render import render
 
 

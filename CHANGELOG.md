@@ -7,6 +7,7 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `refactor(layers)`: R8 (grupo 1) — las surfaces de drawer, issue, runs, testing, tags, drift y materialize importan sus servicios desde `deskops.operations` (reexports perezosos del contrato de la fachada) y `retire` usa el método nuevo `DeskopsOperations.retire_document`. Sin cambio de comportamiento.
 - `deskops.paths` queda como shim de `deskops.core.paths`: la fixture sintética de specIR lo importa y E1 la había roto.
 
 - `refactor(layers)`: D5 — el chequeo de grafo de `integrate` entra inyectado por la fachada de `operations` (runtime ya no importa `ops.graph.checks`) y `IntegrateCLI` pasa a `deskops/surfaces/cli/commands/integrate.py`. Sin cambio de comportamiento.

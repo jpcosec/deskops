@@ -14,7 +14,7 @@ class TagsCLI:
     def run(self, args: Any) -> int:
         if args.tags_command != "migrate":
             raise UsageError(f"Unknown tags command: {args.tags_command}")
-        from deskops.ops.tag_migration import (
+        from deskops.operations import (
             apply_tag_migration,
             plan_tag_migration,
             reindex_stale_documents,

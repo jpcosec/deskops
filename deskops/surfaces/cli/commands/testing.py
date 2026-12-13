@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.ops.targeted_tests import run_targeted_tests
+from deskops.operations import run_targeted_tests
 from deskops.surfaces.cli.render import render
 
 

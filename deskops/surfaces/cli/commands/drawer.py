@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.core.drawer import DrawerService
+from deskops.operations import DrawerService
 
 
 class DrawerCLI:

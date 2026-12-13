@@ -6,8 +6,7 @@ import argparse
 from pathlib import Path
 
 from deskops.core.errors import UsageError
-from deskops.core.materializers.roles import drift_check_role_docs
-from deskops.core.materializers.runtime_profiles import drift_check_runtime_bindings
+from deskops.operations import drift_check_role_docs, drift_check_runtime_bindings
 
 
 class DriftCLI:
@@ -19,7 +18,7 @@ class DriftCLI:
         findings = drift_check_role_docs(root, out_dir)
         findings += drift_check_runtime_bindings(root)
 
-        from deskops.ops.graph.self_reflection import drift_check_knowledge_surfaces
+        from deskops.operations import drift_check_knowledge_surfaces
 
         findings += drift_check_knowledge_surfaces(root)
 

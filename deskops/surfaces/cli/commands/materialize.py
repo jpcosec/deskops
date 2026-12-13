@@ -5,14 +5,14 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from deskops.core.materializers.roles import materialize_role_docs
+from deskops.operations import materialize_role_docs
 
 
 class MaterializeCLI:
     def run(self, args: argparse.Namespace) -> int:
         root = Path(args.root).resolve()
         if getattr(args, "adr", None):
-            from deskops.core.materializers.adr import materialize_adr
+            from deskops.operations import materialize_adr
 
             try:
                 source, target = materialize_adr(

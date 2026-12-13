@@ -7,6 +7,7 @@ plain document reads and writes, or to ``deskops.lifecycle``. No logic lives her
 
 from __future__ import annotations
 
+import importlib
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -455,6 +456,139 @@ class DeskopsOperations:
             self.root, task_id, dry_run, phase_id=phase_id, find_missing=self.find_missing_graph_references
         )
 
+    def retire_document(self, target: str, reason: str, refs: list[str], *, force: bool = False) -> Any:
+        from deskops.core.retire import retire_document
+
+        return retire_document(self.root, target, reason, refs, force=force, git_refs=self.git_ref_checker)
+
     # ---------------------------------------------------------------- private helpers
     def _atom_doc_path(self, atom_id: str, tags: list[str]) -> Path:
         return doc_access.atom_doc_path(self.root, atom_id, tags)
+
+
+# ------------------------------------------------- surface-facing re-exports (R8)
+# The surfaces (``deskops.surfaces``) reach core/ops/runtime only through this
+# package: the names below are the operations contract they import (services,
+# checks and adapters of the lower layers, resolved lazily so importing the
+# facade stays cheap and cycle-free). ``doc_access`` and ``lifecycle`` above are
+# already module attributes.
+_SURFACE_EXPORTS: dict[str, tuple[str, str | None]] = {
+    "absolute_paths": ("deskops.ops.absolute_paths", None),
+    "add_namespace": ("deskops.core.atom_tags", "add_namespace"),
+    "apply_tag_migration": ("deskops.ops.tag_migration", "apply_tag_migration"),
+    "apply_desk_includes": ("deskops.ops.desk_seed", "apply_desk_includes"),
+    "artifact_id_pattern": ("deskops.core.specs.compiler", "artifact_id_pattern"),
+    "artifact_status_default": ("deskops.core.specs.compiler", "artifact_status_default"),
+    "artifact_tags_default": ("deskops.core.specs.compiler", "artifact_tags_default"),
+    "build_self_reflection_report": ("deskops.ops.graph.self_reflection", "build_self_reflection_report"),
+    "CLOSEOUT_EVIDENCE_VOCABULARY": ("deskops.core.closeout_gates", "CLOSEOUT_EVIDENCE_VOCABULARY"),
+    "close_issue": ("deskops.core.issues", "close_issue"),
+    "ClosureService": ("deskops.core.closure", "ClosureService"),
+    "CloseoutEvidenceError": ("deskops.core.closeout_gates", "CloseoutEvidenceError"),
+    "DEFAULT_ENGINE": ("deskops.core.review", "DEFAULT_ENGINE"),
+    "DEFAULT_EXECUTOR_ROLE": ("deskops.runtime.scion", "DEFAULT_EXECUTOR_ROLE"),
+    "DEFAULT_TESTER_ROLE": ("deskops.runtime.scion", "DEFAULT_TESTER_ROLE"),
+    "declare_desk_graph": ("deskops.ops.desk_seed", "declare_desk_graph"),
+    "declare_renaming_globs": ("deskops.ops.desk_seed", "declare_renaming_globs"),
+    "desk_seed": ("deskops.ops.desk_seed", None),
+    "desk_seed_text": ("deskops.ops.desk_seed", "desk_seed_text"),
+    "DomainTree": ("deskops.core.domain_tree", "DomainTree"),
+    "DrawerService": ("deskops.core.drawer", "DrawerService"),
+    "drift_check_knowledge_surfaces": ("deskops.ops.graph.self_reflection", "drift_check_knowledge_surfaces"),
+    "drift_check_role_docs": ("deskops.core.materializers.roles", "drift_check_role_docs"),
+    "drift_check_runtime_bindings": ("deskops.core.materializers.runtime_profiles", "drift_check_runtime_bindings"),
+    "ecosystem_registry_dir": ("deskops.core.identity", "ecosystem_registry_dir"),
+    "ensure_herdr_server": ("deskops.runtime.initializer", "ensure_herdr_server"),
+    "ensure_target_directory": ("deskops.ops.desk_inspection", "ensure_target_directory"),
+    "ENV_CONFIG_FILE": ("deskops.runtime.scion", "ENV_CONFIG_FILE"),
+    "EXTERNAL_TASK_TYPE": ("deskops.ops.foreign_files", "EXTERNAL_TASK_TYPE"),
+    "find_issue": ("deskops.core.issues", "find_issue"),
+    "find_context_root": ("deskops.core.identity", "find_context_root"),
+    "find_local_store": ("deskops.core.identity", "find_local_store"),
+    "find_missing_graph_references": ("deskops.ops.graph.checks", "find_missing_graph_references"),
+    "find_registered_desk": ("deskops.core.identity", "find_registered_desk"),
+    "finding_line": ("deskops.core.lifecycle", "finding_line"),
+    "Findings": ("deskops.ops.doctor_findings", "Findings"),
+    "foreign_repositories": ("deskops.ops.foreign_files", "foreign_repositories"),
+    "GraphMissingCheckError": ("deskops.ops.graph.checks", "GraphMissingCheckError"),
+    "GraphReadError": ("deskops.ops.graph.view", "GraphReadError"),
+    "GraphSnapshotCapabilityError": ("deskops.ops.graph.export", "GraphSnapshotCapabilityError"),
+    "graph_neighbors": ("deskops.ops.graph.view", "graph_neighbors"),
+    "graph_view": ("deskops.ops.graph.view", "graph_view"),
+    "group_agents_by_workspace": ("deskops.runtime.grouping", "group_agents_by_workspace"),
+    "HerdrClient": ("deskops.runtime.herdr", "HerdrClient"),
+    "HerdrProvider": ("deskops.runtime.herdr", "HerdrProvider"),
+    "HookDefinitionError": ("deskops.core.lifecycle", "HookDefinitionError"),
+    "hooks_from_text": ("deskops.core.lifecycle", "hooks_from_text"),
+    "initialize_desk": ("deskops.runtime.initializer", "initialize_desk"),
+    "inspect_desk": ("deskops.ops.desk_inspection", "inspect_desk"),
+    "invalid_document_findings": ("deskops.ops.doctor_findings", "invalid_document_findings"),
+    "invalid_task_findings": ("deskops.ops.doctor_findings", "invalid_task_findings"),
+    "invalid_task_paths": ("deskops.ops.doctor_findings", "invalid_task_paths"),
+    "legacy_frontmatter_keys": ("deskops.ops.migrations.task_migrations", "legacy_frontmatter_keys"),
+    "legacy_task_states": ("deskops.ops.migrations.task_migrations", "legacy_task_states"),
+    "LifecycleGraphMissing": ("deskops.core.lifecycle", "LifecycleGraphMissing"),
+    "list_issues": ("deskops.core.issues", "list_issues"),
+    "list_runs": ("deskops.core.runs", "list_runs"),
+    "load_ecosystem_registry": ("deskops.core.identity", "load_ecosystem_registry"),
+    "load_repository_registry": ("deskops.core.identity", "load_repository_registry"),
+    "load_scion_context": ("deskops.runtime.scion", "load_scion_context"),
+    "materialize_adr": ("deskops.core.materializers.adr", "materialize_adr"),
+    "materialize_role_docs": ("deskops.core.materializers.roles", "materialize_role_docs"),
+    "materialize_scion_template": ("deskops.runtime.scion", "materialize_scion_template"),
+    "migrate_desk": ("deskops.ops.desk_inspection", "migrate_desk"),
+    "migrate_legacy_frontmatter_keys": ("deskops.ops.migrations.task_migrations", "migrate_legacy_frontmatter_keys"),
+    "migrate_legacy_task_states": ("deskops.ops.migrations.task_migrations", "migrate_legacy_task_states"),
+    "MODEL_REFS": ("deskops.ops.bootstrap", "MODEL_REFS"),
+    "modeled_desk_markdown_docs": ("deskops.ops.desk_inspection", "modeled_desk_markdown_docs"),
+    "moved_documents": ("deskops.ops.doctor_findings", "moved_documents"),
+    "networkx_path_for_snapshot": ("deskops.ops.graph.export", "networkx_path_for_snapshot"),
+    "normalize_declared_evidence": ("deskops.core.closeout_gates", "normalize_declared_evidence"),
+    "old_layout_message": ("deskops.ops.migrations.sldb_layout", "old_layout_message"),
+    "open_foreign_tasks": ("deskops.ops.foreign_files", "open_foreign_tasks"),
+    "order_evidence_kinds": ("deskops.core.closeout_gates", "order_evidence_kinds"),
+    "pending_desk_includes": ("deskops.ops.desk_seed", "pending_desk_includes"),
+    "pending_local_task_type_models": ("deskops.ops.migrations.task_migrations", "pending_local_task_type_models"),
+    "plan_tag_migration": ("deskops.ops.tag_migration", "plan_tag_migration"),
+    "pr_task_root": ("deskops.runtime.dispatch", "pr_task_root"),
+    "print_findings": ("deskops.ops.doctor_findings", "print_findings"),
+    "queue": ("deskops.runtime.queue", None),
+    "read_store_check": ("deskops.ops.doctor_findings", "read_store_check"),
+    "record_scion_run": ("deskops.runtime.scion", "record_scion_run"),
+    "REGISTER": ("deskops.ops.doctor_findings", "REGISTER"),
+    "register_local_task_type_models": ("deskops.ops.migrations.task_migrations", "register_local_task_type_models"),
+    "register_run": ("deskops.core.runs", "register_run"),
+    "reindex_stale_documents": ("deskops.ops.tag_migration", "reindex_stale_documents"),
+    "replace_text": ("deskops.core.replace", "replace_text"),
+    "resolve_registered_repo_by_root": ("deskops.core.identity", "resolve_registered_repo_by_root"),
+    "resolve_registered_root": ("deskops.core.identity", "resolve_registered_root"),
+    "retired_deskops_models": ("deskops.ops.desk_inspection", "retired_deskops_models"),
+    "RUN_INDEX": ("deskops.core.runs", "RUN_INDEX"),
+    "run_supervise_loop": ("deskops.runtime.supervise", "run_supervise_loop"),
+    "run_targeted_tests": ("deskops.ops.targeted_tests", "run_targeted_tests"),
+    "seed_desk": ("deskops.ops.desk_seed", "seed_desk"),
+    "seed_drift": ("deskops.ops.doctor_findings", "seed_drift"),
+    "SLDBBootstrap": ("deskops.ops.bootstrap", "SLDBBootstrap"),
+    "stale_semantic_documents": ("deskops.ops.tag_migration", "stale_semantic_documents"),
+    "summarize": ("deskops.ops.tag_migration", "summarize"),
+    "SuperviseOutcome": ("deskops.runtime.supervise", "SuperviseOutcome"),
+    "sync_tag_declaration": ("deskops.core.atom_tags", "sync_tag_declaration"),
+    "task_warning": ("deskops.ops.foreign_files", "task_warning"),
+    "template_placeholders": ("deskops.core.doc_access", "template_placeholders"),
+    "UNKNOWN_PROJECT_IDENTITY": ("deskops.core.identity", "UNKNOWN_PROJECT_IDENTITY"),
+    "EcosystemIdentity": ("deskops.core.identity", "EcosystemIdentity"),
+    "wake_identity": ("deskops.runtime.wake", "wake_identity"),
+    "WAKE_JOB_KIND": ("deskops.runtime.wake", "WAKE_JOB_KIND"),
+    "write_graph_snapshot": ("deskops.ops.graph.export", "write_graph_snapshot"),
+    "write_self_reflection_report": ("deskops.ops.graph.self_reflection", "write_self_reflection_report"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    """Resolve a surface-facing re-export (see ``_SURFACE_EXPORTS``) lazily."""
+    target = _SURFACE_EXPORTS.get(name)
+    if target is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module_path, attr = target
+    module = importlib.import_module(module_path)
+    return module if attr is None else getattr(module, attr)
