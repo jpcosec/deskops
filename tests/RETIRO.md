@@ -1,6 +1,6 @@
 # Retiro de la suite vieja — inventario
 
-Inventario de los 136 archivos `tests/test_*.py` de la suite vieja, fila por fila
+Inventario de los 133 archivos `tests/test_*.py` de la suite vieja, fila por fila
 (tarea «La suite vieja se retira a medida que cada módulo se muda a su capa»). La suite
 nueva vive en `tests/core/`, `tests/ops/`, `tests/surfaces/` (reservada, E2),
 `tests/acceptance/` y `tests/arquitectura/`; ver `tests/README.md`.
@@ -29,7 +29,7 @@ Primer paso ejecutado (este inventario): los helpers `_desk`/`_run`/`_git`/`_rec
 dejó de importar del archivo viejo. Queda en `soporte` por `tests/test_closeout_rules.py`
 hasta que esa familia se mude.
 
-Conteo: mantener 118, candidato 7,
+Conteo: mantener 115, candidato 7,
 implementacion 5, soporte 6.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -52,8 +52,6 @@ nuevo que lo reemplaza.
 | `tests/test_atoms_cli.py` | surfaces | — | candidato (acceptance `test_acceptance_atoms_messages` (add/validate/delete de átomos)) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
 | `tests/test_atoms_create_from_source.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_atoms_merge.py` | surfaces | — | candidato (acceptance `test_atoms_merge_keeps_the_source_as_a_redirect_stub`) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
-| `tests/test_board_calc.py` | core, operations, surfaces | — | mantener | «El Board es una vista calculada»: dos sesiones sin tocar Board.md, la fase como campo de la tarea y la forma del JSON de `view board`; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_board_phases.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_board_portable_references.py` | operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_bootstrap_declares_models.py` | ops | — | candidato (acceptance `test_bootstrap_registers_the_models_in_the_global_store` (el caso sin `store.yaml` no está cubierto: cubrirlo o aceptarlo antes de borrar)) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
 | `tests/test_ci_integration.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
@@ -97,7 +95,6 @@ nuevo que lo reemplaza.
 | `tests/test_doctor_unmodeled_surfaces.py` | ops, surfaces | `tests/test_doctor_alerts.py`, `tests/test_doctor_sldb_layout.py`, `tests/test_task_files_of_other_repo.py` | soporte | mover antes los helpers que importan `tests/test_doctor_alerts.py`, `tests/test_doctor_sldb_layout.py`, `tests/test_task_files_of_other_repo.py` |
 | `tests/test_domain_tree.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_edit_one_field.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_edit_task_refreshes_board.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_edit_template_placeholder.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_extension_points.py` | core, operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_fastmcp_client.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
@@ -173,6 +170,5 @@ nuevo que lo reemplaza.
 | `tests/test_tracked_selector_resolution.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_transaction.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_view.py` | operations, surfaces, core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_view_board_phases.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_view_goldens.py` | surfaces | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
 | `tests/test_where_pointers.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
