@@ -19,10 +19,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from deskops.core.config import DeskConfig
+from deskops.core.doc_access import read_doc
 from deskops.core.errors import UsageError
+from deskops.core.models import BoardDoc, TaskDoc
 from deskops.core.models.task_lifecycle import TERMINAL_STATUSES
 
 STATES = ("pending", "running", "done", "failed")
@@ -52,18 +52,14 @@ def _read_job(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _frontmatter(path: Path) -> dict[str, Any]:
-    try:
-        parts = path.read_text(encoding="utf-8").split("---", 2)
-    except OSError:
-        return {}
-    if len(parts) < 3:
+def _payload(path: Path, model: type[Any]) -> dict[str, Any]:
+    """The document's model payload read through sldb, or {} when it is missing or unreadable."""
+    if not path.is_file():
         return {}
     try:
-        data = yaml.safe_load(parts[1])
-    except yaml.YAMLError:
+        return read_doc(path, model)
+    except Exception:  # noqa: BLE001 - a broken Board or task must not block queueing an integrate
         return {}
-    return data if isinstance(data, dict) else {}
 
 
 def _phase_task_id(ref: Any) -> str:
@@ -78,7 +74,7 @@ def _phase_task_id(ref: Any) -> str:
 
 def _board_phase(root: Path, task_id: str) -> tuple[str, list[str]] | None:
     """(phase id, task ids) of the Board phase containing ``task_id``, or None when it belongs to none."""
-    phases = _frontmatter(root / "desk" / "tasks" / "Board.md").get("phases") or []
+    phases = _payload(root / "desk" / "tasks" / "Board.md", BoardDoc).get("phases") or []
     for phase in phases if isinstance(phases, list) else []:
         if not isinstance(phase, dict):
             continue
@@ -99,7 +95,7 @@ def _open_phase_tasks(root: Path, task_ids: list[str], closing_task_id: str) -> 
         if task_id == closing_task_id:
             continue
         path = root / "desk" / "tasks" / f"{task_id}.md"
-        if not path.is_file() or str(_frontmatter(path).get("status") or "") in TERMINAL_STATUSES:
+        if not path.is_file() or str(_payload(path, TaskDoc).get("status") or "") in TERMINAL_STATUSES:
             continue
         open_ids.append(task_id)
     return open_ids

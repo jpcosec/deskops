@@ -254,7 +254,8 @@ def _declare_phase(desk: Path, task_ids: tuple[str, ...] = PHASE_TASKS, phase_id
     """A Board phase with its tasks still on disk (open), as before any closeout."""
     tasks = "\n".join(f"    - {task_id}" for task_id in task_ids)
     (desk / "desk" / "tasks" / "Board.md").write_text(
-        f"---\nid: board-001\nphases:\n- id: {phase_id}\n  tasks:\n{tasks}\n---\n\n# Board\n",
+        "---\nid: board-001\nscope: desk\ntasks: []\npills: []\nrituals: []\ntags: []\n"
+        f"phases:\n- id: {phase_id}\n  tasks:\n{tasks}\n---\n\n# Board\n",
         encoding="utf-8",
     )
     for task_id in task_ids:
