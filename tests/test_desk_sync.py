@@ -353,8 +353,10 @@ def test_desk_update_apply_resigns_a_moved_model_contract(tmp_path: Path, capsys
 def test_declared_includes_treat_extra_boards_in_tasks_as_boards(tmp_path: Path) -> None:
     """`deskops add board` writes `board-<slug>.md` next to Board.md (ARTIFACT_PATHS puts boards in
     tasks/); tracking it as a TaskDoc fails validation (no `status`) and breaks `desk update --apply`.
-    The declared includes (deskops/data/desk_declaration.yaml) name it a BoardDoc, track the seeded
-    Board by its path (CC35b d1) and leave the tasks to the paths that track them."""
+    The declared includes (deskops/data/desk_declaration.yaml) name it a BoardDoc and track the seeded
+    Board by its path (CC35b d1). A bare `task-*.md` with no `add task` behind it is pending as a
+    TaskDoc: `desk update` tracks the TaskDocs that appear in desk/tasks/ (under the model their
+    `task_type` selects; none here, so the generic model)."""
     from deskops.ops.desk_seed import pending_desk_includes
 
     seed_desk(tmp_path)
@@ -364,14 +366,13 @@ def test_declared_includes_treat_extra_boards_in_tasks_as_boards(tmp_path: Path)
 
     pending = pending_desk_includes(tmp_path)
     assert ("BoardDoc", "desk/tasks/board-compromisos-26-10.md") in pending
-    assert not any(path.startswith("desk/tasks/task-") for _model, path in pending), (
-        "tasks are tracked by their own paths"
-    )
+    assert ("TaskDoc", "desk/tasks/task-doc-7.md") in pending
     # Without a store, the lifecycle graph (CC31), the activation rules (CC32) and the seeded
     # Board (CC35b d1) the scaffold wrote are pending too.
     assert [row for row in pending if row[0] not in ("RelationTypeDoc", "RelationDoc", "RitualDoc", "RuleDoc")] == [
         ("BoardDoc", "desk/tasks/Board.md"),
         ("BoardDoc", "desk/tasks/board-compromisos-26-10.md"),
+        ("TaskDoc", "desk/tasks/task-doc-7.md"),
     ]
 
 

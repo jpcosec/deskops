@@ -4,8 +4,8 @@
 de dos desks sin comando ``desk merge``: el desk que sobrevive conserva su
 board, sus rituales, su pills.md, sus semillas y su identidad, y del otro desk
 entran solo los documentos sin colisión (tareas, pills y átomos propios),
-trackeados con ``desk update --apply`` y —para las tareas, que ningún include
-cubre— con ``sldb docs track`` bajo el modelo que el store de origen declara.
+trackeados con ``desk update --apply``, las tareas copiadas incluidas, bajo
+el modelo que su propio ``task_type`` selecciona.
 
 Este test crea dos desks con ``deskops init``, les añade una tarea a cada uno
 y documentos propios con ids únicos al desk absorbido (una pill, un átomo con
@@ -239,15 +239,14 @@ def test_merging_two_synthetic_desks_keeps_both_boards_tasks(tmp_path: Path) -> 
         shutil.copy2(src / rel, dest / rel)
 
     # 5. Trackeo: desk update registra los includes declarados (la pill y el
-    #    átomo copiados); la tarea copiada no la cubre ningún include, así que
-    #    se trackea con el modelo que declara el store de origen.
+    #    átomo copiados) y la tarea copiada sin pasar por add task, bajo el
+    #    modelo que su propio task_type selecciona: el mismo que en SRC.
+    code, out = _run(["desk", "update", "--root", str(dest)])
+    assert code == 1, out
+    assert f"desk/tasks/{src_task}.md" in out, out
     code, out = _run(["desk", "update", "--root", str(dest), "--apply"])
     assert code == 0, out
-    model_in_src = _tracked_model(src / ".sldb", src_task)
-    code, out = _run_sldb(
-        ["docs", "track", f"desk/tasks/{src_task}.md", "--model", model_in_src, "--store", str(dest / ".sldb")]
-    )
-    assert code == 0, out
+    assert _tracked_model(dest / ".sldb", src_task) == _tracked_model(src / ".sldb", src_task)
 
     # 8. Verificación contra la línea base: sin errores nuevos, y el board
     #    (vista calculada) lista las tareas de los dos desks.

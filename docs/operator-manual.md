@@ -304,18 +304,20 @@ The steps, in order:
    `desk/config.json` or `.sldb/store.yaml/store` state.
 5. **Track what was copied.** `deskops desk update --apply --root DEST`
    tracks the documents the store's declared includes cover (the copied
-   pills and atoms, and it registers copied desk-local models). Tasks are
-   *not* covered by an include — `desk update` can report "up to date"
-   while `doctor` still alerts on the untracked task — so track each copied
-   task with the model `sldb docs list --store SRC/.sldb` names for it:
+   pills and atoms, and it registers copied desk-local models) and every
+   TaskDoc under `desk/tasks/` the store does not track yet — copied tasks
+   included — under the model the file's own `task_type` frontmatter
+   selects among the desk's registered task types (an unregistered
+   `task_type` tracks as the generic `TaskDoc`). A dry run reports each
+   such task as untracked, so `desk update` no longer says "up to date"
+   while a copied task is still untracked:
 
    ```bash
    deskops desk update --root DEST --apply
-   sldb docs track desk/tasks/<task-id>.md --model <ModelInSRC> --store DEST/.sldb
    ```
 
-   Any other copied document that is still untracked afterwards gets the
-   same `sldb docs track` treatment with its SRC model.
+   Any other copied document that is still untracked afterwards gets
+   tracked with `sldb docs track` under its SRC model.
 6. **Port the declared collisions** the copy could not carry: SRC board
    phases/lists, same-id ritual or pill fields, same-id atom content (table).
 7. **Retire leftovers instead of deleting them.** A document copied in

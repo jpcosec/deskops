@@ -247,9 +247,52 @@ def default_ritual_text(ritual_id: str, name: str) -> str:
     return desk_seed_text(name, f"desk/rituals/{ritual_id.removeprefix('ritual-')}.md")
 
 
+def _pending_copied_tasks(root: Path) -> list[tuple[str, str]]:
+    """``(model, path)`` of each ``desk/tasks/task-*.md`` the store does not track yet.
+
+    ``add task`` tracks the tasks it writes under their type's model, but no declared
+    include covers ``desk/tasks/``: a task copied or written there directly would stay
+    untracked while ``desk update`` reports the desk up to date. An include glob cannot
+    choose the model (sldb names one model per rule), so the type is read from the
+    file's own ``task_type`` frontmatter against the desk's registered task types. A
+    ``task_type`` the desk does not register (empty, legacy or unknown) tracks as the
+    generic ``TaskDoc``, whose ``task_type`` field accepts any string; rewriting the
+    frontmatter is the owner's decision, not tracking's."""
+    root = root.resolve()
+    tasks_dir = root / "desk" / "tasks"
+    if not tasks_dir.is_dir():
+        return []
+    store_dir = root / ".sldb"
+    tracked: set[str] = set()
+    if store_dir.exists():
+        from sldb.api import DeclaredStore
+
+        try:
+            tracked = {path for _model, path, _name in DeclaredStore.at(store_dir).tracked_rows()}
+        except Exception:
+            tracked = set()
+    pending = [path for path in sorted(tasks_dir.glob("task-*.md")) if path.relative_to(root).as_posix() not in tracked]
+    if not pending:
+        return []
+    from deskops.core.tasks import registered_task_types
+    from deskops.core.util import frontmatter
+
+    registry = registered_task_types(root)
+    rows: list[tuple[str, str]] = []
+    for path in pending:
+        try:
+            raw_type = str(frontmatter(path.read_text(encoding="utf-8")).get("task_type") or "").strip()
+        except Exception:
+            raw_type = ""
+        model = registry.get(raw_type)
+        rows.append(((model.__name__ if model is not None else "TaskDoc"), path.relative_to(root).as_posix()))
+    return rows
+
+
 def pending_desk_includes(root: Path) -> list[tuple[str, str]]:
     """``(model, path)`` of each desk document the declared includes name and the store does not
-    track yet: what ``apply_desk_includes`` would track (every declared file when there is no store)."""
+    track yet, plus each untracked ``desk/tasks/task-*.md`` under the model its ``task_type``
+    selects: what ``apply_desk_includes`` would track (every declared file when there is no store)."""
     from sldb.api import DeclaredStore
     from sldb.api.stores.declared_files import declared_files
 
@@ -261,23 +304,42 @@ def pending_desk_includes(root: Path) -> list[tuple[str, str]]:
         if store_dir.exists()
         else declared_files(root, declaration)
     )
-    return [(model, path) for model, path, _name in rows if (root / path).is_file()]
+    pending = [(model, path) for model, path, _name in rows if (root / path).is_file()]
+    named = {path for _model, path in pending}
+    pending.extend(row for row in _pending_copied_tasks(root) if row[1] not in named)
+    return pending
 
 
 def apply_desk_includes(root: Path) -> list[str]:
-    """Track every pending declared desk document under its declared model; the paths tracked.
+    """Track every pending declared desk document under its declared model, plus each untracked
+    ``desk/tasks/task-*.md`` under the model its ``task_type`` selects; the paths tracked.
 
     The package's glob rules that rename what they match (``name_prefix``, the drawer's
     ``drawer-<stem>``) are first written to the store's ``store.yaml``: sldb itself must name
     those files that way (``sldb stores build``), and the glob then covers each new one instead
     of a path list that grows with every candidate."""
-    from sldb.api import DeclaredStore
+    from sldb.api import DeclaredStore, track_document_file
 
     root = root.resolve()
     store = DeclaredStore.at(root / ".sldb")
     declaration = desk_declaration(root.name)
     declare_renaming_globs(root)
-    return store.apply_includes(declaration)
+    tracked = store.apply_includes(declaration)
+    # Untracked tasks under desk/tasks/ (copied or written by hand): no include names
+    # them, and a glob could not pick each file's model from its task_type anyway.
+    copied = _pending_copied_tasks(root)
+    if copied:
+        # A desk-local type a copied task names registers first, as desk update does.
+        from deskops.ops.migrations.task_migrations import register_local_task_type_models
+
+        register_local_task_type_models(root)
+        copied = _pending_copied_tasks(root)
+        for model_name, rel in copied:
+            track_document_file(
+                root / ".sldb", model_name, root / rel, name=Path(rel).stem, pythonpath=str(root), force=True
+            )
+            tracked.append(rel)
+    return tracked
 
 
 def declare_renaming_globs(root: Path, *, apply: bool = True) -> bool:

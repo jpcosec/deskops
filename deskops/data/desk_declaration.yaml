@@ -37,8 +37,10 @@
 # (`sldb.api.stores.apply_declaration.apply_includes`): the lifecycle documents, the rules,
 # the three lifecycle rituals by their ids (`RitualDoc:ritual-<x>`, what the graph's edges
 # name), the seeded Board (`BoardDoc:Board`) and phase ritual (`RitualDoc:ritual-phase`), which
-# the selectors resolve through the store (CC35b d1), and one glob per desk folder. The tasks
-# are tracked by their own paths.
+# the selectors resolve through the store (CC35b d1), and one glob per desk folder. A task
+# `add task` writes is tracked by its own path under its type's model; a TaskDoc that appears
+# in desk/tasks/ without passing through add task is tracked by deskops (deskops.ops.desk_seed)
+# under the model its frontmatter task_type selects, because a glob names a single model.
 folders:
 - desk/tasks
 - desk/contexts
