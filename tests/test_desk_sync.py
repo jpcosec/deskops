@@ -224,28 +224,41 @@ def test_desk_update_apply_on_a_fresh_repo_writes_the_lifecycle_graph(tmp_path: 
 
 
 def _make_faq_model_legacy(root: Path) -> None:
-    """Rewrite the store as it looked when the deskops FAQ model was still `FAQDoc`."""
+    """Rewrite the store as it looked when the deskops FAQ model was still `FAQDoc`.
+
+    The indexes live in `.sldb/core/index.sqlite` now (the YAML files under `.sldb/core/` are
+    gone), so the rewrite goes through sldb's own load/save of each index record instead of
+    renaming files: store entry, model node and document rows move to the old `FAQDoc` name.
+    """
+    from sldb.store.io import (
+        load_documents_index,
+        load_models_index,
+        load_store_index,
+        save_documents_index,
+        save_models_index,
+        save_store_index,
+    )
+
     store = root / ".sldb"
-    index_path = store / "core" / "store_index.yaml"
-    index = yaml.safe_load(index_path.read_text(encoding="utf-8"))
-    entry = next(model for model in index["models"] if model["name"] == "DeskFAQDoc")
-    entry["name"] = "FAQDoc"
-    entry["model_ref"] = "deskops.models:FAQDoc"
-    entry["models_index"] = ".sldb/core/models/FAQDoc.yaml"
-    index_path.write_text(yaml.safe_dump(index, sort_keys=False), encoding="utf-8")
+    index = load_store_index(store)
+    entry = next(model for model in index.models if model.name == "DeskFAQDoc")
+    model_index = load_models_index(root / entry.models_index)
+    documents_index = load_documents_index(root / model_index.documents_index)
+    entry.name = "FAQDoc"
+    entry.model_ref = "deskops.models:FAQDoc"
+    entry.models_index = ".sldb/core/models/FAQDoc.yaml"
+    save_store_index(store, index)
 
-    models_dir = store / "core" / "models"
-    (models_dir / "DeskFAQDoc.yaml").rename(models_dir / "FAQDoc.yaml")
-    model_index_path = models_dir / "FAQDoc.yaml"
-    model_index = yaml.safe_load(model_index_path.read_text(encoding="utf-8"))
-    model_index["name"] = "FAQDoc"
-    model_index["model_ref"] = "deskops.models:FAQDoc"
-    model_index["documents_index"] = ".sldb/core/documents/FAQDoc.yaml"
-    model_index["sections_index"] = ".sldb/runtime/sections/FAQDoc.yaml"
-    model_index_path.write_text(yaml.safe_dump(model_index, sort_keys=False), encoding="utf-8")
-
-    documents_dir = store / "core" / "documents"
-    (documents_dir / "DeskFAQDoc").rename(documents_dir / "FAQDoc")
+    legacy_model_index = model_index.model_copy(
+        update={
+            "name": "FAQDoc",
+            "model_ref": "deskops.models:FAQDoc",
+            "documents_index": ".sldb/core/documents/FAQDoc.yaml",
+            "sections_index": ".sldb/runtime/sections/FAQDoc.yaml",
+        }
+    )
+    save_models_index(root / ".sldb" / "core" / "models" / "FAQDoc.yaml", legacy_model_index)
+    save_documents_index(root / legacy_model_index.documents_index, documents_index)
 
 
 def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys) -> None:
@@ -283,12 +296,9 @@ def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys)
     assert main(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
     capsys.readouterr()
 
-    names = {
-        model["name"]
-        for model in yaml.safe_load((tmp_path / ".sldb" / "core" / "store_index.yaml").read_text(encoding="utf-8"))[
-            "models"
-        ]
-    }
+    from sldb.store.io import load_store_index
+
+    names = {model.name for model in load_store_index(tmp_path / ".sldb").models}
     assert "DeskFAQDoc" in names
     assert "FAQDoc" not in names
 
@@ -328,15 +338,19 @@ def test_desk_update_does_not_call_the_owner_store_models_copies(tmp_path: Path,
 
 def test_desk_update_apply_resigns_a_moved_model_contract(tmp_path: Path, capsys) -> None:
     from sldb.store.hashing import hash_model_contract
+    from sldb.store.io import load_models_index, load_store_index, save_models_index
 
     from deskops.core.models import RitualDoc
     from deskops.surfaces.cli.main import main
 
     assert main(["init", str(tmp_path)]) == 0
-    model_path = tmp_path / ".sldb" / "core" / "models" / "RitualDoc.yaml"
-    model_index = yaml.safe_load(model_path.read_text(encoding="utf-8"))
-    model_index["contract_hash"] = "0" * 64
-    model_path.write_text(yaml.safe_dump(model_index, sort_keys=False), encoding="utf-8")
+    # The model node lives in the SQLite index (`.sldb/core/index.sqlite`), not in a YAML
+    # file: corrupt its contract through sldb's load/save of the record.
+    entry = next(model for model in load_store_index(tmp_path / ".sldb").models if model.name == "RitualDoc")
+    model_path = tmp_path / entry.models_index
+    model_index = load_models_index(model_path)
+    model_index.contract_hash = "0" * 64
+    save_models_index(model_path, model_index)
     capsys.readouterr()
 
     assert main(["desk", "update", "--root", str(tmp_path)]) == 1
@@ -345,8 +359,8 @@ def test_desk_update_apply_resigns_a_moved_model_contract(tmp_path: Path, capsys
     assert main(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
     capsys.readouterr()
 
-    resigned = yaml.safe_load(model_path.read_text(encoding="utf-8"))
-    assert resigned["contract_hash"] == hash_model_contract(RitualDoc)
+    resigned = load_models_index(model_path)
+    assert resigned.contract_hash == hash_model_contract(RitualDoc)
     assert main(["desk", "update", "--root", str(tmp_path)]) == 0
 
 
@@ -450,16 +464,20 @@ def test_desk_update_apply_keeps_the_local_path_of_a_declared_model(tmp_path: Pa
         if entry["name"] == "RoleDoc":
             entry["path"] = "deskops/models/role.py"
     store_yaml.write_text(yaml.safe_dump(store, sort_keys=False), encoding="utf-8")
-    store_index_path = tmp_path / ".sldb" / "core" / "store_index.yaml"
-    store_index = yaml.safe_load(store_index_path.read_text(encoding="utf-8"))
-    for entry in store_index["models"]:
-        if entry["name"] == "RoleDoc":
-            entry["path"] = "deskops/models/role.py"
-    store_index_path.write_text(yaml.safe_dump(store_index, sort_keys=False), encoding="utf-8")
+    # The store index and the model node live in `.sldb/core/index.sqlite` now, not in YAML
+    # files under `.sldb/core/`: set the local path through sldb's load/save of each record
+    # (`.sldb/store.yaml`, the declaration, is still a file, handled above).
+    from sldb.store.io import load_models_index, load_store_index, save_models_index, save_store_index
+
+    store_index = load_store_index(tmp_path / ".sldb")
+    for entry in store_index.models:
+        if entry.name == "RoleDoc":
+            entry.path = "deskops/models/role.py"
+    save_store_index(tmp_path / ".sldb", store_index)
     model_path = tmp_path / ".sldb" / "core" / "models" / "RoleDoc.yaml"
-    index = yaml.safe_load(model_path.read_text(encoding="utf-8"))
-    index["path"] = "deskops/models/role.py"
-    model_path.write_text(yaml.safe_dump(index, sort_keys=False), encoding="utf-8")
+    index = load_models_index(model_path)
+    index.path = "deskops/models/role.py"
+    save_models_index(model_path, index)
 
     # Another deskops checkout owns the models; this store only declares local copies.
     owner_root = tmp_path.parent / f"{tmp_path.name}-owner"
@@ -473,8 +491,8 @@ def test_desk_update_apply_keeps_the_local_path_of_a_declared_model(tmp_path: Pa
     main(["desk", "update", "--root", str(tmp_path), "--apply"])
     capsys.readouterr()
 
-    after = yaml.safe_load(model_path.read_text(encoding="utf-8"))
-    assert after["path"] == "deskops/models/role.py"
+    after = load_models_index(model_path)
+    assert after.path == "deskops/models/role.py"
     store_after = yaml.safe_load(store_yaml.read_text(encoding="utf-8"))
     role = next(entry for entry in store_after["models"] if entry["name"] == "RoleDoc")
     assert role.get("path") == "deskops/models/role.py"

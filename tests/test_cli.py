@@ -36,7 +36,7 @@ def test_cli_help_uses_deskops_name(capsys) -> None:
     assert result == 0
     assert "usage: deskops" in captured.out
     assert (
-        "{about,doctor,status,faq,bootstrap,init,message,queue,dispatch,runs,integrate,review,promote,drawer,retire,issue,add,edit,bind,next,list,show,advance,repo,owner,desk,atoms,graph,materialize,tags,drift,closeout,view,runtime}"
+        "{about,config,doctor,status,faq,bootstrap,init,message,queue,dispatch,runs,test,integrate,review,promote,drawer,retire,issue,add,edit,bind,next,list,show,advance,repo,owner,desk,atoms,graph,materialize,tags,drift,closeout,view,runtime}"
         in captured.out
     )
     assert "Typical flow:" in captured.out

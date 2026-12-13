@@ -239,13 +239,17 @@ def _set_local_config(repo: Path, data: dict) -> None:
 
 
 def _identity(log: Path, *, wake: bool = True) -> dict:
+    # The memory gate off (0 GB / unreachable PSI ceiling): whether the wake runs must not
+    # depend on the host running the suite (default minimum is 8 GB available).
     return {
+        "queue_min_available_gb": 0,
+        "queue_max_psi_avg60": 1e9,
         "identity": {
             "scion_project": "proj",
             "agent": "desk-id",
             "wake": wake,
             "command": ["sh", "-c", f'echo "$0 $1" >> {log}', "{agent}", "{note}"],
-        }
+        },
     }
 
 

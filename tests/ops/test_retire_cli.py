@@ -175,11 +175,16 @@ def _pill_routed_by_board_and_two_tasks(root: Path) -> tuple[str, list[Path]]:
 
 
 def _desk_bytes(root: Path) -> dict[str, bytes]:
+    """Bytes of desk/ and the store's declaration, excluding `.sldb/core/`: the SQLite
+    index derived from them (its pages and `-wal`/`-shm` files change on any read, even a
+    rolled-back one); `stores check` compares that derived index logically. Same boundary
+    as `_tree_hashes` in tests/test_transaction.py."""
+    core = root / ".sldb" / "core"
     return {
         path.relative_to(root).as_posix(): path.read_bytes()
         for base in (root / "desk", root / ".sldb")
         for path in sorted(base.rglob("*"))
-        if path.is_file()
+        if path.is_file() and not path.is_relative_to(core)
     }
 
 

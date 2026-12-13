@@ -487,6 +487,15 @@ def _indexed_doc_payload(path: Path, model: type[Any]) -> dict[str, Any] | None:
     return payload
 
 
+def _load_task_lenient(by_path: dict[Path, dict[str, Any]], path: Path) -> None:
+    """Read one task into `by_path`; a malformed file warns and is skipped, so one bad
+    artifact does not abort listing the rest (the caller warns per task the same way)."""
+    try:
+        by_path[path] = read_doc(path, TaskDoc)
+    except Exception as e:
+        print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
+
+
 def load_indexed_tasks(root: Path) -> list[tuple[Path, dict[str, Any]]]:
     """All direct tasks under ``desk/tasks`` loaded in one SQLite query when fresh on disk."""
     tasks_dir = desk_root(root) / "tasks"
@@ -514,11 +523,11 @@ def load_indexed_tasks(root: Path) -> list[tuple[Path, dict[str, Any]]]:
             _READ_HASHES[os.path.abspath(path)] = str(row["source_hash"])
             by_path[path] = payload
         else:
-            by_path[path] = read_doc(path, TaskDoc)
+            _load_task_lenient(by_path, path)
     for disk_path in tasks_dir.glob("task-*.md"):
         resolved = disk_path.resolve()
         if resolved not in by_path and resolved.is_file():
-            by_path[resolved] = read_doc(resolved, TaskDoc)
+            _load_task_lenient(by_path, resolved)
     return sorted(by_path.items(), key=lambda item: item[0])
 
 
