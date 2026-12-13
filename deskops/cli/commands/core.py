@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Any
 
 from deskops.bootstrap import SLDBBootstrap
+from deskops.core.project_identity import IDENTITY_SLUG, read_project_identity, set_project_identity
 from deskops.desk_inspection import ensure_target_directory
 from deskops.desk_seed import seed_desk
-from deskops.project_identity import IDENTITY_SLUG, read_project_identity, set_project_identity
 
 
 class AboutCLI:
@@ -64,13 +64,13 @@ class InitCLI:
                 print(f"Rewrote {path}")
         else:
             print(f"Desk already exists at {target_path / 'desk'}.")
-        from deskops.lifecycle import write_lifecycle_graph
+        from deskops.core.lifecycle import write_lifecycle_graph
 
         for change in write_lifecycle_graph(target_path):
             print(f"Lifecycle graph: {change}")
         # The store declares the package's tag namespaces for sldb's tag family (CC35d resto);
         # a declaration already equal is left alone.
-        from deskops.atom_tags import sync_tag_declaration
+        from deskops.core.atom_tags import sync_tag_declaration
 
         if sync_tag_declaration(target_path):
             print("Declared the tag namespaces in .sldb/store.yaml.")

@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from deskops.cli.render import render, render_error
-from deskops.errors import DomainError, UsageError
-from deskops.services.review import DEFAULT_ENGINE, ReviewService
+from deskops.core.errors import DomainError, UsageError
+from deskops.core.review import DEFAULT_ENGINE, ReviewService
 
 
 def _now_run() -> str:

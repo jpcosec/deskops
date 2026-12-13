@@ -27,7 +27,7 @@ def _task_frontmatter(path: Path) -> tuple[dict, str] | None:
 
 def discover_local_task_type_models(desk_dir: Path) -> list[tuple[str, str]]:
     """``(model_ref, class_name)`` for every ``TaskDoc`` subclass defined in ``desk/models/*.py``."""
-    from deskops.models import TaskDoc
+    from deskops.core.models import TaskDoc
 
     models_dir = desk_dir / "models"
     if not models_dir.is_dir():
@@ -126,7 +126,7 @@ class LegacyTaskState:
     def written_fields(self, today: Any = None) -> dict[str, Any]:
         """The frontmatter fields the migration writes: the table's, plus the summary with the
         migration note when the status moves to draft (n2). The note is not a report line."""
-        from deskops.models.task_lifecycle import MIGRATED_STATUS, summary_with_migration_note
+        from deskops.core.models.task_lifecycle import MIGRATED_STATUS, summary_with_migration_note
 
         written = {name: after for name, (_before, after) in self.changes.items()}
         if self.changes.get("status", (None, None))[1] == MIGRATED_STATUS:
@@ -138,7 +138,7 @@ class LegacyTaskState:
         return [f"{self.rel}: {name} {_state_value(a)} -> {_state_value(b)}" for name, (a, b) in self.changes.items()]
 
     def finding(self) -> str:
-        from deskops.models.task_lifecycle import UNMIGRATABLE_SUGGESTION
+        from deskops.core.models.task_lifecycle import UNMIGRATABLE_SUGGESTION
 
         return f"{self.rel}: {'; '.join(self.errors)}. To fix it, {UNMIGRATABLE_SUGGESTION}."
 
@@ -163,8 +163,8 @@ def _model_errors(text: str) -> list[str]:
     from pydantic import ValidationError
     from sldb.runtime.validation import extract_model_data
 
-    from deskops.models import TaskDoc
-    from deskops.models.validation import validation_messages
+    from deskops.core.models import TaskDoc
+    from deskops.core.models.validation import validation_messages
 
     try:
         extract_model_data(TaskDoc, text)
@@ -182,7 +182,7 @@ def legacy_task_states(root: Path) -> tuple[list[LegacyTaskState], list[LegacyTa
     task whose lifecycle the table decides is migratable; any other rejected task is a finding
     with the validator's text and the fixed suggestion (b1).
     """
-    from deskops.models.task_lifecycle import legacy_state_migration, lifecycle_errors
+    from deskops.core.models.task_lifecycle import legacy_state_migration, lifecycle_errors
 
     migratable: list[LegacyTaskState] = []
     unmigratable: list[LegacyTaskState] = []

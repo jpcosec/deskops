@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from deskops.cli.render import render, render_error
-from deskops.paths import data_path
+from deskops.core.paths import data_path
 
 
 @dataclass

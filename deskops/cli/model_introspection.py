@@ -204,7 +204,7 @@ def _introspect_model_cached(model: type[BaseModel]) -> tuple[CliFieldMeta, ...]
         # status is internal for operational artifacts (TaskDoc, PillDoc, BoardDoc, etc.)
         # but a normal user-settable field for simple artifacts (RepositoryDoc).
         if name == "status":
-            from deskops.models.base import OperationalArtifactDoc
+            from deskops.core.models.base import OperationalArtifactDoc
 
             if issubclass(model, OperationalArtifactDoc):
                 continue
@@ -275,7 +275,7 @@ def artifact_model_fields() -> dict[str, type[BaseModel]]:
 
     This is the authoritative mapping used by CLI arg generation.
     """
-    from deskops.models import (
+    from deskops.core.models import (
         AtomDoc,
         BoardDoc,
         DeskFAQDoc,
@@ -305,33 +305,6 @@ def artifact_model_fields() -> dict[str, type[BaseModel]]:
     }
 
 
-# ---------------------------------------------------------------------------
-# Artifact-level defaults
-# ---------------------------------------------------------------------------
-
-# id_pattern, status_default and tags are not field-level schema: each artifact model
-# declares them as its ``__artifact__`` class attribute (a dict with those three keys).
-
-
-def _artifact_defaults(artifact_id: str) -> dict[str, Any]:
-    from deskops.doc_access import ARTIFACT_MODELS
-
-    model = ARTIFACT_MODELS.get(artifact_id)
-    if model is None:
-        return {}
-    return dict(getattr(model, "__artifact__", {}))
-
-
-def artifact_id_pattern(artifact_id: str) -> str:
-    """Return the id_pattern for an artifact. E.g. 'atom-{slug}'."""
-    return _artifact_defaults(artifact_id).get("id_pattern", "{slug}")
-
-
-def artifact_status_default(artifact_id: str) -> str | None:
-    """Return the status_default for an artifact, or None if status is not managed."""
-    return _artifact_defaults(artifact_id).get("status_default")
-
-
-def artifact_tags_default(artifact_id: str) -> list[str]:
-    """Return the default tags for an artifact when none are provided."""
-    return list(_artifact_defaults(artifact_id).get("tags", []))
+# Artifact-level defaults re-exported from ``deskops.core.specs.compiler`` (layer R4 in
+# capas.md); kept here for the existing ``cli.registry`` import surface.
+from deskops.core.specs.compiler import artifact_id_pattern, artifact_status_default, artifact_tags_default  # noqa: E402, F401

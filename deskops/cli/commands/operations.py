@@ -8,16 +8,16 @@ from typing import Any
 
 from deskops.cli.parse_input import parse_artifact_input, parse_task_input
 from deskops.cli.render import normalize, render, render_error
-from deskops.foreign_files import EXTERNAL_TASK_TYPE, foreign_repositories, task_warning
-from deskops.lifecycle import finding_line
-from deskops.models.task_types import closeout_evidence_kinds
-from deskops.operations import ARTIFACT_SUBJECTS, DeskopsOperations
-from deskops.services.closeout_gates import (
+from deskops.core.closeout_gates import (
     CLOSEOUT_EVIDENCE_VOCABULARY,
     CloseoutEvidenceError,
     normalize_declared_evidence,
     order_evidence_kinds,
 )
+from deskops.core.lifecycle import finding_line
+from deskops.core.models.task_types import closeout_evidence_kinds
+from deskops.foreign_files import EXTERNAL_TASK_TYPE, foreign_repositories, task_warning
+from deskops.operations import ARTIFACT_SUBJECTS, DeskopsOperations
 
 
 class OperationsCLI:
@@ -221,7 +221,7 @@ class OperationsCLI:
             )
 
         if args.command == "advance" and args.subject == "task":
-            from deskops.lifecycle import HookDefinitionError, LifecycleGraphMissing
+            from deskops.core.lifecycle import HookDefinitionError, LifecycleGraphMissing
 
             back = bool(getattr(args, "back", False))
             reason = getattr(args, "reason", None)

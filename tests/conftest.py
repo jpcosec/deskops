@@ -139,9 +139,9 @@ def _clear_global_caches_now() -> None:
     from sldb.store import built_cache, runtime_cache
     from sldb.store import io as store_io
 
-    from deskops import doc_access
-    from deskops.services import atoms as atoms_service
-    from deskops.services import closure as closure_service
+    from deskops.core import atoms as atoms_service
+    from deskops.core import closure as closure_service
+    from deskops.core import doc_access
 
     runtime_cache.invalidate_runtime_cache()
     store_io.invalidate_index_cache()
@@ -196,10 +196,10 @@ def sldb_cache(request, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 @pytest.fixture(scope="session")
 def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """One initialized desk (store, scaffold, lifecycle graph), built once per session."""
-    from deskops.atom_tags import sync_tag_declaration
     from deskops.bootstrap import SLDBBootstrap
+    from deskops.core.atom_tags import sync_tag_declaration
+    from deskops.core.lifecycle import write_lifecycle_graph
     from deskops.desk_seed import declare_desk_graph, seed_desk
-    from deskops.lifecycle import write_lifecycle_graph
 
     root = tmp_path_factory.mktemp("lifecycle-desk-template") / "repo"
     root.mkdir()

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from deskops.cli.render import render
-from deskops.services.runs import RUN_INDEX, list_runs, register_run
+from deskops.core.runs import RUN_INDEX, list_runs, register_run
 
 
 def _format_run(entry: dict[str, Any]) -> str:

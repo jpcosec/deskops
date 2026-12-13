@@ -5,9 +5,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from deskops.errors import UsageError
-from deskops.materializers.roles import drift_check_role_docs
-from deskops.materializers.runtime_profiles import drift_check_runtime_bindings
+from deskops.core.errors import UsageError
+from deskops.core.materializers.roles import drift_check_role_docs
+from deskops.core.materializers.runtime_profiles import drift_check_runtime_bindings
 
 
 class DriftCLI:

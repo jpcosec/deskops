@@ -12,8 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from deskops import doc_access
-from deskops.models import BoardDoc, TaskDoc
+from deskops.core import doc_access
+from deskops.core.models import BoardDoc, TaskDoc
 
 CONTRACT_VERSION = 1
 RUN_INDEX = Path("runs") / "subagents" / "index.jsonl"

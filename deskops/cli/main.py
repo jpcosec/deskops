@@ -10,20 +10,20 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from deskops.paths import package_pythonpath
+from deskops.core.paths import package_pythonpath
 
 PACKAGE_ROOT = Path(package_pythonpath())
 if str(PACKAGE_ROOT) in sys.path:
     sys.path.remove(str(PACKAGE_ROOT))
 sys.path.insert(0, str(PACKAGE_ROOT))
 
-from deskops.about import print_about  # noqa: E402, F401  core lo lee de este modulo
 from deskops.bootstrap import SLDBBootstrap  # noqa: E402  sys.path fijado arriba
 from deskops.cli.parser import build_parser  # noqa: E402  sys.path fijado arriba
 from deskops.cli.registry import command_for_path, resolve_context  # noqa: E402  sys.path fijado arriba
 from deskops.cli.render import render_deprecation, render_error, requested_format  # noqa: E402  sys.path fijado arriba
-from deskops.errors import DeskopsError, UsageError  # noqa: E402  sys.path fijado arriba
-from deskops.identity import find_context_root  # noqa: E402  sys.path fijado arriba
+from deskops.core.about import print_about  # noqa: E402, F401  core lo lee de este modulo
+from deskops.core.errors import DeskopsError, UsageError  # noqa: E402  sys.path fijado arriba
+from deskops.core.identity import find_context_root  # noqa: E402  sys.path fijado arriba
 
 _DEFAULT_PYTHONPATH_COMMANDS = frozenset({"message", "inbox", "repo"})
 
@@ -143,7 +143,7 @@ class CLI:
             self._apply_default_pythonpath(args, bootstrap)
 
         if not command.mutates and getattr(args, "root", None) is not None:
-            from deskops import doc_access
+            from deskops.core import doc_access
 
             with doc_access.desk_read_session(Path(args.root).resolve()):
                 return _load_handler(command.handler)().run(args)
@@ -161,7 +161,7 @@ class CLI:
         if not hasattr(args, "root"):
             return
 
-        from deskops.config import DeskConfig
+        from deskops.core.config import DeskConfig
 
         # Authoritative precedence for test-root selection:
         # explicit CLI flag > DESKOPS_TEST_ROOT env > config.local.json > config.json > defaults.

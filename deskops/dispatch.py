@@ -18,8 +18,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from deskops.config import DeskConfig, DispatchConfig
-from deskops.errors import UsageError
+from deskops.core.config import DeskConfig, DispatchConfig
+from deskops.core.errors import UsageError
 
 EXIT_BUSY = 3
 EXIT_ALIVE = 4
@@ -569,7 +569,7 @@ def start(root: Path, role: str, task_id: str, *, only_prompt: bool = False) -> 
         )
     # A RunDoc left tracked by another session whose run_dir is gone is stale: untrack it
     # so the new run can track the same identity (a RunDoc with its run_dir counts as an attempt).
-    from deskops import doc_access
+    from deskops.core import doc_access
     from deskops.runtime.scion import _slug
 
     doc_access.untrack_doc(root, f"run-{_slug(name)}")
@@ -713,7 +713,7 @@ def _undo_start(root: Path, name: str, run_dir: str, run_commit: str, clean_stor
     (unchanged before the launch) go back to HEAD; otherwise the removal is committed with pathspec. Returns a
     note for the operator ("" when everything was undone silently).
     """
-    from deskops import doc_access
+    from deskops.core import doc_access
     from deskops.runtime.scion import _slug
 
     paths = _run_store_paths(root, name)
@@ -822,8 +822,8 @@ def _record_limits_reason(root: Path, name: str, role: str, reason: str) -> None
     """Store ``reason`` in the RunDoc of ``name``; a missing or unreadable RunDoc is skipped."""
     if not reason:
         return
-    from deskops import doc_access
-    from deskops.models.run import RunDoc
+    from deskops.core import doc_access
+    from deskops.core.models.run import RunDoc
 
     path = root / _run_dir_for(name, role) / "run.md"
     if not path.is_file():
@@ -846,8 +846,8 @@ def _record_requested_stop(root: Path, name: str, role: str, requested: bool) ->
     """
     if not requested:
         return
-    from deskops import doc_access
-    from deskops.models.run import RunDoc
+    from deskops.core import doc_access
+    from deskops.core.models.run import RunDoc
 
     path = root / _run_dir_for(name, role) / "run.md"
     if not path.is_file():

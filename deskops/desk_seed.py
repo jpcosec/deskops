@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-from deskops.paths import data_path
+from deskops.core.paths import DESK_DATA_PATH, DESK_DECLARATION_PATH
 
 
 @dataclass
@@ -29,10 +29,8 @@ class DeskScaffoldResult:
 #: name by ``str.replace``; the JSON and YAML templates have braces of their own.
 DESK_NAME_PLACEHOLDER = "{desk_name}"
 
-#: The declaration of the desk a repository gets; its ``file:`` seeds are relative to ``deskops/data/``
-#: (``templates/`` for the desk's own files, ``lifecycle/`` for the lifecycle graph's documents).
-DESK_DECLARATION_PATH = data_path("data", "desk_declaration.yaml")
-DESK_DATA_PATH = data_path("data")
+#: Re-exported from ``deskops.core.paths`` (layer R2 in capas.md): core readers of the declaration
+#: must not import this ops module. ``DESK_TEMPLATES_PATH`` stays derived here.
 DESK_TEMPLATES_PATH = DESK_DATA_PATH / "templates"
 
 #: The document seed whose ``system_prompt`` is code (``deskops.services.review.SYSTEM``), not
@@ -102,7 +100,7 @@ def _seed_text(seed: Any, name: str) -> str:
     document = seed.document
     payload = _replace_desk_name(document["payload"], name)
     if document["name"] == _REVIEW_RUNTIME_SEED:
-        from deskops.services.review import SYSTEM
+        from deskops.core.review import SYSTEM
 
         payload["system_prompt"] = SYSTEM
     return _render_document(document["model"], payload)
@@ -112,7 +110,7 @@ def _render_document(model_name: str, payload: dict[str, Any]) -> str:
     """A document seed rendered by its model, as ``deskops init`` rendered the Board."""
     from sldb.runtime.validation import render_model_markdown
 
-    import deskops.models as models
+    import deskops.core.models as models
 
     return render_model_markdown(getattr(models, model_name), payload) + "\n"
 
@@ -163,7 +161,7 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
     if apply and report.rewritten and store_exists(target_path / ".sldb"):
         from sldb.api import update_store_indexes
 
-        from deskops.paths import package_pythonpath
+        from deskops.core.paths import package_pythonpath
 
         update_store_indexes(target_path / ".sldb", package_pythonpath(), wait=False)
     return DeskScaffoldResult(
@@ -180,7 +178,7 @@ def declare_desk_graph(root: Path, *, apply: bool = True) -> bool:
     """
     from sldb.api import DeclaredStore
 
-    from deskops.graph.desk_graph import declared_desk_graph
+    from deskops.core.project_graph import declared_desk_graph
 
     store = DeclaredStore.at(Path(root) / ".sldb")
     if not store.declaration_path().is_file():
@@ -200,7 +198,7 @@ def _keep_desk_hooks(target_path: Path, declaration: Any) -> Any:
     list, in order, from the desk's file (the package declares none, so nothing is merged)."""
     from sldb.api import Seed
 
-    from deskops import lifecycle
+    from deskops.core import lifecycle
 
     prefix = lifecycle.LIFECYCLE_DIR.as_posix() + "/"
     seeds = []

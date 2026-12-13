@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from deskops.core.closure import ClosureService
 from deskops.operations import DeskopsOperations
-from deskops.services.closure import ClosureService
 
 
 def _task_root(args: Any) -> Path:
@@ -25,7 +25,7 @@ def _task_root(args: Any) -> Path:
         return root
     candidates = [selector]
     try:
-        from deskops import doc_access
+        from deskops.core import doc_access
 
         resolved = doc_access.resolve_artifact_selector(root, "artifact.task", root / "desk" / "tasks", selector)
         candidates.insert(0, Path(resolved).stem)

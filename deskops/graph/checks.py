@@ -9,14 +9,14 @@ from typing import Any
 import yaml
 from sldb.api.edges.project_graph import MissingProjectTarget as MissingGraphTarget
 
-from deskops.atom_references import (
+from deskops.core.atom_references import (
     ALLOWED_ROLES,
     CANONICAL_FIELD,
     MATERIALIZATION_FIELD,
     iter_atom_reference_values,
     parse_atom_reference,
 )
-from deskops.graph.desk_graph import extract_declared_edges, extract_doc_nodes
+from deskops.core.project_graph import extract_declared_edges, extract_doc_nodes
 from deskops.graph.view import GraphReadError, GraphView, read_graph_file
 
 

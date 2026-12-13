@@ -8,9 +8,9 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from deskops.config import DeskConfig
-from deskops.materializers.roles import iter_role_doc_paths, load_role_doc
-from deskops.materializers.runtime_profiles import build_agent_spec_args, load_runtime_profiles
+from deskops.core.config import DeskConfig
+from deskops.core.materializers.roles import iter_role_doc_paths, load_role_doc
+from deskops.core.materializers.runtime_profiles import build_agent_spec_args, load_runtime_profiles
 from deskops.operations import DeskopsOperations
 from deskops.runtime.herdr import (
     AgentSpec,

@@ -17,8 +17,8 @@ import yaml
 from sldb.api import describe_model, select_documents
 from sldb.store.semantic_tags import flatten_model_semantics
 
-from deskops import doc_access
-from deskops.tag_vocabulary import canonical_tags
+from deskops.core import doc_access
+from deskops.core.tag_vocabulary import canonical_tags
 
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---", re.S)
 
@@ -55,7 +55,7 @@ def _written_tags(path: Path) -> list[str]:
 
 def plan_tag_migration(root: Path) -> list[TagChange]:
     """The documents whose tags change under the one vocabulary, in store order."""
-    import deskops.models as models
+    import deskops.core.models as models
 
     store = doc_access.store_path(root)
     changes: list[TagChange] = []
@@ -72,7 +72,7 @@ def plan_tag_migration(root: Path) -> list[TagChange]:
 
 
 def apply_tag_migration(root: Path, changes: list[TagChange]) -> int:
-    import deskops.models as models
+    import deskops.core.models as models
 
     with doc_access.desk_transaction(root):
         for change in changes:
@@ -91,7 +91,7 @@ def stale_semantic_documents(root: Path) -> dict[str, list[tuple[str, str]]]:
     The check is sldb's own data: the tags the store indexed per document (``describe_model``)
     against ``flatten_model_semantics`` of the model.
     """
-    import deskops.models as models
+    import deskops.core.models as models
 
     store = doc_access.store_path(root)
     stale: dict[str, list[tuple[str, str]]] = {}
@@ -117,7 +117,7 @@ def reindex_stale_documents(root: Path, stale: dict[str, list[tuple[str, str]]])
     of the same text or a rewrite that changes nothing leave it as it was, and untracking is
     what drops it. sldb has no bulk operation for this (see the note to sldb), so it is per document.
     """
-    import deskops.models as models
+    import deskops.core.models as models
 
     count = 0
     with doc_access.desk_transaction(root):

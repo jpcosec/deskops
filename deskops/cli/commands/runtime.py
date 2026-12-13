@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from deskops.cli.render import render, render_error
-from deskops.config import DeskConfig
+from deskops.core.config import DeskConfig
 from deskops.runtime.grouping import group_agents_by_workspace
 from deskops.runtime.herdr import HerdrClient, HerdrProvider
 from deskops.runtime.initializer import ensure_herdr_server, initialize_desk

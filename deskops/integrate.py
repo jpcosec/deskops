@@ -25,9 +25,9 @@ from typing import Any
 
 import yaml
 
-from deskops.config import DeskConfig, IntegrateConfig
-from deskops.errors import UsageError
-from deskops.models.task_lifecycle import CLOSEOUT_STATES
+from deskops.core.config import DeskConfig, IntegrateConfig
+from deskops.core.errors import UsageError
+from deskops.core.models.task_lifecycle import CLOSEOUT_STATES
 from deskops.queue import _read_job, queue_dir, wait_reason
 
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")

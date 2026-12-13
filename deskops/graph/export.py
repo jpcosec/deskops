@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from deskops.graph.desk_graph import desk_graph
+from deskops.core.project_graph import desk_graph
 from deskops.graph.paths import DERIVED_ROOT
 
 SNAPSHOT_SCHEMA = "deskops_kgdb_graph_snapshot_v1"

@@ -14,11 +14,11 @@ from sldb.core.exceptions import SLDBStoreError, SLDBValidationError
 from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
 from sldb.store.layout import project_root
 
-from deskops import doc_access
 from deskops.cli.render import render, render_error
-from deskops.config import DeskConfig
-from deskops.errors import UsageError
-from deskops.identity import (
+from deskops.core import doc_access
+from deskops.core.config import DeskConfig
+from deskops.core.errors import UsageError
+from deskops.core.identity import (
     UNKNOWN_PROJECT_IDENTITY,
     EcosystemIdentity,
     find_context_root,
@@ -27,7 +27,7 @@ from deskops.identity import (
     load_ecosystem_registry,
     resolve_registered_repo_by_root,
 )
-from deskops.models import InboxNoteDoc
+from deskops.core.models import InboxNoteDoc
 
 
 class MessageCLI:

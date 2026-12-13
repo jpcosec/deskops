@@ -30,8 +30,8 @@ from typing import Any
 
 import yaml
 
-from deskops.doc_access import desk_transaction, read_doc, write_doc
-from deskops.identity import resolve_registered_root
+from deskops.core.doc_access import desk_transaction, read_doc, write_doc
+from deskops.core.identity import resolve_registered_root
 
 #: Frontmatter keys that are not content of the document.
 _SKIPPED_KEYS = frozenset({"sldb"})
@@ -158,7 +158,7 @@ def _registry(root: Path) -> list[tuple[str, Path, str | None]]:
     out = []
     for doc in sorted((root / "desk" / "registry").glob("repo-*.md")):
         try:
-            from deskops.models import RepositoryDoc
+            from deskops.core.models import RepositoryDoc
 
             payload = read_doc(doc, RepositoryDoc)
         except Exception:
@@ -316,7 +316,7 @@ def check(root: Path, *, repair: bool) -> PathReport:
 
 def _apply(root: Path, items: list[tuple[AbsoluteRef, Resolution]], report: PathReport) -> set[AbsoluteRef]:
     """Rewrite per document through the desk's sldb transaction; one failure restores all."""
-    from deskops.models import RepositoryDoc, TaskDoc
+    from deskops.core.models import RepositoryDoc, TaskDoc
 
     by_doc: dict[str, list[tuple[AbsoluteRef, Resolution]]] = {}
     for ref, res in items:

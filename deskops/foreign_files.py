@@ -20,7 +20,7 @@ from typing import Any
 
 from sldb.core.exceptions import SLDBStoreError
 
-from deskops.identity import RegisteredRepository, load_repository_registry
+from deskops.core.identity import RegisteredRepository, load_repository_registry
 
 EXTERNAL_TASK_TYPE = "task.external"
 OPEN_EXCLUDED_STATUSES = frozenset({"closed", "resolved", "done", "complete", "superseded", "cancelled"})
@@ -59,7 +59,7 @@ def _may_be_foreign(entry: str) -> bool:
 
 
 def _own_identity(root: Path) -> str | None:
-    from deskops.config import DeskConfig
+    from deskops.core.config import DeskConfig
 
     return DeskConfig.load(root / "desk").project_identity
 

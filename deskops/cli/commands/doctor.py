@@ -5,12 +5,16 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from deskops import absolute_paths, doc_access
-from deskops.about import hitl_alerts
+from deskops import absolute_paths
 from deskops.bootstrap import MODEL_REFS, SLDBBootstrap
+from deskops.core import doc_access
+from deskops.core.about import hitl_alerts
+from deskops.core.doc_readability import is_unreadable_by_model
+from deskops.core.identity import resolve_registered_root
+from deskops.core.lifecycle import hooks_from_text
+from deskops.core.paths import package_pythonpath
 from deskops.desk_inspection import inspect_desk, modeled_desk_markdown_docs, retired_deskops_models
 from deskops.desk_seed import desk_seed_text, seed_desk
-from deskops.doc_readability import is_unreadable_by_model
 from deskops.doctor_findings import (
     REGISTER,
     Findings,
@@ -23,9 +27,6 @@ from deskops.doctor_findings import (
     seed_drift,
 )
 from deskops.foreign_files import open_foreign_tasks, task_warning
-from deskops.identity import resolve_registered_root
-from deskops.lifecycle import hooks_from_text
-from deskops.paths import package_pythonpath
 from deskops.sldb_layout import old_layout_message
 
 _IGNORED_MODELED_NAMES = {
@@ -170,7 +171,7 @@ class DoctorCLI:
         """An alert per absolute path or ``credential.helper`` in the versioned ``desk/config.json``:
         machine paths and credentials belong in the unversioned ``config.local.json`` (moved with
         ``deskops config set --local``). The local file itself is never scanned. Exit code unchanged."""
-        from deskops.config import versioned_config_findings
+        from deskops.core.config import versioned_config_findings
 
         findings.alerts += versioned_config_findings(desk_dir)
 
@@ -271,7 +272,7 @@ def _resolve_deskops_model(name: str | None) -> type | None:
     """The deskops model registered under `name`, or None when it is not ours."""
     if not name:
         return None
-    import deskops.models as models
+    import deskops.core.models as models
 
     candidate = getattr(models, name, None)
     return candidate if isinstance(candidate, type) else None

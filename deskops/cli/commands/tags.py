@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.errors import UsageError
+from deskops.core.errors import UsageError
 
 
 class TagsCLI:

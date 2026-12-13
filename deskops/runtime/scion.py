@@ -31,11 +31,11 @@ from sldb.runtime.validation import extract_model_data
 from sldb.store.graph.language.contract_hash import contract_hash
 from sldb.store.hashing import hash_fields_with_map
 
-from deskops import doc_access
-from deskops.materializers.roles import iter_role_doc_paths, load_role_doc
-from deskops.materializers.runtime_profiles import build_agent_spec_args, load_runtime_profiles
-from deskops.models import RunDoc, TaskDoc
-from deskops.prompt_view import delivery_instructions
+from deskops.core import doc_access
+from deskops.core.materializers.roles import iter_role_doc_paths, load_role_doc
+from deskops.core.materializers.runtime_profiles import build_agent_spec_args, load_runtime_profiles
+from deskops.core.models import RunDoc, TaskDoc
+from deskops.core.prompt_view import delivery_instructions
 
 #: RuntimeProfileDoc.kind -> Scion harness-config name. Only ``claude`` and
 #: ``gemini`` ship installed; the rest need ``scion harness-config install``

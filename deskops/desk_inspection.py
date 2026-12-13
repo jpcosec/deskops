@@ -8,10 +8,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from deskops.constants import CURRENT_DESK_FORMAT
+from deskops.core.constants import CURRENT_DESK_FORMAT
+from deskops.core.paths import package_pythonpath
+from deskops.core.project_identity import write_or_patch_config
 from deskops.desk_seed import seed_desk
-from deskops.paths import package_pythonpath
-from deskops.project_identity import write_or_patch_config
 
 DeskClassification = Literal["absent", "empty", "legacy", "current"]
 
@@ -130,7 +130,7 @@ def retired_deskops_models(entries: dict[str, object]) -> list[str]:
     until the entry leaves the declaration. Only `deskops.models:` references count; a
     desk-local or third-party model this checkout cannot import is its owner's business.
     """
-    import deskops.models as deskops_models
+    import deskops.core.models as deskops_models
 
     retired: list[str] = []
     for name, entry in sorted(entries.items()):

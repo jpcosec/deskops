@@ -13,8 +13,10 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from deskops import doc_access, lifecycle
-from deskops.doc_access import (
+from deskops.core import doc_access, lifecycle
+from deskops.core.atoms import AtomCreateResult, AtomMergeResult, AtomValidationRecord
+from deskops.core.closure import CloseoutGateReport
+from deskops.core.doc_access import (
     ARTIFACT_MODELS,
     ARTIFACT_PATHS,
     ARTIFACT_SUBJECTS,
@@ -22,20 +24,18 @@ from deskops.doc_access import (
     RepoTaskRoute,
     slugify,
 )
-from deskops.lifecycle import ReadSnapshot, TransitionResult
-from deskops.models.adr import ADR_TYPE
-from deskops.paths import data_path
-from deskops.runtime import Task
-from deskops.services.atoms import AtomCreateResult, AtomMergeResult, AtomValidationRecord
-from deskops.services.closure import CloseoutGateReport
-from deskops.services.tasks import TaskBundle
+from deskops.core.lifecycle import ReadSnapshot, TransitionResult
+from deskops.core.models.adr import ADR_TYPE
+from deskops.core.paths import data_path
+from deskops.core.task_view import Task
+from deskops.core.tasks import TaskBundle
 
 if TYPE_CHECKING:
-    from deskops.services.atoms import AtomsService
-    from deskops.services.closeout_gates import CloseoutGatesService
-    from deskops.services.closure import ClosureService
-    from deskops.services.drawer import DrawerService
-    from deskops.services.tasks import TasksService
+    from deskops.core.atoms import AtomsService
+    from deskops.core.closeout_gates import CloseoutGatesService
+    from deskops.core.closure import ClosureService
+    from deskops.core.drawer import DrawerService
+    from deskops.core.tasks import TasksService
 
 __all__ = [
     "ARTIFACT_MODELS",
@@ -99,7 +99,7 @@ class DeskopsOperations:
     @property
     def closeout_gates(self) -> CloseoutGatesService:
         if self._closeout_gates is None:
-            from deskops.services.closeout_gates import CloseoutGatesService
+            from deskops.core.closeout_gates import CloseoutGatesService
 
             self._closeout_gates = CloseoutGatesService(self.root)
         return self._closeout_gates
@@ -107,7 +107,7 @@ class DeskopsOperations:
     @property
     def closure(self) -> ClosureService:
         if self._closure is None:
-            from deskops.services.closure import ClosureService
+            from deskops.core.closure import ClosureService
 
             self._closure = ClosureService(self.root, self)
         return self._closure
@@ -115,7 +115,7 @@ class DeskopsOperations:
     @property
     def drawer(self) -> DrawerService:
         if self._drawer is None:
-            from deskops.services.drawer import DrawerService
+            from deskops.core.drawer import DrawerService
 
             self._drawer = DrawerService(self.root)
         return self._drawer
@@ -123,7 +123,7 @@ class DeskopsOperations:
     @property
     def tasks(self) -> TasksService:
         if self._tasks is None:
-            from deskops.services.tasks import TasksService
+            from deskops.core.tasks import TasksService
 
             self._tasks = TasksService(self.root, self)
         return self._tasks
@@ -131,7 +131,7 @@ class DeskopsOperations:
     @property
     def atoms(self) -> AtomsService:
         if self._atoms is None:
-            from deskops.services.atoms import AtomsService
+            from deskops.core.atoms import AtomsService
 
             self._atoms = AtomsService(self.root, self)
         return self._atoms
@@ -142,7 +142,7 @@ class DeskopsOperations:
 
     def create_artifact(self, artifact_id: str, raw_payload: dict[str, Any]) -> DocumentRecord:
         if artifact_id == "artifact.atom" and raw_payload.get("atom_type") == ADR_TYPE:
-            from deskops.services.adr import create_adr
+            from deskops.core.adr import create_adr
 
             return create_adr(self.root, raw_payload)
         return doc_access.create_artifact(self.root, artifact_id, raw_payload)
@@ -236,7 +236,7 @@ class DeskopsOperations:
         Una sola vista del núcleo (``deskops.prompt_view.build_task_prompt``): ``dispatch start``
         escribe exactamente este texto en ``prompt.md``, con o sin ``--only-prompt``.
         """
-        from deskops.prompt_view import build_task_prompt, paseo_role_instructions, render_task_view
+        from deskops.core.prompt_view import build_task_prompt, paseo_role_instructions, render_task_view
 
         task, gates = self.show_task(task_id)
         if task is None:

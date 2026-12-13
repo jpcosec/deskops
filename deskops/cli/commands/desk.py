@@ -15,9 +15,11 @@ from sldb.api import (
     update_store_indexes,
 )
 
-import deskops.models as models
-from deskops.atom_tags import sync_tag_declaration
+import deskops.core.models as models
 from deskops.bootstrap import MODEL_REFS, SLDBBootstrap
+from deskops.core.atom_tags import sync_tag_declaration
+from deskops.core.errors import DeskopsEnvironmentError
+from deskops.core.paths import package_pythonpath
 from deskops.desk_inspection import ensure_target_directory, inspect_desk, migrate_desk
 from deskops.desk_seed import (
     apply_desk_includes,
@@ -27,8 +29,6 @@ from deskops.desk_seed import (
     seed_desk,
 )
 from deskops.doctor_findings import invalid_document_findings
-from deskops.errors import DeskopsEnvironmentError
-from deskops.paths import package_pythonpath
 from deskops.task_migrations import (
     legacy_frontmatter_keys,
     legacy_task_states,
@@ -132,7 +132,7 @@ class DeskCLI:
         return 1
 
     def replace(self, args: Any) -> int:
-        from deskops.services.replace import replace_text
+        from deskops.core.replace import replace_text
 
         result = replace_text(
             Path(args.root),
@@ -160,7 +160,7 @@ class DeskCLI:
             print(f"Rewrote {path}")
 
         if (target_path / ".sldb").exists():
-            from deskops.lifecycle import write_lifecycle_graph
+            from deskops.core.lifecycle import write_lifecycle_graph
 
             for change in write_lifecycle_graph(target_path):
                 print(f"Lifecycle graph: {change}")
@@ -213,7 +213,7 @@ class DeskCLI:
         desk_dir = root / "desk"
         store_dir = root / ".sldb"
 
-        from deskops import lifecycle
+        from deskops.core import lifecycle
 
         if getattr(args, "only", None) == "lifecycle":
             # Only the lifecycle seeds: the same piece ``deskops init`` writes

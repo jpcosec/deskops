@@ -9,23 +9,14 @@ from typing import Any
 
 from sldb.api import inherit_model, init_relations, init_store, link_store
 
-from deskops import models as deskops_models
-from deskops.paths import package_pythonpath
-from sldb import StructuredNLDoc
+from deskops.core.models.registry import BASE_MODEL_NAMES, MODEL_REFS  # noqa: F401
+from deskops.core.paths import package_pythonpath
 
 DESKOPS_STORE_LINK = "deskops"
 
-#: Base classes that are never registered as models in a store.
-BASE_MODEL_NAMES = frozenset({"PrimitiveDoc", "OperationalArtifactDoc"})
-
-#: Every deskops model is inherited from the owner store by name and model ref.
-MODEL_REFS = {
-    name: f"deskops.models:{name}"
-    for name in deskops_models.__all__
-    if name not in BASE_MODEL_NAMES
-    and isinstance(getattr(deskops_models, name, None), type)
-    and issubclass(getattr(deskops_models, name), StructuredNLDoc)
-}
+# ``MODEL_REFS``/``BASE_MODEL_NAMES`` are re-exported from ``deskops.core.models.registry``
+# (layer R3 in capas.md) for the existing callers that read the table through bootstrap;
+# the import itself lives with the top-of-file imports above.
 
 
 class SLDBBootstrap:

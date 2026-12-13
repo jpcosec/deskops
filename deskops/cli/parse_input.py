@@ -100,7 +100,7 @@ def parse_artifact_input(artifact_id: str, args: Any) -> dict[str, Any]:
         # Iterate over model fields, not YAML spec fields
         field_names = list(model.model_fields)
         if artifact_id == "artifact.atom":
-            from deskops.models import ATOM_TYPE_MODELS
+            from deskops.core.models import ATOM_TYPE_MODELS
 
             field_names += ["atom_type"] + [
                 name

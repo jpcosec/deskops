@@ -433,7 +433,7 @@ def drift_check_knowledge_surfaces(root: Path) -> list[str]:  # noqa: C901  func
         report.append(f"atom-reference: {loc} {violation.reason}")
 
     # 5. a task body that restates global workflow policy instead of referencing it
-    from deskops.task_policy import scan_task_policy_leaks
+    from deskops.core.task_policy import scan_task_policy_leaks
 
     for leak in scan_task_policy_leaks(root):
         report.append(

@@ -38,7 +38,7 @@ from typing import Any
 
 from sldb.api.code import code_facts
 
-from deskops.errors import UsageError
+from deskops.core.errors import UsageError
 
 RECEIPT_DIR = Path("runs") / "targeted-tests"
 RECEIPT_NAME = "receipt.json"
@@ -182,7 +182,7 @@ def _module_of(rel_path: str) -> str:
 
 def _resolve_task(root: Path, selector: str) -> tuple[str, list[str], list[str]]:
     """(task id, declared files, validation entries) of the task ``selector`` names."""
-    from deskops import doc_access
+    from deskops.core import doc_access
 
     tasks_dir = root / "desk" / "tasks"
     try:
@@ -190,7 +190,7 @@ def _resolve_task(root: Path, selector: str) -> tuple[str, list[str], list[str]]
     except (FileNotFoundError, ValueError) as exc:
         raise UsageError(f"task not found: {selector}") from exc
     try:
-        from deskops.models import TaskDoc
+        from deskops.core.models import TaskDoc
 
         doc = doc_access.read_doc(path, TaskDoc)
         return (

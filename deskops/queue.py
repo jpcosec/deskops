@@ -23,8 +23,8 @@ from types import SimpleNamespace
 from typing import Any
 
 from deskops.cli.render import render
-from deskops.config import DeskConfig
-from deskops.errors import UsageError
+from deskops.core.config import DeskConfig
+from deskops.core.errors import UsageError
 
 STATES = ("pending", "running", "done", "failed")
 LOCK_NAME = "run.lock"
@@ -292,7 +292,7 @@ def set_job_field(root: Path, job: str, field: str, raw_value: str) -> str:  # n
     """
     from pydantic import ValidationError
 
-    from deskops.config import QueueJob
+    from deskops.core.config import QueueJob
 
     config_path = root / "desk" / "config.json"
     if not config_path.is_file():

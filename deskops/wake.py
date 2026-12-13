@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from deskops import queue
-from deskops.config import DeskConfig
+from deskops.core.config import DeskConfig
 
 WAKE_TIMEOUT = 60
 WAKE_JOB_KIND = "wake-identity"

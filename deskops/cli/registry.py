@@ -19,8 +19,8 @@ from typing import Any
 from sldb.store.layout import project_root
 
 from deskops.cli.model_introspection import DEFAULT_FACTORY, REQUIRED, artifact_model_fields, model_cli_fields
-from deskops.errors import UsageError
-from deskops.identity import find_context_root, find_local_store
+from deskops.core.errors import UsageError
+from deskops.core.identity import find_context_root, find_local_store
 from deskops.operations import ARTIFACT_SUBJECTS
 
 ROOT_DESCRIPTION = "deskops: Workflow-domain layer for the hum-ecosystem."
@@ -140,7 +140,7 @@ def _add_subject_commands() -> list[Command]:  # noqa: C901  funcion legada comp
             fields = list(model_cli_fields(model, include_special=include_special))
             if artifact_id == "artifact.atom":
                 # An atom type only adds fields (deskops/models/adr.py): its own flags come with --atom-type.
-                from deskops.models import ATOM_TYPE_MODELS
+                from deskops.core.models import ATOM_TYPE_MODELS
 
                 args.append(
                     A(

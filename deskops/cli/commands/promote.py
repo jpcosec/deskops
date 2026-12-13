@@ -6,9 +6,9 @@ import re
 from pathlib import Path
 from typing import Any
 
-from deskops.doc_access import template_placeholders
-from deskops.models import TaskDoc
-from deskops.services.drawer import DrawerService
+from deskops.core.doc_access import template_placeholders
+from deskops.core.drawer import DrawerService
+from deskops.core.models import TaskDoc
 
 _TASK_SECTION_FIELDS: tuple[tuple[str, str], ...] = (
     ("why", "Rationale"),

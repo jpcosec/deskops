@@ -13,9 +13,9 @@ from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
 from sldb.store.layout import project_root
 
-from deskops import doc_access
-from deskops.identity import EcosystemIdentity, find_local_store, load_repository_registry, resolve_registered_root
-from deskops.models import RepositoryDoc
+from deskops.core import doc_access
+from deskops.core.identity import EcosystemIdentity, find_local_store, load_repository_registry, resolve_registered_root
+from deskops.core.models import RepositoryDoc
 
 
 class RepoCLI:
@@ -127,7 +127,7 @@ class RepoCLI:
             tx.track(output_path, "RepositoryDoc", f"repo-{repo_id}")
         print(f"Tracked 'repo-{repo_id}'")
 
-        from deskops.project_identity import read_project_identity
+        from deskops.core.project_identity import read_project_identity
 
         desk_identity = read_project_identity(resolved_repo_root)
         if desk_identity is not None and desk_identity != repo_id:
@@ -166,8 +166,8 @@ class RepoCLI:
 
     def whoami(self, args: Any) -> int:
         if getattr(args, "set_identity", None) is not None:
-            from deskops.errors import UsageError
-            from deskops.project_identity import set_project_identity
+            from deskops.core.errors import UsageError
+            from deskops.core.project_identity import set_project_identity
 
             try:
                 previous = set_project_identity(Path(args.root).resolve(), args.set_identity)
@@ -224,7 +224,7 @@ class OwnerCLI:
     def run(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
         import fnmatch
 
-        from deskops.identity import ecosystem_registry_dir, load_ecosystem_registry
+        from deskops.core.identity import ecosystem_registry_dir, load_ecosystem_registry
 
         root = Path(args.root).resolve()
         try:

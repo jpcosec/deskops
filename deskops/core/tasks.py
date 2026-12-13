@@ -1,0 +1,479 @@
+"""Task lifecycle service: create, list, show, advance, next, and the task type registry.
+
+TaskDoc reads go only through sldb's ``extract_model_data``; this service never
+overlays a regex parse on top of the model. Document storage (read/write/track,
+selector resolution, the task payload with its inherited context) is
+``deskops.doc_access``; the lifecycle graph is ``deskops.lifecycle``.
+"""
+
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from deskops.core import doc_access, lifecycle
+from deskops.core.lifecycle import TransitionResult
+from deskops.core.lifecycle_hooks import run_hooks
+from deskops.core.models import BoardDoc, PillDoc, TaskDoc
+from deskops.core.models.task_types import TASK_TYPE_MODELS, canonical_task_type_name
+from deskops.core.models.validation import validated
+from deskops.core.specs import compile_task_spec
+from deskops.core.task_view import Task, host_of, host_values
+from deskops.core.workflow.next_actions import render_workflow_mermaid
+
+if TYPE_CHECKING:
+    from deskops.operations import DeskopsOperations
+
+
+def _matches_host(tags: Any, host: str | None) -> bool:
+    """Whether tags satisfy a ``--host`` filter: ``host:<value>``, or ``none`` for no host tag."""
+    if host is None:
+        return True
+    wanted = host.strip()
+    values = host_values(tags)
+    return not values if wanted.lower() == "none" else wanted in values
+
+
+@dataclass(slots=True)
+class TaskBundle:
+    task_id: str
+    task_path: Path
+
+
+def registered_task_types(root: Path) -> dict[str, type[Any]]:
+    """task_type name -> model class: the factory types plus desk-local types in the store.
+
+    A desk adds its own types as ``desk/models/*.py`` subclasses; ``desk update --apply``
+    registers them with ``pythonpath`` = the desk root. Factory types are importable directly
+    and are merged in first, so local modules never shadow them.
+    """
+    registry: dict[str, type[Any]] = dict(TASK_TYPE_MODELS)
+    store_dir = root / ".sldb"
+    if store_dir.exists():
+        try:
+            from sldb.api.model_registry.model_reference import resolve_model_ref
+
+            from deskops.core.store_models import registered_model_entries
+
+            entries = registered_model_entries(store_dir)
+            pythonpath = str(doc_access.desk_root(root))
+            for name, entry in entries.items():
+                if name in registry:
+                    continue
+                model_ref = getattr(entry, "model_ref", "") or ""
+                if not model_ref:
+                    continue
+                try:
+                    cls = resolve_model_ref(model_ref, pythonpath=pythonpath)
+                except Exception:
+                    continue
+                if not isinstance(cls, type) or not issubclass(cls, TaskDoc):
+                    continue
+                field = cls.model_fields.get("task_type")
+                default = getattr(field, "default", None)
+                if default not in (None, ""):
+                    registry[str(default)] = cls
+        except Exception:
+            pass
+    return registry
+
+
+class TasksService:
+    def __init__(self, root: Path, operations: DeskopsOperations) -> None:
+        self._ops = operations
+        self.root = operations.root
+        self.desk_root = operations.desk_root
+        self.logger = operations.logger
+        self._task_type_registry: dict[str, type[Any]] | None = None
+
+    def registered_task_types(self) -> dict[str, type[Any]]:
+        """The task type registry of this desk, read once per service instance."""
+        if self._task_type_registry is None:
+            self._task_type_registry = registered_task_types(self.root)
+        return self._task_type_registry
+
+    # ---------------------------------------------------------------- create
+    def create_task_bundle(self, raw_payload: dict[str, Any]) -> TaskBundle:
+        """Write one task and route it on the Board. Its lifecycle is the desk's graph
+        (deskops/lifecycle.py), so nothing else is written per task."""
+        doc_access.ensure_workspace(self.root)
+        # A task's closeout evidence is declared by its type, not written into the task. The
+        # task is stored under its type's model so `model <= TaskCodeDoc` finds it.
+        raw_task_type = str(raw_payload.get("task_type") or "").strip()
+        registry = self.registered_task_types()
+        task_type = raw_task_type if raw_task_type in registry else canonical_task_type_name(raw_task_type)
+        type_model = registry.get(task_type) or registry.get("task.code") or TaskDoc
+        compiled = compile_task_spec({**raw_payload, "task_type": task_type}, entry_node=lifecycle.entry_node())
+        validated(type_model, compiled.task_payload)
+        task_id = compiled.task_payload["id"]
+        task_path = self._task_path(task_id)
+
+        with doc_access.desk_transaction(self.root, defer_reindex=True):
+            doc_access.create_doc(self.root, task_path, type_model, compiled.task_payload, task_id)
+            self._append_task_to_board(task_id)
+        return TaskBundle(task_id=task_id, task_path=task_path)
+
+    def _append_task_to_board(self, task_id: str) -> None:
+        board_path = self.desk_root / "tasks" / "Board.md"
+        board_payload = doc_access.read_doc(board_path, BoardDoc)
+        task_ref = f"desk/tasks/{task_id}.md"
+        tasks = list(board_payload.get("tasks") or [])
+        if task_ref not in tasks:
+            tasks.append(task_ref)
+            board_payload["tasks"] = tasks
+            doc_access.write_doc(self.root, board_path, BoardDoc, board_payload)
+
+    def bind_pill_to_task(self, task_selector: str, pill_selector: str) -> tuple[doc_access.DocumentRecord, str, bool]:
+        doc_access.ensure_workspace(self.root)
+        task_path = doc_access.resolve_artifact_selector(
+            self.root, "artifact.task", self.desk_root / "tasks", task_selector
+        )
+        pill_path = doc_access.resolve_artifact_selector(
+            self.root, "artifact.pill", self.desk_root / "contexts", pill_selector
+        )
+        task_payload = doc_access.read_doc(task_path, TaskDoc)
+        doc_access.read_doc(pill_path, PillDoc)
+        pill_ref = str(pill_path.relative_to(self.root))
+        pills = list(task_payload.get("pills") or [])
+        record = doc_access.DocumentRecord(
+            kind="task", doc_id=str(task_payload.get("id", task_path.stem)), path=task_path
+        )
+        if pill_ref in pills:
+            return record, pill_ref, False
+        task_payload["pills"] = [*pills, pill_ref]
+        doc_access.write_doc(self.root, task_path, TaskDoc, task_payload)
+        return record, pill_ref, True
+
+    # ---------------------------------------------------------------- read
+    def list_tasks(self, host: str | None = None) -> list[Task]:
+        """Every task, optionally only those tagged ``host:<host>`` (``host="none"``: no host tag)."""
+        task_dir = self.desk_root / "tasks"
+        if not task_dir.exists():
+            if not self.desk_root.exists():
+                raise FileNotFoundError(f"Desk root not found at {self.desk_root}. Run 'deskops init' to initialize.")
+            return []
+        if doc_access.has_store(self.root):
+            pairs = doc_access.load_indexed_tasks(self.root)
+            raw_by_id: dict[str, tuple[Path, dict[str, Any]]] = {}
+            for path, raw in pairs:
+                doc_id = str(raw.get("id") or path.stem)
+                raw_by_id.setdefault(doc_id, (path, raw))
+                raw_by_id.setdefault(path.stem, (path, raw))
+            cache: dict[str, dict[str, Any]] = {}
+            tasks: list[Task] = []
+            for path, raw in pairs:
+                try:
+                    task_id = str(raw.get("id") or path.stem)
+                    payload = doc_access.resolve_task_payload(
+                        self.root,
+                        task_id,
+                        path=path,
+                        cache=cache,
+                        raw_payload=raw,
+                        raw_by_id=raw_by_id,
+                    )
+                    tasks.append(doc_access.hydrate_task(payload))
+                except Exception as e:
+                    print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
+            return [task for task in tasks if _matches_host(task.effective_tags or task.tags, host)]
+        tasks = []
+        for path in sorted(task_dir.glob("task-*.md")):
+            try:
+                tasks.append(doc_access.load_task(self.root, path.stem))
+            except Exception as e:
+                print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
+        return [task for task in tasks if _matches_host(task.effective_tags or task.tags, host)]
+
+    def show_task(self, task_id: str) -> tuple[Task | None, list[dict[str, Any]]]:
+        """The task and the lifecycle transitions leaving its current node, each with
+        whether its condition holds now (empty when the graph is missing or the task is
+        complete)."""
+        with self._ops.read_snapshot():
+            try:
+                task_path, payload, effective = self._ops.task_record(task_id)
+            except FileNotFoundError:
+                return None, []
+            task = doc_access.hydrate_task(effective)
+            return task, self._lifecycle_gates(task, task_path, payload)
+
+    def _lifecycle_gates(
+        self, task: Task, task_path: Path | None = None, payload: dict[str, Any] | None = None
+    ) -> list[dict[str, Any]]:
+        if not task.current_node or task.current_node == lifecycle.COMPLETE:
+            return []
+        try:
+            transitions = lifecycle.transitions_from(self.root, task.current_node, snapshot=self._ops.snapshot)
+        except Exception:
+            return []
+        if task_path is None or payload is None:
+            task_path, payload, _ = self._ops.task_record(task.id)
+        findings = self._transition_findings(task_path, payload)
+        # An error finding of the task's on_transition rules holds every edge back (as
+        # sldb's edges_holding does), so such a gate does not hold whatever its condition says.
+        blocked = any(f.get("level") == "error" for f in findings)
+        return [
+            {
+                "relation_type": t.relation_type,
+                "target": lifecycle.COMPLETE if t.terminal else t.target,
+                "condition": t.condition,
+                "holds": not blocked and lifecycle.condition_holds(t.condition, payload),
+                **({"hooks": t.hooks_listing()} if t.raw_hooks else {}),
+                **({"findings": findings} if findings else {}),
+            }
+            for t in transitions
+        ]
+
+    def _transition_findings(self, task_path: Path, payload: dict[str, Any]) -> list[dict[str, Any]]:
+        """The findings of the task's ``on_transition`` rules (sldb GO08): what blocks the gate
+        leaving its node, as ``show`` and ``next`` print them; empty for an untracked task."""
+        document = self._ops.task_document(task_path)
+        if document is None:
+            return []
+        try:
+            return lifecycle.transition_findings(self.root, document, payload, snapshot=self._ops.snapshot)
+        except Exception:
+            return []
+
+    def _transition_hooks(self, node: str) -> dict[str, list[dict[str, Any]]]:
+        """relation_type -> the post-hooks of each transition leaving ``node`` that declares any."""
+        if not node or node == lifecycle.COMPLETE:
+            return {}
+        try:
+            transitions = lifecycle.transitions_from(self.root, node, snapshot=self._ops.snapshot)
+        except Exception:
+            return {}
+        return {t.relation_type: t.hooks_listing() for t in transitions if t.raw_hooks}
+
+    def render_next_action_diagram(self) -> str:
+        return render_workflow_mermaid(lifecycle.lifecycle_nodes(), lifecycle.lifecycle_transitions(self.root))
+
+    def next_action_report(self, task_selector: str | None = None, host: str | None = None) -> dict[str, Any]:
+        """The next action report; without a selector, ``host`` restricts the board routes to
+        the tasks tagged ``host:<host>`` (``host="none"``: tasks without a host tag)."""
+        board_path = self.desk_root / "tasks" / "Board.md"
+        board_ref = str(board_path.relative_to(self.root))
+        explicit_selector = task_selector
+        if not task_selector:
+            task_refs = list(doc_access.read_doc(board_path, BoardDoc).get("tasks") or [])
+            if host is not None:
+                task_refs = [
+                    task_ref
+                    for task_ref in task_refs
+                    if _matches_host(doc_access.read_doc(self.root / str(task_ref), TaskDoc).get("tags"), host)
+                ]
+            if not task_refs:
+                return {
+                    "kind": "no_board_task",
+                    "board": board_ref,
+                    "suggested_commands": [
+                        "deskops list tasks --root .",
+                        "deskops promote inbox-to-drawer-task <selector> --root .",
+                        'deskops add task --root . --title "..." ...',
+                    ],
+                }
+            if len(task_refs) > 1:
+                tasks = []
+                for task_ref in task_refs:
+                    path = self.root / str(task_ref)
+                    payload = doc_access.read_doc(path, TaskDoc)
+                    tasks.append(
+                        {
+                            "id": str(payload.get("id") or path.stem),
+                            "status": str(payload.get("status") or ""),
+                            "title": str(payload.get("title") or ""),
+                            "host": host_of(payload.get("effective_tags") or payload.get("tags") or []),
+                        }
+                    )
+                return {
+                    "kind": "multiple_board_tasks",
+                    "board": board_ref,
+                    "tasks": tasks,
+                    "suggested_commands": [
+                        "deskops next <task-id> --root .",
+                        "deskops list tasks --root .",
+                    ],
+                }
+            if host is not None:
+                # The single route left by the host filter is selected by its own ref; the
+                # board as a whole may route more tasks than that one.
+                task_selector = Path(str(task_refs[0])).stem
+        task_path = self._next_task_path(task_selector, board_path)
+        payload = doc_access.resolve_task_payload(self.root, task_path.stem)
+        state = lifecycle.ritual_state(self.root, str(payload.get("current_node") or ""))
+        findings = self._transition_findings(task_path, dict(payload)) if payload.get("current_node") else []
+        hooks = self._transition_hooks(str(payload.get("current_node") or ""))
+        pills = list(
+            dict.fromkeys(
+                [*self._board_pills(board_path), *list(payload.get("effective_pills") or payload.get("pills") or [])]
+            )
+        )
+        open_dependencies = self._open_dependencies(payload)
+        sources = {
+            "task": str(task_path.relative_to(self.root)),
+            "board": str(board_path.relative_to(self.root)),
+            "workflow": state.get("ritual", ""),
+        }
+        why = [
+            "task selected by explicit selector"
+            if explicit_selector
+            else (
+                f"task selected from the board tasks for host {host}"
+                if host is not None
+                else "task selected from the single board route"
+            ),
+            f"current_node {payload.get('current_node', '')} matched ritual {state['id']} in {sources['workflow']}",
+            "pills merged from desk/tasks/Board.md and the task",
+            f"source task: {sources['task']}",
+            f"source board: {sources['board']}",
+            f"source workflow: {sources['workflow']}",
+        ]
+        return {
+            "task": {
+                "id": payload["id"],
+                "title": payload["title"],
+                "status": payload["status"],
+                "current_node": payload.get("current_node", ""),
+                "task_type": payload.get("task_type", ""),
+                "host": host_of(payload.get("effective_tags") or payload.get("tags") or []),
+                "inherits_from": list(payload.get("inherits_from") or []),
+                "depends_on": [str(dep) for dep in payload.get("depends_on") or []],
+            },
+            "open_dependencies": open_dependencies,
+            "phase": state["phase"],
+            "ritual": state.get("ritual", ""),
+            "pills": pills,
+            "next_actions": list(state.get("next_actions") or []),
+            "advance_when": list(state.get("advance_when") or []),
+            "findings": findings,
+            **({"hooks": hooks} if hooks else {}),
+            "why": why,
+            "sources": sources,
+        }
+
+    def _open_dependencies(self, payload: dict[str, Any]) -> list[dict[str, str]]:
+        """The task's ``depends_on`` entries not yet closed, by id and title.
+
+        The activation rules require ``all(depends_on: status = "closed")``, so a
+        dependency whose status is not ``closed`` is what holds the task back;
+        naming it here is what ``next`` prints. A closed task's file is removed
+        at closeout, so one that no longer resolves is not listed.
+        """
+        open_dependencies: list[dict[str, str]] = []
+        seen: set[str] = set()
+        for raw_dep in payload.get("depends_on") or []:
+            dep = str(raw_dep).strip()
+            if not dep or dep in seen:
+                continue
+            seen.add(dep)
+            selector = Path(dep).stem if dep.endswith(".md") else dep
+            try:
+                path = doc_access.resolve_artifact_selector(
+                    self.root, "artifact.task", self.desk_root / "tasks", selector
+                )
+                dep_payload = doc_access.read_doc(path, TaskDoc)
+            except Exception:
+                # Closing a task removes its file, so a dependency that no longer
+                # resolves is closed, not open (a typo'd id is doctor's to report).
+                continue
+            status = str(dep_payload.get("status") or "")
+            if status != "closed":
+                open_dependencies.append(
+                    {
+                        "id": str(dep_payload.get("id") or path.stem),
+                        "title": str(dep_payload.get("title") or ""),
+                        "status": status,
+                    }
+                )
+        return open_dependencies
+
+    # ---------------------------------------------------------------- advance
+    def advance_task(self, task_id: str, back_reason: str | None = None) -> tuple[Task | None, TransitionResult | None]:
+        """Take the task's next transition with sldb's ``take_transition`` (``lifecycle.take``).
+
+        A dry run comes first: an edge that would close the task is not taken (the only closing
+        entry point is ``deskops closeout commit``) and a malformed hook fails before any write.
+        The edge's hooks run after the write; when one fails the task file goes back to its bytes
+        before the transition and the store re-reads it.
+        """
+        try:
+            task_path = doc_access.resolve_glob(self.root, self.desk_root / "tasks", task_id)
+        except FileNotFoundError:
+            return None, None
+        payload = doc_access.read_doc(task_path, TaskDoc)
+        node = str(payload.get("current_node") or lifecycle.entry_node())
+        status = str(payload.get("status") or "")
+        document = lifecycle.task_document(self.root, task_path)
+        planned = lifecycle.take(self.root, document, node, status, back_reason=back_reason, dry_run=True)
+        if not planned.progressed:
+            return doc_access.hydrate_task(payload), planned
+        if planned.current_node == lifecycle.COMPLETE:
+            self.logger.info(f"Task {task_id} reached the closure gate; deferring to closeout commit.")
+            return doc_access.hydrate_task(payload), self._closure_required(task_id, payload)
+        original = task_path.read_bytes()
+        result = lifecycle.take(self.root, document, node, status, back_reason=back_reason)
+        doc_access.forget_index(self.root)
+        advanced = doc_access.read_doc(task_path, TaskDoc)
+        transition = result.transition
+        failure = (
+            run_hooks(self.root, task_id, transition, result.current_node, transition.hooks)
+            if result.progressed and transition is not None
+            else None
+        )
+        if failure is not None:
+            # Only the task goes back (status, current_node, history); what a hook wrote elsewhere stays.
+            self._restore(task_path, document, original)
+            self.logger.info(f"Hook {failure.hook} failed advancing task {task_id}; the task is back at {node}")
+            return doc_access.hydrate_task(payload), TransitionResult(
+                node, status, False, True, failure.finding(transition.relation_type)
+            )
+        self.logger.info(f"Advanced task {task_id} to node {advanced.get('current_node')}")
+        return doc_access.hydrate_task(advanced), result
+
+    def _restore(self, task_path: Path, document: str | None, original: bytes) -> None:
+        """The task file back to ``original`` and the store's entry re-read from it."""
+        from sldb.api import track_document_file
+
+        task_path.write_bytes(original)
+        if document is not None:
+            model, name = document.split(":", 1)
+            track_document_file(
+                lifecycle._store(self.root), model, task_path, name, lifecycle.package_pythonpath(), force=True
+            )
+        doc_access.forget_index(self.root)
+
+    @staticmethod
+    def _closure_required(task_id: str, payload: dict[str, Any]) -> TransitionResult:
+        node = str(payload.get("current_node") or "")
+        status = str(payload.get("status") or "")
+        message = (
+            f"Task {task_id} closes with 'deskops closeout commit --task {task_id} "
+            f"--run-dir <runs/subagents/dir>' or 'deskops closeout commit --task {task_id} "
+            f"--no-run --reason <why>'."
+        )
+        return TransitionResult(node, status, False, True, message)
+
+    # ---------------------------------------------------------------- paths
+    def _task_path(self, task_id: str) -> Path:
+        return self.desk_root / "tasks" / f"{task_id}.md"
+
+    def _next_task_path(self, task_selector: str | None, board_path: Path) -> Path:
+        if task_selector:
+            return doc_access.resolve_artifact_selector(
+                self.root, "artifact.task", self.desk_root / "tasks", task_selector
+            )
+        board_payload = doc_access.read_doc(board_path, BoardDoc)
+        task_refs = list(board_payload.get("tasks") or [])
+        if not task_refs:
+            raise FileNotFoundError("No active tasks routed by desk/tasks/Board.md")
+        if len(task_refs) > 1:
+            raise ValueError("Multiple active tasks are routed; pass a task selector")
+        return self.root / str(task_refs[0])
+
+    def _board_pills(self, board_path: Path) -> list[str]:
+        try:
+            board_payload = doc_access.read_doc(board_path, BoardDoc)
+        except Exception:
+            return []
+        return [str(pill) for pill in board_payload.get("pills") or []]
