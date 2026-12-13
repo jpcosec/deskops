@@ -119,8 +119,6 @@ def parse_hooks(raw: Any, relation_doc: str) -> tuple[Hook, ...]:
     return tuple(hooks)
 
 
-
-
 def hooks_from_text(text: str) -> Any:
     """``attributes.hooks`` of a lifecycle seed's frontmatter text; None when it declares none."""
     attributes = frontmatter(text).get("attributes")

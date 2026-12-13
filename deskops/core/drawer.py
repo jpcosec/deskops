@@ -391,9 +391,7 @@ class DrawerService:
         body = markdown_body(text)
         lines = body.strip().splitlines()
         title = (
-            lines[0].lstrip("# ").strip()
-            if lines and lines[0].startswith("# ")
-            else str(fm.get("title") or path.stem)
+            lines[0].lstrip("# ").strip() if lines and lines[0].startswith("# ") else str(fm.get("title") or path.stem)
         )
         content = "\n".join(lines[1:]).strip() if lines and lines[0].startswith("# ") else body.strip()
         return {"title": title, "body": content}

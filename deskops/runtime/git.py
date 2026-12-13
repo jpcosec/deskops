@@ -7,9 +7,7 @@ import subprocess
 from pathlib import Path
 
 
-def _git(
-    root: Path, *argv: str, env: dict[str, str] | None = None
-) -> subprocess.CompletedProcess[str]:
+def _git(root: Path, *argv: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     """Corre ``git`` en ``root`` sin tocar stdin y devuelve el proceso completo.
 
     Los mensajes se parsean (p. ej. «would be overwritten»), así que git no debe

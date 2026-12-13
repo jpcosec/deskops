@@ -121,8 +121,6 @@ class LifecycleTable:
     nodes: tuple[str, ...] = ()
 
 
-
-
 @lru_cache(maxsize=1)
 def lifecycle_table() -> LifecycleTable:
     """The entry node and the edges of the packaged lifecycle graph, by relation type."""
