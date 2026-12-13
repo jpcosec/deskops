@@ -13,6 +13,19 @@ de la ruta sea válida, y ningún cierre escribe ``status`` directo. Camino de
 transición: un desk sembrado antes de estas aristas (su grafo no las declara)
 cierra igual que antes del cambio --juzgado por la condición empaquetada-- y
 el cierre avisa cómo sembrarlas (``desk update --apply --only lifecycle``).
+
+N3, W4/N10, N1 y N9 (diagnóstico del 25-11): escenarios escritos para fallar
+hoy, marcados ``xfail(strict=True)`` con el id del hallazgo. Afirman el
+comportamiento correcto (el workflow bloquea) y fallan porque hoy el cierre
+pasa: N3, la evidencia ``tests`` solo exige que el archivo exista, nadie lee
+su resultado; W4/N10, el gate de cierre solo corre si la tarea está en el
+Board; N1, una tarea sin ``task_type`` solo tiene la regla de cierre en
+``alert`` y cierra aunque ``verify`` falle; N9, un recibo ``engine: human``
+dispuesto ``accepted`` cumple la regla de activación, que no mira el motor.
+Quién quita cada marca es la tarea que arregla el hallazgo (la de compuertas
+como reglas, para N3/N1/W4/N10/N9): con ``xfail`` estricto, su ``xpass``
+rompe la suite hasta quitarla en el mismo commit. W3 no lleva marca: ya está
+arreglado y sus escenarios de arriba pasan.
 """
 
 from __future__ import annotations
@@ -422,6 +435,201 @@ def test_w5_sembrar_solo_el_ciclo_de_vida_restaura_las_aristas_y_el_aviso_cesa(l
     assert code == 0, out
     assert "Warning:" not in out, out
     assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()
+
+
+# ------------------------------------------- N3, W4/N10, N1, N9 (xfail)
+#
+# Cada escenario afirma que el workflow bloquea y hoy falla porque la
+# operación contraria tiene éxito: el mensaje de la aserción que falla es la
+# salida de un cierre/activación que no debió pasar.
+
+
+def _write_closeout_task(root: Path, task_id: str, *, task_type: str | None, routed: bool) -> None:
+    """A tracked task already at ``ritual-closeout`` with no evidence references.
+
+    Mirrors ``_write_declared_task`` in tests/test_closeout_declared_evidence.py:
+    the coherent state after taking ``task_hands_to_closeout``, committed and
+    tracked (under ``TaskDoc`` when it has no ``task_type``).
+    """
+    from closeout_desk import track_task
+
+    lines = [
+        "---",
+        f"id: {task_id}",
+        "status: ready_for_closeout",
+        "current_node: ritual-closeout",
+        'history: ["task_hands_to_testing", "task_hands_to_closeout"]',
+        "references: []",
+        "depends_on: []",
+        "pills: []",
+        "files: []",
+        "tags: []",
+    ]
+    if task_type is not None:
+        lines.append(f"task_type: {task_type}")
+    lines.append("---")
+    rel = f"desk/tasks/{task_id}.md"
+    (root / rel).write_text(
+        "\n".join(lines) + "\n\n# Task X\n\n## Rationale\n\nNot provided.\n\n## Goal\n\nClose.\n\n"
+        "## Scope\n\nScoped.\n\n## Implementation Path\n\nDo it.\n\n"
+        "## Validation\n\n- pytest\n\n## Done When\n\nClosed.\n",
+        encoding="utf-8",
+    )
+    if routed:
+        _route(root, task_id)
+    track_task(root, task_id)
+    paths = [rel, *(["desk/tasks/Board.md"] if routed else [])]
+    _git(root, "add", "--", *paths)
+    _git(root, "commit", "-q", "-m", "route task")
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="N3: la evidencia tests solo exige que el archivo exista; nadie lee el resultado del tester",
+)
+def test_n3_el_cierre_con_los_tests_en_rojo_se_rechaza(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    task_id = _desk(root)
+    _route(root, task_id)
+    accept_receipts(root, task_id)
+    for _ in range(2):  # execution -> testing -> closeout (task_hands_to_closeout)
+        code, out = _run(["advance", "task", task_id, "--root", str(root)])
+        assert code == 0, out
+    # The cited test file exists but its test fails: the evidence must not
+    # count as a passing validation however the fix surfaces it.
+    (root / "tests" / "test_feature.py").write_text(
+        "def test_feature() -> None:\n    assert False, 'rojo'\n", encoding="utf-8"
+    )
+    _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    before = _git(root, "rev-parse", "HEAD")
+
+    code, out = _commit(root, task_id)
+
+    assert code == 1, out
+    assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
+    assert _git(root, "rev-parse", "HEAD") == before
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="W4/N10: el gate de cierre solo corre si la tarea está en el Board (closure.py: routed)",
+)
+def test_w4_n10_una_tarea_fuera_del_board_no_se_activa_ni_cierra_sin_compuertas(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    # Activation: off the Board and without the accepted receipts its type
+    # asks for, advance must not leave ritual-execution.
+    task_id = _desk(root)
+    code, out = _run(["advance", "task", task_id, "--root", str(root)])
+    assert code == 1, out
+    task_text = (root / "desk" / "tasks" / f"{task_id}.md").read_text(encoding="utf-8")
+    assert "current_node: ritual-execution" in task_text
+
+    # Close: off the Board, at the closeout node and with no evidence at all,
+    # closeout commit must still run the gate and refuse.
+    other_id = "task-fuera-del-board"
+    _write_closeout_task(root, other_id, task_type="task.code", routed=False)
+    before = _git(root, "rev-parse", "HEAD")
+
+    code, out = _run(
+        [
+            "closeout",
+            "commit",
+            "--task",
+            other_id,
+            "--no-run",
+            "--reason",
+            "escenario W4/N10",
+            "--paths",
+            "desk",
+            "--root",
+            str(root),
+        ]
+    )
+
+    assert code == 1, out
+    assert (root / "desk" / "tasks" / f"{other_id}.md").exists()
+    assert _git(root, "rev-parse", "HEAD") == before
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="N1: una tarea sin task_type solo tiene la regla de cierre en alert y cierra aunque verify falle",
+)
+def test_n1_una_tarea_sin_task_type_no_cierra_si_verify_falla(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    task_id = "task-sin-tipo"
+    _write_closeout_task(root, task_id, task_type=None, routed=True)
+
+    code, out = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
+    assert code == 1, out  # verify fails: no evidence of gated-as-code kinds
+    before = _git(root, "rev-parse", "HEAD")
+
+    code, out = _run(
+        [
+            "closeout",
+            "commit",
+            "--task",
+            task_id,
+            "--no-run",
+            "--reason",
+            "escenario N1",
+            "--paths",
+            "desk",
+            "--root",
+            str(root),
+        ]
+    )
+
+    assert code == 1, out
+    assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
+    assert _git(root, "rev-parse", "HEAD") == before
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="N9: review record engine human dispuesto accepted cumple la regla de activación, que no mira el motor",
+)
+def test_n9_un_recibo_engine_human_no_cumple_la_barrera_de_revision(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    task_id = _desk(root)
+    _route(root, task_id)
+    evidence = root / "runs" / "review" / "notes.md"
+    evidence.parent.mkdir(parents=True, exist_ok=True)
+    evidence.write_text("contract read\n", encoding="utf-8")
+    # Hand-recorded preflight/bundle: engine human, then disposed accepted by
+    # the operator themselves. That must not satisfy the cold-review gate of
+    # the activation rule.
+    for kind in ("preflight", "bundle"):
+        code, out = _run(
+            [
+                "review",
+                "record",
+                task_id,
+                "--kind",
+                kind,
+                "--operator",
+                "Ana",
+                "--evidence",
+                "runs/review/notes.md",
+                "--reason",
+                "r",
+                "--root",
+                str(root),
+            ]
+        )
+        assert code == 0, out
+        assert "engine: human" in out
+        review_id = next(line.split(": ", 1)[1] for line in out.splitlines() if line.startswith("review: "))
+        code, out = _run(
+            ["review", "dispose", review_id, "--verdict", "accepted", "--reason", "ok", "--root", str(root)]
+        )
+        assert code == 0, out
+
+    code, out = _run(["advance", "task", task_id, "--root", str(root)])
+
+    assert code == 1, out
+    task_text = (root / "desk" / "tasks" / f"{task_id}.md").read_text(encoding="utf-8")
+    assert "current_node: ritual-execution" in task_text
 
 
 def test_n6_los_prompts_del_tester_y_del_coordinador_piden_task_hands_to_closeout() -> None:
