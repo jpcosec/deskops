@@ -6,7 +6,7 @@ import yaml
 
 from deskops.core.project_graph import extract_declared_edges
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 COMPOSED_DOCS = (
     "README.md",
