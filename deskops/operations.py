@@ -219,6 +219,45 @@ class DeskopsOperations:
     def show_task(self, task_id: str) -> tuple[Task | None, list[dict[str, Any]]]:
         return self.tasks.show_task(task_id)
 
+    def task_prompt(
+        self,
+        role: str,
+        task_id: str,
+        *,
+        name: str = "",
+        run_dir: str = "",
+        runtime: str = "scion",
+        quick_gates: list[str] | None = None,
+        worktree: Path | None = None,
+        role_body: str = "",
+    ) -> str:
+        """El prompt de una tarea para un rol: tarea y contexto, lo que ``advance`` exige y la entrega del rol.
+
+        Una sola vista del núcleo (``deskops.prompt_view.build_task_prompt``): ``dispatch start``
+        escribe exactamente este texto en ``prompt.md``, con o sin ``--only-prompt``.
+        """
+        from deskops.prompt_view import build_task_prompt, paseo_role_instructions, render_task_view
+
+        task, gates = self.show_task(task_id)
+        if task is None:
+            raise FileNotFoundError(f"tarea no encontrada: {task_id}")
+        task_path = doc_access.resolve_task_path(self.root, task_id)
+        preamble = ""
+        if runtime == "paseo":
+            preamble = paseo_role_instructions(role, task_id, run_dir, self.root, role_body)
+        return build_task_prompt(
+            role=role,
+            task_id=task_id,
+            task_view=render_task_view(task, gates),
+            task_text=task_path.read_text(encoding="utf-8"),
+            preamble=preamble,
+            quick_gates=quick_gates,
+            worktree=worktree,
+            root=self.root,
+            name=name,
+            runtime=runtime,
+        )
+
     def advance_task(self, task_id: str, back_reason: str | None = None) -> tuple[Task | None, TransitionResult | None]:
         return self.tasks.advance_task(task_id, back_reason=back_reason)
 

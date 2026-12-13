@@ -98,7 +98,7 @@ def test_w3_tras_tomar_task_hands_to_closeout_la_tarea_si_cierra(lifecycle_desk:
 
 
 def test_n6_los_prompts_del_tester_y_del_coordinador_piden_task_hands_to_closeout() -> None:
-    from deskops.dispatch import _base_instructions
+    from deskops.prompt_view import delivery_instructions as _base_instructions
     from deskops.runtime.scion import _render_coordinator_agents_md, _render_tester_agents_md
 
     assert "task_hands_to_closeout" in _base_instructions("tester", "task-x")

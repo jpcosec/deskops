@@ -566,6 +566,40 @@ def test_tester_prompt_runs_only_touched_tests(env: Env) -> None:
     assert "PASA o FALLA" in text and "integrate en el host" in text
 
 
+@pytest.mark.parametrize("role", ["executor", "tester"])
+def test_only_prompt_writes_the_prompt_without_launching_anything(env: Env, role: str) -> None:
+    result = env.cli("dispatch", "start", role, "--task", TASK, "--only-prompt")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert env.calls() == []  # ni scion list, ni templates sync, ni start
+    prompts = list((env.root / "runs" / "subagents").glob("exec-*/prompt.md"))
+    assert len(prompts) == 1
+    text = prompts[0].read_text()
+    assert TASK in text and "# Dispatch me" in text
+    assert "Lifecycle gates (lo que advance exige)" in text
+    assert f"Task-Id: {TASK}" in text if role == "executor" else "PASA o FALLA" in text
+    assert not (prompts[0].parent / "run.md").exists()  # sin intento gastado ni RunDoc
+    assert not (env.root / ".worktrees").exists()
+    assert result.stdout.strip().startswith("prompt ")
+
+
+def test_task_prompt_operation_returns_exactly_what_dispatch_writes(env: Env) -> None:
+    from deskops.operations import DeskopsOperations
+
+    assert env.cli("dispatch", "start", "executor", "--task", TASK, "--only-prompt").returncode == 0
+    prompt_path = next((env.root / "runs" / "subagents").glob("exec-*/prompt.md"))
+    name = prompt_path.parent.name.removeprefix("exec-")
+    via_operation = DeskopsOperations(env.root).task_prompt("executor", TASK, name=name)
+    assert via_operation == prompt_path.read_text()
+    # Y el prompt de un start real es ese mismo texto mas la sección de su worktree.
+    import shutil
+
+    shutil.rmtree(prompt_path.parent)  # el dir de solo-prompt contaria como intento 1
+    assert env.cli("dispatch", "start", "executor", "--task", TASK).returncode == 0
+    started_text = (env.root / "runs" / "subagents" / f"exec-{name}" / "prompt.md").read_text()
+    assert started_text.startswith(via_operation.split("\n## Tu worktree")[0])
+    assert "## Tu worktree" in started_text
+
+
 @pytest.mark.parametrize("argv", [("start", "executor"), ("start", "tester"), ("reap",)])
 def test_without_dispatch_config_exits_2(env: Env, argv: tuple[str, ...]) -> None:
     (env.root / "desk" / "config.json").write_text(json.dumps({"project_identity": "x"}))

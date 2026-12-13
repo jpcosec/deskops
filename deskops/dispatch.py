@@ -10,10 +10,8 @@ and every call to paseo through `_paseo`.
 from __future__ import annotations
 
 import contextlib
-import io
 import json
 import os
-import shlex
 import shutil
 import subprocess
 from datetime import UTC, datetime
@@ -450,144 +448,6 @@ def _run_dir_for(name: str, role: str) -> str:
     return f"runs/subagents/exec-{name}" + ("-testing" if role == "tester" else "")
 
 
-def _quick_gates_text(role: str, quick_gates: list[str] | None, runtime: str = "scion") -> str:
-    if not quick_gates:
-        return ""
-    command = shlex.join(quick_gates)
-    python = "con el python del venv (/tmp/ws-venv en PATH)" if runtime == "scion" else "con el python del proyecto"
-    if role == "executor":
-        return (
-            "\n## Gates rapidos del desk\n\n"
-            f"Antes del commit corre, {python}:\n\n"
-            f"    {command}\n\n"
-            "Debe terminar con rc 0 antes de commitear; si falla, corrige y repite. "
-            "Anota el comando y su rc en validation.log.\n"
-        )
-    return (
-        "\n## Gates rapidos del desk\n\n"
-        f"Antes del veredicto corre, {python}:\n\n"
-        f"    {command}\n\n"
-        "Si termina con rc distinto de 0 el veredicto es FALLA.\n"
-    )
-
-
-def _worktree_text(worktree: Path | None, root: Path) -> str:
-    if worktree is None:
-        return ""
-    return (
-        "\n## Tu worktree\n\n"
-        f"Tu codigo vive en un worktree propio, en la rama `deskops/{worktree.name}`:\n\n"
-        f"    {worktree}\n\n"
-        "Haz `cd` ahi: edita, corre los tests y commitea ahi (git add / git commit), no en el checkout "
-        f"principal {root}. Las operaciones de desk (`deskops ... --root {root}`, evidencia en "
-        "runs/subagents/..., `deskops advance task`) siguen usando el checkout principal. "
-        "Al terminar, reap trae tus commits a la rama principal y borra el worktree.\n"
-    )
-
-
-def _pytest_tmp_text(name: str, runtime: str = "scion") -> str:
-    where = (
-        "en el /tmp del contenedor (muere con el agente) y no en el /dev/shm del host"
-        if runtime == "scion"
-        else "en un directorio propio de este agente, que reap borra"
-    )
-    return (
-        "\n## Temporales de pytest\n\n"
-        f"Antes de cualquier pytest exporta, para que sus temporales caigan {where}:\n\n"
-        f'    export PYTEST_ADDOPTS="--basetemp=/tmp/pytest-{name}"\n'
-    )
-
-
-def _paseo_role_text(role: str, task_id: str, run_dir: str, root: Path, role_body: str) -> str:
-    """What a scion template's AGENTS.md says, for paseo, which has no templates: role, evidence, how to end."""
-    body = role_body.strip()
-    lines = [
-        "# Tu rol",
-        "",
-        f"Eres el {'ejecutor' if role == 'executor' else 'tester'} deskops de la tarea `{task_id}`, en el repo "
-        f"`{root}`. "
-        "El desk, no tu memoria, guarda el estado. Una sola tarea: no toques otras ni el board, ni cierres la tarea.",
-        "Los CLI son `deskops` y `sldb` (aprendelos con `--help`); nunca edites a mano un documento del desk.",
-    ]
-    if body:
-        lines += ["", body]
-    lines += [
-        "",
-        "## Evidencia",
-        "",
-        f"Tu run_dir es `{run_dir}` (en `{root}`); no inventes otro. Deja ahi:",
-        "",
-        f"    deskops show board Board --root {root} > {run_dir}/board.txt",
-        f"    deskops show task {task_id} --root {root} > {run_dir}/task.txt",
-        f"    git -C {root} status --short --branch > {run_dir}/git-status.txt",
-        "",
-        "mas `validation.log` (el comando exacto y su codigo de salida) y `result-summary.md` (que hiciste, que "
-        "corriste, que debe revisar el supervisor).",
-        "",
-        "## Al terminar",
-        "",
-    ]
-    if role == "executor":
-        lines += [
-            f"Con la evidencia escrita y el commit hecho, corre una vez `deskops advance task {task_id} --root "
-            f"{root}`. "
-            "Si queda bloqueado o un hook falla, anota el hallazgo en `result-summary.md`.",
-            "Si terminas bloqueado o sin cambios, no avances la tarea: escribe el bloqueo en `result-summary.md`.",
-        ]
-    lines += [
-        "Termina tu turno con una linea de resumen: deskops lee que terminaste cuando quedas inactivo y "
-        "`result-summary.md` existe. No hagas push.",
-    ]
-    return "\n".join(lines) + "\n"
-
-
-def _role_instructions(
-    role: str,
-    task_id: str,
-    quick_gates: list[str] | None = None,
-    worktree: Path | None = None,
-    root: Path | None = None,
-    name: str = "",
-    runtime: str = "scion",
-) -> str:
-    return (
-        _base_instructions(role, task_id)
-        + (_pytest_tmp_text(name, runtime) if name else "")
-        + _quick_gates_text(role, quick_gates, runtime)
-        + (_worktree_text(worktree, root) if root is not None else "")
-    )
-
-
-def _base_instructions(role: str, task_id: str) -> str:
-    if role == "executor":
-        return (
-            "## Entrega del ejecutor\n\n"
-            "Al terminar, commitea solo los archivos que cambiaste para la tarea, nombrados uno por uno "
-            "(los mismos que listas en result-summary.md):\n\n"
-            "    git add <ruta> <ruta> ...\n"
-            f'    git commit -m "<resumen>" -m "Task-Id: {task_id}"\n\n'
-            "Nunca uses `git add -A`, `git add -u` sobre todo el arbol ni `git stash`: puede haber trabajo "
-            "ajeno sin commitear. No hagas push. Recien despues ejecuta `deskops advance task`.\n"
-        )
-    if role == "tester":
-        return (
-            "## Como probar (tester)\n\n"
-            "Ubica el trabajo del ejecutor:\n\n"
-            f'    git log -1 --format=%H --grep "Task-Id: {task_id}"   # commit del ejecutor\n'
-            "    git show --name-only <commit>                           # sus archivos\n\n"
-            "Los tests a correr son los archivos tests/*.py de ese commit, mas tests/test_<modulo>.py "
-            "cuando exista para cada modulo de codigo tocado; de a uno, con `TMPDIR=/tmp python -m pytest -q "
-            "<archivo>`. "
-            "No corras la suite completa: la corre integrate en el host.\n\n"
-            "Escribe result-summary.md con el veredicto PASA o FALLA en la primera linea.\n\n"
-            "Si el veredicto es PASA, toma `task_hands_to_closeout` antes de entregar: corre una vez\n"
-            "`deskops advance task` desde `ritual-testing` (la tarea queda en `ritual-closeout`, lista para\n"
-            "el cierre) y anotalo en result-summary.md. Si es FALLA, no avances la tarea. `closeout commit`\n"
-            "evalua `task_completes` desde el nodo real y rechaza una tarea que no tomo esa arista.\n"
-        )
-    return ""
-
-
 def _unintegrated_executor_branch(root: Path, task_path: Path) -> str | None:
     """Branch of an executor of the task (attempts 1 and 2) with commits not on the base branch."""
     from deskops.runtime.scion import scion_child_identity
@@ -603,8 +463,7 @@ def _unintegrated_executor_branch(root: Path, task_path: Path) -> str | None:
     return None
 
 
-def start(root: Path, role: str, task_id: str) -> int:  # noqa: C901  funcion legada compleja
-    from deskops.cli.main import main as deskops_main
+def start(root: Path, role: str, task_id: str, *, only_prompt: bool = False) -> int:  # noqa: C901  funcion legada compleja
     from deskops.runtime.scion import (
         find_role_doc,
         load_scion_context,
@@ -617,6 +476,35 @@ def start(root: Path, role: str, task_id: str) -> int:  # noqa: C901  funcion le
     cfg = _dispatch_config(root)
     role_cfg = getattr(cfg.roles, role)
     task_path = _task_path(root, task_id)
+
+    if only_prompt:
+        # Solo escribe prompt.md (la vista del núcleo) sin lanzar nada: ni agente,
+        # ni RunDoc, ni worktree; sirve para despachar por fuera de dispatch.
+        from deskops.operations import DeskopsOperations
+        from deskops.runtime.scion import find_role_doc as _find_role_doc
+
+        identity = scion_child_identity(task_path, role, 1)
+        only_run_dir = _run_dir_for(identity["name"], role)
+        role_body = ""
+        if cfg.runtime == "paseo":
+            role_path_only, _role_doc_only = _find_role_doc(_roles_root(root, cfg), role_cfg.role)
+            role_body = _role_body(role_path_only)
+        prompt_path = (root / only_run_dir / "prompt.md").resolve()
+        prompt_path.parent.mkdir(parents=True, exist_ok=True)
+        prompt_path.write_text(
+            DeskopsOperations(root).task_prompt(
+                role,
+                task_id,
+                name=identity["name"],
+                run_dir=only_run_dir,
+                runtime=cfg.runtime,
+                quick_gates=cfg.quick_gates,
+                role_body=role_body,
+            ),
+            encoding="utf-8",
+        )
+        print(f"prompt {prompt_path}")
+        return 0
 
     from deskops.queue import wait_reason
 
@@ -728,21 +616,21 @@ def start(root: Path, role: str, task_id: str) -> int:  # noqa: C901  funcion le
                     f"scion templates sync fallo ({sync.returncode}): {sync.stderr.strip()}", sync.returncode
                 )
 
-        shown = io.StringIO()
-        with contextlib.redirect_stdout(shown):
-            deskops_main(["show", "task", task_id, "--root", str(root)])
         prompt_path = (root / run_dir / "prompt.md").resolve()
         prompt_path.parent.mkdir(parents=True, exist_ok=True)
-        preamble = ""
-        if paseo_mode:
-            preamble = _paseo_role_text(role, task_id, run_dir, root, _role_body(role_path)) + "\n"
+        from deskops.operations import DeskopsOperations
+
         prompt_path.write_text(
-            preamble
-            + shown.getvalue().rstrip("\n")
-            + "\n\n"
-            + task_path.read_text(encoding="utf-8").rstrip("\n")
-            + "\n\n"
-            + _role_instructions(role, task_id, cfg.quick_gates, worktree, root, name, cfg.runtime),
+            DeskopsOperations(root).task_prompt(
+                role,
+                task_id,
+                name=name,
+                run_dir=run_dir,
+                runtime=cfg.runtime,
+                quick_gates=cfg.quick_gates,
+                worktree=worktree,
+                role_body=_role_body(role_path) if paseo_mode else "",
+            ),
             encoding="utf-8",
         )
 
@@ -1111,7 +999,7 @@ class DispatchCLI:
         root = Path(args.root).resolve()
         cmd = args.dispatch_command
         if cmd == "start":
-            return start(root, args.agent_role, args.task)
+            return start(root, args.agent_role, args.task, only_prompt=bool(getattr(args, "only_prompt", False)))
         if cmd == "reap":
             return reap(root, args.task)
         raise UsageError(f"Unknown dispatch command: {cmd}")

@@ -1,11 +1,14 @@
-usage: deskops dispatch start [-h] --task TASK [--root ROOT] role
+usage: deskops dispatch start [-h] --task TASK [--only-prompt] [--root ROOT]
+                              role
 
 Launch the executor or tester of a task through its runtime (scion or paseo).
 
 positional arguments:
-  role         executor or tester
+  role           executor or tester
 
 options:
-  -h, --help   show this help message and exit
-  --task TASK  Task id
-  --root ROOT  Target repository root.
+  -h, --help     show this help message and exit
+  --task TASK    Task id
+  --only-prompt  Write the task prompt (prompt.md) without launching any
+                 agent.
+  --root ROOT    Target repository root.

@@ -917,6 +917,11 @@ Examples:
             args=(
                 A("agent_role", metavar="role", choices=("executor", "tester"), help="executor or tester"),
                 A("--task", required=True, help="Task id"),
+                A(
+                    "--only-prompt",
+                    action="store_true",
+                    help="Write the task prompt (prompt.md) without launching any agent.",
+                ),
                 ROOT_ARG,
             ),
             handler="deskops.dispatch:DispatchCLI",

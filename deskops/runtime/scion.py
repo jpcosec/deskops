@@ -35,6 +35,7 @@ from deskops import doc_access
 from deskops.materializers.roles import iter_role_doc_paths, load_role_doc
 from deskops.materializers.runtime_profiles import build_agent_spec_args, load_runtime_profiles
 from deskops.models import RunDoc, TaskDoc
+from deskops.prompt_view import delivery_instructions
 
 #: RuntimeProfileDoc.kind -> Scion harness-config name. Only ``claude`` and
 #: ``gemini`` ship installed; the rest need ``scion harness-config install``
@@ -987,11 +988,7 @@ def _render_agents_md(
         "- Run the smallest relevant validation first.\n"
         "\n"
         "## When done\n"
-        "\n"
-        "- Leave scoped implementation changes uncommitted and clearly described in `result-summary.md`; the "
-        "coordinator\n"
-        "  stages the deliverable and evidence through `deskops closeout commit`. Do not commit or close the task "
-        "yourself.\n"
+        "\n" + delivery_instructions("executor", "<task-id>") + "\n"
         "- With the evidence written, ask to advance your task before you finish:\n"
         "\n"
         "```bash\n"
@@ -1003,7 +1000,7 @@ def _render_agents_md(
         "task\n"
         "  stays where it was), put that finding line in `result-summary.md` and signal\n"
         '  `sciontool status blocked "<the finding line>"` instead of `task_completed`.\n'
-        "  Advancing is the only lifecycle step you take: never close the task, commit or touch other tasks.\n"
+        "  Advancing is the only lifecycle step you take: never close the task or touch other tasks.\n"
         "- If you end blocked or without changes, do NOT run `deskops advance task`: write the blocker in\n"
         '  `result-summary.md` and finish with `sciontool status blocked "<reason>"`.\n'
         '- Say you are done with `sciontool status task_completed "<one-line summary>"`: Scion wakes the coordinator\n'

@@ -140,7 +140,11 @@ def test_the_executor_asks_to_advance_before_completing_and_the_coordinator_only
     )
     assert advance < done
     assert "sciontool status blocked" in worker[advance:done] and "result-summary.md" in worker[advance:done]
-    assert "never close the task, commit or touch other tasks" in worker
+    assert "never close the task or touch other tasks" in worker
+    # La entrega es una sola vista (deskops.prompt_view): agents.md dice lo mismo que prompt.md
+    # de dispatch, commitear los archivos de la tarea; nada de dejarlos sin commitear.
+    assert "commitea solo los archivos que cambiaste para la tarea" in worker
+    assert "uncommitted" not in worker and "Do not commit" not in worker
 
     assert "deskops advance task" in coordinator and "you do not\n   advance that transition" in coordinator
     assert "deskops show task <id>" in coordinator and "status and current_node changed" in coordinator
@@ -832,7 +836,10 @@ def test_executor_preserves_assigned_run_and_coordinator_commit_boundary(executo
     assert "preserve its existing RunDoc intent" in agents
     assert "$(date" not in agents
     assert "graph.txt" in agents
-    assert "Do not commit or close the task yourself" in agents
+    # Sin contradicción con prompt.md: el ejecutor commitea su trabajo (Task-Id), no lo deja sin commitear.
+    assert "commitea solo los archivos que cambiaste para la tarea" in agents
+    assert 'git commit -m "<resumen>" -m "Task-Id: <task-id>"' in agents
+    assert "Do not commit or close the task yourself" not in agents and "uncommitted" not in agents
 
 
 def test_omitted_context_keeps_legacy_tool_root_separate_from_task_repo(profiles) -> None:
