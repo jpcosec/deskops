@@ -6,8 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from deskops.core.errors import DomainError, UsageError
-from deskops.core.review import DEFAULT_ENGINE
-from deskops.operations import DeskopsOperations
+from deskops.operations import DEFAULT_ENGINE, DeskopsOperations
 from deskops.surfaces.cli.render import render, render_error
 
 

@@ -6,9 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from deskops.core.atom_tags import add_namespace
-from deskops.core.domain_tree import DomainTree
-from deskops.operations import DeskopsOperations
+from deskops.operations import DeskopsOperations, DomainTree, add_namespace
 from deskops.surfaces.cli.render import render, render_error
 
 

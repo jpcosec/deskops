@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `refactor(layers)`: R8 (grupo 2) — las surfaces de atoms, closeout, review, promote, repo y message importan sus servicios desde `deskops.operations` (incluidos los imports lazy de `wake`/`queue` de message). Sin cambio de comportamiento.
+
 - `refactor(layers)`: R8 (grupo 1) — las surfaces de drawer, issue, runs, testing, tags, drift y materialize importan sus servicios desde `deskops.operations` (reexports perezosos del contrato de la fachada) y `retire` usa el método nuevo `DeskopsOperations.retire_document`. Sin cambio de comportamiento.
 - `deskops.paths` queda como shim de `deskops.core.paths`: la fixture sintética de specIR lo importa y E1 la había roto.
 

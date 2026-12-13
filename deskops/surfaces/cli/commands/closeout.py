@@ -7,8 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from deskops.core.closure import ClosureService
-from deskops.operations import DeskopsOperations
+from deskops.operations import ClosureService, DeskopsOperations
 
 
 def _task_root(args: Any) -> Path:
@@ -17,7 +16,7 @@ def _task_root(args: Any) -> Path:
     The closeout of a pr-mode task travels inside its PR, so it is verified and committed on
     ``task/<id>``, in that branch's own worktree; the main checkout never changes branch.
     """
-    from deskops.runtime.dispatch import pr_task_root
+    from deskops.operations import pr_task_root
 
     root = Path(args.root).resolve()
     selector = str(getattr(args, "task", "") or "").strip()
@@ -25,7 +24,7 @@ def _task_root(args: Any) -> Path:
         return root
     candidates = [selector]
     try:
-        from deskops.core import doc_access
+        from deskops.operations import doc_access
 
         resolved = doc_access.resolve_artifact_selector(root, "artifact.task", root / "desk" / "tasks", selector)
         candidates.insert(0, Path(resolved).stem)

@@ -14,19 +14,19 @@ from sldb.core.exceptions import SLDBStoreError, SLDBValidationError
 from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
 from sldb.store.layout import project_root
 
-from deskops.core import doc_access
 from deskops.core.config import DeskConfig
 from deskops.core.errors import UsageError
-from deskops.core.identity import (
+from deskops.core.models import InboxNoteDoc
+from deskops.operations import (
     UNKNOWN_PROJECT_IDENTITY,
     EcosystemIdentity,
+    doc_access,
     find_context_root,
     find_local_store,
     find_registered_desk,
     load_ecosystem_registry,
     resolve_registered_repo_by_root,
 )
-from deskops.core.models import InboxNoteDoc
 from deskops.surfaces.cli.render import render, render_error
 
 
@@ -146,8 +146,7 @@ class MessageCLI:
     @staticmethod
     def _wake_after_delivery(desk_root: Path, note_name: str) -> None:
         """Wake the target's identity; a failure or a block never fails the send."""
-        from deskops.runtime import queue
-        from deskops.runtime.wake import WAKE_JOB_KIND, wake_identity
+        from deskops.operations import WAKE_JOB_KIND, queue, wake_identity
 
         root = desk_root.parent
         try:
@@ -166,7 +165,7 @@ class MessageCLI:
             print(f"Warning: could not enqueue {WAKE_JOB_KIND}: {exc}", file=sys.stderr)
 
     def _wake(self, args: Any) -> int:
-        from deskops.runtime.wake import wake_identity
+        from deskops.operations import wake_identity
 
         desk_root = self._desk_root(args)
         note_name = args.note

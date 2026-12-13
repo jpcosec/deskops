@@ -13,9 +13,14 @@ from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
 from sldb.store.layout import project_root
 
-from deskops.core import doc_access
-from deskops.core.identity import EcosystemIdentity, find_local_store, load_repository_registry, resolve_registered_root
 from deskops.core.models import RepositoryDoc
+from deskops.operations import (
+    EcosystemIdentity,
+    doc_access,
+    find_local_store,
+    load_repository_registry,
+    resolve_registered_root,
+)
 
 
 class RepoCLI:
@@ -224,7 +229,7 @@ class OwnerCLI:
     def run(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
         import fnmatch
 
-        from deskops.core.identity import ecosystem_registry_dir, load_ecosystem_registry
+        from deskops.operations import ecosystem_registry_dir, load_ecosystem_registry
 
         root = Path(args.root).resolve()
         try:
