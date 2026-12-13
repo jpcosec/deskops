@@ -86,7 +86,7 @@ def test_axis_folder_is_sldb_tag_folder() -> None:
 def test_add_namespace_declares_it_with_its_notes_and_rejects_a_duplicate(tmp_path: Path) -> None:
     from sldb.api import tag_namespaces
 
-    from deskops.cli.main import CLI
+    from deskops.surfaces.cli.main import CLI
 
     assert CLI().run(["init", str(tmp_path)]) == 0
     add_namespace(
@@ -116,7 +116,7 @@ def test_add_namespace_accepts_a_hyphenated_namespace_and_a_numeric_value(tmp_pa
     carry a hyphen and the value may start with a digit, in the declaration and in the model."""
     from sldb.api import tag_namespaces
 
-    from deskops.cli.main import CLI
+    from deskops.surfaces.cli.main import CLI
 
     sample = dict(ATOM_SAMPLE, tags=["ruta-critica:1"])
     assert AtomDoc(**sample).tags == ["ruta-critica:1"]
@@ -138,7 +138,7 @@ def test_add_namespace_accepts_a_hyphenated_namespace_and_a_numeric_value(tmp_pa
 def test_a_new_desk_declares_the_package_namespaces_with_their_notes(tmp_path: Path) -> None:
     from sldb.api import tag_namespaces
 
-    from deskops.cli.main import CLI
+    from deskops.surfaces.cli.main import CLI
 
     assert CLI().run(["init", str(tmp_path)]) == 0
     declared = {item["name"]: item for item in tag_namespaces(tmp_path / ".sldb")}
@@ -153,8 +153,8 @@ def test_desk_update_moves_a_legacy_registry_into_store_yaml(tmp_path: Path, cap
     (the file's notes win) and the file goes; a second run finds nothing to do."""
     from sldb.api import tag_namespaces
 
-    from deskops.cli.main import CLI
     from deskops.core.atom_tags import sync_tag_declaration
+    from deskops.surfaces.cli.main import CLI
 
     assert CLI().run(["init", str(tmp_path)]) == 0
     registry = tmp_path / "desk" / "atoms" / "tag-namespaces.yaml"
@@ -176,7 +176,7 @@ def test_desk_update_moves_a_legacy_registry_into_store_yaml(tmp_path: Path, cap
 def test_desk_update_reports_no_divergence_after_declaring_host(tmp_path: Path, capsys) -> None:
     import subprocess
 
-    from deskops.cli.main import CLI
+    from deskops.surfaces.cli.main import CLI
 
     cli = CLI()
     assert cli.run(["init", str(tmp_path)]) == 0

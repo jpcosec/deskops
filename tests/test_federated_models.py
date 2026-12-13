@@ -7,9 +7,9 @@ from pathlib import Path
 from sldb.api import add_model, doc_status, init_store, store_links, track_document_file
 from sldb.store.io import load_store_index
 
-from deskops.cli.main import main
 from deskops.ops.bootstrap import MODEL_REFS
 from deskops.ops.desk_seed import seed_desk
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,7 +30,7 @@ def _stores_check(store_path: Path) -> subprocess.CompletedProcess[str]:
 
 
 def test_deskops_init_inherits_deskops_models_instead_of_copying(tmp_path: Path, monkeypatch, capsys) -> None:
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0)
+    monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0)
     root = tmp_path / "repo"
     root.mkdir()
 

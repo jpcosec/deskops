@@ -33,7 +33,7 @@ def _list_workers(herdr: str, provider: Callable[[], list[dict[str, Any]]] | Non
         from deskops.runtime.herdr import HerdrClient, HerdrProvider
 
         agents = HerdrProvider(HerdrClient(herdr)).list_agents()
-    from deskops.cli.commands.runtime import RuntimeCLI
+    from deskops.surfaces.cli.commands.runtime import RuntimeCLI
 
     return [RuntimeCLI._project_agent(agent) for agent in agents]
 

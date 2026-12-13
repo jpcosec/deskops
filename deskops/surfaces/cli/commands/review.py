@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.cli.render import render, render_error
 from deskops.core.errors import DomainError, UsageError
 from deskops.core.review import DEFAULT_ENGINE, ReviewService
+from deskops.surfaces.cli.render import render, render_error
 
 
 def _now_run() -> str:

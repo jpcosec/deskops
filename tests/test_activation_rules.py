@@ -20,9 +20,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from deskops.cli.main import main
 from deskops.core.paths import package_pythonpath
 from deskops.operations import DeskopsOperations
+from deskops.surfaces.cli.main import main
 from tests.activation_receipts import accept_receipts
 
 ROOT = Path(__file__).resolve().parents[1]

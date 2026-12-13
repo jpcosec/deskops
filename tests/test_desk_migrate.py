@@ -75,7 +75,7 @@ def _registered_names(root: Path) -> set[str]:
 
 
 def test_desk_migrate_removes_a_retired_routinedoc_and_leaves_the_desk_usable(tmp_path: Path, capsys) -> None:
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     root = tmp_path / "project"
     root.mkdir()
@@ -120,7 +120,7 @@ def test_desk_migrate_removes_a_retired_routinedoc_and_leaves_the_desk_usable(tm
 
 
 def test_desk_migrate_removes_a_retired_model_without_documents(tmp_path: Path, capsys) -> None:
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     root = tmp_path / "project"
     root.mkdir()
@@ -136,7 +136,7 @@ def test_desk_migrate_removes_a_retired_model_without_documents(tmp_path: Path, 
 
 
 def test_desk_migrate_on_a_current_desk_removes_nothing(tmp_path: Path, capsys) -> None:
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     root = tmp_path / "project"
     root.mkdir()
@@ -155,7 +155,7 @@ def test_desk_migrate_removes_a_retired_model_the_declaration_names_but_sldb_ski
     being registered. Migrate must find it in the declaration and drop it from there."""
     import yaml
 
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     root = tmp_path / "project"
     root.mkdir()

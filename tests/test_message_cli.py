@@ -1,7 +1,7 @@
 """Canonical `deskops message` transport surface.
 
 `deskops message {send|list|read|ack}` is the cross-desk coordination CLI.
-It routes to `deskops.cli.commands.message.MessageCLI`; the retired `inbox`
+It routes to `deskops.surfaces.cli.commands.message.MessageCLI`; the retired `inbox`
 alias is no longer a command.
 """
 
@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from test_cli import _setup_inbox_identity_env
 
-from deskops.cli.main import main
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

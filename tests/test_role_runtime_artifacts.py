@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 from sldb.cli.main import main as sldb_main
 
-from deskops.cli.main import main
 from deskops.core.materializers.runtime_profiles import load_runtime_profiles
 from deskops.runtime.scion import find_role_doc, scion_template_files
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

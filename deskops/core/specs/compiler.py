@@ -162,7 +162,7 @@ def _slugify(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Artifact-level defaults (moved from ``deskops.cli.model_introspection``, layer R4 in
+# Artifact-level defaults (moved from ``deskops.surfaces.cli.model_introspection``, layer R4 in
 # capas.md: id_pattern, status_default and tags are not field-level schema: each artifact
 # model declares them as its ``__artifact__`` class attribute).
 # ---------------------------------------------------------------------------

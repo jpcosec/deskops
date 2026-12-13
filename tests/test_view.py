@@ -9,10 +9,18 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.commands.view import ViewError, board_view, drawer_view, inbox_view, project, run_view, task_view
-from deskops.cli.main import main
 from deskops.operations import DeskopsOperations
-from deskops.runtime.desk_agents import agents_view
+from deskops.surfaces.cli.commands.view import (
+    ViewError,
+    board_view,
+    drawer_view,
+    inbox_view,
+    project,
+    run_view,
+    task_view,
+)
+from deskops.surfaces.cli.main import main
+from deskops.surfaces.view.desk_agents import agents_view
 from sldb import api
 from tests.view_desk import VIEWS_DIR, build_view_desk
 
@@ -311,7 +319,7 @@ def test_a_store_without_the_viewdocs_is_an_error_envelope(
 
 
 def test_view_is_registered_read_only() -> None:
-    from deskops.cli.registry import command_registry
+    from deskops.surfaces.cli.registry import command_registry
 
     view_commands = [command for command in command_registry() if command.path[0] == "view"]
     assert {command.path for command in view_commands} == {

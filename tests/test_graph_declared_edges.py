@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.main import main
 from deskops.core.project_graph import desk_graph_config, extract_declared_edges
 from deskops.ops.graph.checks import find_missing_graph_references
+from deskops.surfaces.cli.main import main
 
 
 def write(path: Path, text: str) -> None:

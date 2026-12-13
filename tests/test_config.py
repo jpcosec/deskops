@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.main import main
 from deskops.core.config import DeskConfig
 from deskops.core.constants import CURRENT_DESK_FORMAT
+from deskops.surfaces.cli.main import main
 
 
 def test_load_desk_config_defaults(tmp_path: Path):

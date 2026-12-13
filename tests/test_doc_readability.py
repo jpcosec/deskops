@@ -12,9 +12,9 @@ from pathlib import Path
 
 from sldb.runtime.validation import extract_model_data, render_model_markdown
 
-from deskops.cli.main import main
 from deskops.core.doc_readability import is_unreadable_by_model, unread_section_fields
 from deskops.core.models import PillDoc
+from deskops.surfaces.cli.main import main
 
 HAND_WRITTEN_PILL = """---
 id: pill-hand-written

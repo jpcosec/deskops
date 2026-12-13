@@ -1,6 +1,6 @@
 """Declarative registry of every deskops CLI command.
 
-The parser in :mod:`deskops.cli.parser` only walks this data; it declares no
+The parser in :mod:`deskops.surfaces.cli.parser` only walks this data; it declares no
 command itself. Each command appears exactly once, with its full path, help
 text, arguments, handler, and whether it can mutate desk state.
 
@@ -18,10 +18,10 @@ from typing import Any
 
 from sldb.store.layout import project_root
 
-from deskops.cli.model_introspection import DEFAULT_FACTORY, REQUIRED, artifact_model_fields, model_cli_fields
 from deskops.core.errors import UsageError
 from deskops.core.identity import find_context_root, find_local_store
 from deskops.operations import ARTIFACT_SUBJECTS
+from deskops.surfaces.cli.model_introspection import DEFAULT_FACTORY, REQUIRED, artifact_model_fields, model_cli_fields
 
 ROOT_DESCRIPTION = "deskops: Workflow-domain layer for the hum-ecosystem."
 ROOT_EPILOG = """
@@ -182,7 +182,7 @@ def _add_subject_commands() -> list[Command]:  # noqa: C901  funcion legada comp
                 path=("add", subject),
                 help=help_text,
                 args=tuple(args),
-                handler="deskops.cli.commands.operations:OperationsCLI",
+                handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
                 mutates=True,
                 epilog=_add_subject_example(subject, model),
                 description=help_text,
@@ -253,7 +253,7 @@ def _list_subject_commands() -> list[Command]:
                 path=("list", kind),
                 help=f"List {kind}.",
                 args=tuple(args),
-                handler="deskops.cli.commands.operations:OperationsCLI",
+                handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
                 mutates=False,
             )
         )
@@ -272,7 +272,7 @@ def _edit_subject_commands() -> list[Command]:
                 A("value", help="New field value, parsed like an SLDB field value."),
                 ROOT_ARG,
             ),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=True,
             epilog=EDIT_TASK_EPILOG if subject == "task" else None,
             raw_text=subject == "task",
@@ -291,7 +291,7 @@ def _show_subject_commands() -> list[Command]:
                 ROOT_ARG,
                 OUTPUT_FORMAT_ARG,
             ),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=False,
             epilog=f"Example:\n  deskops show task task-fix-thing --root .\n\n{SELECTOR_HELP}",
             raw_text=True,
@@ -308,7 +308,7 @@ def _show_subject_commands() -> list[Command]:
                     ROOT_ARG,
                     OUTPUT_FORMAT_ARG,
                 ),
-                handler="deskops.cli.commands.operations:OperationsCLI",
+                handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
                 mutates=False,
             )
         )
@@ -323,7 +323,7 @@ def _operation_shared_commands() -> list[Command]:
             path=("add",),
             help="Create desk workflow artifacts from modeled templates.",
             args=(),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=True,
             epilog=(
                 "\n"
@@ -416,7 +416,7 @@ def _operation_shared_commands() -> list[Command]:
                     "'code:<path>::<qualified_name>'; repeat or space-separate as needed.",
                 ),
             ),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=True,
             epilog="""
 Examples:
@@ -433,7 +433,7 @@ floor. Without --task-type the type is task.code.
             path=("edit",),
             help="Update one field on a modeled desk artifact.",
             args=(),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=True,
             epilog=f"""
 Examples:
@@ -451,7 +451,7 @@ Values are parsed with SLDB's field-value parser and the document is re-rendered
             path=("bind",),
             help="Bind workflow context artifacts to tasks.",
             args=(),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=True,
             epilog=f"""
 Examples:
@@ -471,7 +471,7 @@ This updates the task's modeled `pills` list through the deskops artifact layer.
                 A("pill", help=f"Pill selector. {SELECTOR_HELP}"),
                 ROOT_ARG,
             ),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=True,
             epilog=f"""
 Example:
@@ -503,7 +503,7 @@ Example:
                     "(--host none: tasks without a host tag).",
                 ),
             ),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=False,
             epilog="""
 Examples:
@@ -517,7 +517,7 @@ Examples:
             path=("list",),
             help="List desk workflow artifacts.",
             args=(),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=False,
             epilog="""
 Examples:
@@ -544,7 +544,7 @@ Examples:
                 ),
                 OUTPUT_FORMAT_ARG,
             ),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=False,
         ),
         *_list_subject_commands(),
@@ -552,7 +552,7 @@ Examples:
             path=("show",),
             help="Show one desk workflow artifact by selector.",
             args=(),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=False,
             epilog=f"""
 Examples:
@@ -569,7 +569,7 @@ Examples:
             path=("advance",),
             help="Advance an operational artifact through the desk's lifecycle graph.",
             args=(),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=True,
             epilog=(
                 "\n"
@@ -597,7 +597,7 @@ Examples:
                 A("--reason", help="Why the task goes back; recorded in history. Only with --back."),
                 ROOT_ARG,
             ),
-            handler="deskops.cli.commands.operations:OperationsCLI",
+            handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=True,
             epilog=(
                 "\n"
@@ -635,14 +635,14 @@ def _commands() -> list[Command]:
             path=("about",),
             help="Print a short overview of deskops and its first-use commands.",
             args=(),
-            handler="deskops.cli.commands.core:AboutCLI",
+            handler="deskops.surfaces.cli.commands.core:AboutCLI",
             mutates=False,
         ),
         Command(
             path=("config",),
             help="Write machine-local desk configuration in desk/config.local.json.",
             args=(),
-            handler="deskops.cli.commands.config:ConfigCLI",
+            handler="deskops.surfaces.cli.commands.config:ConfigCLI",
             mutates=True,
             epilog="""
 Examples:
@@ -670,7 +670,7 @@ path or credential.helper left in desk/config.json.
                 ),
                 ROOT_ARG,
             ),
-            handler="deskops.cli.commands.config:ConfigCLI",
+            handler="deskops.surfaces.cli.commands.config:ConfigCLI",
             mutates=True,
         ),
         Command(
@@ -690,14 +690,14 @@ path or credential.helper left in desk/config.json.
                     help="Attempt non-destructive repairs of errors; alerts are left alone.",
                 ),
             ),
-            handler="deskops.cli.commands.doctor:DoctorCLI",
+            handler="deskops.surfaces.cli.commands.doctor:DoctorCLI",
             mutates=True,
         ),
         Command(
             path=("status",),
             help="Deprecated alias for `deskops doctor`.",
             args=(ROOT_ARG,),
-            handler="deskops.cli.commands.doctor:DoctorCLI",
+            handler="deskops.surfaces.cli.commands.doctor:DoctorCLI",
             mutates=False,
             deprecated_for=("doctor",),
         ),
@@ -718,14 +718,14 @@ path or credential.helper left in desk/config.json.
                     "the FAQ packaged with deskops at data/faq.md is used)",
                 ),
             ),
-            handler="deskops.cli.commands.faq:FAQCLI",
+            handler="deskops.surfaces.cli.commands.faq:FAQCLI",
             mutates=False,
         ),
         Command(
             path=("bootstrap",),
             help="Install or repair sldb and register deskops models in the global store.",
             args=(),
-            handler="deskops.cli.commands.core:BootstrapCLI",
+            handler="deskops.surfaces.cli.commands.core:BootstrapCLI",
             mutates=True,
         ),
         Command(
@@ -735,14 +735,14 @@ path or credential.helper left in desk/config.json.
                 A("path", nargs="?", default=".", help="Target repository path"),
                 A("--id", help="Project identity to write in desk/config.json (default: the folder name)"),
             ),
-            handler="deskops.cli.commands.core:InitCLI",
+            handler="deskops.surfaces.cli.commands.core:InitCLI",
             mutates=True,
         ),
         Command(
             path=("message",),
             help="Send, list, read, or acknowledge cross-desk messages.",
             args=(),
-            handler="deskops.cli.commands.message:MessageCLI",
+            handler="deskops.surfaces.cli.commands.message:MessageCLI",
             mutates=True,
             epilog="""
 Examples:
@@ -782,7 +782,7 @@ read/ack selector: filename, stem, or unique slug fragment.
                 ),
                 *_message_target_args(root_arg=ROOT_ARG_MESSAGE, repo=False),
             ),
-            handler="deskops.cli.commands.message:MessageCLI",
+            handler="deskops.surfaces.cli.commands.message:MessageCLI",
             mutates=True,
         ),
         Command(
@@ -792,7 +792,7 @@ read/ack selector: filename, stem, or unique slug fragment.
                 A("--note", help="Note id; defaults to the newest note in the inbox"),
                 *_message_target_args(root_arg=ROOT_ARG_MESSAGE),
             ),
-            handler="deskops.cli.commands.message:MessageCLI",
+            handler="deskops.surfaces.cli.commands.message:MessageCLI",
             mutates=False,
         ),
         Command(
@@ -802,7 +802,7 @@ read/ack selector: filename, stem, or unique slug fragment.
                 *_message_target_args(root_arg=ROOT_ARG_MESSAGE),
                 A("--limit", type=int, default=20, help="Limit listed messages"),
             ),
-            handler="deskops.cli.commands.message:MessageCLI",
+            handler="deskops.surfaces.cli.commands.message:MessageCLI",
             mutates=False,
         ),
         Command(
@@ -812,7 +812,7 @@ read/ack selector: filename, stem, or unique slug fragment.
                 A("selector", help="Message filename, stem, or unique slug fragment"),
                 *_message_target_args(root_arg=ROOT_ARG_MESSAGE),
             ),
-            handler="deskops.cli.commands.message:MessageCLI",
+            handler="deskops.surfaces.cli.commands.message:MessageCLI",
             mutates=False,
         ),
         Command(
@@ -827,7 +827,7 @@ read/ack selector: filename, stem, or unique slug fragment.
                 ),
                 *_message_target_args(root_arg=ROOT_ARG_MESSAGE),
             ),
-            handler="deskops.cli.commands.message:MessageCLI",
+            handler="deskops.surfaces.cli.commands.message:MessageCLI",
             mutates=True,
         ),
         Command(
@@ -938,7 +938,7 @@ Examples:
             path=("runs",),
             help="Register runs launched outside dispatch and list the run index.",
             args=(),
-            handler="deskops.cli.commands.runs:RunsCLI",
+            handler="deskops.surfaces.cli.commands.runs:RunsCLI",
             mutates=True,
             epilog="""
 Examples:
@@ -973,7 +973,7 @@ Examples:
                 ROOT_ARG,
                 OUTPUT_FORMAT_ARG,
             ),
-            handler="deskops.cli.commands.runs:RunsCLI",
+            handler="deskops.surfaces.cli.commands.runs:RunsCLI",
             mutates=True,
         ),
         Command(
@@ -985,14 +985,14 @@ Examples:
                 ROOT_ARG,
                 OUTPUT_FORMAT_ARG,
             ),
-            handler="deskops.cli.commands.runs:RunsCLI",
+            handler="deskops.surfaces.cli.commands.runs:RunsCLI",
             mutates=False,
         ),
         Command(
             path=("test",),
             help="Run only the tests that cover what changed (the step before CI).",
             args=(),
-            handler="deskops.cli.commands.testing:TestingCLI",
+            handler="deskops.surfaces.cli.commands.testing:TestingCLI",
             mutates=True,
             epilog="""
 Examples:
@@ -1030,7 +1030,7 @@ status included) and leaves a receipt under runs/targeted-tests/.
                 ROOT_ARG,
                 OUTPUT_FORMAT_ARG,
             ),
-            handler="deskops.cli.commands.testing:TestingCLI",
+            handler="deskops.surfaces.cli.commands.testing:TestingCLI",
             mutates=True,
             epilog="""
 Example:
@@ -1069,7 +1069,7 @@ Examples:
             path=("review",),
             help="Run and dispose cold context reviews (node, preflight, bundle, status, dispose).",
             args=(),
-            handler="deskops.cli.commands.review:ReviewCLI",
+            handler="deskops.surfaces.cli.commands.review:ReviewCLI",
             mutates=True,
             epilog="""
 Examples:
@@ -1106,7 +1106,7 @@ writes a human receipt that says so.
                 A("--run", help="Run directory name under runs/subagents/ (default a timestamp)."),
                 OUTPUT_FORMAT_YAML_ARG,
             ),
-            handler="deskops.cli.commands.review:ReviewCLI",
+            handler="deskops.surfaces.cli.commands.review:ReviewCLI",
             mutates=True,
             epilog="""
 Example:
@@ -1128,7 +1128,7 @@ Example:
                 A("--run", help="Run directory name under runs/subagents/ (default a timestamp)."),
                 OUTPUT_FORMAT_YAML_ARG,
             ),
-            handler="deskops.cli.commands.review:ReviewCLI",
+            handler="deskops.surfaces.cli.commands.review:ReviewCLI",
             mutates=True,
             epilog="""
 Example:
@@ -1150,7 +1150,7 @@ Example:
                 A("--run", help="Run directory name under runs/subagents/ (default a timestamp)."),
                 OUTPUT_FORMAT_YAML_ARG,
             ),
-            handler="deskops.cli.commands.review:ReviewCLI",
+            handler="deskops.surfaces.cli.commands.review:ReviewCLI",
             mutates=True,
             epilog="""
 Example:
@@ -1170,7 +1170,7 @@ Example:
                 ROOT_ARG,
                 OUTPUT_FORMAT_YAML_ARG,
             ),
-            handler="deskops.cli.commands.review:ReviewCLI",
+            handler="deskops.surfaces.cli.commands.review:ReviewCLI",
             mutates=False,
             epilog="""
 Example:
@@ -1194,7 +1194,7 @@ Example:
                 ROOT_ARG,
                 OUTPUT_FORMAT_YAML_ARG,
             ),
-            handler="deskops.cli.commands.review:ReviewCLI",
+            handler="deskops.surfaces.cli.commands.review:ReviewCLI",
             mutates=True,
             epilog="""
 Example:
@@ -1230,7 +1230,7 @@ Example:
                 ROOT_ARG,
                 OUTPUT_FORMAT_YAML_ARG,
             ),
-            handler="deskops.cli.commands.review:ReviewCLI",
+            handler="deskops.surfaces.cli.commands.review:ReviewCLI",
             mutates=True,
             epilog=(
                 "\n"
@@ -1258,7 +1258,7 @@ Example:
             help="Promote inbox notes into loose drawer candidates. Drawer items become tasks only by authoring them "
             "with `deskops add task`.",
             args=(),
-            handler="deskops.cli.commands.promote:PromoteCLI",
+            handler="deskops.surfaces.cli.commands.promote:PromoteCLI",
             mutates=True,
             epilog=f"""
 Examples:
@@ -1279,14 +1279,14 @@ Examples:
                 ROOT_ARG_NO_PERIOD,
                 A("--title", help="Override the drawer task title"),
             ),
-            handler="deskops.cli.commands.promote:PromoteCLI",
+            handler="deskops.surfaces.cli.commands.promote:PromoteCLI",
             mutates=True,
         ),
         Command(
             path=("drawer",),
             help="Manage deferred drawer entries.",
             args=(),
-            handler="deskops.cli.commands.drawer:DrawerCLI",
+            handler="deskops.surfaces.cli.commands.drawer:DrawerCLI",
             mutates=True,
             subcommand_dest="drawer_command",
         ),
@@ -1309,7 +1309,7 @@ Examples:
                     help="Commit or file that replaces or resolves the entry; repeatable.",
                 ),
             ),
-            handler="deskops.cli.commands.drawer:DrawerCLI",
+            handler="deskops.surfaces.cli.commands.drawer:DrawerCLI",
             mutates=True,
         ),
         Command(
@@ -1335,7 +1335,7 @@ Examples:
                     help="Retire even when other desk or docs files still reference it.",
                 ),
             ),
-            handler="deskops.cli.commands.retire:RetireCLI",
+            handler="deskops.surfaces.cli.commands.retire:RetireCLI",
             mutates=True,
             raw_text=True,
             epilog=(
@@ -1350,7 +1350,7 @@ Examples:
             path=("issue",),
             help="Close and list desk issues.",
             args=(),
-            handler="deskops.cli.commands.issue:IssueCLI",
+            handler="deskops.surfaces.cli.commands.issue:IssueCLI",
             mutates=True,
             subcommand_dest="issue_command",
             epilog="""
@@ -1378,7 +1378,7 @@ Issues live under desk/issues/ or desk/drawer/issues/. Closing keeps the file an
                 ROOT_ARG,
                 A("--force", action="store_true", help="Close again even when already closed."),
             ),
-            handler="deskops.cli.commands.issue:IssueCLI",
+            handler="deskops.surfaces.cli.commands.issue:IssueCLI",
             mutates=True,
             epilog="""
 Example:
@@ -1401,7 +1401,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     help="Filter issues by status group.",
                 ),
             ),
-            handler="deskops.cli.commands.issue:IssueCLI",
+            handler="deskops.surfaces.cli.commands.issue:IssueCLI",
             mutates=False,
         ),
         *_operation_shared_commands(),
@@ -1409,7 +1409,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
             path=("repo",),
             help="Repository registration and discovery.",
             args=(),
-            handler="deskops.cli.commands.repo:RepoCLI",
+            handler="deskops.surfaces.cli.commands.repo:RepoCLI",
             mutates=True,
             subcommand_dest="repo_command",
         ),
@@ -1436,7 +1436,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 A("--store", help="Store path to anchor the registry"),
                 A("--pythonpath", help="Python path for model resolution"),
             ),
-            handler="deskops.cli.commands.repo:RepoCLI",
+            handler="deskops.surfaces.cli.commands.repo:RepoCLI",
             mutates=True,
             description="Canonically register a repository in the ecosystem registry and track it in SLDB.",
         ),
@@ -1453,7 +1453,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     help="Rewrite project_identity in desk/config.json (a slug)",
                 ),
             ),
-            handler="deskops.cli.commands.repo:RepoCLI",
+            handler="deskops.surfaces.cli.commands.repo:RepoCLI",
             mutates=True,
             description="Print the canonical project identity for the current repository.",
         ),
@@ -1464,7 +1464,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 A("target", help="Path (relative to the ecosystem root or absolute) or topic"),
                 ROOT_ARG,
             ),
-            handler="deskops.cli.commands.repo:OwnerCLI",
+            handler="deskops.surfaces.cli.commands.repo:OwnerCLI",
             mutates=False,
             description="Print the id of the repo that owns a path or a topic (rc 1: nobody, rc 2: tie).",
         ),
@@ -1476,7 +1476,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ROOT_ARG,
                 A("--store", help="Store path to anchor the registry lookup"),
             ),
-            handler="deskops.cli.commands.repo:RepoCLI",
+            handler="deskops.surfaces.cli.commands.repo:RepoCLI",
             mutates=True,
             description="Remove a repository from the ecosystem registry so it can be registered again.",
         ),
@@ -1484,7 +1484,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
             path=("desk",),
             help="Desk workspace management.",
             args=(),
-            handler="deskops.cli.commands.desk:DeskCLI",
+            handler="deskops.surfaces.cli.commands.desk:DeskCLI",
             mutates=True,
             subcommand_dest="desk_command",
         ),
@@ -1492,14 +1492,14 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
             path=("desk", "install"),
             help="Scaffold a minimal local desk/ surface in a repo.",
             args=(A("path", help="Target repository path"),),
-            handler="deskops.cli.commands.desk:DeskCLI",
+            handler="deskops.surfaces.cli.commands.desk:DeskCLI",
             mutates=True,
         ),
         Command(
             path=("desk", "migrate"),
             help="Adopt a legacy or partial desk into the current non-destructive workspace contract.",
             args=(ROOT_ARG,),
-            handler="deskops.cli.commands.desk:DeskCLI",
+            handler="deskops.surfaces.cli.commands.desk:DeskCLI",
             mutates=True,
         ),
         Command(
@@ -1520,7 +1520,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     help="Exact number of occurrences of --old to require (default: 1).",
                 ),
             ),
-            handler="deskops.cli.commands.desk:DeskCLI",
+            handler="deskops.surfaces.cli.commands.desk:DeskCLI",
             mutates=True,
         ),
         Command(
@@ -1536,14 +1536,14 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     help="Limit the repair to the lifecycle graph seeds (the piece deskops init writes).",
                 ),
             ),
-            handler="deskops.cli.commands.desk:DeskCLI",
+            handler="deskops.surfaces.cli.commands.desk:DeskCLI",
             mutates=True,
         ),
         Command(
             path=("atoms",),
             help="Atom model and namespace management.",
             args=(),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=True,
             subcommand_dest="atoms_command",
         ),
@@ -1568,7 +1568,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     help="Example tag using the namespace; repeat or space-separate as needed.",
                 ),
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=True,
         ),
         Command(
@@ -1582,7 +1582,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ),
                 OUTPUT_FORMAT_ARG,
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=False,
             deprecated_for=("list", "atoms"),
         ),
@@ -1593,7 +1593,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ROOT_ARG,
                 A("--dry-run", action="store_true", help="Report planned moves without changing files."),
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=True,
         ),
         Command(
@@ -1604,7 +1604,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ROOT_ARG,
                 OUTPUT_FORMAT_ARG,
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=False,
             deprecated_for=("show", "atom"),
         ),
@@ -1628,7 +1628,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ),
                 ROOT_ARG,
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=False,
         ),
         Command(
@@ -1678,7 +1678,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ),
                 ROOT_ARG,
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=True,
         ),
         Command(
@@ -1703,7 +1703,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     "refs. Needs --reason.",
                 ),
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=True,
         ),
         Command(
@@ -1728,7 +1728,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     ),
                 ),
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=True,
         ),
         Command(
@@ -1743,7 +1743,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 A("--content", required=True, help="Written description of what hangs below this path."),
                 ROOT_ARG,
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=True,
         ),
         Command(
@@ -1762,7 +1762,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ),
                 ROOT_ARG,
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=True,
         ),
         Command(
@@ -1780,14 +1780,14 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 A("--data", help="Inline JSON with the remaining fields the target model requires."),
                 ROOT_ARG,
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=True,
         ),
         Command(
             path=("atoms", "tree"),
             help="Show the domain tree: crossroads and the documents hanging from them.",
             args=(ROOT_ARG, OUTPUT_FORMAT_ARG),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=False,
         ),
         Command(
@@ -1824,14 +1824,14 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     ),
                 ),
             ),
-            handler="deskops.cli.commands.atoms:AtomsCLI",
+            handler="deskops.surfaces.cli.commands.atoms:AtomsCLI",
             mutates=True,
         ),
         Command(
             path=("graph",),
             help="Build and inspect deskops KGDB graph runtime outputs.",
             args=(),
-            handler="deskops.cli.commands.graph:GraphCLI",
+            handler="deskops.surfaces.cli.commands.graph:GraphCLI",
             mutates=True,
             subcommand_dest="graph_command",
         ),
@@ -1845,7 +1845,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                     help="GraphSnapshot destination; relative paths are resolved from --root.",
                 ),
             ),
-            handler="deskops.cli.commands.graph:GraphCLI",
+            handler="deskops.surfaces.cli.commands.graph:GraphCLI",
             mutates=True,
         ),
         Command(
@@ -1860,7 +1860,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ROOT_ARG,
                 A("--graph", help="Graph snapshot path; defaults to the root runtime snapshot."),
             ),
-            handler="deskops.cli.commands.graph:GraphCLI",
+            handler="deskops.surfaces.cli.commands.graph:GraphCLI",
             mutates=False,
         ),
         Command(
@@ -1870,7 +1870,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ROOT_ARG,
                 A("--graph", help="Optional graph snapshot path to check for missing edge targets."),
             ),
-            handler="deskops.cli.commands.graph:GraphCLI",
+            handler="deskops.surfaces.cli.commands.graph:GraphCLI",
             mutates=False,
         ),
         Command(
@@ -1880,7 +1880,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ROOT_ARG,
                 A("--graph", help="Graph snapshot path; defaults to the root runtime snapshot."),
             ),
-            handler="deskops.cli.commands.graph:GraphCLI",
+            handler="deskops.surfaces.cli.commands.graph:GraphCLI",
             mutates=True,
         ),
         Command(
@@ -1895,14 +1895,14 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ),
                 A("--adr", help="Materialize this atom.adr (id or selector) as Markdown instead of the role prompts."),
             ),
-            handler="deskops.cli.commands.materialize:MaterializeCLI",
+            handler="deskops.surfaces.cli.commands.materialize:MaterializeCLI",
             mutates=True,
         ),
         Command(
             path=("tags",),
             help="Keep the desk's documents on one semantic tag vocabulary.",
             args=(),
-            handler="deskops.cli.commands.tags:TagsCLI",
+            handler="deskops.surfaces.cli.commands.tags:TagsCLI",
             mutates=True,
             subcommand_dest="tags_command",
         ),
@@ -1914,14 +1914,14 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ROOT_ARG,
                 A("--apply", action="store_true", help="Rewrite the documents; without it only report."),
             ),
-            handler="deskops.cli.commands.tags:TagsCLI",
+            handler="deskops.surfaces.cli.commands.tags:TagsCLI",
             mutates=True,
         ),
         Command(
             path=("drift",),
             help="Check for role-agent drift between tracked role docs and installed agent files.",
             args=(),
-            handler="deskops.cli.commands.drift:DriftCLI",
+            handler="deskops.surfaces.cli.commands.drift:DriftCLI",
             mutates=False,
             subcommand_dest="drift_command",
         ),
@@ -1932,14 +1932,14 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 ROOT_ARG,
                 A("--out", help="Agent directory override; defaults to ~/.pi/agent/agents."),
             ),
-            handler="deskops.cli.commands.drift:DriftCLI",
+            handler="deskops.surfaces.cli.commands.drift:DriftCLI",
             mutates=False,
         ),
         Command(
             path=("closeout",),
             help="Workflow closeout operations.",
             args=(),
-            handler="deskops.cli.commands.closeout:CloseoutCLI",
+            handler="deskops.surfaces.cli.commands.closeout:CloseoutCLI",
             mutates=True,
             subcommand_dest="closeout_command",
         ),
@@ -1968,7 +1968,7 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
                 A("--run-id", help="Subagent run id to record in run.yaml (--run-dir only)."),
                 A("--session", help="Child session.jsonl path to hash into run.yaml (--run-dir only)."),
             ),
-            handler="deskops.cli.commands.closeout:CloseoutCLI",
+            handler="deskops.surfaces.cli.commands.closeout:CloseoutCLI",
             mutates=True,
             epilog="""
 Example:
@@ -2020,7 +2020,7 @@ by this command, not by agent discretion.
                     help="Ancestor commit id or existing path; repeat for more refs.",
                 ),
             ),
-            handler="deskops.cli.commands.closeout:CloseoutCLI",
+            handler="deskops.surfaces.cli.commands.closeout:CloseoutCLI",
             mutates=True,
             epilog="""
 Example:
@@ -2053,7 +2053,7 @@ only touches desk/ and .sldb/ carries '[skip ci]'.
                 A(("-m", "--message"), help="Commit message subject."),
                 A("--paths", nargs="*", default=None, help="Extra paths to stage into the deferring commit."),
             ),
-            handler="deskops.cli.commands.closeout:CloseoutCLI",
+            handler="deskops.surfaces.cli.commands.closeout:CloseoutCLI",
             mutates=True,
             epilog="""
 Example:
@@ -2084,7 +2084,7 @@ same commit. Promoting it back is `deskops add task --from-drawer`.
                     help="Ancestor commit id that resolved the task; repeat for more refs.",
                 ),
             ),
-            handler="deskops.cli.commands.closeout:CloseoutCLI",
+            handler="deskops.surfaces.cli.commands.closeout:CloseoutCLI",
             mutates=True,
             epilog="""
 Example:
@@ -2131,7 +2131,7 @@ ref, and the run index entry is marked legacy-resolved.
                 A(("-m", "--message"), help="Commit message subject."),
                 A("--paths", nargs="*", default=None, help="Extra paths to stage into the closing commit."),
             ),
-            handler="deskops.cli.commands.closeout:CloseoutCLI",
+            handler="deskops.surfaces.cli.commands.closeout:CloseoutCLI",
             mutates=True,
             epilog="""
 Example:
@@ -2170,7 +2170,7 @@ leaves the Board, and the run index entry is marked resolved-by.
                     "is missing.",
                 ),
             ),
-            handler="deskops.cli.commands.closeout:CloseoutCLI",
+            handler="deskops.surfaces.cli.commands.closeout:CloseoutCLI",
             mutates=True,
             epilog="""
 Example:
@@ -2203,7 +2203,7 @@ the dir is a finding with the commit's own text and the report is not ok.
             path=("view",),
             help="Read-only views of this desk for the deskops UI (contract: docs/deskops-ui.md).",
             args=(),
-            handler="deskops.cli.commands.view:ViewCLI",
+            handler="deskops.surfaces.cli.commands.view:ViewCLI",
             mutates=False,
             subcommand_dest="view_command",
         ),
@@ -2212,14 +2212,14 @@ the dir is a finding with the commit's own text and the report is not ok.
             help="Board view: one column per lifecycle node with task cards, gates, closeout evidence, pills and "
             "atoms.",
             args=(ROOT_ARG, OUTPUT_FORMAT_ARG),
-            handler="deskops.cli.commands.view:ViewCLI",
+            handler="deskops.surfaces.cli.commands.view:ViewCLI",
             mutates=False,
         ),
         Command(
             path=("view", "task"),
             help="Task view: the board card plus the TaskDoc sections, next actions and the advance revision.",
             args=(A("task_id", help=f"Task selector. {SELECTOR_HELP}"), ROOT_ARG, OUTPUT_FORMAT_YAML_ARG),
-            handler="deskops.cli.commands.view:ViewCLI",
+            handler="deskops.surfaces.cli.commands.view:ViewCLI",
             mutates=False,
         ),
         Command(
@@ -2227,14 +2227,14 @@ the dir is a finding with the commit's own text and the report is not ok.
             help="Drawer view: deferred tasks in desk/drawer/tasks with excerpt and the add task --from-drawer "
             "command.",
             args=(ROOT_ARG, OUTPUT_FORMAT_ARG),
-            handler="deskops.cli.commands.view:ViewCLI",
+            handler="deskops.surfaces.cli.commands.view:ViewCLI",
             mutates=False,
         ),
         Command(
             path=("view", "inbox"),
             help="Inbox view: notes in desk/inbox with sender, target, date, ack state and body.",
             args=(ROOT_ARG, OUTPUT_FORMAT_ARG),
-            handler="deskops.cli.commands.view:ViewCLI",
+            handler="deskops.surfaces.cli.commands.view:ViewCLI",
             mutates=False,
         ),
         Command(
@@ -2246,14 +2246,14 @@ the dir is a finding with the commit's own text and the report is not ok.
                 A("--runs", type=int, default=20, help="How many of the latest run index entries to include."),
                 OUTPUT_FORMAT_ARG,
             ),
-            handler="deskops.cli.commands.view:ViewCLI",
+            handler="deskops.surfaces.cli.commands.view:ViewCLI",
             mutates=False,
         ),
         Command(
             path=("runtime",),
             help="Manage the live Herdr runtime for this DeskOps desk.",
             args=(),
-            handler="deskops.cli.commands.runtime:RuntimeCLI",
+            handler="deskops.surfaces.cli.commands.runtime:RuntimeCLI",
             mutates=True,
             subcommand_dest="runtime_command",
         ),
@@ -2265,35 +2265,35 @@ the dir is a finding with the commit's own text and the report is not ok.
                 A("--agents", action="store_true", help="Start executor and tester Pi agents."),
                 HERDR_ARG,
             ),
-            handler="deskops.cli.commands.runtime:RuntimeCLI",
+            handler="deskops.surfaces.cli.commands.runtime:RuntimeCLI",
             mutates=True,
         ),
         Command(
             path=("runtime", "status"),
             help="Show this desk's Herdr Space.",
             args=(RUNTIME_ROOT_ARG, HERDR_ARG),
-            handler="deskops.cli.commands.runtime:RuntimeCLI",
+            handler="deskops.surfaces.cli.commands.runtime:RuntimeCLI",
             mutates=False,
         ),
         Command(
             path=("runtime", "attach"),
             help="Focus this desk's Herdr Space.",
             args=(RUNTIME_ROOT_ARG, HERDR_ARG),
-            handler="deskops.cli.commands.runtime:RuntimeCLI",
+            handler="deskops.surfaces.cli.commands.runtime:RuntimeCLI",
             mutates=False,
         ),
         Command(
             path=("runtime", "stop"),
             help="Close this desk's Herdr Space.",
             args=(RUNTIME_ROOT_ARG, HERDR_ARG),
-            handler="deskops.cli.commands.runtime:RuntimeCLI",
+            handler="deskops.surfaces.cli.commands.runtime:RuntimeCLI",
             mutates=True,
         ),
         Command(
             path=("runtime", "workers"),
             help="List live Herdr agents across all workspaces on this machine.",
             args=(RUNTIME_ROOT_ARG, HERDR_ARG, OUTPUT_FORMAT_ARG),
-            handler="deskops.cli.commands.runtime:RuntimeCLI",
+            handler="deskops.surfaces.cli.commands.runtime:RuntimeCLI",
             mutates=False,
         ),
         Command(
@@ -2323,7 +2323,7 @@ the dir is a finding with the commit's own text and the report is not ok.
                     "indefinitely).",
                 ),
             ),
-            handler="deskops.cli.commands.runtime:RuntimeCLI",
+            handler="deskops.surfaces.cli.commands.runtime:RuntimeCLI",
             mutates=False,
         ),
         Command(
@@ -2407,7 +2407,7 @@ the dir is a finding with the commit's own text and the report is not ok.
                     "a new runs/subagents/<ts>-<task> path.",
                 ),
             ),
-            handler="deskops.cli.commands.runtime:RuntimeCLI",
+            handler="deskops.surfaces.cli.commands.runtime:RuntimeCLI",
             mutates=True,
         ),
     ]

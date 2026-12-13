@@ -1,4 +1,4 @@
-"""Build the argparse tree by walking :mod:`deskops.cli.registry`.
+"""Build the argparse tree by walking :mod:`deskops.surfaces.cli.registry`.
 
 No command is declared here: the registry is the single source of truth for
 paths, help text, arguments, and epilogs.
@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from deskops.cli.registry import ROOT_DESCRIPTION, ROOT_EPILOG, Arg, Command, command_registry
+from deskops.surfaces.cli.registry import ROOT_DESCRIPTION, ROOT_EPILOG, Arg, Command, command_registry
 
 
 def build_parser() -> argparse.ArgumentParser:

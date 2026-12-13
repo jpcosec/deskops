@@ -1,27 +1,12 @@
-"""Extensión mínima de deskops sobre el servidor MCP de sldb: dos herramientas de sonda.
+"""Compat shim: ``deskops.mcp_extension`` moved to ``deskops.surfaces.mcp_extension`` (E1, surfaces).
 
-Sirve para verificar los comandos cliente de FastMCP (`call`, `generate-cli`, `inspect`,
-`install`) contra `sldb mcp --extension deskops.mcp_extension:register`. No es la superficie
-de operaciones real de deskops; solo prueba el punto de extensión (`register(server, context)`).
+Kept only because the sldb extension point is loaded by dotted path
+(``deskops.mcp_extension:register``) from outside this package.
+New code imports ``deskops.surfaces.mcp_extension``.
 """
 
-from __future__ import annotations
+import sys as _sys
 
-from typing import Any
+from deskops.surfaces import mcp_extension as _impl
 
-import sldb.api as api
-
-
-def register(server: Any, context: Any) -> None:
-    """Registra las dos herramientas de sonda en el servidor de sldb que le pasa `context`."""
-
-    @server.tool()
-    def deskops_probe_ping(message: str = "deskops") -> dict[str, Any]:
-        """Devuelve `message` junto al nivel y el actor con los que arrancó el servidor."""
-        return {"pong": message, "level": context.level, "actor": context.actor}
-
-    @server.tool()
-    def deskops_probe_models() -> dict[str, Any]:
-        """Cuenta los modelos registrados en el store que sirve esta extensión."""
-        models = [entry.name for entry in api.registered_models(context.store_path)]
-        return {"models": models, "total": len(models)}
+_sys.modules[__name__] = _impl

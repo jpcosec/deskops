@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from deskops.cli.render import render, render_error
 from deskops.core.atom_tags import add_namespace
 from deskops.core.domain_tree import DomainTree
 from deskops.operations import DeskopsOperations
+from deskops.surfaces.cli.render import render, render_error
 
 
 class AtomsCLI:
@@ -163,7 +163,7 @@ class AtomsCLI:
         if args.atoms_command == "show":
             args.command = "show"
             args.subject = "atom"
-            from deskops.cli.commands.operations import OperationsCLI
+            from deskops.surfaces.cli.commands.operations import OperationsCLI
 
             return OperationsCLI().run(args)
 

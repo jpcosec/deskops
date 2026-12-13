@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from deskops.cli.main import main
 from deskops.core.closure import ClosureService
 from deskops.operations import DeskopsOperations
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

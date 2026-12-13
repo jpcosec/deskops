@@ -6,10 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from deskops.cli.main import main
 from deskops.core.paths import package_pythonpath
 from deskops.ops.bootstrap import MODEL_REFS
 from deskops.ops.desk_seed import seed_desk
+from deskops.surfaces.cli.main import main
 
 
 def _init_repo(root: Path, capsys) -> None:
@@ -21,7 +21,7 @@ def _init_repo(root: Path, capsys) -> None:
 def _mock_registered_missing(monkeypatch, missing: str) -> None:
     registered = set(MODEL_REFS) - {missing}
     monkeypatch.setattr(
-        "deskops.cli.commands.doctor.SLDBBootstrap._registered_model_names",
+        "deskops.surfaces.cli.commands.doctor.SLDBBootstrap._registered_model_names",
         lambda self, store: registered,
     )
 
@@ -46,7 +46,7 @@ def test_doctor_skips_model_check_when_index_unreadable(tmp_path: Path, monkeypa
         raise RuntimeError("broken index")
 
     monkeypatch.setattr(
-        "deskops.cli.commands.doctor.SLDBBootstrap._registered_model_names",
+        "deskops.surfaces.cli.commands.doctor.SLDBBootstrap._registered_model_names",
         _boom,
     )
 

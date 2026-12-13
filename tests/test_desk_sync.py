@@ -4,9 +4,9 @@ from pathlib import Path
 import yaml
 from sldb.api.documents.track_document_file import track_document_file
 
-from deskops.cli.main import CLI
 from deskops.ops.bootstrap import SLDBBootstrap
 from deskops.ops.desk_seed import seed_desk
+from deskops.surfaces.cli.main import CLI
 
 
 def test_desk_update_command(tmp_path: Path):
@@ -77,7 +77,7 @@ def test_desk_update_untracks_a_document_whose_file_is_gone(tmp_path: Path) -> N
     from sldb.api.model_registry.model_reference import resolve_model_ref
     from sldb.store.diagnostics import diagnose_store
 
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     assert main(["init", str(tmp_path)]) == 0
     assert (
@@ -115,9 +115,9 @@ def test_desk_update_retires_the_renamed_lifecycle_edges_and_keeps_the_desks_own
     RelationDoc and its RelationTypeDoc next to the new seeds; `advance` takes the old edge and fails
     asking for `desk update --apply` again (loop). One --apply must retire the old pair -- and leave a
     desk's own edge, which the package never declared, alone -- so advance takes the new edge."""
-    from deskops.cli.main import main
     from deskops.core.paths import package_pythonpath
     from deskops.operations import DeskopsOperations
+    from deskops.surfaces.cli.main import main
 
     root = lifecycle_desk
     lifecycle_dir = root / "desk" / "lifecycle"
@@ -249,7 +249,7 @@ def _make_faq_model_legacy(root: Path) -> None:
 def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys) -> None:
     from sldb.api import describe_model
 
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     assert main(["init", str(tmp_path)]) == 0
     assert (
@@ -302,8 +302,8 @@ def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys)
 
 
 def test_desk_update_does_not_call_the_owner_store_models_copies(tmp_path: Path, monkeypatch, capsys) -> None:
-    from deskops.cli.main import main
     from deskops.ops.bootstrap import SLDBBootstrap
+    from deskops.surfaces.cli.main import main
 
     # Without an owner store, init registers the models directly, which is the
     # shape of the deskops owner store itself.
@@ -327,8 +327,8 @@ def test_desk_update_does_not_call_the_owner_store_models_copies(tmp_path: Path,
 def test_desk_update_apply_resigns_a_moved_model_contract(tmp_path: Path, capsys) -> None:
     from sldb.store.hashing import hash_model_contract
 
-    from deskops.cli.main import main
     from deskops.core.models import RitualDoc
+    from deskops.surfaces.cli.main import main
 
     assert main(["init", str(tmp_path)]) == 0
     model_path = tmp_path / ".sldb" / "core" / "models" / "RitualDoc.yaml"
@@ -434,7 +434,7 @@ def test_declared_includes_cover_what_desk_update_used_to_guess(tmp_path: Path) 
 
 def test_desk_update_apply_keeps_the_local_path_of_a_declared_model(tmp_path: Path, monkeypatch, capsys) -> None:
     """A store that declares a deskops model with a local source path keeps that path."""
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: None)
     assert main(["init", str(tmp_path)]) == 0

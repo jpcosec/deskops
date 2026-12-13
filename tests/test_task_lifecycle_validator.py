@@ -16,12 +16,12 @@ import pytest
 from pydantic import ValidationError
 from sldb.cli import main as sldb_main
 
-from deskops.cli.main import main
 from deskops.core.models import TaskDoc
 from deskops.core.models.task_lifecycle import CLOSEOUT_STATES, DRAWER_STATUSES, ENTRY_STATUSES, lifecycle_table
 from deskops.core.models.task_types import TaskCodeDoc, TaskDocsDoc
 from deskops.core.models.validation import validation_messages
 from deskops.operations import DeskopsOperations
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.main import main
 from deskops.core.models import ATOM_TYPE_MODELS, AtomAdrDoc, AtomDoc
 from deskops.core.models.adr import ADR_TYPE
 from deskops.core.paths import package_pythonpath
 from deskops.operations import DeskopsOperations
+from deskops.surfaces.cli.main import main
 
 
 def _run(argv: list[str]) -> tuple[int, str]:

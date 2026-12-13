@@ -7,8 +7,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from deskops.cli.render import render, render_error
 from deskops.core.paths import data_path
+from deskops.surfaces.cli.render import render, render_error
 
 
 @dataclass

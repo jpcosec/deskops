@@ -9,8 +9,8 @@ from sldb.api import tag_check
 from sldb.cli import main as sldb_main
 from sldb.store.io import load_documents_index, load_models_index, load_store_index
 
-from deskops.cli.main import main
 from deskops.core.atom_tags import sync_tag_declaration
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

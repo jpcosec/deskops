@@ -9,10 +9,10 @@ from types import SimpleNamespace
 import pytest
 from sldb.runtime.validation import render_model_markdown
 
-from deskops.cli.main import CLI, main
 from deskops.core.constants import CURRENT_DESK_FORMAT
 from deskops.core.models import RepositoryDoc
 from deskops.ops.desk_inspection import classify_desk
+from deskops.surfaces.cli.main import CLI, main
 from tests.activation_receipts import accept_receipts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -333,7 +333,7 @@ def test_desk_migrate_patches_unrecognized_desk_format_without_overwriting_board
 
 def test_repo_register_fails_without_store(tmp_path: Path, monkeypatch, capsys) -> None:
     """repo register should fail preflight when no store is available."""
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0)
+    monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0)
     monkeypatch.chdir(tmp_path)
     result = main(["repo", "register", "test-repo", str(tmp_path)])
     captured = capsys.readouterr()
@@ -343,7 +343,7 @@ def test_repo_register_fails_without_store(tmp_path: Path, monkeypatch, capsys) 
 
 def test_repo_register_fails_with_nonexistent_store(tmp_path: Path, monkeypatch, capsys) -> None:
     """repo register should fail preflight when --store points nowhere."""
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0)
+    monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0)
     bad_store = str(tmp_path / "nonexistent" / "store")
     result = main(["repo", "register", "test-repo", str(tmp_path), "--store", bad_store])
     captured = capsys.readouterr()
@@ -363,8 +363,8 @@ def test_init_bootstraps_local_store_and_desk(tmp_path: Path, monkeypatch, capsy
         print(f"Initialized store at {target_path / '.sldb'}")
         return 0
 
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.init_local_store", fake_init_local_store)
+    monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
+    monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.init_local_store", fake_init_local_store)
     monkeypatch.setattr("deskops.core.lifecycle.write_lifecycle_graph", lambda root: [])
 
     result = main(["init", str(tmp_path)])
@@ -384,7 +384,7 @@ def test_bootstrap_command_runs_machine_setup(monkeypatch) -> None:
         called["count"] += 1
         return 0
 
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
+    monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
 
     assert main(["bootstrap"]) == 0
     assert called["count"] == 1
@@ -453,8 +453,8 @@ def test_message_uses_local_pythonpath_without_global_bootstrap(monkeypatch) -> 
         called["machine"] += 1
         return 0
 
-    monkeypatch.setattr("deskops.cli.commands.message.MessageCLI", FakeMessageCLI)
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
+    monkeypatch.setattr("deskops.surfaces.cli.commands.message.MessageCLI", FakeMessageCLI)
+    monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
 
     assert CLI().run(["message", "list"]) == 0
     assert called == {"message": 1, "machine": 0}
@@ -504,7 +504,7 @@ def _setup_inbox_identity_env(tmp_path: Path, monkeypatch) -> tuple[Path, Path, 
     store_path = tmp_path / ".sldb"
 
     monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, tmp_path))
-    monkeypatch.setattr("deskops.cli.commands.message.get_store_context", lambda _arg: (store_path, tmp_path))
+    monkeypatch.setattr("deskops.surfaces.cli.commands.message.get_store_context", lambda _arg: (store_path, tmp_path))
     return sender_repo, target_repo, store_path
 
 
@@ -544,7 +544,7 @@ def test_inbox_delivery_returns_verification_result_json(tmp_path: Path, monkeyp
 
 
 def test_inbox_resolves_sender_project_from_repo_store(tmp_path: Path, monkeypatch) -> None:
-    from deskops.cli.commands.message import MessageCLI
+    from deskops.surfaces.cli.commands.message import MessageCLI
 
     sender_repo, _target_repo, store_path = _setup_inbox_identity_env(tmp_path, monkeypatch)
     sender_subdir = sender_repo / "subdir"
@@ -643,8 +643,8 @@ def test_cli_delegates_desk_command_without_bootstrap(monkeypatch) -> None:
         called["bootstrap"] += 1
         return 0
 
-    monkeypatch.setattr("deskops.cli.commands.desk.DeskCLI", FakeDeskCLI)
-    monkeypatch.setattr("deskops.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
+    monkeypatch.setattr("deskops.surfaces.cli.commands.desk.DeskCLI", FakeDeskCLI)
+    monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.ensure_machine_ready", fake_machine_ready)
 
     assert CLI().run(["desk", "install", str(ROOT)]) == 0
     assert called["desk"] == 1
@@ -2914,7 +2914,7 @@ def test_fresh_init_scaffolds_every_ritual_the_doctor_requires(tmp_path: Path, c
     The doctor requires desk/rituals/phase.md, so the scaffold has to write it;
     otherwise every new repository starts one finding away from healthy.
     """
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     root = tmp_path / "project"
     root.mkdir()
@@ -2931,7 +2931,7 @@ def test_fresh_init_scaffolds_every_ritual_the_doctor_requires(tmp_path: Path, c
 
 def test_doctor_reports_untracked_documents_and_missing_structure(tmp_path: Path, capsys) -> None:
 
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     root = tmp_path / "project"
     root.mkdir()
@@ -2969,7 +2969,7 @@ def test_doctor_reports_untracked_documents_and_missing_structure(tmp_path: Path
 
 
 def test_doctor_reports_invalid_documents(tmp_path: Path, capsys) -> None:
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     root = tmp_path / "project"
     root.mkdir()
@@ -3020,7 +3020,7 @@ def test_edit_pill_lifecycle_slots_including_drawer(tmp_path: Path, capsys) -> N
     )
     drw_path.write_text(render_model_markdown(PillDoc, doc_drw.render_payload()))
 
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     # Edit the context pill's status
     assert main(["edit", "pill", "pill-ctx-test", "status", "active", "--root", str(tmp_path)]) == 0
@@ -3045,7 +3045,7 @@ def test_empty_selector_is_rejected_before_any_lookup(tmp_path: Path, capsys) ->
     Pydantic error about the board's missing status field: a document the user
     never named.
     """
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     assert main(["init", str(tmp_path)]) == 0
     capsys.readouterr()
@@ -3074,7 +3074,7 @@ def test_empty_selector_guard_holds_at_the_resolution_layer(tmp_path: Path, caps
 
 def test_drift_check_reports_knowledge_surface_findings(tmp_path: Path, capsys) -> None:
     """Drift includes knowledge surfaces, and reports without repairing."""
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     assert main(["init", str(tmp_path)]) == 0
     capsys.readouterr()
@@ -3096,7 +3096,7 @@ def test_drift_check_reports_knowledge_surface_findings(tmp_path: Path, capsys) 
 
 
 def test_drift_check_is_quiet_on_a_fresh_desk(tmp_path: Path, capsys) -> None:
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     assert main(["init", str(tmp_path)]) == 0
     capsys.readouterr()
@@ -3107,8 +3107,8 @@ def test_drift_check_is_quiet_on_a_fresh_desk(tmp_path: Path, capsys) -> None:
 
 
 def test_runtime_workers_text_and_json_formats(capsys, monkeypatch) -> None:
-    import deskops.cli.commands.runtime as runtime_module
-    from deskops.cli.commands.runtime import RuntimeCLI
+    import deskops.surfaces.cli.commands.runtime as runtime_module
+    from deskops.surfaces.cli.commands.runtime import RuntimeCLI
 
     agents = [
         {
@@ -3217,8 +3217,8 @@ def test_runtime_workers_text_and_json_formats(capsys, monkeypatch) -> None:
 
 
 def test_runtime_workers_empty_fleet_prints_notice(capsys, monkeypatch) -> None:
-    import deskops.cli.commands.runtime as runtime_module
-    from deskops.cli.commands.runtime import RuntimeCLI
+    import deskops.surfaces.cli.commands.runtime as runtime_module
+    from deskops.surfaces.cli.commands.runtime import RuntimeCLI
 
     class FakeHerdrClient:
         def __init__(self, executable: str) -> None:
@@ -3242,9 +3242,9 @@ def test_runtime_workers_empty_fleet_prints_notice(capsys, monkeypatch) -> None:
 
 
 def test_runtime_workers_herdr_failure_prints_error_and_returns_one(capsys, monkeypatch) -> None:
-    import deskops.cli.commands.runtime as runtime_module
-    from deskops.cli.commands.runtime import RuntimeCLI
+    import deskops.surfaces.cli.commands.runtime as runtime_module
     from deskops.runtime.herdr import HerdrError
+    from deskops.surfaces.cli.commands.runtime import RuntimeCLI
 
     class FailingHerdrClient:
         def __init__(self, executable: str) -> None:
@@ -3264,7 +3264,7 @@ def test_unexpected_error_exits_three_with_type_and_hint(capsys, monkeypatch) ->
     def boom() -> int:
         raise RuntimeError("kaboom")
 
-    monkeypatch.setattr("deskops.cli.main.print_about", boom)
+    monkeypatch.setattr("deskops.surfaces.cli.main.print_about", boom)
 
     assert main(["about"]) == 3
 
@@ -3278,7 +3278,7 @@ def test_unexpected_error_with_debug_prints_traceback_then_the_line(capsys, monk
     def boom() -> int:
         raise RuntimeError("kaboom")
 
-    monkeypatch.setattr("deskops.cli.main.print_about", boom)
+    monkeypatch.setattr("deskops.surfaces.cli.main.print_about", boom)
 
     assert main(["--debug", "about"]) == 3
 
@@ -3294,7 +3294,7 @@ def test_desk_update_exits_three_when_the_store_check_fails(tmp_path: Path, caps
     def broken_check(*args, **kwargs):
         raise RuntimeError("store unreadable")
 
-    monkeypatch.setattr("deskops.cli.commands.desk.check_store", broken_check)
+    monkeypatch.setattr("deskops.surfaces.cli.commands.desk.check_store", broken_check)
 
     assert main(["desk", "update", "--root", str(tmp_path)]) == 3
     assert "Could not check the store" in capsys.readouterr().err

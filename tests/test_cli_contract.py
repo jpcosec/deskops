@@ -10,10 +10,10 @@ from typing import Any
 
 import pytest
 
-import deskops.cli.commands.runtime as runtime_module
 import deskops.runtime.initializer as initializer_module
-from deskops.cli.main import main
+import deskops.surfaces.cli.commands.runtime as runtime_module
 from deskops.runtime.herdr import HerdrClient
+from deskops.surfaces.cli.main import main
 
 
 def _run(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, str]:

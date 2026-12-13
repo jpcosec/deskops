@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.main import main
+from deskops.surfaces.cli.main import main
 
 
 def _git(root: Path, *args: str) -> str:

@@ -80,7 +80,7 @@ def test_register_models_falls_back_when_no_owner_store_is_installed(tmp_path: P
 
 def test_desk_update_is_clean_with_directly_registered_models(tmp_path: Path, monkeypatch, capsys) -> None:
     monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: None)
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     root = tmp_path / "repo"
     root.mkdir()

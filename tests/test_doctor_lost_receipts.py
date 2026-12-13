@@ -72,7 +72,7 @@ def test_a_task_closed_with_a_real_closeout_commit_leaves_no_lost_alert(lifecycl
     from test_closeout_rules import _desk as _closeable_task
     from test_closeout_rules import _route, _run
 
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     root = lifecycle_desk
     task_id = _closeable_task(root)

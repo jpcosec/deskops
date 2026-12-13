@@ -5,11 +5,11 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from deskops.cli.main import main
 from deskops.core.doc_access import slugify as doc_slugify
 from deskops.core.slugs import ascii_slug
 from deskops.core.specs.compiler import _slugify as compiler_slugify
 from deskops.runtime.integrate import _receipt_commit, find_tip
+from deskops.surfaces.cli.main import main
 
 
 def _git(root: Path, *argv: str) -> str:

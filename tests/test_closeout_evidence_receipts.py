@@ -15,11 +15,11 @@ import json
 import subprocess
 from pathlib import Path
 
-from deskops.cli.main import main
 from deskops.core import doc_access
 from deskops.core.models.review import ReviewDoc
 from deskops.core.paths import package_pythonpath
 from deskops.operations import DeskopsOperations
+from deskops.surfaces.cli.main import main
 
 ATOM = "atom-closeout-receipts"
 TEST_FILE = "tests/test_feature.py"

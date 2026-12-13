@@ -6,9 +6,9 @@ from pathlib import Path
 
 from sldb.store.semantic_tags import flatten_model_semantics
 
-from deskops.cli.main import main
 from deskops.core.models import ReviewDoc, TaskDoc
 from deskops.core.tag_vocabulary import canonical_tags, is_class_name
+from deskops.surfaces.cli.main import main
 
 
 def test_task_model_carries_its_own_hierarchy_tags() -> None:

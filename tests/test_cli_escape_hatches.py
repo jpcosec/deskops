@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.main import main
+from deskops.surfaces.cli.main import main
 
 TASK_ID = "task-escape-hatch"
 

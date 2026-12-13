@@ -184,8 +184,8 @@ def test_edit_task_names_the_accepted_forms_when_nothing_resolves(lifecycle_desk
 
 
 def test_deskops_edit_task_edits_a_drawer_item_named_by_its_desk_path(lifecycle_desk: Path, capsys) -> None:
-    from deskops.cli.main import main
     from deskops.core.models import TaskDoc
+    from deskops.surfaces.cli.main import main
 
     drawer_task = lifecycle_desk / "desk" / "drawer" / "tasks" / "task-cc35b-drawer-cli.md"
     drawer_task.parent.mkdir(parents=True, exist_ok=True)

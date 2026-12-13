@@ -5,12 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.cli.render import render, render_error
 from deskops.core.config import DeskConfig
 from deskops.runtime.grouping import group_agents_by_workspace
 from deskops.runtime.herdr import HerdrClient, HerdrProvider
 from deskops.runtime.initializer import ensure_herdr_server, initialize_desk
 from deskops.runtime.supervise import SuperviseOutcome, run_supervise_loop
+from deskops.surfaces.cli.render import render, render_error
 
 
 class RuntimeCLI:

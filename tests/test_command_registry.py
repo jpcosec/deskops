@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops.cli import model_introspection, registry
-from deskops.cli.registry import command_for_path, command_registry
+from deskops.surfaces.cli import model_introspection, registry
+from deskops.surfaces.cli.registry import command_for_path, command_registry
 
 HELP_GOLDENS = Path(__file__).resolve().parent / "fixtures" / "golden" / "help"
 

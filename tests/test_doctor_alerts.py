@@ -12,8 +12,8 @@ from pathlib import Path
 
 from test_doctor_unmodeled_surfaces import _init_repo, _prepare_current_modeled_surfaces, _write
 
-from deskops.cli.main import main
 from deskops.core.paths import package_pythonpath
+from deskops.surfaces.cli.main import main
 
 
 def _store_check_says(monkeypatch, documents: list[dict], **store: object) -> None:

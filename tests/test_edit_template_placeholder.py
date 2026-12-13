@@ -13,10 +13,10 @@ from pathlib import Path
 
 from sldb.runtime.validation import extract_model_data
 
-from deskops.cli.main import main
 from deskops.core.doc_access import strip_template_placeholders, template_placeholders
 from deskops.core.models import InboxNoteDoc, TaskDoc
 from deskops.operations import DeskopsOperations
+from deskops.surfaces.cli.main import main
 
 PLACEHOLDER = "_Outline the expected implementation route or affected surface._"
 INBOX_PLACEHOLDER = "_Describe the incoming message with enough evidence to triage._"

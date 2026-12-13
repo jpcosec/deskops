@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.cli.render import render
 from deskops.ops.targeted_tests import run_targeted_tests
+from deskops.surfaces.cli.render import render
 
 
 def _format_receipt(receipt: dict[str, Any]) -> str:

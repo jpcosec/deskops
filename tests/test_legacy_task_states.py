@@ -33,8 +33,6 @@ import pytest
 from sldb.cli import main as sldb_main
 from sldb.runtime.validation import extract_model_data
 
-from deskops.cli.commands.doctor import DoctorCLI
-from deskops.cli.main import main
 from deskops.core.models import TaskDoc
 from deskops.core.models.task_lifecycle import (
     UNMIGRATABLE_SUGGESTION,
@@ -45,6 +43,8 @@ from deskops.core.models.task_lifecycle import (
     summary_with_migration_note,
 )
 from deskops.operations import DeskopsOperations
+from deskops.surfaces.cli.commands.doctor import DoctorCLI
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -597,7 +597,7 @@ def test_desk_update_apply_exits_1_while_a_non_task_document_is_invalid(
     """The dry-run and --apply agree: a store/doc-invalid document that is not a task keeps both at 1."""
     root = lifecycle_desk
     monkeypatch.setattr(
-        "deskops.cli.commands.desk.invalid_document_findings",
+        "deskops.surfaces.cli.commands.desk.invalid_document_findings",
         lambda _payload: [("desk/notes/x.md", "rejected by model")],
     )
     for argv in (["desk", "update", "--root", str(root)], ["desk", "update", "--root", str(root), "--apply"]):
@@ -612,7 +612,7 @@ def test_desk_update_still_fails_when_the_store_check_fails(lifecycle_desk: Path
     def broken_check(*args, **kwargs):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr("deskops.cli.commands.desk.check_store", broken_check)
+    monkeypatch.setattr("deskops.surfaces.cli.commands.desk.check_store", broken_check)
     # main turns the DeskopsEnvironmentError into its message and a failing exit code.
     capsys.readouterr()
     assert main(["desk", "update", "--root", str(lifecycle_desk)]) != 0

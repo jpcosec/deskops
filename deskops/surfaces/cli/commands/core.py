@@ -14,7 +14,7 @@ from deskops.ops.desk_seed import seed_desk
 class AboutCLI:
     def run(self, args: Any) -> int:
         # Resolved through the CLI module so a patched entrypoint stays visible.
-        from deskops.cli import main as main_module
+        from deskops.surfaces.cli import main as main_module
 
         return main_module.print_about()
 

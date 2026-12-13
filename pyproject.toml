@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [project.scripts]
-deskops = "deskops.cli.thin:main"
+deskops = "deskops.surfaces.cli.thin:main"
 
 [build-system]
 requires = ["setuptools>=61.0"]

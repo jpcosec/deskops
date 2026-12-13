@@ -16,8 +16,8 @@ import sys
 #: and these would hold every other command of the desk behind them.
 IN_PROCESS = frozenset({"init", "bootstrap", "runtime", "queue", "dispatch", "integrate", "review", "test"})
 
-ENTRY = "deskops.cli.main:main"
-HOOKS = "deskops.cli.resident"
+ENTRY = "deskops.surfaces.cli.main:main"
+HOOKS = "deskops.surfaces.cli.resident"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     code = _forward(args) if argv is None else None
     if code is not None:
         return code
-    from deskops.cli.main import main as run
+    from deskops.surfaces.cli.main import main as run
 
     return run(argv)
 
@@ -39,7 +39,8 @@ def _forward(args: list[str]) -> int | None:
         from sldb.resident.roots import option_value, store_root
     except ImportError:
         return None
-    package = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    # This module lives in ``deskops/surfaces/cli/``; the package dir is three levels up.
+    package = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     sldb_package = os.path.dirname(os.path.dirname(os.path.abspath(client.__file__)))
     root = store_root(os.getcwd(), option_value(args, "--root"))
     return client.forward("deskops", ENTRY, args, root, [package, sldb_package], hooks=HOOKS)

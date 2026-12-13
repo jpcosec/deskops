@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops.cli.main import main
+from deskops.surfaces.cli.main import main
 
 
 def _install_desk(tmp_path: Path) -> None:

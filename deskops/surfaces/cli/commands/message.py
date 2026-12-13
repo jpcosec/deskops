@@ -14,7 +14,6 @@ from sldb.core.exceptions import SLDBStoreError, SLDBValidationError
 from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
 from sldb.store.layout import project_root
 
-from deskops.cli.render import render, render_error
 from deskops.core import doc_access
 from deskops.core.config import DeskConfig
 from deskops.core.errors import UsageError
@@ -28,6 +27,7 @@ from deskops.core.identity import (
     resolve_registered_repo_by_root,
 )
 from deskops.core.models import InboxNoteDoc
+from deskops.surfaces.cli.render import render, render_error
 
 
 class MessageCLI:

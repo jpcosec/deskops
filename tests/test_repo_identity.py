@@ -7,9 +7,9 @@ import pytest
 from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import render_model_markdown
 
-from deskops.cli.main import main
 from deskops.core.identity import EcosystemIdentity, load_repository_registry, resolve_store_context
 from deskops.core.models import RepositoryDoc
+from deskops.surfaces.cli.main import main
 
 
 def _write_repo_doc(

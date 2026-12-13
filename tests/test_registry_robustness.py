@@ -11,10 +11,10 @@ from sldb.api import doc_exists
 from sldb.core.exceptions import SLDBStoreError
 from sldb.runtime.validation import render_model_markdown
 
-from deskops.cli.main import main
 from deskops.core.identity import EcosystemIdentity, load_repository_registry
 from deskops.core.models import RepositoryDoc
 from deskops.ops.bootstrap import SLDBBootstrap
+from deskops.surfaces.cli.main import main
 
 
 def _write_repo_doc(
@@ -190,9 +190,9 @@ def test_repo_register_accepts_optional_path_flag_and_does_not_crash_on_registry
 
     _write_repo_doc(registry_dir, repo_id="existing-repo", repo_path="tools/existing-repo")
 
-    monkeypatch.setattr("deskops.cli.commands.repo.get_store_context", lambda _arg: (store_path, root))
+    monkeypatch.setattr("deskops.surfaces.cli.commands.repo.get_store_context", lambda _arg: (store_path, root))
     monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, root))
-    monkeypatch.setattr("deskops.cli.commands.repo.find_local_store", lambda: store_path)
+    monkeypatch.setattr("deskops.surfaces.cli.commands.repo.find_local_store", lambda: store_path)
 
     repo_root = (tmp_path / "external" / "deskops").resolve()
     result = main(

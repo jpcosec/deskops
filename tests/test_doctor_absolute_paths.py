@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.main import main
 from deskops.core.doc_access import read_doc
 from deskops.core.identity import load_repository_registry
 from deskops.core.models import RepositoryDoc, TaskDoc
 from deskops.ops import absolute_paths
+from deskops.surfaces.cli.main import main
 
 OTHER = "/home/jp/proyectos/eco"
 

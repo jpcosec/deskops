@@ -14,7 +14,6 @@ from sldb.runtime.validation import extract_model_data, render_model_markdown
 from sldb.store.graph.language.contract_hash import contract_hash
 from sldb.store.hashing import hash_fields_with_map
 
-from deskops.cli.main import main
 from deskops.core.materializers.runtime_profiles import load_runtime_profiles
 from deskops.core.models import RunDoc, TaskDoc
 from deskops.runtime.scion import (
@@ -29,6 +28,7 @@ from deskops.runtime.scion import (
     scion_template_files,
     validate_scion_context,
 )
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

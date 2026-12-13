@@ -24,8 +24,8 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.main import main
 from deskops.operations import ARTIFACT_SUBJECTS
+from deskops.surfaces.cli.main import main
 from tests.activation_receipts import accept_receipts
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

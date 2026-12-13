@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from test_doctor_unmodeled_surfaces import _init_repo
 
-from deskops.cli.main import main
+from deskops.surfaces.cli.main import main
 
 
 def _doctor(root: Path, capsys) -> tuple[int, str]:

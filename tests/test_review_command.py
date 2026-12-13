@@ -479,7 +479,7 @@ def test_force_with_reason_retries_the_same_input(lifecycle_desk: Path, fake_pi:
 def test_init_and_desk_update_seed_the_deepseek_flash_profile_idempotently(
     tmp_path: Path,
 ) -> None:
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     root = tmp_path / "repo"
     root.mkdir()
@@ -524,8 +524,8 @@ def test_init_and_desk_update_seed_the_deepseek_flash_profile_idempotently(
 def test_status_classifies_only_current_receipts_without_mutating_evidence(
     lifecycle_desk: Path, receipts: list[tuple[str, str]], expected: str
 ) -> None:
-    from deskops.cli.main import main
     from deskops.core.review import ReviewService, _sha
+    from deskops.surfaces.cli.main import main
 
     root = lifecycle_desk
     assert (

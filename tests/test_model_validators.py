@@ -12,9 +12,9 @@ import pytest
 from pydantic import ValidationError
 from sldb.cli import main as sldb_main
 
-from deskops.cli.main import main
 from deskops.core.models import AtomDoc, CrossroadDoc, ProtoAtomDoc
 from deskops.core.models.validation import InvalidDocument, model_errors, validated, validation_messages
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

@@ -1,6 +1,6 @@
 """Classify the top-level CLI grammar by workflow noun.
 
-The parser is generated from ``deskops.cli.registry``; this test states which
+The parser is generated from ``deskops.surfaces.cli.registry``; this test states which
 top-level nouns are intentional public surfaces so new commands cannot drift
 into the namespace just because they exist. It classifies existing nouns only;
 it does not change parsing or command behavior.
@@ -8,7 +8,7 @@ it does not change parsing or command behavior.
 
 from __future__ import annotations
 
-from deskops.cli.registry import command_for_path, command_registry
+from deskops.surfaces.cli.registry import command_for_path, command_registry
 
 TOP_LEVEL_GRAMMAR: dict[str, frozenset[str]] = {
     "operational": frozenset(

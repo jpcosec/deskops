@@ -194,7 +194,7 @@ def test_dry_run_selects_without_running_pytest(sandbox: Path) -> None:
 
 
 def test_cli_runs_targeted_tests_and_prints_the_receipt(sandbox: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     (sandbox / "pkg" / "mod.py").write_text("VALUE = 1  # changed\n", encoding="utf-8")
     capsys.readouterr()
@@ -221,7 +221,7 @@ def test_cli_runs_targeted_tests_and_prints_the_receipt(sandbox: Path, capsys: p
 
 
 def test_cli_unmapped_code_exits_nonzero(sandbox: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    from deskops.cli.main import main
+    from deskops.surfaces.cli.main import main
 
     (sandbox / "pkg" / "orphan.py").write_text("VALUE = 3  # changed\n", encoding="utf-8")
     capsys.readouterr()

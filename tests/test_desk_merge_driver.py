@@ -1,7 +1,7 @@
 import subprocess
 from pathlib import Path
 
-from deskops.cli.main import CLI
+from deskops.surfaces.cli.main import CLI
 
 LINES = [
     ".sldb/core/store_index.yaml merge=sldb",

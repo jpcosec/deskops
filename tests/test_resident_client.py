@@ -169,8 +169,9 @@ def test_the_resident_answers_instead_of_a_new_process(desks):
 
 def test_the_entry_point_imports_no_library():
     probe = (
-        "import sys, deskops.cli.thin; print(sorted(m for m in sys.modules if m.split('.')[0] in ('pydantic', 'yaml')"
-        " or m.startswith(('sldb.api', 'sldb.core', 'sldb.store', 'deskops.cli.main', 'deskops.models'))))"
+        "import sys, deskops.surfaces.cli.thin; "
+        "print(sorted(m for m in sys.modules if m.split('.')[0] in ('pydantic', 'yaml')"
+        " or m.startswith(('sldb.api', 'sldb.core', 'sldb.store', 'deskops.surfaces.cli.main', 'deskops.models'))))"
     )
     paths = [str(SLDB_SRC)] if SLDB_SRC is not None else []
     done = subprocess.run(
@@ -184,7 +185,7 @@ def test_the_entry_point_imports_no_library():
 
 
 def test_a_cached_parser_hands_each_command_its_own_list_defaults():
-    from deskops.cli.main import _fresh_containers, _parser
+    from deskops.surfaces.cli.main import _fresh_containers, _parser
 
     first = _parser().parse_args(["add", "task", "--title", "x"])
     _fresh_containers(first)

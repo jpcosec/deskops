@@ -1,4 +1,4 @@
-"""deskops' hooks for its resident (`python -m sldb.resident.start ... --hooks deskops.cli.resident`).
+"""deskops' hooks for its resident (`python -m sldb.resident.start ... --hooks deskops.surfaces.cli.resident`).
 
 `warm` loads, once, the CLI, its parser and every command handler module, so no command pays an
 import. `before_command` drops what deskops keeps for one command only: the source hash each
@@ -12,8 +12,8 @@ import importlib
 
 
 def warm() -> None:
-    from deskops.cli.main import _parser
-    from deskops.cli.registry import command_registry
+    from deskops.surfaces.cli.main import _parser
+    from deskops.surfaces.cli.registry import command_registry
 
     _parser()
     for module in sorted({command.handler.partition(":")[0] for command in command_registry() if command.handler}):

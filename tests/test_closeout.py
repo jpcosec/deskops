@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from deskops.cli.commands.closeout import CloseoutCLI
-from deskops.cli.main import main
+from deskops.surfaces.cli.commands.closeout import CloseoutCLI
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

@@ -16,8 +16,8 @@ from typing import Any
 
 import pytest
 
-from deskops.cli.main import main
 from deskops.operations import DeskopsOperations
+from deskops.surfaces.cli.main import main
 from tests.activation_receipts import accept_receipts
 
 #: The seed ViewDocs of the package (DA4: they live only there).
@@ -47,7 +47,7 @@ def _task(ops: DeskopsOperations, title: str, **extra: Any) -> str:
 
 
 def _fixed_clock(monkeypatch: pytest.MonkeyPatch, moment: datetime) -> None:
-    import deskops.cli.commands.message as message
+    import deskops.surfaces.cli.commands.message as message
 
     class _Clock(datetime):
         @classmethod
@@ -110,7 +110,7 @@ def build_view_desk(root: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, st
         main(["message", "send", "--root", str(root), "--title", "Open question", "--kind", "unclear", "Question body"])
         == 0
     )
-    monkeypatch.setattr("deskops.cli.commands.message.datetime", datetime)
+    monkeypatch.setattr("deskops.surfaces.cli.commands.message.datetime", datetime)
     install_views(root)
     assert execution == GOLDEN_TASK
     return {"execution": execution, "testing": testing, "closeout": closeout, "pill": pill, "atom": atom}

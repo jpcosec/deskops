@@ -5,10 +5,10 @@ from pathlib import Path
 
 from sldb.runtime.validation import extract_model_data, render_model_markdown
 
-from deskops.cli.main import main
 from deskops.core.models import MaterializationContractDoc
 from deskops.operations import DeskopsOperations
 from deskops.ops.graph.checks import find_missing_graph_references
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

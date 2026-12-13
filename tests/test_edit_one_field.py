@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from deskops.cli.main import main
+from deskops.surfaces.cli.main import main
 
 
 def _desk_with_task(tmp_path: Path) -> Path:

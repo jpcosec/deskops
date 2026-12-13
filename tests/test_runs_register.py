@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.main import main
-from deskops.runtime.desk_agents import agents_view
+from deskops.surfaces.cli.main import main
+from deskops.surfaces.view.desk_agents import agents_view
 
 
 def _root(tmp_path: Path) -> Path:

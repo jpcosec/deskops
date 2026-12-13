@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.main import main
+from deskops.surfaces.cli.main import main
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

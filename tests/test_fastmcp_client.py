@@ -4,7 +4,7 @@ Verificado con fastmcp 4.2.9 y mcp 2.3.0 (los comandos ya no son los de la v3 qu
 tarea: `call`, `generate-cli`, `inspect` e `install` siguen existiendo). Resultado y límites
 en `docs/mcp-fastmcp.md`; en resumen:
 
-- `fastmcp call --command "<python -m sldb mcp ... --extension deskops.mcp_extension:register>"`
+- `fastmcp call --command "<python -m sldb mcp ... --extension deskops.surfaces.mcp_extension:register>"`
   llega a las herramientas de la extensión (y a las del servidor).
 - `fastmcp generate-cli <mcp.json>` produce `cli.py` y `SKILL.md` que invocan la sonda, con la
   forma `cli.py call-tool <herramienta> --arg ...` (dos niveles, no una plana por herramienta).
@@ -16,7 +16,7 @@ en `docs/mcp-fastmcp.md`; en resumen:
   que deja en Claude Code no sirve por stdio. Con `--transport stdio` sí responde.
 
 Sin el binario `fastmcp` (o sin el extra `mcp` de sldb) estos tests se saltan; la extensión
-`deskops.mcp_extension` se importa igual, así que su ausencia es un fallo, no un salto.
+`deskops.surfaces.mcp_extension` se importa igual, así que su ausencia es un fallo, no un salto.
 """
 
 from __future__ import annotations
@@ -31,11 +31,11 @@ from pathlib import Path
 
 import pytest
 
-import deskops.mcp_extension as mcp_extension
+import deskops.surfaces.mcp_extension as mcp_extension
 
 REPO = Path(__file__).resolve().parent.parent
 STORE = REPO / ".sldb"
-EXTENSION = "deskops.mcp_extension:register"
+EXTENSION = "deskops.surfaces.mcp_extension:register"
 FASTMCP = shutil.which("fastmcp")
 
 pytestmark = pytest.mark.skipif(
@@ -71,7 +71,7 @@ def server_py(tmp_path_factory: pytest.TempPathFactory) -> Path:
     path = tmp_path_factory.mktemp("fastmcp") / "srv.py"
     path.write_text(
         "from sldb.mcp.server import build_server\n"
-        "from deskops.mcp_extension import register\n\n"
+        "from deskops.surfaces.mcp_extension import register\n\n"
         f"server = build_server({str(STORE)!r}, level=0, actor='agent:fastmcp-test', extensions=[register])\n"
     )
     return path

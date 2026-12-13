@@ -22,9 +22,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from deskops.cli.render import render
 from deskops.core.config import DeskConfig
 from deskops.core.errors import UsageError
+from deskops.surfaces.cli.render import render
 
 STATES = ("pending", "running", "done", "failed")
 LOCK_NAME = "run.lock"
@@ -127,7 +127,7 @@ def wait_reason(config: DeskConfig) -> str | None:
 
 def _notify_failure(root: Path, job: dict[str, Any], *, interrupted: bool) -> None:
     """Leave an inbox note with the function behind `deskops message send`."""
-    from deskops.cli.commands.message import MessageCLI
+    from deskops.surfaces.cli.commands.message import MessageCLI
 
     if interrupted:
         body = f"Trabajo {job['id']} interrumpido. Tipo: {job['kind']}. Tarea: {job['task_id']}."

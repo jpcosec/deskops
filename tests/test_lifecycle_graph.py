@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from deskops.cli.main import main
 from deskops.core import doc_access, lifecycle
 from deskops.core.models import TaskDoc
 from deskops.core.paths import DESK_DATA_PATH, package_pythonpath
 from deskops.operations import DeskopsOperations
+from deskops.surfaces.cli.main import main
 from tests.activation_receipts import accept_receipts
 
 LIFECYCLE_TEMPLATES = Path(__file__).resolve().parents[1] / "deskops" / "data" / "lifecycle"
