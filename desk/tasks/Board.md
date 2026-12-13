@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T09:06:19Z'
+  at: '2026-12-13T09:31:53Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -35,7 +35,6 @@ tasks:
 - desk/tasks/task-closeout-encola-un-solo-integrate-cuando-cierra-la-ultima-tarea-de-la-fase.md
 - desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
 - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
-- desk/tasks/task-deskops-se-declara-como-paquete-de-sldb-install-package-deskops-siembra-sus-modelos-y-vistas-y-model.md
 # List of pill-xxx paths
 pills:
 - pill-001-task-closure-commit
@@ -103,4 +102,3 @@ _Generated from the task references above._
 - closeout encola un solo integrate cuando cierra la ultima tarea de la fase [draft] - Al cerrar una tarea que pertenece a una fase del Board: si quedan tareas abiertas en la fase no se encola nada; si era la ultima se encola un solo trabajo integrate --phase, sin duplicar uno pendiente. Una tarea sin fase encola su integrate como hoy.
 - Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
 - Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
-- deskops se declara como paquete de sldb: install-package deskops siembra sus modelos y vistas, y MODEL_REFS deja de ser una ruta interna [draft] - specIR, graph_ui y cualquier consumidor arman un store deskops con sldb stores install-package deskops (PackageDeclaration en el entry point sldb.plugins, igual que specIR desde 7bb7a5a), sin importar rutas internas de deskops. Hoy la fixture de specIR (nota desk/inbox/20261213-060007-suggestion-deskops-expone-de-forma-p-blica-sus-model-refs-y-su-vista-board-o-se-declara-como-paquete-de-sldb.md) importa MODEL_REFS y busca data/views/board.md, y E1 se la rompió.
