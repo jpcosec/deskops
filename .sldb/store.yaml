@@ -3599,6 +3599,7 @@ include:
   - desk/tasks/task-el-cli-de-deskops-sale-de-fastmcp-generate-cli-y-el-cli-escrito-a-mano-queda-solo-para-bootstrap-e-i.md
   - desk/tasks/task-deskops-se-instala-en-claude-code-y-otros-clientes-con-fastmcp-install.md
   - desk/tasks/task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada.md
+  - desk/tasks/task-al-cerrar-una-tarea-se-borran-sus-reviewdoc-en-el-mismo-commit-de-cierre-y-una-pasada-unica-borra-lo.md
 - model: TaskDebugDoc
   paths:
   - desk/tasks/task-verificar-fastmcp-call-generate-cli-inspect-e-install-contra-sldb-mcp-con-una-extension-de-deskops.md
