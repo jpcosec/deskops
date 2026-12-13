@@ -584,7 +584,7 @@ class AtomsService:
         tags: list[str],
         graph_path: str | None,
     ) -> tuple[dict[str, Any], str, str]:
-        from deskops.graph.checks import find_missing_graph_references
+        from deskops.ops.graph.checks import find_missing_graph_references
 
         source_id, target_id = self._parse_graph_finding_selector(finding_selector)
         resolved_graph_path = None

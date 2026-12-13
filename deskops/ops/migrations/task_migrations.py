@@ -67,7 +67,7 @@ def pending_local_task_type_models(root: Path) -> list[str]:
     if not store_dir.exists():
         return []
     try:
-        from deskops.bootstrap import SLDBBootstrap
+        from deskops.ops.bootstrap import SLDBBootstrap
 
         registered = {name for name in SLDBBootstrap()._registered_model_entries(store_dir)}
     except Exception:
@@ -83,7 +83,7 @@ def register_local_task_type_models(root: Path) -> list[str]:
     """Register unregistered desk-local task types; one change line per registration."""
     from sldb.api import add_model
 
-    from deskops.bootstrap import SLDBBootstrap
+    from deskops.ops.bootstrap import SLDBBootstrap
 
     store_dir = root / ".sldb"
     if not store_dir.exists():

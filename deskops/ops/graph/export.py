@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from deskops.core.project_graph import desk_graph
-from deskops.graph.paths import DERIVED_ROOT
+from deskops.ops.graph.paths import DERIVED_ROOT
 
 SNAPSHOT_SCHEMA = "deskops_kgdb_graph_snapshot_v1"
 SNAPSHOT_EXTRACTOR = "deskops_kgdb_snapshot_v1"

@@ -240,7 +240,7 @@ def _collect_paths(node: Any) -> Iterator[str]:
 
 def _missing_count(copy: Path) -> int:
     """Failing findings of ``deskops graph missing`` (the function the command calls)."""
-    from deskops.graph.checks import GraphMissingCheckError, find_missing_graph_references
+    from deskops.ops.graph.checks import GraphMissingCheckError, find_missing_graph_references
 
     try:
         findings = find_missing_graph_references(copy)

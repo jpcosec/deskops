@@ -79,7 +79,7 @@ from deskops.core.paths import package_pythonpath
 from deskops.core.slugs import ascii_slug, slug_form  # noqa: F401  (slug_form lives in slugs; re-exported here)
 from deskops.core.specs import compile_artifact_spec, compile_task_spec
 from deskops.core.task_view import Task
-from deskops.desk_seed import seed_desk
+from deskops.ops.desk_seed import seed_desk
 
 ARTIFACT_MODELS = {
     "artifact.task": TaskDoc,

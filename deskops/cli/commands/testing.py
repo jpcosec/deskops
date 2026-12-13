@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from deskops.cli.render import render
-from deskops.services.targeted_tests import run_targeted_tests
+from deskops.ops.targeted_tests import run_targeted_tests
 
 
 def _format_receipt(receipt: dict[str, Any]) -> str:

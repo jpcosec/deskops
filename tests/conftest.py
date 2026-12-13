@@ -196,10 +196,10 @@ def sldb_cache(request, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 @pytest.fixture(scope="session")
 def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """One initialized desk (store, scaffold, lifecycle graph), built once per session."""
-    from deskops.bootstrap import SLDBBootstrap
     from deskops.core.atom_tags import sync_tag_declaration
     from deskops.core.lifecycle import write_lifecycle_graph
-    from deskops.desk_seed import declare_desk_graph, seed_desk
+    from deskops.ops.bootstrap import SLDBBootstrap
+    from deskops.ops.desk_seed import declare_desk_graph, seed_desk
 
     root = tmp_path_factory.mktemp("lifecycle-desk-template") / "repo"
     root.mkdir()
@@ -226,7 +226,7 @@ def lifecycle_desk(tmp_path: Path, _lifecycle_desk_template: Path) -> Path:
     _git(root, "commit", "--allow-empty", "-q", "-m", "seed")
     # `deskops init` inside a git repo leaves sldb's merge driver installed; the template was
     # initialised outside git, so install it as init would.
-    from deskops.bootstrap import SLDBBootstrap
+    from deskops.ops.bootstrap import SLDBBootstrap
 
     SLDBBootstrap().ensure_merge_driver(root / ".sldb")
     return root

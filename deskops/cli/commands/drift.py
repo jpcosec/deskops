@@ -19,7 +19,7 @@ class DriftCLI:
         findings = drift_check_role_docs(root, out_dir)
         findings += drift_check_runtime_bindings(root)
 
-        from deskops.graph.self_reflection import drift_check_knowledge_surfaces
+        from deskops.ops.graph.self_reflection import drift_check_knowledge_surfaces
 
         findings += drift_check_knowledge_surfaces(root)
 

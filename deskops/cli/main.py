@@ -17,13 +17,13 @@ if str(PACKAGE_ROOT) in sys.path:
     sys.path.remove(str(PACKAGE_ROOT))
 sys.path.insert(0, str(PACKAGE_ROOT))
 
-from deskops.bootstrap import SLDBBootstrap  # noqa: E402  sys.path fijado arriba
 from deskops.cli.parser import build_parser  # noqa: E402  sys.path fijado arriba
 from deskops.cli.registry import command_for_path, resolve_context  # noqa: E402  sys.path fijado arriba
 from deskops.cli.render import render_deprecation, render_error, requested_format  # noqa: E402  sys.path fijado arriba
 from deskops.core.about import print_about  # noqa: E402, F401  core lo lee de este modulo
 from deskops.core.errors import DeskopsError, UsageError  # noqa: E402  sys.path fijado arriba
 from deskops.core.identity import find_context_root  # noqa: E402  sys.path fijado arriba
+from deskops.ops.bootstrap import SLDBBootstrap  # noqa: E402  sys.path fijado arriba
 
 _DEFAULT_PYTHONPATH_COMMANDS = frozenset({"message", "inbox", "repo"})
 

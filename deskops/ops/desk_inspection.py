@@ -11,7 +11,7 @@ from typing import Literal
 from deskops.core.constants import CURRENT_DESK_FORMAT
 from deskops.core.paths import package_pythonpath
 from deskops.core.project_identity import write_or_patch_config
-from deskops.desk_seed import seed_desk
+from deskops.ops.desk_seed import seed_desk
 
 DeskClassification = Literal["absent", "empty", "legacy", "current"]
 
@@ -175,7 +175,7 @@ def migrate_retired_deskops_models(root: Path) -> tuple[list[str], list[str]]:
     from sldb.api import remove_model
     from sldb.store.io import load_documents_index, load_models_index
 
-    from deskops.bootstrap import SLDBBootstrap
+    from deskops.ops.bootstrap import SLDBBootstrap
 
     bootstrap = SLDBBootstrap()
     try:

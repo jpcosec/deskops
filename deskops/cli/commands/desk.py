@@ -16,20 +16,20 @@ from sldb.api import (
 )
 
 import deskops.core.models as models
-from deskops.bootstrap import MODEL_REFS, SLDBBootstrap
 from deskops.core.atom_tags import sync_tag_declaration
 from deskops.core.errors import DeskopsEnvironmentError
 from deskops.core.paths import package_pythonpath
-from deskops.desk_inspection import ensure_target_directory, inspect_desk, migrate_desk
-from deskops.desk_seed import (
+from deskops.ops.bootstrap import MODEL_REFS, SLDBBootstrap
+from deskops.ops.desk_inspection import ensure_target_directory, inspect_desk, migrate_desk
+from deskops.ops.desk_seed import (
     apply_desk_includes,
     declare_desk_graph,
     declare_renaming_globs,
     pending_desk_includes,
     seed_desk,
 )
-from deskops.doctor_findings import invalid_document_findings
-from deskops.task_migrations import (
+from deskops.ops.doctor_findings import invalid_document_findings
+from deskops.ops.migrations.task_migrations import (
     legacy_frontmatter_keys,
     legacy_task_states,
     migrate_legacy_frontmatter_keys,

@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from deskops.bootstrap import SLDBBootstrap
 from deskops.core.project_identity import IDENTITY_SLUG, read_project_identity, set_project_identity
-from deskops.desk_inspection import ensure_target_directory
-from deskops.desk_seed import seed_desk
+from deskops.ops.bootstrap import SLDBBootstrap
+from deskops.ops.desk_inspection import ensure_target_directory
+from deskops.ops.desk_seed import seed_desk
 
 
 class AboutCLI:
@@ -74,7 +74,7 @@ class InitCLI:
 
         if sync_tag_declaration(target_path):
             print("Declared the tag namespaces in .sldb/store.yaml.")
-        from deskops.desk_seed import declare_desk_graph
+        from deskops.ops.desk_seed import declare_desk_graph
 
         if declare_desk_graph(target_path):
             print("Declared the desk graph (project_graph) in .sldb/store.yaml.")

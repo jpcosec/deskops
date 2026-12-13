@@ -731,7 +731,7 @@ def write_lifecycle_graph(root: Path) -> list[str]:
     """
     from sldb.api import init_relations, is_model_registered
 
-    from deskops.desk_seed import apply_desk_includes, pending_desk_includes, seed_desk
+    from deskops.ops.desk_seed import apply_desk_includes, pending_desk_includes, seed_desk
 
     root = root.resolve()
     changes = seed_changes(root, seed_desk(root, restore_managed=True))

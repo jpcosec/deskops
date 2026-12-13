@@ -17,7 +17,7 @@ from deskops.core.atom_references import (
     parse_atom_reference,
 )
 from deskops.core.project_graph import extract_declared_edges, extract_doc_nodes
-from deskops.graph.view import GraphReadError, GraphView, read_graph_file
+from deskops.ops.graph.view import GraphReadError, GraphView, read_graph_file
 
 
 class GraphMissingCheckError(RuntimeError):

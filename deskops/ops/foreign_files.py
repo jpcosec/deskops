@@ -110,7 +110,7 @@ def _under(path: Path, base: Path) -> bool:
 
 def open_foreign_tasks(root: Path) -> list[tuple[str, str]]:
     """``(task id, repository id)`` for each open task that is not ``task.external`` with files elsewhere."""
-    from deskops.doctor_findings import _frontmatter
+    from deskops.ops.doctor_findings import _frontmatter
 
     tasks_dir = root / "desk" / "tasks"
     if not tasks_dir.is_dir():
