@@ -72,6 +72,7 @@ def test_task_doc_keeps_machine_metadata_in_frontmatter() -> None:
         "depends_on": ["task-root"],
         "pills": ["pill-001"],
         "files": ["src/sldb/cli/commands/models.py"],
+        "pointers": [],
         "implementation_path": "Add draft-first mutations and validate before promotion.",
         "validation": ["targeted pytest"],
         "done_when": "The model edit workflow is safe.",

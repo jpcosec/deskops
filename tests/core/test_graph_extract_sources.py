@@ -251,8 +251,10 @@ def test_declared_target_nonexistent_produces_no_node(tmp_path: Path) -> None:
     assert "source_file:src/missing.py" not in ids
 
 
-def test_declared_target_excluded_tmp_produces_no_node(tmp_path: Path) -> None:
-    """A target under .tmp/ produces no source_file node."""
+def test_declared_target_under_excluded_tmp_still_becomes_node(tmp_path: Path) -> None:
+    """A target explicitly declared under .tmp/ still becomes a source_file node:
+    no FileExclusions vetoes an explicit declaration (sldb 510b1fb43); the walk
+    still skips undeclared files there."""
     write(tmp_path / ".tmp/scratch.py", "# scratch\n")
     write_materialization(
         tmp_path / "desk/materializations/materialization-tmp.md",
@@ -260,13 +262,16 @@ def test_declared_target_excluded_tmp_produces_no_node(tmp_path: Path) -> None:
     )
 
     nodes = extract_source_file_nodes(tmp_path)
-    ids = [node.id for node in nodes]
+    by_id = {node.id: node for node in nodes}
 
-    assert "source_file:.tmp/scratch.py" not in ids
+    assert "source_file:.tmp/scratch.py" in by_id
+    assert by_id["source_file:.tmp/scratch.py"].provenance.source_kind == "declared_materialization_target"
 
 
-def test_declared_target_excluded_tools_produces_no_node(tmp_path: Path) -> None:
-    """A target under tools/ produces no source_file node."""
+def test_declared_target_under_excluded_tools_still_becomes_node(tmp_path: Path) -> None:
+    """A target explicitly declared under tools/ still becomes a source_file node:
+    no FileExclusions vetoes an explicit declaration (sldb 510b1fb43); the walk
+    still skips undeclared files there."""
     write(tmp_path / "tools/helper.py", "# helper\n")
     write_materialization(
         tmp_path / "desk/materializations/materialization-tools.md",
@@ -274,9 +279,10 @@ def test_declared_target_excluded_tools_produces_no_node(tmp_path: Path) -> None
     )
 
     nodes = extract_source_file_nodes(tmp_path)
-    ids = [node.id for node in nodes]
+    by_id = {node.id: node for node in nodes}
 
-    assert "source_file:tools/helper.py" not in ids
+    assert "source_file:tools/helper.py" in by_id
+    assert by_id["source_file:tools/helper.py"].provenance.source_kind == "declared_materialization_target"
 
 
 def test_declared_target_dotslash_github_workflow_yields_correct_node(tmp_path: Path) -> None:

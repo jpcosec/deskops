@@ -9,17 +9,18 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
-def test_sldb_core_and_store_declaration_are_tracked_and_cache_is_ignored() -> None:
-    """The `.sldb` layout policy: `.sldb/store.yaml` and `.sldb/core/` are versioned
-    whole; the derived cache lives in `.sldb_cache/` and is ignored. Nothing under the
-    old `.sldb/runtime/` layout is tracked."""
+def test_sldb_store_declaration_is_tracked_and_core_and_cache_are_ignored() -> None:
+    """The `.sldb` layout policy: `.sldb/store.yaml` is versioned; `.sldb/core/`
+    (the derived SQLite index, out of git since 32eb6950a, 2026-12-07) and the
+    derived cache in `.sldb_cache/` are ignored. Nothing under the old
+    `.sldb/runtime/` layout is tracked."""
     assert not _is_ignored(".sldb/store.yaml")
-    assert not _is_ignored(".sldb/core/store_index.yaml")
-    assert not _is_ignored(".sldb/core/models/AtomDoc.yaml")
-    assert not _is_ignored(".sldb/core/documents/AtomDoc.yaml")
+    assert _is_ignored(".sldb/core/store_index.yaml")
+    assert _is_ignored(".sldb/core/models/AtomDoc.yaml")
+    assert _is_ignored(".sldb/core/documents/AtomDoc.yaml")
 
     assert _is_tracked(".sldb/store.yaml")
-    assert _is_tracked(".sldb/core/store_index.yaml")
+    assert not _is_tracked(".sldb/core/store_index.yaml")
 
     assert _is_ignored(".sldb_cache/semantic_index.yaml")
     assert _is_ignored(".sldb_cache/locks/store.lock")
