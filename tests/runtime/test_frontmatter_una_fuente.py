@@ -15,7 +15,7 @@ from pathlib import Path
 from deskops.core.util import frontmatter, markdown_body
 from deskops.runtime.git import git_text
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PAQUETE = ROOT / "deskops"
 
 HELPER_UNICO = {
