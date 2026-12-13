@@ -1314,10 +1314,12 @@ def test_closeout_retire_removes_a_pre_cc31_task_the_model_rejects(
 
 
 @pytest.mark.parametrize("status", ["superseded", "deferred", "candidate"])
-def test_closeout_retire_refuses_a_terminal_or_drawer_status_with_a_history(
+def test_closeout_retire_removes_a_terminal_or_drawer_status_with_a_history(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], status: str
 ) -> None:
-    """Only the pre-CC31 shape (empty history) is retired; a task closed through the lifecycle is not."""
+    """Retire's eligibility is the ``legacy-resolved`` edge's declared condition (its status
+    list), not a status check in ``closeout retire``: a terminal or drawer status retires
+    even with a lifecycle history, as a resolved-family status always did."""
     root = _make_repo(tmp_path)
     _commit_task_on_board(root)
     path = root / "desk" / "tasks" / "task-x.md"
@@ -1325,10 +1327,9 @@ def test_closeout_retire_refuses_a_terminal_or_drawer_status_with_a_history(
     _git(root, "commit", "-qam", "status by hand")
     head = _git(root, "rev-parse", "HEAD")
 
-    assert _retire_main(root, "--reason", "not legacy", "--ref", head) == 1
-    assert "can be retired" in capsys.readouterr().out
-    assert _git(root, "rev-parse", "HEAD") == head
-    assert path.exists()
+    assert _retire_main(root, "--reason", "not legacy", "--ref", head) == 0, capsys.readouterr().out
+    assert _git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "legacy-resolved"
+    assert not path.exists()
 
 
 def test_closeout_retire_refuses_a_coherent_task_at_ritual_execution(
@@ -1339,7 +1340,8 @@ def test_closeout_retire_refuses_a_coherent_task_at_ritual_execution(
     head = _git(root, "rev-parse", "HEAD")
 
     assert _retire_main(root, "--reason", "still to do", "--ref", head) == 1
-    assert "has status 'draft'" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Closeout edge 'legacy-resolved'" in out and "does not hold" in out and "(status: 'draft')" in out
     assert _git(root, "rev-parse", "HEAD") == head
     assert (root / "desk" / "tasks" / "task-x.md").exists()
 
@@ -1401,10 +1403,8 @@ def test_closeout_retire_refuses_a_task_that_is_not_resolved(
     rc = _retire_main(root, "--reason", "not resolved yet", "--ref", ref)
 
     assert rc == 1
-    assert (
-        "only resolved, closed, done, complete or cancelled tasks, or superseded, deferred or "
-        "candidate tasks with an empty history, can be retired"
-    ) in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Closeout edge 'legacy-resolved'" in out and "does not hold" in out and "(status: 'active')" in out
     assert _git(root, "rev-parse", "HEAD") == head
     assert _git(root, "status", "--porcelain") == ""
     assert (root / "desk" / "tasks" / "task-x.md").read_text(encoding="utf-8").count("status: active") == 1

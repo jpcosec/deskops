@@ -34,7 +34,7 @@ from deskops.core.drawer import DrawerService
 from deskops.core.effects import ProcessResult
 from deskops.core.identity import load_ecosystem_registry, load_repository_registry
 from deskops.core.models import BoardDoc, TaskDoc
-from deskops.core.models.task_lifecycle import DRAWER_STATUSES, LEGACY_RESOLVED_STATUSES, _frontmatter
+from deskops.core.models.task_lifecycle import _frontmatter
 from deskops.core.models.task_types import (
     LEGACY_TASK_TYPE_MAP,
     TASK_TYPE_MODELS,
@@ -44,10 +44,6 @@ from deskops.core.models.task_types import (
 )
 from deskops.core.operations_context import OperationsContext
 from deskops.core.references import alert_dangling, dangling_referrers, rewrite_referrers
-
-#: Statuses ``closeout retire`` also removes when the history is empty: the pre-CC31 tasks left
-#: superseded or in a drawer status at a node, which no transition can close (task.debug d3).
-_RETIRABLE_WITHOUT_HISTORY = frozenset({"superseded"}) | DRAWER_STATUSES
 
 if TYPE_CHECKING:
     from deskops.core.closeout_gates import CloseoutGraph, RepositoryReferences
@@ -968,9 +964,11 @@ class ClosureService:
         """Remove a task that was already resolved before the ritual lifecycle.
 
         The task keeps its status: it is not made ``superseded`` and no evidence
-        gates run. A resolved-family status plus a reason and at least one ref
-        that is HEAD or an ancestor commit are the evidence instead, and the
-        closing commit says ``Closeout-Mode: legacy-resolved``.
+        gates run. Which statuses may retire is the declared condition of the ``legacy-resolved``
+        edge, judged by ``_closing_edge_check`` like every closing edge; this route adds no
+        status check of its own. A reason and at least one ref that is HEAD or an ancestor
+        commit are the evidence instead, and the closing commit says
+        ``Closeout-Mode: legacy-resolved``.
         """
         reason = " ".join((reason or "").split())
         if not reason:
@@ -1000,18 +998,6 @@ class ClosureService:
         # tasks retire is for (a terminal or drawer status with an empty history at a node).
         payload = _frontmatter(task_path.read_text(encoding="utf-8"))
         status = str(payload.get("status") or "").strip().lower()
-        history = [str(item) for item in payload.get("history") or []]
-        # ``superseded`` with only its closeout record is what ``desk update --apply`` leaves of it.
-        legacy_history = not history or (status == "superseded" and history == ["superseded"])
-        if not (status in LEGACY_RESOLVED_STATUSES or (status in _RETIRABLE_WITHOUT_HISTORY and legacy_history)):
-            return ClosureOutcome(
-                1,
-                [
-                    f"Task {task_id} has status '{payload.get('status') or ''}'; only resolved, "
-                    "closed, done, complete or cancelled tasks, or superseded, deferred or "
-                    "candidate tasks with an empty history, can be retired."
-                ],
-            )
         refusal, warning = self._closing_edge_check(
             RETIRE_EDGE,
             {**payload, "status": status},
