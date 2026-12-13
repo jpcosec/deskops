@@ -41,9 +41,6 @@ EXCEPCIONES: dict[str, list[str]] = {
     "frontmatter_fuera_de_sldb": [
         "deskops/ops/absolute_paths.py:scan_document",
         "deskops/ops/absolute_paths.py:scan_document",
-        "deskops/surfaces/cli/commands/message.py:_parse_note",
-        "deskops/surfaces/cli/commands/message.py:_parse_note",
-        "deskops/surfaces/cli/commands/message.py:_parse_note",
         "deskops/surfaces/cli/commands/promote.py:_strip_markdown_frontmatter",
         "deskops/surfaces/cli/commands/promote.py:_strip_markdown_frontmatter",
         "deskops/surfaces/cli/commands/promote.py:_strip_markdown_frontmatter",
