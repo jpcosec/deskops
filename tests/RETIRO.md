@@ -1,6 +1,6 @@
 # Retiro de la suite vieja — inventario
 
-Inventario de los 133 archivos `tests/test_*.py` de la suite vieja, fila por fila
+Inventario de los 132 archivos `tests/test_*.py` de la suite vieja, fila por fila
 (tarea «La suite vieja se retira a medida que cada módulo se muda a su capa»). La suite
 nueva vive en `tests/core/`, `tests/ops/`, `tests/surfaces/` (reservada, E2),
 `tests/acceptance/` y `tests/arquitectura/`; ver `tests/README.md`.
@@ -29,7 +29,19 @@ Primer paso ejecutado (este inventario): los helpers `_desk`/`_run`/`_git`/`_rec
 dejó de importar del archivo viejo. Queda en `soporte` por `tests/test_closeout_rules.py`
 hasta que esa familia se mude.
 
-Conteo: mantener 115, candidato 7,
+Segundo tramo, revisado contra las compuertas como RuleDoc, el Board calculado y las
+dependencias inexistentes: los escenarios N1, N3, W4/N10 y N9 de
+`tests/core/test_escenarios.py` y los N7/N11 del mismo archivo cubren esas capacidades
+puntuales, pero `tests/test_closeout_rules.py` (soporte: lo importa
+`tests/test_doctor_lost_receipts.py`), `tests/test_closeout_declared_evidence.py`,
+`tests/test_task_types.py` y `tests/test_review_record.py` siguen siendo la única
+cobertura del resto de sus cláusulas (siembra, subtipos, alertas, evidencia declarada,
+registros de revisión), así que sin mudanza previa no se retiran. Sí se mudaron con su
+cobertura intacta los archivos del Board calculado, `tests/test_activation_rules.py`
+(compuertas de activación como RuleDoc, a `tests/ops/`) y, en su grupo,
+`tests/test_closeout_gates.py` (dependencias inexistentes y autorreferencia, a `tests/ops/`).
+
+Conteo: mantener 114, candidato 7,
 implementacion 5, soporte 6.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -39,7 +51,6 @@ nuevo que lo reemplaza.
 
 | Archivo | Capas que ejercita | Importado por | Veredicto | Condición de retiro |
 |---|---|---|---|---|
-| `tests/test_activation_rules.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_add_task_from_drawer.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_adr_artifact.py` | core, operations, surfaces, ops | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_agents_md.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |

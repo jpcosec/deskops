@@ -25,7 +25,7 @@ from deskops.operations import DeskopsOperations
 from deskops.surfaces.cli.main import main
 from tests.activation_receipts import accept_receipts
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 RULES_DIR = ROOT / "deskops" / "data" / "rules"
 FACTORY_RULES = {
     "task.code": "rule-activation-task-code",
