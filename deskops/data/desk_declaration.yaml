@@ -19,13 +19,15 @@
 # rewritten whenever a desk's copy differs (`deskops desk update --apply` reports it). Each
 # RelationDoc carries the transition's effects in `attributes`: `sets` (the fields written on
 # the task when the edge is taken) and `terminal` (the task closes). The activation gate of
-# each factory task type (CC32, GO06/GO08) is a `managed` RuleDoc too, written from `rules/`
-# to `desk/lifecycle/rule-activation-<type>.md`: `on_transition` over `ritual-execution`, with
+# each factory task type (CC32, GO06/GO08) is a `managed` RuleDoc too, declared from `rules/`
+# (seeded to `desk/lifecycle/rule-activation-<type>.md` only in a desk with no linked package
+# store applying it; see `deskops.ops.desk_seed.seed_desk`): `on_transition` over `ritual-execution`, with
 # subject `model <= <TypeDoc>` so a desk subtype inherits it, it requires the review receipts
 # the type asks for (accepted and intact) and the task's dependencies closed; sldb evaluates
 # it when `deskops advance` asks for the holding edges. The closeout gate of each factory type
-# (CC33b) is the same kind of managed RuleDoc, written from `rules/` to
-# `desk/lifecycle/rule-closeout-<type>.md`: `on_transition` over `ritual-closeout`, it requires
+# (CC33b) is the same kind of managed RuleDoc, declared from `rules/` (seeded to
+# `desk/lifecycle/rule-closeout-<type>.md` under the same condition): `on_transition` over
+# `ritual-closeout`, it requires
 # the evidence receipts `deskops closeout verify` writes (kinds in `rules/closeout-evidence.yaml`),
 # accepted and intact, and `deskops closeout commit` evaluates it; the two
 # `rule-closeout-alert-*.md` are `on_write` alerts over the task's own fields. The `include` rules say

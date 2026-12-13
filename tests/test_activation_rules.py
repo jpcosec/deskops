@@ -70,12 +70,19 @@ def test_one_rule_per_factory_type_is_seeded_and_tracked(lifecycle_desk: Path) -
     from sldb.models.rule_doc import RuleDoc
     from sldb.runtime.validation import extract_model_data
 
+    from deskops.core import lifecycle
+
+    linked = lifecycle.linked_rule_names(lifecycle_desk)
     for task_type, name in FACTORY_RULES.items():
         source = RULES_DIR / f"{name}.md"
         seeded = lifecycle_desk / "desk" / "lifecycle" / f"{name}.md"
-        assert seeded.read_bytes() == source.read_bytes(), name
-        assert doc_exists(lifecycle_desk / ".sldb", f"RuleDoc/{name}")
-        rule = extract_model_data(RuleDoc, seeded.read_text(encoding="utf-8"))
+        if name in linked:
+            # The linked package store applies it: no local copy is seeded or tracked.
+            assert not seeded.exists(), name
+        else:
+            assert seeded.read_bytes() == source.read_bytes(), name
+            assert doc_exists(lifecycle_desk / ".sldb", f"RuleDoc/{name}")
+        rule = extract_model_data(RuleDoc, source.read_text(encoding="utf-8"))
         assert rule["moment"] == "on_transition" and rule["severity"] == "error"
         assert rule["where"] == 'current_node = "ritual-execution"'
         assert task_type in rule["message"], "the message names the type"
@@ -117,9 +124,14 @@ def test_g_consumer_activation_gate_in_three_steps(lifecycle_desk: Path) -> None
     assert "rules/rule-activation-task-code" in out
     assert 'any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "preflight")' in out
     assert "Una tarea task.code se activa" in out
-    explained = rules_explain(
-        root / ".sldb", "RuleDoc:rule-activation-task-code", f"TaskCodeDoc:{task_id}", pythonpath=package_pythonpath()
+    from deskops.core import lifecycle
+
+    rule_ref = (
+        "deskops:RuleDoc:rule-activation-task-code"
+        if "rule-activation-task-code" in lifecycle.linked_rule_names(root)
+        else "RuleDoc:rule-activation-task-code"
     )
+    explained = rules_explain(root / ".sldb", rule_ref, f"TaskCodeDoc:{task_id}", pythonpath=package_pythonpath())
     assert explained["finding"]["holds"] == "false"
     assert explained["finding"]["clause"] == PREFLIGHT_CLAUSE
 

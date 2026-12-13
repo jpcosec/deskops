@@ -139,7 +139,9 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
     reindexed (sldb's scaffold writes the file but does not rehash it). A seed whose path
     ``desk/retirements.jsonl`` records as retired is left out altogether: a retirement
     persists, so the next scaffold (``ensure_workspace`` on ``add task``, ``doctor
-    --repair``, ``desk update --apply``) does not write the file again.
+    --repair``, ``desk update --apply``) does not write the file again. The
+    activation/closeout rule seeds are likewise left out when the linked package store
+    already applies rules of those names to this desk (``lifecycle.linked_rule_names``).
     """
     from sldb.api import Seed, scaffold_store
 
@@ -148,6 +150,24 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
     if retired:
         declaration = declaration.model_copy(
             update={"seeds": [seed for seed in declaration.seeds if seed.path not in retired]}
+        )
+    # A desk that inherits its models from the linked package store gets no local copies
+    # of the activation/closeout rules that store applies: seeding its own would only
+    # drift from the package's. A desk without that link keeps the seeds (and
+    # ``write_lifecycle_graph`` retires copies a linked rule has come to replace).
+    from deskops.core import lifecycle as lifecycle_service
+
+    linked_rules = lifecycle_service.linked_rule_names(Path(target_path))
+    if linked_rules:
+        declaration = declaration.model_copy(
+            update={
+                "seeds": [
+                    seed
+                    for seed in declaration.seeds
+                    if Path(seed.path).stem not in linked_rules
+                    or not Path(seed.path).name.startswith(("rule-activation-", "rule-closeout-"))
+                ]
+            }
         )
     if restore_managed:
         declaration = _keep_desk_hooks(target_path, declaration)

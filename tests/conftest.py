@@ -213,6 +213,15 @@ def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     # without this step the template is not "as deskops init leaves it" and desk update repairs it.
     sync_tag_declaration(root)
     declare_desk_graph(root)
+    # The template is copied to each test's own tmp_path, at a different depth: a link
+    # recorded relative to the template root would not resolve from the copy, and the
+    # copied desk would lose the linked package store (its rules and graph). Record the
+    # owner link absolute so every copy still resolves it.
+    if (owner := SLDBBootstrap()._deskops_owner_store()) is not None:
+        from sldb.api import link_store
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            link_store(root / ".sldb", owner, "deskops", replace=True, raw=str(owner))
     return root
 
 

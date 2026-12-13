@@ -87,15 +87,19 @@ def test_the_edge_condition_no_longer_reads_a_fact() -> None:
 
 # ------------------------------------------------------------------ seeds
 def test_desk_update_writes_the_closeout_rules_and_a_second_run_changes_nothing(lifecycle_desk: Path) -> None:
+    # A desk whose linked package store applies a closeout rule gets no local copy of it
+    # (and `desk update` retires one it still carries); a desk with no such link keeps
+    # its seeded copies. Either way a second run changes nothing.
     root = lifecycle_desk
-    for path in RULES.glob("rule-closeout-*.md"):
-        written = root / "desk" / "lifecycle" / path.name
-        assert written.read_text(encoding="utf-8") == path.read_text(encoding="utf-8")
-        written.unlink()
     from deskops.operations import DeskopsOperations
 
-    changes = lifecycle.write_lifecycle_graph(root, seeder=DeskopsOperations(root))
-    assert {f"wrote desk/lifecycle/{path.name}" for path in RULES.glob("rule-closeout-*.md")} <= set(changes)
+    linked = lifecycle.linked_rule_names(root)
+    for path in RULES.glob("rule-closeout-*.md"):
+        written = root / "desk" / "lifecycle" / path.name
+        if path.stem in linked:
+            assert not written.exists(), path.name
+        else:
+            assert written.read_text(encoding="utf-8") == path.read_text(encoding="utf-8")
     assert lifecycle.write_lifecycle_graph(root, seeder=DeskopsOperations(root)) == []
 
 
@@ -312,6 +316,11 @@ def test_the_pill_graduation_alert_follows_the_reference_to_an_atom(lifecycle_de
     from sldb.api import rules_explain
 
     root = lifecycle_desk
+    rule_ref = (
+        "deskops:RuleDoc:rule-closeout-alert-pill-graduation"
+        if "rule-closeout-alert-pill-graduation" in lifecycle.linked_rule_names(root)
+        else "RuleDoc:rule-closeout-alert-pill-graduation"
+    )
     task_id = _desk(root)
     # The rule follows the references sldb resolves to a document: the atom's path (a bare
     # atom id is not a reference the store resolves; see the report's sldb hypotheses).
@@ -335,7 +344,7 @@ def test_the_pill_graduation_alert_follows_the_reference_to_an_atom(lifecycle_de
     DeskopsOperations(root).bind_pill_to_task(task_id, pill.doc_id)
     explained = rules_explain(
         root / ".sldb",
-        "RuleDoc:rule-closeout-alert-pill-graduation",
+        rule_ref,
         f"TaskCodeDoc:{task_id}",
         pythonpath=package_pythonpath(),
     )
@@ -345,7 +354,7 @@ def test_the_pill_graduation_alert_follows_the_reference_to_an_atom(lifecycle_de
     assert code == 0, out
     explained = rules_explain(
         root / ".sldb",
-        "RuleDoc:rule-closeout-alert-pill-graduation",
+        rule_ref,
         f"TaskCodeDoc:{task_id}",
         pythonpath=package_pythonpath(),
     )

@@ -295,6 +295,9 @@ class DeskCLI:
         # carries next to the new seeds: --apply retires them, or advance keeps taking the old
         # edge and fails asking for another desk update.
         stale_lifecycle = lifecycle.stale_renamed_lifecycle_edges(root) if desk_dir.exists() else []
+        # Local copies of lifecycle rules the linked package store applies: --apply retires
+        # them (the store may be created by this same --apply, so the apply step recomputes).
+        retire_rules = lifecycle.local_lifecycle_rules_to_retire(root) if desk_dir.exists() else []
 
         bootstrap = SLDBBootstrap()
         registered_entries: dict[str, Any] = {}
@@ -393,6 +396,7 @@ class DeskCLI:
         if (
             not lifecycle_rewrites
             and not stale_lifecycle
+            and not retire_rules
             and not legacy_faq_pending
             and not missing_store
             and not missing_desk_files
@@ -424,6 +428,8 @@ class DeskCLI:
             print(f"- Lifecycle documents to rewrite: {', '.join(lifecycle_rewrites)}")
         if stale_lifecycle:
             print(f"- Renamed lifecycle edges to retire: {', '.join(stale_lifecycle)}")
+        if retire_rules:
+            print(f"- Lifecycle rule copies applied from the linked store to retire: {', '.join(retire_rules)}")
         if missing_desk_files:
             print(f"- Missing desk structure: {', '.join(missing_desk_files)}")
         if unregistered_models:
@@ -509,6 +515,11 @@ class DeskCLI:
             print("Declared the desk graph (project_graph) in .sldb/store.yaml.")
         if declare_renaming_globs(root):
             print("Declared the package's renaming globs in .sldb/store.yaml.")
+
+        # Copies of lifecycle rules the linked store applies go before tracking anything:
+        # a store this --apply just created linked the package store above, so recompute.
+        for change in lifecycle.retire_local_lifecycle_rules(root):
+            print(f"Lifecycle graph: {change}")
 
         # Recomputed: the scaffold may have written declared documents (the lifecycle graph).
         untracked_docs = pending_desk_includes(root) if desk_dir.exists() and store_dir.exists() else []

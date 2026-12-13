@@ -7,6 +7,7 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `refactor(lifecycle)`: las RuleDoc de activación y cierre dejan de ser copias locales en un desk enlazado al paquete: `seed_desk` no siembra las que sldb ya aplica desde el store enlazado (`lifecycle.linked_rule_names`) y `desk update --apply` retira las copias que ese store reemplaza (`retire_local_lifecycle_rules`, con registro en `desk/retirements.jsonl`). Un desk sin store enlazado conserva su siembra; las reglas ADR y las propias del desk (tipos propios) quedan locales y trackeadas. Escenarios en `tests/core/test_lifecycle_linked.py`.
 - `test(workflow)`: escenarios del núcleo para los hallazgos N3, W4/N10, N1 y N9 del diagnóstico, escritos para fallar hoy con `xfail(strict=True)` y el id del hallazgo en la razón (cierre con los tests en rojo, tarea fuera del Board que cierra sin compuertas, tarea sin `task_type` que cierra aunque `verify` falle, y recibo `engine: human` que cumple la barrera de revisión). W3 no lleva marca: ya está arreglado y sus escenarios pasan.
 
 - `refactor(frontmatter)`: el frontmatter se lee solo por sldb, vía `deskops.core.util.frontmatter`/`markdown_body` (sobre `frontmatter_mapping` y `strip_frontmatter` de sldb): ningún módulo parte el documento con `split("---")` y los helpers duplicados quedan una sola vez (`_git` en `deskops/runtime/git.py`; `_yaml_scalar`, `_coerce_list`, `_now` y `_under` en `deskops/core/util.py`). Sin cambio de comportamiento observable; nuevo `tests/test_frontmatter_una_fuente.py`.

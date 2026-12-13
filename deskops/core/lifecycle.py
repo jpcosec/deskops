@@ -12,8 +12,12 @@ managed seeds of the package (``deskops/data/desk_declaration.yaml``, templates 
 ``deskops/data/lifecycle/``): ``deskops init`` and ``deskops desk update --apply`` write
 them under ``desk/lifecycle/`` and rewrite a desk's copy that differs. The queries below
 also read the edges of a linked store (the ``current_node`` qualified as
-``<alias>:RitualDoc:<node>``), so a desk without local copies still advances. The rules
-are managed copies too (linked rules are C1's, still pending for them here).
+``<alias>:RitualDoc:<node>``), so a desk without local copies still advances. The
+activation/closeout rules are applied by sldb from that linked store too: a desk that
+inherits its models from the package gets no local rule copies (``seed_desk`` skips
+those seeds and ``desk update --apply`` retires copies a linked rule replaces), while
+a desk with no linked package keeps its seeded copies. A desk's own lifecycle rules
+(its ADR rules, a rule for a type of its own) stay local and tracked.
 
 The activation gate of each factory task type is a ``RuleDoc`` (sldb GO06/GO08), also a
 managed seed (``deskops/data/rules/``, written to ``desk/lifecycle/rule-activation-<type>.md``):
@@ -744,6 +748,72 @@ def retire_stale_renamed_lifecycle_edges(root: Path) -> list[str]:
     return lines
 
 
+def linked_rule_names(root: Path) -> set[str]:
+    """Names of the lifecycle rules sldb applies from the store's linked package store
+    (``sldb``'s linked rules: the rules of each directly linked store the desk inherits a
+    model from). Empty when there is no such store or its index cannot be read: a broken
+    linked index must not stop a desk from keeping (or seeding) its local copies."""
+    if not store_exists(_store(root)):
+        return set()
+    try:
+        from sldb.api.rules.linked_rules import linked_rules
+
+        return {
+            str(rule["name"])
+            for rule in linked_rules(_store(root))
+            if str(rule["name"]).startswith(("rule-activation-", "rule-closeout-"))
+        }
+    except Exception:  # noqa: BLE001 - fall back to the desk's local rule copies
+        return set()
+
+
+def local_lifecycle_rules_to_retire(root: Path) -> list[str]:
+    """The desk-relative paths `desk update --apply` retires: local copies of lifecycle
+    rules the linked store applies to this desk (empty without a linked store)."""
+    root = Path(root).resolve()
+    names = linked_rule_names(root)
+    directory = root / LIFECYCLE_DIR
+    if not names or not directory.is_dir():
+        return []
+    return [
+        f"{LIFECYCLE_DIR.as_posix()}/{path.name}"
+        for path in sorted(directory.glob("rule-*.md"))
+        if path.stem in names
+    ]
+
+
+def retire_local_lifecycle_rules(root: Path) -> list[str]:
+    """Retire every local copy of an activation/closeout rule that the linked package
+    store now applies for this desk; return what was retired.
+
+    Like ``retire_stale_renamed_lifecycle_edges``: file and store record go in one
+    transaction and the removal is recorded in ``desk/retirements.jsonl``, so the path
+    is never seeded again. A rule the linked store does not carry (the desk's own, for
+    its own types) is never listed, and without a linked store nothing is retired."""
+    from deskops.core import doc_access
+    from deskops.core.retire import record_retirement
+
+    root = Path(root).resolve()
+    targets = [root / relative for relative in local_lifecycle_rules_to_retire(root)]
+    if not targets:
+        return []
+    lines: list[str] = []
+    with doc_access.desk_transaction(root) as transaction:
+        for path in targets:
+            relative = f"{LIFECYCLE_DIR.as_posix()}/{path.name}"
+            record_retirement(
+                root,
+                relative,
+                f"the linked package store applies the lifecycle rule {path.stem}; "
+                "desk update retires the local copy",
+                [f"RuleDoc:{path.stem}"],
+                transaction=transaction,
+            )
+            doc_access.delete_doc(root, path)
+            lines.append(f"retired {relative} (applied from the linked store)")
+    return lines
+
+
 def _ritual_paths() -> dict[str, str]:
     return {f"desk/rituals/{node.removeprefix('ritual-')}.md": node for node in lifecycle_nodes()}
 
@@ -774,9 +844,11 @@ def ensure_rule_model(root: Path) -> bool:
 def write_lifecycle_graph(root: Path, seeder: DeskSeeder | None = None) -> list[str]:
     """Make the desk's store carry the lifecycle graph; return what was written or tracked.
 
-    Idempotent: writes the managed lifecycle seeds (the graph and the activation rules) and
+    Idempotent: writes the managed lifecycle seeds (the graph; the activation/closeout rules
+    only when no linked store applies them) and
     restores one the desk changed (``workspace.seed_desk``), retires the renamed edges the desk
-    still carries (``retire_stale_renamed_lifecycle_edges``), registers sldb's relation models
+    still carries (``retire_stale_renamed_lifecycle_edges``) and the local copies of lifecycle
+    rules a linked store applies (``retire_local_lifecycle_rules``), registers sldb's relation models
     and ``RuleDoc`` when the store lacks them and tracks the declared desk documents
     (``workspace.apply_desk_includes``): the lifecycle documents and the lifecycle rituals by
     their ids. Any other declared document pending is tracked too and reported in the same way.
@@ -786,6 +858,7 @@ def write_lifecycle_graph(root: Path, seeder: DeskSeeder | None = None) -> list[
     root = root.resolve()
     changes = seed_changes(root, seeder.seed_desk(root, restore_managed=True)) if seeder is not None else []
     changes.extend(retire_stale_renamed_lifecycle_edges(root))
+    changes.extend(retire_local_lifecycle_rules(root))
     if not all(is_model_registered(_store(root), name) for name in (RELATION_MODEL, RELATION_TYPE_MODEL)):
         init_relations(_store(root), pythonpath=package_pythonpath())
     ensure_rule_model(root)

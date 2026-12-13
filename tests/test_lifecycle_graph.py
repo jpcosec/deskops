@@ -30,9 +30,15 @@ def _lifecycle_tree(root: Path) -> dict[str, bytes]:
     return {path.name: path.read_bytes() for path in sorted((root / "desk" / "lifecycle").glob("*.md"))}
 
 
-def _managed_templates() -> dict[str, bytes]:
-    """What `desk/lifecycle/` holds: the graph's six documents and the activation rules (CC32)."""
-    return {p.name: p.read_bytes() for folder in (LIFECYCLE_TEMPLATES, RULE_TEMPLATES) for p in folder.glob("*.md")}
+def _managed_templates(linked_rules: set[str] = frozenset()) -> dict[str, bytes]:
+    """What `desk/lifecycle/` holds: the graph's documents and the rules (CC32), minus the
+    activation/closeout rules a linked package store applies (no local copies then)."""
+    return {
+        p.name: p.read_bytes()
+        for folder in (LIFECYCLE_TEMPLATES, RULE_TEMPLATES)
+        for p in folder.glob("*.md")
+        if p.stem not in linked_rules
+    }
 
 
 def _task(operations: DeskopsOperations, title: str, **extra: object) -> str:
@@ -68,7 +74,7 @@ def test_write_lifecycle_graph_is_idempotent(lifecycle_desk: Path) -> None:
     from deskops.operations import DeskopsOperations
 
     assert lifecycle.write_lifecycle_graph(lifecycle_desk, seeder=DeskopsOperations(lifecycle_desk)) == []
-    assert _lifecycle_tree(lifecycle_desk) == _managed_templates()
+    assert _lifecycle_tree(lifecycle_desk) == _managed_templates(lifecycle.linked_rule_names(lifecycle_desk))
 
 
 def test_the_seeds_declare_the_effects_of_each_transition_and_one_edge_per_ritual(lifecycle_desk: Path) -> None:
