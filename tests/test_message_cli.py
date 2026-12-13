@@ -215,6 +215,64 @@ def test_message_send_list_read_ack_roundtrip(tmp_path: Path, monkeypatch, capsy
     assert acked["acknowledged_by"] == "target-repo"
 
 
+def test_message_read_returns_the_model_body_without_the_template_placeholder(tmp_path: Path) -> None:
+    """list/read extract the note through InboxNoteDoc: the template's placeholder
+    paragraph is sldb's, not part of the `body` field a reader gets back."""
+    repo_a, repo_b = _init_repos(tmp_path)
+    note, _ = _deliver(repo_a, repo_b, "Model body")
+
+    result = _cli(repo_b, "message", "read", note.stem, "--root", str(repo_b), "--format", "json")
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert json.loads(result.stdout)["body"] == "A note for repo B."
+
+
+def test_message_send_and_ack_to_a_desk_without_store(tmp_path: Path) -> None:
+    """A target with no `.sldb` still gets the note (untracked, with the warning),
+    and ack closes it there: the no-store write goes through doc_access too."""
+    sender, _unused = _init_repos(tmp_path)
+    target = tmp_path / "plain-target"
+    (target / "desk").mkdir(parents=True)
+
+    sent = _cli(
+        sender,
+        "message",
+        "send",
+        "A note for a plain desk.",
+        "--title",
+        "Plain target",
+        "--kind",
+        "suggestion",
+        "--root",
+        str(target),
+        "--format",
+        "json",
+    )
+    assert sent.returncode == 0, sent.stderr or sent.stdout
+    payload = json.loads(sent.stdout)
+    assert payload["tracked_name"] is None
+    assert payload["verified"] is False
+    assert "no .sldb store" in sent.stderr
+    note = next((target / "desk" / "inbox").glob("*.md"))
+
+    acked = _cli(
+        target,
+        "message",
+        "ack",
+        note.stem,
+        "--root",
+        str(target),
+        "--reason",
+        "Leido en un desk sin store",
+        "--format",
+        "json",
+    )
+    assert acked.returncode == 0, acked.stderr or acked.stdout
+    text = note.read_text(encoding="utf-8")
+    assert "status: closed" in text
+    assert "Leido en un desk sin store" in text
+
+
 def test_message_list_reports_empty_inbox(tmp_path: Path, monkeypatch, capsys) -> None:
     _sender_repo, target_repo, store_path = _setup_inbox_identity_env(tmp_path, monkeypatch)
     monkeypatch.chdir(target_repo)

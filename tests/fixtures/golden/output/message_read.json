@@ -2,7 +2,7 @@
   "id": "<stamp>-suggestion-golden-message-json",
   "path": "<target>/desk/inbox/<stamp>-suggestion-golden-message-json.md",
   "title": "Golden message json",
-  "body": "_Describe the incoming message with enough evidence to triage._\n\nGolden message for json.",
+  "body": "Golden message for json.",
   "kind": "suggestion",
   "sender_project": "sender-repo",
   "target_project": "target-repo",

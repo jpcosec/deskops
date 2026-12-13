@@ -8,7 +8,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import yaml
 from sldb.api import Transaction, get_store_context, registered_model, transaction
 from sldb.core.exceptions import SLDBStoreError, SLDBValidationError
 from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
@@ -120,19 +119,27 @@ class MessageCLI:
         context = self._note_store_context(args, desk_root)
         tracked_name = None
         if context is None:
-            path.write_text(rendered, encoding="utf-8")
+            doc_access.write_doc(desk_root.parent, path, InboxNoteDoc, payload)
             self._warn_no_store(desk_root, path)
         else:
             store_path, _root = context
             with transaction(store_path, args.pythonpath) as tx:
-                tx.write_file(path, rendered.encode("utf-8"))
                 try:
-                    tracked_name = self._track_note(tx, args, path, store_path)
+                    tx.create("InboxNoteDoc", path.stem, payload, path)
+                    tracked_name = path.stem
                 except Exception as exc:
+                    # The note still reaches the inbox untracked, as before: a
+                    # foreign store whose model this process cannot use must not
+                    # turn a delivered note into a reported failure.
                     print(
                         f"Warning: delivered to {path} but could not track it in that store: {exc}",
                         file=sys.stderr,
                     )
+                    tx.write_file(path, rendered.encode("utf-8"))
+                    try:
+                        tracked_name = self._track_note(tx, args, path, store_path)
+                    except Exception:
+                        tracked_name = None
         result = {
             "sender_project": sender_project,
             "target_project": target_project,
@@ -222,7 +229,7 @@ class MessageCLI:
         rendered = render_model_markdown(InboxNoteDoc, payload) + "\n"
         tracked_name = None
         if context is None:
-            note.write_text(rendered, encoding="utf-8")
+            doc_access.write_doc(desk_root.parent, note, InboxNoteDoc, payload)
             self._warn_no_store(desk_root, note)
         else:
             # The ack is an update of the tracked note, guarded, in the store's transaction;
@@ -357,45 +364,45 @@ class MessageCLI:
             )
         return matches[0] if matches else None
 
-    def _note_summary(self, path: Path) -> dict[str, str | None]:
-        frontmatter, title, _ = self._parse_note(path)
-        return {
-            "id": path.stem,
-            "path": str(path),
-            "kind": frontmatter.get("kind", ""),
-            "sender_project": frontmatter.get("sender_project", ""),
-            "target_project": frontmatter.get("target_project", ""),
-            "status": frontmatter.get("status", ""),
-            "created_at": frontmatter.get("created_at", ""),
-            "acknowledged_by": frontmatter.get("acknowledged_by"),
-            "acknowledged_at": frontmatter.get("acknowledged_at"),
-            "title": title,
-        }
-
-    def _note_detail(self, path: Path) -> dict[str, str | None]:
-        frontmatter, title, body = self._parse_note(path)
-        return {
-            "id": path.stem,
-            "path": str(path),
-            "title": title,
-            "body": body,
-            **frontmatter,
-            # A note written before ack_reason existed reads as having no reason.
-            "ack_reason": frontmatter.get("ack_reason") or "",
-        }
-
-    def _parse_note(self, path: Path) -> tuple[dict[str, str | None], str, str]:
+    def _note_payload(self, path: Path) -> tuple[dict[str, Any], str]:
+        """The note read through its model (sldb extraction), never parsed by hand."""
         text = path.read_text(encoding="utf-8")
-        frontmatter: dict[str, str | None] = {}
-        body = text
-        if text.startswith("---\n"):
-            _, rest = text.split("---\n", 1)
-            fm_block, body = rest.split("\n---\n", 1)
-            frontmatter = yaml.safe_load(fm_block) or {}
-        lines = body.strip().splitlines()
-        title = lines[0].lstrip("# ").strip() if lines and lines[0].startswith("# ") else path.stem
-        content = "\n".join(lines[1:]).strip() if lines and lines[0].startswith("# ") else body.strip()
-        return frontmatter, title, content
+        try:
+            return extract_model_data(InboxNoteDoc, text), text
+        except Exception:
+            # A note the model cannot read (written before the template, say)
+            # still lists and reads, with the raw text as its body.
+            return {}, text
+
+    def _note_summary(self, path: Path) -> dict[str, str | None]:
+        payload, _text = self._note_payload(path)
+        return {
+            "id": path.stem,
+            "path": str(path),
+            "kind": payload.get("kind") or "",
+            "sender_project": payload.get("sender_project") or "",
+            "target_project": payload.get("target_project") or "",
+            "status": payload.get("status") or "",
+            "created_at": payload.get("created_at") or "",
+            "acknowledged_by": payload.get("acknowledged_by"),
+            "acknowledged_at": payload.get("acknowledged_at"),
+            "title": payload.get("title") or path.stem,
+        }
+
+    def _note_detail(self, path: Path) -> dict[str, Any]:
+        payload, text = self._note_payload(path)
+        detail: dict[str, Any] = {
+            "id": path.stem,
+            "path": str(path),
+            "title": payload.get("title") or path.stem,
+            "body": payload.get("body") or (text.strip() if not payload else ""),
+        }
+        for key, value in payload.items():
+            if key not in {"title", "body"} and value is not None:
+                detail[key] = value
+        # A note written before ack_reason existed reads as having no reason.
+        detail["ack_reason"] = payload.get("ack_reason") or ""
+        return detail
 
     def _print(self, payload: Any, fmt: str, key: str | None = None) -> int:
         data = {key: payload} if key else payload
