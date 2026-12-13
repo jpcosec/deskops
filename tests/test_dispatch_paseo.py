@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from deskops.core.config import DispatchConfig
 from deskops.runtime import paseo
-from tests.test_dispatch import TASK, Env
+from tests.operations.test_dispatch import TASK, Env
 
 FAKE_PASEO = """#!{python}
 import json, os, sys

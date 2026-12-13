@@ -107,7 +107,7 @@ def test_closeout_verify_takes_the_bridge_file_as_tests_evidence(desk: str, requ
     if desk == "store_desk":
         from sldb.api import track_document_file
 
-        pythonpath = str(Path(__file__).resolve().parents[1])
+        pythonpath = str(Path(__file__).resolve().parents[2])
         path = root / "desk" / "tasks" / f"{task_id}.md"
         track_document_file(root / ".sldb", "TaskDoc", path, name=task_id, pythonpath=pythonpath, force=True)
 

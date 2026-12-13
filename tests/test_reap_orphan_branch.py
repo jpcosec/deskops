@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from deskops.runtime import dispatch
-from tests.test_dispatch import (  # noqa: F401, F811  env es fixture reutilizada y parametro a la vez
+from tests.operations.test_dispatch import (  # noqa: F401, F811  env es fixture reutilizada y parametro a la vez
     TASK,
     _commit_in,
     _declare_tester_job,

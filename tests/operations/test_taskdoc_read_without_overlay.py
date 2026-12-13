@@ -8,7 +8,7 @@ from deskops.core import doc_access
 from deskops.core.models import TaskDoc
 from deskops.operations import DeskopsOperations
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _taskdoc_paths() -> list[Path]:
