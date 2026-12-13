@@ -91,6 +91,10 @@ class HookRunner(Protocol):
         ...
 
 
+class GraphMissingCheckError(RuntimeError):
+    """The graph missing check could not read its input (the ops checker's error, by contract)."""
+
+
 class GraphMissingChecker(Protocol):
     """The graph missing-reference findings of a desk (implemented in ``deskops.ops``)."""
 

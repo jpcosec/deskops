@@ -1055,7 +1055,7 @@ named in the receipt. Suitable as a local pre-commit hook:
                 A("--dry-run", action="store_true", help="Run every gate but print the pushes instead of running them"),
                 ROOT_ARG,
             ),
-            handler="deskops.runtime.integrate:IntegrateCLI",
+            handler="deskops.surfaces.cli.commands.integrate:IntegrateCLI",
             mutates=True,
             epilog="""
 Examples:

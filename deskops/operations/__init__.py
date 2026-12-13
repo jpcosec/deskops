@@ -125,9 +125,14 @@ class DeskopsOperations:
         return list_tracked_files(root)
 
     def find_missing_graph_references(self, root: Path, graph_path: Path | None = None) -> list[Any]:
+        from deskops.core.effects import GraphMissingCheckError
+        from deskops.ops.graph.checks import GraphMissingCheckError as OpsGraphMissingCheckError
         from deskops.ops.graph.checks import find_missing_graph_references
 
-        return find_missing_graph_references(root, graph_path)
+        try:
+            return find_missing_graph_references(root, graph_path)
+        except OpsGraphMissingCheckError as exc:
+            raise GraphMissingCheckError(str(exc)) from exc
 
     def run_hooks(
         self, root: Path, task_id: str, transition: Any, target: str, hooks: tuple[Hook, ...]
@@ -441,6 +446,13 @@ class DeskopsOperations:
 
         return initialize_desk(
             self.root, agents=agents, executable=executable, task_count=lambda: len(self.list_tasks())
+        )
+
+    def integrate_task(self, task_id: str, dry_run: bool, phase_id: str | None = None) -> int:
+        from deskops.runtime.integrate import integrate
+
+        return integrate(
+            self.root, task_id, dry_run, phase_id=phase_id, find_missing=self.find_missing_graph_references
         )
 
     # ---------------------------------------------------------------- private helpers

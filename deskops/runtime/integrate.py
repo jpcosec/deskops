@@ -26,6 +26,7 @@ from typing import Any
 import yaml
 
 from deskops.core.config import DeskConfig, IntegrateConfig
+from deskops.core.effects import GraphMissingChecker, GraphMissingCheckError
 from deskops.core.errors import UsageError
 from deskops.core.models.task_lifecycle import CLOSEOUT_STATES
 from deskops.runtime.queue import _read_job, queue_dir, wait_reason
@@ -238,12 +239,10 @@ def _collect_paths(node: Any) -> Iterator[str]:
             yield from _collect_paths(item)
 
 
-def _missing_count(copy: Path) -> int:
-    """Failing findings of ``deskops graph missing`` (the function the command calls)."""
-    from deskops.ops.graph.checks import GraphMissingCheckError, find_missing_graph_references
-
+def _missing_count(copy: Path, find_missing: GraphMissingChecker) -> int:
+    """Failing findings of ``deskops graph missing`` (the check injected by operations; layer D5)."""
     try:
-        findings = find_missing_graph_references(copy)
+        findings = find_missing(copy)
     except GraphMissingCheckError as exc:
         raise StepFailed("graph", str(exc)) from exc
     return len([finding for finding in findings if not finding.record])
@@ -373,7 +372,13 @@ def extend_tip(root: Path, tip: str, remote: str | None = None, branch: str | No
     return head_sha
 
 
-def integrate(root: Path, task_id: str, dry_run: bool, phase_id: str | None = None) -> int:  # noqa: C901  legada
+def integrate(  # noqa: C901  legada
+    root: Path,
+    task_id: str,
+    dry_run: bool,
+    phase_id: str | None = None,
+    find_missing: GraphMissingChecker | None = None,
+) -> int:
     config = DeskConfig.load(root / "desk")
     cfg = config.integrate
     if cfg is None:
@@ -426,6 +431,7 @@ def integrate(root: Path, task_id: str, dry_run: bool, phase_id: str | None = No
                 validation=validation,
                 closing_commit=closing_commit,
                 phase_id=phase_id,
+                find_missing=find_missing,
             )
         except AlreadyIntegrated:
             result = "ya-integrado"
@@ -497,6 +503,7 @@ def _steps(  # noqa: C901  funcion legada compleja
     validation: list[str] | None = None,
     closing_commit: str | None = None,
     phase_id: str | None = None,
+    find_missing: GraphMissingChecker | None = None,
 ) -> str:
     """The gates and pushes; ``root`` is the repo holding the tip, ``log_root`` where runs/ logs go.
 
@@ -554,8 +561,14 @@ def _steps(  # noqa: C901  funcion legada compleja
     base = work / "base"
     _git(copy, "worktree", "add", "-q", "--detach", str(base), remote_ref, step="graph")
     try:
-        tip_missing = _missing_count(copy)
-        base_missing = _missing_count(base)
+        if find_missing is None:
+            raise StepFailed(
+                "graph",
+                "integrate needs a find_missing checker (ops.graph.checks, injected by "
+                "deskops.operations) to run the graph gate.",
+            )
+        tip_missing = _missing_count(copy, find_missing)
+        base_missing = _missing_count(base, find_missing)
     except StepFailed:
         raise
     except Exception as exc:  # noqa: BLE001 - a graph that cannot be read is a failed gate
@@ -694,25 +707,3 @@ def _open_pr(
             raise StepFailed("pr", f"gh pr create: {' '.join((made.stderr or made.stdout).split())}")
         url = made.stdout.strip().splitlines()[-1] if made.stdout.strip() else ""
     print(f"PR: {url}")
-
-
-class IntegrateCLI:
-    """`deskops integrate --task <id> | --task-from-env | --phase <id> [--dry-run] [--root .]`."""
-
-    def run(self, args: Any) -> int:
-        root = Path(args.root).resolve()
-        task = getattr(args, "task", None)
-        from_env = bool(getattr(args, "task_from_env", False))
-        phase = (getattr(args, "phase", None) or "").strip()
-        if sum([bool(task and str(task).strip()), from_env, bool(phase)]) > 1:
-            raise UsageError("--task, --task-from-env y --phase son excluyentes.")
-        if phase:
-            return integrate(root, "", bool(getattr(args, "dry_run", False)), phase_id=phase)
-        if from_env:
-            task = os.environ.get("DESKOPS_TASK_ID", "")
-        task = (task or "").strip()
-        if not task:
-            raise UsageError(
-                "integrate necesita --task <id>, --task-from-env con DESKOPS_TASK_ID no vacia o --phase <id>."
-            )
-        return integrate(root, task, bool(getattr(args, "dry_run", False)))
