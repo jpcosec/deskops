@@ -732,7 +732,11 @@ def test_add_task_creates_actionable_bundle(tmp_path: Path, capsys) -> None:
     assert "Operators need explicit task intent." in task_text
 
     board_text = (tmp_path / "desk" / "tasks" / "Board.md").read_text(encoding="utf-8")
-    assert "desk/tasks/task-ship-semantic-cli.md" in board_text
+    # The Board no longer lists its tasks: the list is computed from the task files.
+    assert "desk/tasks/task-ship-semantic-cli.md" not in board_text
+    from deskops.core.doc_access import board_task_refs
+
+    assert "desk/tasks/task-ship-semantic-cli.md" in board_task_refs(tmp_path)
 
 
 def test_add_task_tracks_generated_bundle_in_local_sldb_store(tmp_path: Path, capsys) -> None:
