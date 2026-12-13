@@ -7,6 +7,7 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `test(mcp)`: verificación de los comandos cliente de FastMCP (4.2.9, contra el SDK `mcp` 2.3.0 de sldb) contra `sldb mcp` con una extensión mínima de sonda (`deskops/mcp_extension.py`, dos herramientas): `fastmcp call` y `fastmcp generate-cli` funcionan contra el comando stdio/MCPConfig (el CLI generado es `call-tool <tool>`, no plano, con su `SKILL.md`); `fastmcp inspect` e `install claude-code` solo aceptan un `.py` que exporte el servidor (un MCPConfig se rechaza) y lo instalado queda sin `--transport stdio`, así que no sirve tal cual en Claude Code. Resultado y límites en `docs/mcp-fastmcp.md`; la prueba vive en `tests/test_fastmcp_client.py` y se salta sin el binario `fastmcp` o el extra `mcp`.
 ### Changed
 
 - Cada cierre (`closeout commit`, `resolved-by`, `supersede`) borra del desk los recibos (`desk/reviews/<tarea>`) de las tareas que ya se cerraron antes, en su mismo commit de cierre; git los conserva en el commit donde cada una cerró (JP, 2026-12-13). Los recibos de la tarea que se cierra entran a su commit de cierre como antes y salen en el cierre siguiente. El primer cierre en un desk con muchos recibos acumulados los borra todos de una vez: en el desk de deskops fueron 165 carpetas y unos 4,5 minutos.
