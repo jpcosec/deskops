@@ -40,7 +40,7 @@ registros de revisión), así que sin mudanza previa no se retiran. Sí se mudar
 cobertura intacta los archivos del Board calculado, `tests/test_activation_rules.py`
 (compuertas de activación como RuleDoc, a `tests/ops/`) y, en su grupo,
 
-Conteo: mantener 113, candidato 2,
+Conteo: mantener 114, candidato 1,
 implementacion 5, soporte 6.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -62,7 +62,7 @@ nuevo que lo reemplaza.
 | `tests/test_atoms_create_from_source.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_board_portable_references.py` | operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_ci_integration.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_cli.py` | core, ops, surfaces, runtime | `tests/test_message_cli.py` | soporte | mover antes los helpers que importan `tests/test_message_cli.py` |
+| `tests/test_cli.py` | core, ops, surfaces, runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_cli_contract.py` | runtime, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_cli_escape_hatches.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_cli_grammar.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
@@ -130,7 +130,6 @@ nuevo que lo reemplaza.
 | `tests/test_lifecycle_seed_drift.py` | core, operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_materialization_contract.py` | core, operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_materialization_targets_outside_package.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_message_cli.py` | surfaces | — | candidato (acceptance `test_acceptance_atoms_messages` (send/list/ack)) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
 | `tests/test_message_ecosystem_registry.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_migrate_desk_stores.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_model_contract_snapshot.py` | ops | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |

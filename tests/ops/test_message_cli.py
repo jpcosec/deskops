@@ -13,16 +13,64 @@ import sys
 from pathlib import Path
 
 import pytest
-from test_cli import _setup_inbox_identity_env
+from sldb.runtime.validation import render_model_markdown
 
+from deskops.core.models import RepositoryDoc
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _write_repo_doc(registry_dir: Path, *, repo_id: str, repo_path: str, name: str | None = None) -> None:
+    payload = {
+        "id": repo_id,
+        "name": name or repo_id,
+        "path": repo_path,
+        "status": "active",
+        "description": f"Repository for {repo_id}.",
+        "tags": [],
+    }
+    (registry_dir / f"repo-{repo_id}.md").write_text(
+        render_model_markdown(RepositoryDoc, payload) + "\n",
+        encoding="utf-8",
+    )
+
+
+def _write_desk_config(repo_root: Path, project_identity: str) -> None:
+    (repo_root / "desk").mkdir(parents=True, exist_ok=True)
+    (repo_root / "desk" / "config.json").write_text(
+        json.dumps({"project_identity": project_identity}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def _setup_inbox_identity_env(tmp_path: Path, monkeypatch) -> tuple[Path, Path, Path]:
+    """Sender/target repos with desk configs and a registry; the target gets a real store
+    registering InboxNoteDoc. Copied from tests/test_cli.py so the new suite does not import
+    from the old one (tests/arquitectura/test_suite_retirement.py)."""
+    registry_dir = tmp_path / "desk" / "registry"
+    registry_dir.mkdir(parents=True)
+    sender_repo = tmp_path / "sender-repo"
+    target_repo = tmp_path / "target-repo"
+    _write_desk_config(sender_repo, "sender-repo")
+    _write_desk_config(target_repo, "target-repo")
+    _write_repo_doc(registry_dir, repo_id="sender-repo", repo_path="sender-repo", name="Sender Repo")
+    _write_repo_doc(registry_dir, repo_id="target-repo", repo_path="target-repo", name="Target Repo")
+
+    from sldb.api import add_model, init_store
+
+    init_store(path=target_repo)
+    add_model(target_repo / ".sldb", "deskops.models:InboxNoteDoc", pythonpath=str(ROOT))
+
+    store_path = tmp_path / ".sldb"
+
+    monkeypatch.setattr("deskops.core.identity.get_store_context", lambda _arg: (store_path, tmp_path))
+    monkeypatch.setattr("deskops.surfaces.cli.commands.message.get_store_context", lambda _arg: (store_path, tmp_path))
+    return sender_repo, target_repo, store_path
+
+
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-TESTS = Path(__file__).resolve().parent
-if str(TESTS) not in sys.path:
-    sys.path.insert(0, str(TESTS))
 
 
 def _cli(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
