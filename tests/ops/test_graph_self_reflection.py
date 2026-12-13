@@ -12,7 +12,7 @@ from deskops.ops.graph.self_reflection import (
 )
 from deskops.ops.graph.view import read_graph_file as read_graph_snapshot
 
-FIXTURE_GRAPH = Path(__file__).parent / "fixtures/knowledge_graph/static_desk_source_graph.json"
+FIXTURE_GRAPH = Path(__file__).resolve().parents[1] / "fixtures/knowledge_graph/static_desk_source_graph.json"
 
 
 def test_self_reflection_report_generates_findings_and_writes_runtime_report(tmp_path: Path) -> None:

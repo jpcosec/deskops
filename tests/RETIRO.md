@@ -1,6 +1,6 @@
 # Retiro de la suite vieja — inventario
 
-Inventario de los 131 archivos `tests/test_*.py` de la suite vieja, fila por fila
+Inventario de los 120 archivos `tests/test_*.py` de la suite vieja, fila por fila
 (tarea «La suite vieja se retira a medida que cada módulo se muda a su capa»). La suite
 nueva vive en `tests/core/`, `tests/ops/`, `tests/surfaces/` (reservada, E2),
 `tests/acceptance/` y `tests/arquitectura/`; ver `tests/README.md`.
@@ -38,9 +38,12 @@ puntuales, pero `tests/test_closeout_rules.py` (soporte: lo importa
 cobertura del resto de sus cláusulas (siembra, subtipos, alertas, evidencia declarada,
 registros de revisión), así que sin mudanza previa no se retiran. Sí se mudaron con su
 cobertura intacta los archivos del Board calculado, `tests/test_activation_rules.py`
-(compuertas de activación como RuleDoc, a `tests/ops/`) y, en su grupo,
+(compuertas de activación como RuleDoc, a `tests/ops/`) y, en su grupo, los de ops de este tramo.
 
-Conteo: mantener 114, candidato 0,
+Cuarto tramo (t153): los archivos `mantener` de una sola capa se mudan intactos a la
+carpeta de su capa (consecuencia: la raíz baja de 124 a 120 con ops; ver cada commit).
+
+Conteo: mantener 110, candidato 0,
 implementacion 5, soporte 5.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -106,16 +109,12 @@ nuevo que lo reemplaza.
 | `tests/test_federated_models.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_foreign_suites.py` | operations, testing | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_frontmatter_una_fuente.py` | core, runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_gitignore_policy.py` | ops | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_global_store_isolation.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_graph_checks.py` | ops | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_cli.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_declared_edges.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_extract_docs.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_extract_edges.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_extract_sources.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_graph_missing_existing_files.py` | ops | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_graph_self_reflection.py` | ops | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_snapshot.py` | ops | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
 | `tests/test_graph_store_index_not_nodes.py` | core, ops | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_herdr_runtime.py` | runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
