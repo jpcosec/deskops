@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T05:13:11Z'
+  at: '2026-12-13T05:17:53Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -37,7 +37,6 @@ tasks:
 - desk/tasks/task-closeout-encola-un-solo-integrate-cuando-cierra-la-ultima-tarea-de-la-fase.md
 - desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
 - desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
-- desk/tasks/task-desk-update-retira-las-aristas-del-ciclo-de-vida-que-el-paquete-renombro-para-que-advance-no-tome-la.md
 # List of pill-xxx paths
 pills:
 - pill-001-task-closure-commit
@@ -107,4 +106,3 @@ _Generated from the task references above._
 - closeout encola un solo integrate cuando cierra la ultima tarea de la fase [draft] - Al cerrar una tarea que pertenece a una fase del Board: si quedan tareas abiertas en la fase no se encola nada; si era la ultima se encola un solo trabajo integrate --phase, sin duplicar uno pendiente. Una tarea sin fase encola su integrate como hoy.
 - Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
 - Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.
-- desk update retira las aristas del ciclo de vida que el paquete renombró, para que advance no tome la vieja [draft] - Que deskops desk update --apply retire del desk las aristas de ciclo de vida que el paquete ya no declara (p. ej. execution-/type-task_activates, renombradas a task_hands_to_testing), en vez de dejarlas junto a las nuevas.
