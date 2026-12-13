@@ -14,18 +14,14 @@ transición: un desk sembrado antes de estas aristas (su grafo no las declara)
 cierra igual que antes del cambio --juzgado por la condición empaquetada-- y
 el cierre avisa cómo sembrarlas (``desk update --apply --only lifecycle``).
 
-N3, W4/N10, N1 y N9 (diagnóstico del 25-11): escenarios escritos para fallar
-hoy, marcados ``xfail(strict=True)`` con el id del hallazgo. Afirman el
-comportamiento correcto (el workflow bloquea) y fallan porque hoy el cierre
-pasa: N3, la evidencia ``tests`` solo exige que el archivo exista, nadie lee
-su resultado; W4/N10, el gate de cierre solo corre si la tarea está en el
-Board; N1, una tarea sin ``task_type`` solo tiene la regla de cierre en
-``alert`` y cierra aunque ``verify`` falle; N9, un recibo ``engine: human``
-dispuesto ``accepted`` cumple la regla de activación, que no mira el motor.
-Quién quita cada marca es la tarea que arregla el hallazgo (la de compuertas
-como reglas, para N3/N1/W4/N10/N9): con ``xfail`` estricto, su ``xpass``
-rompe la suite hasta quitarla en el mismo commit. W3 no lleva marca: ya está
-arreglado y sus escenarios de arriba pasan.
+N3, W4/N10, N1 y N9 (diagnóstico del 25-11), arreglados por la tarea de
+compuertas como reglas: N3, la evidencia ``tests`` corre los ``.py`` citados y
+un resultado rojo no cuenta; W4/N10, el gate de cierre corre aunque la tarea
+no esté en el Board; N1, una tarea sin ``task_type`` tiene su regla de cierre
+``rule-closeout-implicit-code`` en ``error`` y no cierra si ``verify`` falla;
+N9, las cláusulas ``preflight``/``bundle`` de las reglas de activación exigen
+``engine != "human"``. W3 no lleva marca: ya está arreglado y sus escenarios
+de arriba pasan.
 """
 
 from __future__ import annotations
@@ -437,11 +433,10 @@ def test_w5_sembrar_solo_el_ciclo_de_vida_restaura_las_aristas_y_el_aviso_cesa(l
     assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()
 
 
-# ------------------------------------------- N3, W4/N10, N1, N9 (xfail)
+# ------------------------------------------- N3, W4/N10, N1, N9
 #
-# Cada escenario afirma que el workflow bloquea y hoy falla porque la
-# operación contraria tiene éxito: el mensaje de la aserción que falla es la
-# salida de un cierre/activación que no debió pasar.
+# Cada escenario afirma que el workflow bloquea: el mensaje de la aserción que
+# falla es la salida de un cierre/activación que no debió pasar.
 
 
 def _write_closeout_task(root: Path, task_id: str, *, task_type: str | None, routed: bool) -> None:
@@ -483,10 +478,6 @@ def _write_closeout_task(root: Path, task_id: str, *, task_type: str | None, rou
     git(root, "commit", "-q", "-m", "route task")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="N3: la evidencia tests solo exige que el archivo exista; nadie lee el resultado del tester",
-)
 def test_n3_el_cierre_con_los_tests_en_rojo_se_rechaza(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
     task_id = receipt_desk(root)
@@ -510,10 +501,6 @@ def test_n3_el_cierre_con_los_tests_en_rojo_se_rechaza(lifecycle_desk: Path) -> 
     assert git(root, "rev-parse", "HEAD") == before
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="W4/N10: el gate de cierre solo corre si la tarea está en el Board (closure.py: routed)",
-)
 def test_w4_n10_una_tarea_fuera_del_board_no_se_activa_ni_cierra_sin_compuertas(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
     # Activation: off the Board and without the accepted receipts its type
@@ -551,10 +538,6 @@ def test_w4_n10_una_tarea_fuera_del_board_no_se_activa_ni_cierra_sin_compuertas(
     assert git(root, "rev-parse", "HEAD") == before
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="N1: una tarea sin task_type solo tiene la regla de cierre en alert y cierra aunque verify falle",
-)
 def test_n1_una_tarea_sin_task_type_no_cierra_si_verify_falla(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
     task_id = "task-sin-tipo"
@@ -585,10 +568,6 @@ def test_n1_una_tarea_sin_task_type_no_cierra_si_verify_falla(lifecycle_desk: Pa
     assert git(root, "rev-parse", "HEAD") == before
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="N9: review record engine human dispuesto accepted cumple la regla de activación, que no mira el motor",
-)
 def test_n9_un_recibo_engine_human_no_cumple_la_barrera_de_revision(lifecycle_desk: Path) -> None:
     root = lifecycle_desk
     task_id = receipt_desk(root)

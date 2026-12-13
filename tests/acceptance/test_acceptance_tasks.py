@@ -15,19 +15,15 @@ URL = "https://example.com/tarea-externa"
 
 
 def _preflight_accepted(desk: Desk, task_id: str, env_extra: dict[str, str] | None = None) -> str:
-    """Recibo preflight aceptado por la vía sin modelo (record + dispose), para poder avanzar."""
+    """Recibo preflight de motor (``review preflight`` con el ``pi`` falso) dispuesto
+    aceptado, para poder avanzar: un recibo ``engine: human`` ya no cumple la regla
+    de activación (N9)."""
     result = desk.run(
         "review",
-        "record",
-        task_id,
-        "--kind",
         "preflight",
-        "--operator",
-        "Operador Aceptación",
-        "--evidence",
-        f"desk/tasks/{task_id}.md",
-        "--reason",
-        "leído el contrato; sin ambigüedad",
+        task_id,
+        "--run",
+        "acc-preflight",
         env_extra=env_extra,
     )
     review_id = next(line.split(": ", 1)[1] for line in result.stdout.splitlines() if line.startswith("review:"))

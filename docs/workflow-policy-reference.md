@@ -74,7 +74,7 @@ A task type is a model: a `TaskDoc` subclass registered in the store. `model <= 
 | `task.aggregate` | `TaskDoc` | none (its dependencies closed; `children` is not a field yet) | `commit` (no `children` clause until `TaskAggregateDoc` has a children field) |
 | `task.external` | `TaskDoc` | `preflight` | `external` (URL) |
 
-`atom|materialization` is one gate with two alternatives. `commit` means a commit reachable from `HEAD`. The closeout column is data, `deskops/data/rules/closeout-evidence.yaml` (task type -> kinds): `deskops closeout verify` reads it to choose the producers it runs and `deskops add task` reads it as the floor `--evidence` adds to; a desk subtype reads its nearest factory ancestor's entry. A desk adds its own subtypes in `desk/models/*.py`; `deskops desk update --apply` registers them.
+`atom|materialization` is one gate with two alternatives. `commit` means a commit reachable from `HEAD`. The closeout column is data, the clauses of `deskops/data/rules/rule-closeout-<type>.md` (task type -> kinds): `deskops closeout verify` reads exactly those kinds to choose the producers it runs and `deskops add task` reads them as the floor `--evidence` adds to; a desk subtype reads its nearest factory ancestor's rule. A desk adds its own subtypes in `desk/models/*.py`; `deskops desk update --apply` registers them.
 
 #### Activation rules
 

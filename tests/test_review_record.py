@@ -370,8 +370,10 @@ def test_human_preflight_and_bundle_receipts_show_engine_operator_and_no_model_r
     assert "no model available" in doc["summary"]
 
 
-def test_human_preflight_and_bundle_activate_a_task_code(desk: Path, pi_log: Path) -> None:
-    """The documented path for a desk without a model (CI scenarios, the quickstart)."""
+def test_human_preflight_and_bundle_do_not_activate_a_task_code(desk: Path, pi_log: Path) -> None:
+    """N9: a hand-recorded (``engine: human``) preflight/bundle disposed ``accepted``
+    must not satisfy the cold-review activation gate -- the rule's clauses require a
+    non-human engine, so the task stays at ``ritual-execution``."""
     root = desk
     rel = _evidence(root, "runs/review/notes.md", "read the contract\n")
     blocked = _deskops(root, "advance", "task", "task-x")
@@ -397,8 +399,10 @@ def test_human_preflight_and_bundle_activate_a_task_code(desk: Path, pi_log: Pat
         )
         assert disposed.returncode == 0, disposed.stdout + disposed.stderr
     advanced = _deskops(root, "advance", "task", "task-x")
-    assert advanced.returncode == 0, advanced.stdout + advanced.stderr
-    assert "Current node: ritual-testing" in advanced.stdout
+    assert advanced.returncode != 0, advanced.stdout + advanced.stderr
+    assert "rule-activation-task-code" in advanced.stdout + advanced.stderr
+    assert 'engine != "human"' in advanced.stdout + advanced.stderr
+    assert "Current node: ritual-execution" in advanced.stdout
     assert not pi_log.exists()
 
 

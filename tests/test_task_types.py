@@ -114,7 +114,7 @@ def _write_legacy_task(root: Path, task_id: str, task_type: str) -> Path:
 
 # ------------------------------------------------------------------ models
 def test_factory_type_declarations_match_the_normative_table() -> None:
-    """The closeout evidence of each type is data (``closeout-evidence.yaml``, CC33b c3), not a
+    """The closeout evidence of each type is its RuleDoc's clauses (CC33b c3), not a
     class attribute; ``task.aggregate`` has no children kind until a children field exists."""
     expected = {
         TaskCodeDoc: ("task.code", ("tests", "commit", "atom", "materialization")),

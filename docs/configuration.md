@@ -31,7 +31,7 @@ A *managed* file (the lifecycle graph and the factory rules) is deskops' documen
 | ReviewDoc and receipts | `deskops/models/review.py` | `desk/reviews/` (one document per receipt) | sldb pins `subject` to the reviewed document's contract hash and derives `anchor_state` (`intact`, `changed`, `lost`) when it composes the edge index |
 | RelationDoc and `attributes` | `deskops/data/lifecycle/*.md` | `desk/lifecycle/{type,execution,testing,closeout}-*.md` (managed) | `edges_holding` lists the edges whose `condition` holds; `apply_effects` writes the edge's `attributes.sets` on the task; `attributes.terminal` closes it |
 | RuleDoc of activation | `deskops/data/rules/rule-activation-<type>.md` | `desk/lifecycle/rule-activation-<type>.md` | an `on_transition` rule over `ritual-execution`; `deskops advance` evaluates it on the task |
-| RuleDoc of closeout | `deskops/data/rules/rule-closeout-<type>.md` and `closeout-evidence.yaml` | `desk/lifecycle/rule-closeout-<type>.md` | an `on_transition` rule over `ritual-closeout`; `deskops closeout commit` evaluates it over the receipts `closeout verify` wrote |
+| RuleDoc of closeout | `deskops/data/rules/rule-closeout-<type>.md` (its clauses declare the kinds) | `desk/lifecycle/rule-closeout-<type>.md` | an `on_transition` rule over `ritual-closeout`; `deskops closeout commit` evaluates it over the receipts `closeout verify` wrote |
 | Consistency | `deskops/models/task_lifecycle.py` | nothing: it is part of the `TaskDoc` model | a validator sldb runs on every write, so a task with an impossible `status`/`current_node`/`history` is refused |
 | ViewDoc | `deskops/data/views/{board,task}.md` | your own, e.g. `desk/views/<name>.md` | `sldb.api.run_view` evaluates the sections; `sldb views run`, `GET /views/<name>` |
 | Graph configuration | `deskops/graph/` (extraction of declared edges, checks, export) | the `atoms:` frontmatter of docs and the `references` of tasks | sldb composes them into the edge index that `deskops graph` and `sldb edges` read |
@@ -49,7 +49,7 @@ Notes on each row:
   transition's effect is editing the document.
 - **Activation and closeout rules.** Both are `RuleDoc`s with `subject: model <= <TypeDoc>`, so a
   rule written for a type also applies to every subtype. The evidence kinds each type closes with
-  are data too (`closeout-evidence.yaml`).
+  are data too (the `fact = "<kind>"` clauses of each closeout rule).
 - **Consistency.** Only `deskops advance` and `deskops closeout` change a task's lifecycle fields.
 - **ViewDoc.** The `board` and `task` views ship in the package store and reach a desk through its
   link. A view of your own is a `ViewDoc` tracked in the desk's store.
@@ -206,7 +206,7 @@ answers `GET /views/runbooks`. `deskops view` has fixed subcommands (`board`, `t
 | X | File in the desk |
 |---|---|
 | when a task of type T may start | `desk/lifecycle/rule-activation-<T>.md` |
-| what a task of type T needs to close | `desk/lifecycle/rule-closeout-<T>.md` (kinds: `deskops/data/rules/closeout-evidence.yaml`) |
+| what a task of type T needs to close | `desk/lifecycle/rule-closeout-<T>.md` (kinds: the `fact = "<kind>"` clauses of that rule) |
 | what each transition does to the task | `desk/lifecycle/<node>-<verb>.md`, `attributes` |
 | which task types exist | `deskops/models/task_types.py` and `desk/models/*.py` |
 | what a receipt is | `deskops/models/review.py`; the receipts are in `desk/reviews/` |

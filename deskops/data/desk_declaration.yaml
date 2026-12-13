@@ -28,9 +28,11 @@
 # (CC33b) is the same kind of managed RuleDoc, declared from `rules/` (seeded to
 # `desk/lifecycle/rule-closeout-<type>.md` under the same condition): `on_transition` over
 # `ritual-closeout`, it requires
-# the evidence receipts `deskops closeout verify` writes (kinds in `rules/closeout-evidence.yaml`),
-# accepted and intact, and `deskops closeout commit` evaluates it; the two
-# `rule-closeout-alert-*.md` are `on_write` alerts over the task's own fields. The `include` rules say
+# the evidence receipts `deskops closeout verify` writes (the kinds each rule asks for are
+# exactly what verify checks), accepted and intact, and `deskops closeout commit` evaluates
+# it; the two `rule-closeout-alert-*.md` are `on_write` alerts over the task's own fields,
+# and `rule-closeout-implicit-code.md` is the `error` gate of a task without a type. The
+# `include` rules say
 # which desk documents `deskops desk update --apply` tracks under which model
 # (`sldb.api.stores.apply_declaration.apply_includes`): the lifecycle documents, the rules,
 # the three lifecycle rituals by their ids (`RitualDoc:ritual-<x>`, what the graph's edges
@@ -236,6 +238,9 @@ seeds:
 - path: desk/lifecycle/rule-closeout-task-external.md
   mode: managed
   file: rules/rule-closeout-task-external.md
+- path: desk/lifecycle/rule-closeout-implicit-code.md
+  mode: managed
+  file: rules/rule-closeout-implicit-code.md
 - path: desk/lifecycle/rule-closeout-alert-implicit-code.md
   mode: managed
   file: rules/rule-closeout-alert-implicit-code.md

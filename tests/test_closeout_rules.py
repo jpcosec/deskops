@@ -4,8 +4,8 @@
 ``desk/lifecycle/`` by ``deskops desk update --apply``) are ``on_transition`` rules read at
 ``ritual-closeout`` that ask for the evidence receipts ``deskops closeout verify`` writes
 (CC33a), accepted and with an intact anchor on the task's contract. ``closeout commit`` writes
-no receipt: it evaluates the rule (b2). ``closeout-evidence.yaml`` is the table the producers
-read (c3); this file checks the rules against it, the edge the rule blocks (G_CONSUMER), the
+no receipt: it evaluates the rule (b2). The producers read exactly the kinds the rules ask
+for (c3); this file checks that agreement, the edge the rule blocks (G_CONSUMER), the
 exempt link receipt (b3), the added kinds that only alert (c5) and the two ``on_write`` alerts.
 """
 
@@ -20,7 +20,7 @@ import yaml
 from closeout_desk import RECEIPT_ATOM, evidence_receipts, git, receipt_desk, run_cli
 
 from deskops.core import lifecycle
-from deskops.core.models.task_types import TASK_TYPE_MODELS, closeout_evidence_table
+from deskops.core.models.task_types import TASK_TYPE_MODELS, closeout_evidence_kinds
 from deskops.core.paths import data_path, package_pythonpath
 from deskops.operations import DeskopsOperations
 
@@ -57,17 +57,21 @@ def test_each_type_has_one_closeout_rule_on_the_closeout_node() -> None:
         assert name in rule["message"]
 
 
-def test_the_rules_ask_for_exactly_the_kinds_of_the_table() -> None:
+def test_the_rules_ask_for_exactly_the_kinds_verify_checks() -> None:
     """Per type, the clauses of every closeout rule whose family holds it (refactor inherits
-    task.code's) are the table's kinds; atom|materialization is one ``or`` of two ``any``."""
+    task.code's), plus the implicit-code rule for a typeless task, are exactly the kinds
+    ``closeout_evidence_kinds`` derives for the producers; atom|materialization is one
+    ``or`` of two ``any``."""
+    from deskops.core.models import TaskDoc
+
     rules = _closeout_rules()
-    table = closeout_evidence_table()
-    assert set(table) == set(TASK_TYPE_MODELS)
-    for name, model in TASK_TYPE_MODELS.items():
+    rules["rule-closeout-implicit-code"] = _rule(RULES / "rule-closeout-implicit-code.md")
+    for name, model in [*TASK_TYPE_MODELS.items(), ("typeless", TaskDoc)]:
         conditions = [
             rule["condition"]
-            for rule in rules.values()
-            if any(cls.__name__ == rule["subject"].removeprefix("model <= ") for cls in model.__mro__)
+            for rule_name, rule in rules.items()
+            if (model is TaskDoc or rule_name != "rule-closeout-implicit-code")
+            and any(cls.__name__ == rule["subject"].removeprefix("model <= ") for cls in model.__mro__)
         ]
         kinds: list[str] = []
         for condition in conditions:
@@ -77,7 +81,7 @@ def test_the_rules_ask_for_exactly_the_kinds_of_the_table() -> None:
             if 'fact = "atom"' in condition:
                 # atom|materialization is one parenthesized `or` of the two receipts.
                 assert re.search(LINK_CLAUSE, condition), condition
-        assert sorted(kinds) == sorted(table[name]), name
+        assert sorted(kinds) == sorted(closeout_evidence_kinds(model) or ()), name
 
 
 def test_the_edge_condition_no_longer_reads_a_fact() -> None:

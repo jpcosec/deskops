@@ -1,6 +1,6 @@
 """Closeout evidence is the task type's, and closeout checks exactly that (CC33b).
 
-The kinds come from the type (``closeout-evidence.yaml``); ``closeout_evidence`` only adds
+The kinds come from the type's closeout RuleDoc; ``closeout_evidence`` only adds
 kinds, and an added kind only alerts when it fails (DA5). ``closeout verify`` writes the
 evidence receipts and ``closeout commit`` evaluates the type's closeout rule on them. Four
 classes of task (code, docs, spec/design, external), the task without a type gated as code,
@@ -396,7 +396,7 @@ def test_commit_and_verify_share_the_run_evidence_helper(tmp_path: Path) -> None
 
     (tmp_path / "board.txt").write_text("b\n", encoding="utf-8")
     assert ClosureService.missing_run_evidence(tmp_path) == ["task.txt", "git-status.txt", "result-summary.md"]
-    source = (Path(__file__).resolve().parents[1] / "deskops" / "services" / "closure.py").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "deskops" / "core" / "closure.py").read_text(encoding="utf-8")
     assert source.count("self.missing_run_evidence(resolved_run_dir)") == 2
 
 

@@ -3,7 +3,8 @@
 Every way of closing a task ends here: ``deskops closeout commit`` (run-linked
 and manual routes), ``deskops closeout supersede`` and ``deskops closeout retire``.
 The service owns the whole closure, and
-``verify_task_closeout`` with it: closeout gates for a board-routed task, Board
+``verify_task_closeout`` with it: closeout gates (run whether or not the task is
+routed on the Board, W4/N10), Board
 update, store untracking, bundle removal, exactly one closing commit carrying
 the route's trailers, and the append-only index entry.
 
@@ -1213,7 +1214,10 @@ class ClosureService:
         board_before = board_path.read_text(encoding="utf-8") if board_path.exists() else None
         routed = self._board_routes(board_path, task_id, task_path) if board_before is not None else False
 
-        if run_gates and task_path.exists() and routed:
+        # W4/N10: the gate is not board-routing's to skip -- it runs for every tracked
+        # task (and, as before, for a routed one, whose untracked state the gate names).
+        # Only a task no store tracks and no board routes keeps the pre-gate path.
+        if run_gates and task_path.exists() and (routed or self._ops.task_document(task_path) is not None):
             gate_outcome = self._gate_outcome(task_id)
             if gate_outcome is not None:
                 return gate_outcome
@@ -1493,7 +1497,7 @@ class ClosureService:
         self._gate_notes = []
         blocked = f"Closeout gate blocked {task_id}; the closing commit was not made."
         try:
-            report = self.verify_task_closeout(task_id)
+            report = self.verify_task_closeout(task_id, execute_tests=True)
         except Exception as exc:  # noqa: BLE001 - a gate that cannot run blocks closure
             return ClosureOutcome(1, [blocked, f"- {exc}"])
         notes = [f"Closeout gate: {report.get('summary', '')}"]
@@ -1505,6 +1509,16 @@ class ClosureService:
         except Exception as exc:  # noqa: BLE001 - a rule that cannot run blocks closure
             return ClosureOutcome(1, [blocked, *notes, f"- {exc}"])
         errors = [finding for finding in findings if finding.get("level") == "error"]
+        # A cited Python test that fails now blocks even under an accepted receipt
+        # written when it passed (N3): the receipt anchors the task, not the test file.
+        tests_gate = (report.get("gates") or {}).get("tests") or {}
+        failed_tests = [
+            str(f.get("message") or f.get("code"))
+            for f in tests_gate.get("findings") or []
+            if f.get("code") == "tests_failed"
+        ]
+        if failed_tests:
+            return ClosureOutcome(1, [blocked, *notes, *(f"- {message}" for message in failed_tests)])
         if not errors:
             return None
         lines = [blocked, *notes, *(f"- {lifecycle.finding_line(finding)}" for finding in errors)]
@@ -1711,6 +1725,7 @@ class ClosureService:
         write_receipts: bool = False,
         task_path: Path | None = None,
         run_dir: str | Path | None = None,
+        execute_tests: bool = False,
     ) -> dict[str, Any]:
         """Run the closeout fact producers and return the gate envelope.
 
@@ -1721,6 +1736,10 @@ class ClosureService:
         then read once per pass instead of resolving the selector and its payload again.
         With ``run_dir`` (``closeout verify --run-dir``), each ``REQUIRED_EVIDENCE`` file
         missing from it is a blocking finding with the text ``closeout commit`` refuses with.
+        Cited Python tests are actually run (N3) when the caller writes receipts
+        (``closeout verify``) or asks with ``execute_tests`` (the closing gate): a file
+        pytest reports failures for stops counting as tests evidence. Read-only views
+        keep the existence-only check and never spawn the test run.
         """
         task_path = (
             Path(task_path).resolve()
@@ -1785,18 +1804,30 @@ class ClosureService:
 
         if "tests" in declared:
             tests = reference_evidence["tests"]
+            failed_findings: list[dict[str, str]] = []
+            if tests and "tests" in type_facts and (write_receipts or execute_tests):
+                failed_refs, failed_findings = self._failed_test_evidence(tests)
+                if failed_refs:
+                    tests = [ref for ref in tests if ref not in failed_refs]
             add_gate(
                 "tests",
                 CloseoutGateReport(
-                    ok=bool(tests),
+                    ok=bool(tests) and not failed_findings,
                     evidence=tests,
-                    findings=[]
-                    if tests
-                    else [
-                        {"code": "missing_tests_evidence", "message": "No resolvable test evidence reference found."}
-                    ],
+                    findings=failed_findings
+                    if failed_findings
+                    else (
+                        []
+                        if tests
+                        else [
+                            {
+                                "code": "missing_tests_evidence",
+                                "message": "No resolvable test evidence reference found.",
+                            }
+                        ]
+                    ),
                 ),
-                "tests" if tests else None,
+                "tests" if tests and not failed_findings else None,
             )
         if "atom" in declared or "materialization" in declared:
             link_gate = self._closeout_link_gate(payload, changed_files, reference_evidence)
@@ -2164,7 +2195,7 @@ class ClosureService:
     def _declared_closeout_evidence(self, payload: dict[str, Any]) -> tuple[list[str], list[str], bool]:
         """``(type kinds, kinds the task adds, implicit)`` of the evidence the task closes with.
 
-        The type's kinds come from ``deskops/data/rules/closeout-evidence.yaml`` through the
+        The type's kinds come from its packaged closeout RuleDoc through the
         task's registered model (a desk subtype reads its nearest factory ancestor's); the
         task's own ``closeout_evidence`` only adds kinds, never removes one (DA5). A task whose
         type resolves to no factory type is gated as code; ``implicit`` says it has no
@@ -2190,6 +2221,48 @@ class ClosureService:
             points_to_routed_follow_up=self._reference_points_to_routed_follow_up,
             points_to_commit=lambda reference: qualified.points_to_commit(reference, local),
         )
+
+    def _failed_test_evidence(self, tests: list[str]) -> tuple[set[str], list[dict[str, str]]]:
+        """``(refs whose cited Python test ran red, findings)`` for the tests gate (N3).
+
+        Each cited ``.py`` test file is run once with pytest through the injected
+        process runner. Only a real failure verdict (exit 1) removes the reference:
+        exit 0 passes, and an inconclusive run keeps the existence evidence (no
+        runner, a timeout, a collection error or no tests collected, or a
+        candidate that is not a Python file in this repository) -- the diagnostic
+        behind N3 is that nobody read the tester's result, not that every cited
+        file must be runnable by this verifier."""
+        if self._runner is None:
+            return set(), []
+        gates = self._ops.closeout_gates
+        verdicts: dict[str, ProcessResult] = {}
+        failed_refs: set[str] = set()
+        findings: list[dict[str, str]] = []
+        for reference in tests:
+            for candidate in gates._test_path_candidates(reference):
+                relative = self._normalize_repo_relative_path(candidate)
+                if relative is None or not relative.endswith(".py"):
+                    continue
+                result = verdicts.get(relative)
+                if result is None:
+                    result = self._runner.run(
+                        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--no-header", relative],
+                        cwd=self.root,
+                        stdin_devnull=True,
+                        timeout=300,
+                    )
+                    verdicts[relative] = result
+                if result.returncode == 1 and reference not in failed_refs:
+                    failed_refs.add(reference)
+                    tail = " ".join((result.stdout + result.stderr).split())[-600:]
+                    findings.append(
+                        {
+                            "code": "tests_failed",
+                            "message": f"Cited test run failed: {reference} ({relative})"
+                            + (f": {tail}" if tail else ""),
+                        }
+                    )
+        return failed_refs, findings
 
     def _closeout_link_gate(  # noqa: C901  funcion legada compleja
         self,

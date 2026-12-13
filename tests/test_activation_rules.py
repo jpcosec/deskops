@@ -36,7 +36,9 @@ FACTORY_RULES = {
     "task.aggregate": "rule-activation-task-aggregate",
     "task.external": "rule-activation-task-external",
 }
-PREFLIGHT_CLAUSE = 'any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "preflight")'
+PREFLIGHT_CLAUSE = (
+    'any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "preflight" and engine != "human")'
+)
 
 
 def _run(argv: list[str]) -> tuple[int, str]:
@@ -122,7 +124,7 @@ def test_g_consumer_activation_gate_in_three_steps(lifecycle_desk: Path) -> None
     assert code == 1
     assert "Current node: ritual-execution" in out
     assert "rules/rule-activation-task-code" in out
-    assert 'any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "preflight")' in out
+    assert PREFLIGHT_CLAUSE in out
     assert "Una tarea task.code se activa" in out
     from deskops.core import lifecycle
 

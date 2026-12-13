@@ -71,7 +71,9 @@ def accept_receipts(
                 "kind": kind,
                 "subject": f"doc:{model}:{task_id}",
                 "subject_ref": "",
-                "engine": "human",
+                # A model-side receipt: the activation rules' preflight/bundle clauses
+                # require a non-human engine (N9); the helper simulates the engine.
+                "engine": "test-engine",
                 "actor": actor,
                 "run_dir": "",
                 "input_sha256": "",
