@@ -14,7 +14,7 @@
 #   is `deskops.services.review.SYSTEM`, injected while the declaration is built.
 #
 # A desk's own files are `if_missing` seeds: a desk that already has the file keeps its own.
-# The task lifecycle graph (CC31, GO09) is `managed`: the three RelationTypeDoc and the three
+# The task lifecycle graph (CC31, GO09) is `managed`: the RelationTypeDoc and the
 # RelationDoc under `desk/lifecycle/` are deskops' documents, written from `lifecycle/` and
 # rewritten whenever a desk's copy differs (`deskops desk update --apply` reports it). Each
 # RelationDoc carries the transition's effects in `attributes`: `sets` (the fields written on
@@ -156,6 +156,42 @@ seeds:
 - path: desk/lifecycle/closeout-task_completes.md
   mode: managed
   file: lifecycle/closeout-task_completes.md
+- path: desk/lifecycle/type-superseded.md
+  mode: managed
+  file: lifecycle/type-superseded.md
+- path: desk/lifecycle/type-resolved-by.md
+  mode: managed
+  file: lifecycle/type-resolved-by.md
+- path: desk/lifecycle/type-legacy-resolved.md
+  mode: managed
+  file: lifecycle/type-legacy-resolved.md
+- path: desk/lifecycle/execution-superseded.md
+  mode: managed
+  file: lifecycle/execution-superseded.md
+- path: desk/lifecycle/execution-resolved-by.md
+  mode: managed
+  file: lifecycle/execution-resolved-by.md
+- path: desk/lifecycle/execution-legacy-resolved.md
+  mode: managed
+  file: lifecycle/execution-legacy-resolved.md
+- path: desk/lifecycle/testing-superseded.md
+  mode: managed
+  file: lifecycle/testing-superseded.md
+- path: desk/lifecycle/testing-resolved-by.md
+  mode: managed
+  file: lifecycle/testing-resolved-by.md
+- path: desk/lifecycle/testing-legacy-resolved.md
+  mode: managed
+  file: lifecycle/testing-legacy-resolved.md
+- path: desk/lifecycle/closeout-superseded.md
+  mode: managed
+  file: lifecycle/closeout-superseded.md
+- path: desk/lifecycle/closeout-resolved-by.md
+  mode: managed
+  file: lifecycle/closeout-resolved-by.md
+- path: desk/lifecycle/closeout-legacy-resolved.md
+  mode: managed
+  file: lifecycle/closeout-legacy-resolved.md
 - path: desk/lifecycle/rule-activation-task-code.md
   mode: managed
   file: rules/rule-activation-task-code.md
@@ -226,6 +262,15 @@ include:
   - desk/lifecycle/testing-task_hands_to_closeout.md
   - desk/lifecycle/testing-task_returns_to_execution.md
   - desk/lifecycle/closeout-task_completes.md
+  - desk/lifecycle/execution-superseded.md
+  - desk/lifecycle/execution-resolved-by.md
+  - desk/lifecycle/execution-legacy-resolved.md
+  - desk/lifecycle/testing-superseded.md
+  - desk/lifecycle/testing-resolved-by.md
+  - desk/lifecycle/testing-legacy-resolved.md
+  - desk/lifecycle/closeout-superseded.md
+  - desk/lifecycle/closeout-resolved-by.md
+  - desk/lifecycle/closeout-legacy-resolved.md
 - model: RuleDoc
   glob: desk/lifecycle/rule-activation-*.md
 - model: RuleDoc

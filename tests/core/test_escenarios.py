@@ -1,9 +1,15 @@
-"""Escenarios del núcleo (W3/N6): el cierre se evalúa desde el nodo real de la tarea.
+"""Escenarios del núcleo (W3/N6, W5/N8): el cierre se evalúa desde el nodo real.
 
 W3: ``closeout commit`` evalúa la arista ``task_completes`` completa (nodo y
 condición) desde el ``current_node`` real; una tarea en ejecución (o en testing)
 no cierra: primero debe tomar ``task_hands_to_closeout``. N6: los prompts
 generados del tester y del coordinador ordenan tomar esa arista.
+
+W5/N8: los cierres alternativos (``supersede``, ``resolved-by``, ``retire``)
+toman su arista manual declarada (``superseded``, ``resolved-by``,
+``legacy-resolved``) desde el nodo real, como ``task_completes``: si la
+condición de la arista del desk no se cumple, no cierran aunque la evidencia
+de la ruta sea válida, y ningún cierre escribe ``status`` directo.
 """
 
 from __future__ import annotations
@@ -95,6 +101,162 @@ def test_w3_tras_tomar_task_hands_to_closeout_la_tarea_si_cierra(lifecycle_desk:
 
     assert code == 0, out
     assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()
+
+
+def _tamper_edge_condition(root: Path, aliased: str, condition: str) -> None:
+    """Rewrite one lifecycle edge's condition in the desk's graph, through sldb."""
+    import contextlib
+    import io
+
+    from sldb.cli import main as sldb_main
+
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        code = sldb_main(
+            ["fields", "update", f"docs/RelationDoc/{aliased}/condition", condition, "--store", str(root / ".sldb")]
+        )
+    assert not code, aliased
+
+
+def test_w5_supersede_no_cierra_si_la_condicion_de_su_arista_no_se_cumple(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    task_id = _desk(root)
+    _route(root, task_id)
+    _tamper_edge_condition(root, "execution-superseded", 'status = "never"')
+    before = _git(root, "rev-parse", "HEAD")
+
+    code, out = _run(
+        [
+            "closeout",
+            "supersede",
+            "--task",
+            task_id,
+            "--reason",
+            "el tema ya no existe",
+            "--ref",
+            before,
+            "--root",
+            str(root),
+        ]
+    )
+
+    assert code == 1, out
+    assert "superseded" in out and 'status = "never"' in out
+    assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
+    assert _git(root, "rev-parse", "HEAD") == before
+
+
+def test_w5_supersede_toma_la_arista_desde_testing_y_advance_no_la_toma(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    task_id = _desk(root)
+    _route(root, task_id)
+    accept_receipts(root, task_id)
+
+    # La arista superseded es manual: advance toma task_activates, no el cierre.
+    code, out = _run(["advance", "task", task_id, "--root", str(root)])
+    assert code == 0, out
+    task_text = (root / "desk" / "tasks" / f"{task_id}.md").read_text(encoding="utf-8")
+    assert "current_node: ritual-testing" in task_text and "status: active" in task_text
+
+    code, out = _run(
+        [
+            "closeout",
+            "supersede",
+            "--task",
+            task_id,
+            "--reason",
+            "el tema ya no existe",
+            "--ref",
+            _git(root, "rev-parse", "HEAD"),
+            "--root",
+            str(root),
+        ]
+    )
+
+    assert code == 0, out
+    assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()
+    assert _git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "superseded"
+
+
+def test_w5_resolved_by_no_cierra_si_la_condicion_de_su_arista_no_se_cumple(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    task_id = _desk(root)
+    _route(root, task_id)
+    _tamper_edge_condition(root, "execution-resolved-by", 'status = "never"')
+    before = _git(root, "rev-parse", "HEAD")
+
+    code, out = _run(
+        [
+            "closeout",
+            "resolved-by",
+            "--task",
+            task_id,
+            "--reason",
+            "entró por PR",
+            "--ref",
+            before,
+            "--test",
+            "tests/test_feature.py",
+            "--root",
+            str(root),
+        ]
+    )
+
+    assert code == 1, out
+    assert "resolved-by" in out and 'status = "never"' in out
+    assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
+    assert _git(root, "rev-parse", "HEAD") == before
+
+
+def _legacy_task(root: Path, task_id: str) -> None:
+    """Leave the task as a pre-lifecycle resolved one: resolved, outside the lifecycle."""
+    path = root / "desk" / "tasks" / f"{task_id}.md"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text(
+        "\n".join(
+            "status: resolved"
+            if line.startswith("status:")
+            else "current_node: ''"
+            if line.startswith("current_node:")
+            else line
+            for line in lines
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def test_w5_retire_toma_la_arista_legacy_resolved(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    task_id = _desk(root)
+    _route(root, task_id)
+    _legacy_task(root, task_id)
+    ref = _git(root, "rev-parse", "HEAD")
+
+    code, out = _run(
+        ["closeout", "retire", "--task", task_id, "--reason", "ya resuelta", "--ref", ref, "--root", str(root)]
+    )
+
+    assert code == 0, out
+    assert not (root / "desk" / "tasks" / f"{task_id}.md").exists()
+    assert _git(root, "log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)") == "legacy-resolved"
+
+
+def test_w5_retire_no_cierra_si_la_condicion_de_su_arista_no_se_cumple(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    task_id = _desk(root)
+    _route(root, task_id)
+    _legacy_task(root, task_id)
+    _tamper_edge_condition(root, "execution-legacy-resolved", 'status = "never"')
+    before = _git(root, "rev-parse", "HEAD")
+
+    code, out = _run(
+        ["closeout", "retire", "--task", task_id, "--reason", "ya resuelta", "--ref", before, "--root", str(root)]
+    )
+
+    assert code == 1, out
+    assert "legacy-resolved" in out and 'status = "never"' in out
+    assert (root / "desk" / "tasks" / f"{task_id}.md").exists()
+    assert _git(root, "rev-parse", "HEAD") == before
 
 
 def test_n6_los_prompts_del_tester_y_del_coordinador_piden_task_hands_to_closeout() -> None:

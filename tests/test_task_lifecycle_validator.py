@@ -52,7 +52,13 @@ def test_the_table_is_read_from_the_package_relation_docs() -> None:
         "task_hands_to_closeout": ("ritual-closeout", "ready_for_testing"),
         "task_returns_to_execution": ("ritual-execution", "active"),
         "task_completes": ("complete", "closed"),
+        # The alternative closes: manual terminal edges whose record is the history item.
+        "superseded": ("complete", "superseded"),
+        "resolved-by": ("complete", "resolved"),
+        "legacy-resolved": ("complete", ""),
     }
+    assert table.edges["legacy-resolved"].condition.startswith('status = "resolved"')
+    assert table.edges["superseded"].condition == table.edges["resolved-by"].condition == ""
     assert ENTRY_STATUSES == {"draft"}
     assert DRAWER_STATUSES == {"deferred", "candidate"}
     assert {s: h for s, (h, _) in CLOSEOUT_STATES.items()} == {
@@ -156,7 +162,9 @@ def test_closeout_status_needs_its_own_record() -> None:
     _rejects(
         TaskCodeDoc,
         {**BASE, "status": "resolved", "current_node": "ritual-execution", "history": ["superseded"]},
-        "history: last item 'superseded' is neither",
+        # `superseded` is a declared edge now: the state must follow it (complete/superseded).
+        "current_node: 'ritual-execution' does not follow history 'superseded'; expected 'complete'",
+        "status: 'resolved' does not follow history 'superseded'; expected 'superseded'",
     )
     _rejects(
         TaskCodeDoc,

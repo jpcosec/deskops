@@ -421,10 +421,14 @@ def test_the_return_edge_is_seeded_manual_and_the_normal_advance_never_takes_it(
     assert doc_exists(lifecycle_desk / ".sldb", f"RelationDoc/{BACK_EDGE}")
     assert doc_exists(lifecycle_desk / ".sldb", "RelationTypeDoc/type-task_returns_to_execution")
     back = lifecycle.transitions_from(lifecycle_desk, "ritual-testing", manual=True)
-    assert [(t.relation_type, t.target, t.condition, t.terminal, t.manual) for t in back] == [
+    # The return edge is the only non-terminal manual edge; the alternative closes are
+    # manual terminal edges of the same node, taken only by their closeout route.
+    returns = [t for t in back if not t.terminal]
+    assert [(t.relation_type, t.target, t.condition, t.terminal, t.manual) for t in returns] == [
         ("task_returns_to_execution", "ritual-execution", "", False, True)
     ]
-    assert back[0].sets == {"status": "active"}
+    assert returns[0].sets == {"status": "active"}
+    assert {t.relation_type for t in back if t.terminal} == {"superseded", "resolved-by", "legacy-resolved"}
     assert [t.relation_type for t in lifecycle.transitions_from(lifecycle_desk, "ritual-testing")] == [
         "task_hands_to_closeout"
     ]
