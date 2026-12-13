@@ -42,6 +42,7 @@ from deskops.core.models.task_types import (
     closeout_evidence_kinds,
     declared_evidence_list,
 )
+from deskops.core.operations_context import OperationsContext
 from deskops.core.references import alert_dangling, dangling_referrers, rewrite_referrers
 
 #: Statuses ``closeout retire`` also removes when the history is empty: the pre-CC31 tasks left
@@ -50,7 +51,6 @@ _RETIRABLE_WITHOUT_HISTORY = frozenset({"superseded"}) | DRAWER_STATUSES
 
 if TYPE_CHECKING:
     from deskops.core.closeout_gates import CloseoutGraph, RepositoryReferences
-    from deskops.operations import DeskopsOperations
 
 
 #: Engine of the ``evidence`` receipts ``deskops closeout verify`` writes (CC33a).
@@ -268,7 +268,7 @@ class ClosureService:
             resolved = (self.root / resolved).resolve()
         return resolved
 
-    def __init__(self, root: Path, operations: DeskopsOperations) -> None:
+    def __init__(self, root: Path, operations: OperationsContext) -> None:
         self._ops = operations
         self.root = operations.root
         self.desk_root = operations.desk_root

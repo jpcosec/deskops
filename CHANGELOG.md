@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `refactor(layers)`: E1 cuarto paquete — la fachada se mueve a `deskops/operations/` (misma ruta de import `deskops.operations`, sin shim: el paquete la conserva) y se aplica D1(a): los servicios de core `atoms`, `tasks` y `closure` reciben el protocolo `OperationsContext` de `deskops/core/operations_context.py` en vez de importar `DeskopsOperations` (solo tipos; la fachada lo implementa estructuralmente). Quedan para el cierre de contratos: D2 (siembra vía protocolo), D4 (`prompt_factory` en dispatch), D5 (orquestación de integrate), R1 (subprocess de core vía adaptadores de runtime) y R6 (queue sin imports de surfaces). Sin cambio de comportamiento.
+
 - `refactor(layers)`: arreglos sobre core/runtime/ops — las semillas de lifecycle se resuelven desde la constante de paquete `DESK_DATA_PATH` de `deskops/core/paths.py` (no desde la carpeta del módulo movido; `deskops/core/models/task_lifecycle.py` y el test que leía `deskops/core/data/...`) y los tests se actualizan a las rutas nuevas (`deskops.core.*`, `deskops.runtime.*`, `deskops.ops.*`, incluidos monkeypatch e importaciones simuladas), sin tocar las refs `deskops.models:<Nombre>` ya registradas en desks. Sin cambio de comportamiento.
 
 - `refactor(layers)`: E1 tercer paquete — los módulos de operación se mueven a `deskops/ops/` (bootstrap, desk_seed, desk_inspection, doctor_findings, foreign_files, absolute_paths, tag_migration, targeted_tests, graph/* y migrations/*), con shim solo en `deskops.bootstrap` (ruta que importan scion y UIs/graph_ui). Sin cambio de comportamiento; el subprocess de bootstrap/doctor_findings/targeted_tests pasa al adaptador de runtime en el cierre de contratos.

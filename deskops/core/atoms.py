@@ -13,7 +13,7 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from urllib.parse import urlparse
 
 from deskops.core import doc_access
@@ -21,10 +21,8 @@ from deskops.core.atom_tags import axis_folder, axis_values, folder_axis_value, 
 from deskops.core.doc_access import DocumentRecord
 from deskops.core.models import AtomDoc, PillDoc
 from deskops.core.models.validation import check_document, validated
+from deskops.core.operations_context import OperationsContext
 from deskops.core.references import referrers_of, rewrite_referrers
-
-if TYPE_CHECKING:
-    from deskops.operations import DeskopsOperations
 
 
 @dataclass(slots=True)
@@ -198,7 +196,7 @@ def _atom_stems(root: Path, atoms_dir: Path) -> frozenset[str]:
 
 
 class AtomsService:
-    def __init__(self, root: Path, operations: DeskopsOperations) -> None:
+    def __init__(self, root: Path, operations: OperationsContext) -> None:
         self._ops = operations
         self.root = operations.root
         self.desk_root = operations.desk_root

@@ -11,7 +11,7 @@ from __future__ import annotations
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from deskops.core import doc_access, lifecycle
 from deskops.core.lifecycle import TransitionResult
@@ -19,12 +19,10 @@ from deskops.core.lifecycle_hooks import run_hooks
 from deskops.core.models import BoardDoc, PillDoc, TaskDoc
 from deskops.core.models.task_types import TASK_TYPE_MODELS, canonical_task_type_name
 from deskops.core.models.validation import validated
+from deskops.core.operations_context import OperationsContext
 from deskops.core.specs import compile_task_spec
 from deskops.core.task_view import Task, host_of, host_values
 from deskops.core.workflow.next_actions import render_workflow_mermaid
-
-if TYPE_CHECKING:
-    from deskops.operations import DeskopsOperations
 
 
 def _matches_host(tags: Any, host: str | None) -> bool:
@@ -81,7 +79,7 @@ def registered_task_types(root: Path) -> dict[str, type[Any]]:
 
 
 class TasksService:
-    def __init__(self, root: Path, operations: DeskopsOperations) -> None:
+    def __init__(self, root: Path, operations: OperationsContext) -> None:
         self._ops = operations
         self.root = operations.root
         self.desk_root = operations.desk_root
