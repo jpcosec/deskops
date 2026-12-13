@@ -1,3 +1,5 @@
+"""What each desk folder is for, as data: printed by ``deskops about``, named by the FAQ and read by ``doctor``."""
+
 from __future__ import annotations
 
 from pathlib import Path

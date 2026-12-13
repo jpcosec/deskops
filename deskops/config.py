@@ -1,3 +1,5 @@
+"""The desk's ``desk/config.json`` model: machine-local settings, sandbox, queue and version expectations."""
+
 from __future__ import annotations
 
 import copy

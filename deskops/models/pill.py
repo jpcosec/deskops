@@ -1,3 +1,5 @@
+"""``PillDoc``: a reusable atomic truth (guardrail/context) bound to tasks by when/where/how_not."""
+
 from pydantic import Field, field_validator
 
 from .base import OperationalArtifactDoc

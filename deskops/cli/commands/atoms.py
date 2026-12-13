@@ -1,3 +1,5 @@
+"""``deskops atoms`` handler: list and show atoms, check citations, and run atom maintenance verbs."""
+
 from __future__ import annotations
 
 import json

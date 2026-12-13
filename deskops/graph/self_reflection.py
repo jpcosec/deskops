@@ -1,3 +1,5 @@
+"""Graph self-reflection report: missing and excluded edges over the desk graph, for ``deskops graph reflect``."""
+
 from __future__ import annotations
 
 import json

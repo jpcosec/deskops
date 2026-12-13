@@ -1,3 +1,5 @@
+"""``deskops materialize`` handler: render role docs (and an ADR) out of the desk's source documents."""
+
 from __future__ import annotations
 
 import argparse

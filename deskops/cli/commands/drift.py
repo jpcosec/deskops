@@ -1,3 +1,5 @@
+"""``deskops drift check`` handler: role docs, runtime bindings and knowledge surfaces that drifted."""
+
 from __future__ import annotations
 
 import argparse

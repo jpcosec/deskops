@@ -1,3 +1,5 @@
+"""``RoleDoc``: an agent role (kind, model, tools, system prompt) materialized per runtime."""
+
 from pydantic import Field
 
 from sldb import StructuredNLDoc

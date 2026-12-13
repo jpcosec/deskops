@@ -1,3 +1,5 @@
+"""``deskops repo`` handler: register, identify and remove repositories in the ecosystem registry."""
+
 from __future__ import annotations
 
 import os

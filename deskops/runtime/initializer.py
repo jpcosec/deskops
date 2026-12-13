@@ -1,3 +1,5 @@
+"""Initialize a desk's Herdr runtime: ensure the server and create its workspace."""
+
 from __future__ import annotations
 
 import shutil

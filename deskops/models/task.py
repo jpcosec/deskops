@@ -1,3 +1,5 @@
+"""``TaskDoc``: a desk task, its lifecycle position and declared closeout evidence."""
+
 from pydantic import Field, field_validator, model_serializer, model_validator
 
 from .base import OperationalArtifactDoc

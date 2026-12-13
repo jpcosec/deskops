@@ -1,3 +1,5 @@
+"""``deskops desk`` handler: scaffold and update a desk workspace, its rituals and store models."""
+
 from __future__ import annotations
 
 from pathlib import Path

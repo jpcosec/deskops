@@ -1,3 +1,5 @@
+"""``deskops closeout`` handler: verify a task's evidence and make its tool-made closing commit."""
+
 from __future__ import annotations
 
 import json

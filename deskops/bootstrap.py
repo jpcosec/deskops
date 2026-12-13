@@ -1,3 +1,5 @@
+"""Creates a desk's local sldb store and registers the deskops models in it, for ``deskops init``/``desk update``."""
+
 from __future__ import annotations
 
 import subprocess

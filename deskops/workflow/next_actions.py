@@ -1,3 +1,5 @@
+"""Mermaid rendering of the lifecycle graph for the workflow views."""
+
 from __future__ import annotations
 
 from deskops.lifecycle import COMPLETE, Transition

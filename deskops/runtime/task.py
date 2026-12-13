@@ -1,3 +1,5 @@
+"""The runtime ``Task`` view: a TaskDoc plus its inherited effective context and host tags."""
+
 from __future__ import annotations
 
 from collections.abc import Iterable

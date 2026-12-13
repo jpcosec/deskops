@@ -1,3 +1,5 @@
+"""Atom materialization payloads: compose atoms into a document body for ``deskops materialize``."""
+
 from __future__ import annotations
 
 

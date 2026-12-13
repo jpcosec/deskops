@@ -1,3 +1,5 @@
+"""``deskops runtime`` handler: templates, supervision, workers and Herdr init for agent runtimes."""
+
 from __future__ import annotations
 
 from pathlib import Path

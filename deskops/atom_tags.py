@@ -1,3 +1,5 @@
+"""Tag namespaces a desk declares: loading, axis folders and findings, for the atoms/tags services and CLI."""
+
 from __future__ import annotations
 
 import json

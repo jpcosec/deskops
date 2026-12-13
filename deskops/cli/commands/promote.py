@@ -1,3 +1,5 @@
+"""``deskops drawer promote`` handler: turn a drawer entry into a task document."""
+
 from __future__ import annotations
 
 import re

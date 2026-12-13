@@ -1,3 +1,5 @@
+"""``deskops tags migrate`` handler: bring the desk's documents to one tag vocabulary."""
+
 from __future__ import annotations
 
 from pathlib import Path

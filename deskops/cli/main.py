@@ -1,3 +1,5 @@
+"""CLI dispatch: parse one ``deskops`` invocation and route it to its command handler."""
+
 from __future__ import annotations
 
 import functools

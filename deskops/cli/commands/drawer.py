@@ -1,3 +1,5 @@
+"""``deskops drawer`` handler: remove or retire drawer entries."""
+
 from __future__ import annotations
 
 from pathlib import Path

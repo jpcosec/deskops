@@ -1,3 +1,5 @@
+"""Core ``deskops`` handlers: ``about``, machine bootstrap and ``init`` of a new desk."""
+
 from __future__ import annotations
 
 from pathlib import Path

@@ -1,3 +1,5 @@
+"""Ecosystem identity: resolve repositories, stores and desk roots through the registry."""
+
 from __future__ import annotations
 
 import os

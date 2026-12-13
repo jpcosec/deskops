@@ -1,3 +1,5 @@
+"""``RuntimeProfileDoc``: how one runtime kind translates role settings into its CLI flags."""
+
 from pydantic import Field
 
 from .base import PrimitiveDoc

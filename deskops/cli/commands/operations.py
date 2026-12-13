@@ -1,3 +1,5 @@
+"""``deskops add``/``edit``/``show``/``list`` handler for artifacts and tasks, over ``DeskopsOperations``."""
+
 from __future__ import annotations
 
 import sys

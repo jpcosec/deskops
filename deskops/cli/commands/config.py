@@ -1,3 +1,5 @@
+"""``deskops config set --local`` handler: validate and write one machine-local desk config value."""
+
 from __future__ import annotations
 
 from pathlib import Path

@@ -1,3 +1,5 @@
+"""Role materialization: render RoleDocs as agent profiles and check them for drift."""
+
 from __future__ import annotations
 
 from collections import OrderedDict

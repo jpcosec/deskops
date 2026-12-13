@@ -1,3 +1,5 @@
+"""``AtomDoc``: a knowledge unit answering one question facet, with its namespaced tags."""
+
 import re
 from enum import StrEnum
 from typing import Annotated

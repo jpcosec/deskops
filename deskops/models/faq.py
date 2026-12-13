@@ -1,3 +1,5 @@
+"""``DeskFAQDoc``: the desk FAQ document model behind ``deskops faq``."""
+
 from pydantic import Field
 
 from sldb import StructuredNLDoc

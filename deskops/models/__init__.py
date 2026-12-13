@@ -1,3 +1,5 @@
+"""The deskops document models registered in every desk store (TaskDoc, AtomDoc, PillDoc, ...)."""
+
 from .adr import ATOM_TYPE_MODELS, AtomAdrDoc
 from .atom import AtomDoc
 from .base import OperationalArtifactDoc, PrimitiveDoc

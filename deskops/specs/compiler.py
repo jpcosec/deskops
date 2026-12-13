@@ -1,3 +1,5 @@
+"""Compile raw task/artifact payloads into normalized payloads, with defaults from the models."""
+
 from __future__ import annotations
 
 from collections.abc import Collection

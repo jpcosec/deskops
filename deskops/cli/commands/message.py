@@ -1,3 +1,5 @@
+"""``deskops message`` handler: send, list, read and acknowledge cross-desk inbox messages."""
+
 from __future__ import annotations
 
 import re

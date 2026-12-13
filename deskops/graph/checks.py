@@ -1,3 +1,5 @@
+"""Graph missing-target checks: which references in the desk graph point nowhere, for ``deskops graph missing``."""
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace

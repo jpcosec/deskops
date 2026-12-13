@@ -1,3 +1,5 @@
+"""Agent runtimes: Herdr execution plans and the runtime ``Task`` view over the lifecycle."""
+
 from .herdr import (
     AgentSpec,
     ExecutionPlan,

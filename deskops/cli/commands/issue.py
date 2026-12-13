@@ -1,3 +1,5 @@
+"""``deskops issue`` handler: close and list desk issues."""
+
 from __future__ import annotations
 
 from datetime import date

@@ -1,3 +1,5 @@
+"""``BoardDoc``: the board's phases and their tasks, as the lifecycle view reads them."""
+
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .base import OperationalArtifactDoc

@@ -1,3 +1,5 @@
+"""``deskops retire`` handler: retire one obsolete desk document that has no dedicated verb."""
+
 from __future__ import annotations
 
 from pathlib import Path

@@ -1,3 +1,5 @@
+"""``deskops graph`` handler: build, query neighbours, check missing references and reflect on the graph."""
+
 from __future__ import annotations
 
 from pathlib import Path

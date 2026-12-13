@@ -1,3 +1,5 @@
+"""``RitualDoc``: one lifecycle ritual, its steps and what ``deskops next`` prints there."""
+
 from pydantic import Field
 
 from .base import OperationalArtifactDoc

@@ -1,3 +1,5 @@
+"""``deskops doctor`` handler: report what breaks the desk (errors) apart from what only moved (alerts)."""
+
 from __future__ import annotations
 
 import argparse

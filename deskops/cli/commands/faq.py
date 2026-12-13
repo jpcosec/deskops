@@ -1,3 +1,5 @@
+"""``deskops faq`` handler: browse the desk FAQ entries from the FAQ markdown file."""
+
 from __future__ import annotations
 
 import re

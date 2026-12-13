@@ -1,3 +1,5 @@
+"""``InboxNoteDoc``: a cross-desk inbox note and its acknowledgement state."""
+
 from typing import Literal
 
 from pydantic import Field, field_validator
