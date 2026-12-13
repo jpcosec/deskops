@@ -1982,3 +1982,74 @@ def test_closeout_commit_without_paths_leaves_foreign_sldb_and_staged_changes_ou
     assert _git(root, "diff", "--name-only", "--", ".sldb").split() == [tracked_doc, tracked_model]
     assert _git(root, "diff", "--cached", "--name-only") == "unrelated.txt"
     assert _git(root, "status", "--porcelain", "--untracked-files=all", "--", ".sldb").count("??") == 2
+
+
+def test_the_next_close_removes_the_receipts_of_a_task_closed_earlier(
+    lifecycle_desk: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """JP 2026-12-13: a closed task's receipts leave the desk; git keeps them at its closing
+    commit. A's close keeps A's receipts in its own commit; B's close (one commit, HEAD) removes them."""
+    from closeout_desk import store_repo
+
+    from deskops.operations import DeskopsOperations
+
+    root = store_repo(lifecycle_desk)
+
+    def close(title: str, feature: str) -> str:
+        task_id = (
+            DeskopsOperations(root)
+            .create_task_bundle(
+                {
+                    "title": title,
+                    "goal": "g",
+                    "scope": "s",
+                    "implementation_path": "i",
+                    "done_when": "d",
+                    "validation": ["echo ok"],
+                    "task_type": "task.external",
+                }
+            )
+            .task_id
+        )
+        assert main(["edit", "task", task_id, "references", '["https://example.com/e"]', "--root", str(root)]) == 0
+        _advance_to_closeout(root, task_id)
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", f"task {title}")
+        assert main(["closeout", "verify", "--task", task_id, "--root", str(root)]) == 0
+        (root / feature).write_text("x = 1\n", encoding="utf-8")
+        rc = main(
+            [
+                "closeout",
+                "commit",
+                "--root",
+                str(root),
+                "--task",
+                task_id,
+                "--no-run",
+                "--reason",
+                "cierre",
+                "--paths",
+                feature,
+            ]
+        )
+        assert rc == 0, capsys.readouterr().out
+        return task_id
+
+    first = close("Primera", "a.py")
+    first_commit = _git(root, "rev-parse", "HEAD")
+    assert (
+        f"desk/reviews/{first}/evidence-external-1.md"
+        in _git(root, "show", "--name-only", "--format=", first_commit).split()
+    )
+    assert (root / "desk" / "reviews" / first).is_dir()
+
+    second = close("Segunda", "b.py")
+    assert _git(root, "log", "-1", "--format=%s").startswith(f"closeout: {second}")
+    assert not (root / "desk" / "reviews" / first).exists()
+    assert not [p for p in _git(root, "ls-files", "desk/reviews").split() if f"/{first}/" in p]
+    assert (root / "desk" / "reviews" / second).is_dir()
+    assert (
+        f"desk/reviews/{first}/evidence-external-1.md"
+        in _git(root, "show", "--name-only", "--format=", first_commit).split()
+    )
+    assert _git(root, "status", "--porcelain") == ""

@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -486,6 +487,7 @@ class ClosureService:
                     doc_access.write_doc(self.root, board_path, BoardDoc, board_payload)
                     self._git("add", "--", "desk/tasks/Board.md", check=False)
                     add_commit_path("desk/tasks/Board.md")
+                stale_reviews = self._untrack_closed_reviews(set(stems))
                 for task_path in task_paths:
                     doc_access.untrack_doc(self.root, task_path)
                 after = self._sldb_snapshot()
@@ -502,6 +504,7 @@ class ClosureService:
                     if self._git("status", "--porcelain", "--", reviews_rel, check=False):
                         self._git("add", "-A", "--", reviews_rel, check=False)
                         add_commit_path(reviews_rel)
+                self._remove_reviews(stale_reviews, add_commit_path)
                 for task_path, task_rel in zip(task_paths, task_rels, strict=False):
                     if self._in_head(task_rel):
                         removed = subprocess.run(
@@ -1303,6 +1306,7 @@ class ClosureService:
                         add_commit_path(rel)
                     self._deferred_cleaned = cleaned
 
+                stale_reviews = self._untrack_closed_reviews({task_id})
                 if task_bytes is not None:
                     doc_access.untrack_doc(self.root, task_path)
 
@@ -1340,6 +1344,7 @@ class ClosureService:
                 if self._git("status", "--porcelain", "--", reviews_rel, check=False):
                     self._git("add", "-A", "--", reviews_rel, check=False)
                     add_commit_path(reviews_rel)
+                self._remove_reviews(stale_reviews, add_commit_path)
 
                 if task_bytes is not None:
                     # Committed means present in HEAD, not merely staged: a directory in
@@ -2695,6 +2700,44 @@ class ClosureService:
             if listed.returncode == 0 and listed.stdout.strip():
                 return True
         return False
+
+    def _closed_review_dirs(self, closing: set[str]) -> list[Path]:
+        """``desk/reviews/<task>`` folders of tasks already closed by an earlier commit: the task
+        has a ``closeout: <task>`` commit and its document is gone from the desk. The receipts of
+        the tasks this close closes stay: its own closing commit keeps them in git."""
+        reviews = self.desk_root / "reviews"
+        if not reviews.is_dir():
+            return []
+        subjects = self._git("log", "--format=%s", "--grep=^closeout: ", check=False).splitlines()
+        closed = {line.split("closeout: ", 1)[1].split()[0] for line in subjects if line.startswith("closeout: ")}
+        return [
+            folder
+            for folder in sorted(reviews.iterdir())
+            if folder.is_dir()
+            and folder.name in closed
+            and folder.name not in closing
+            and not (self.desk_root / "tasks" / f"{folder.name}.md").exists()
+            and not (self.desk_root / "drawer" / "tasks" / f"{folder.name}.md").exists()
+        ]
+
+    def _untrack_closed_reviews(self, closing: set[str]) -> list[Path]:
+        """Untrack (inside the close's transaction) the receipts of tasks closed before this close."""
+        folders = self._closed_review_dirs(closing)
+        for folder in folders:
+            for path in sorted(folder.glob("*.md")):
+                doc_access.untrack_doc(self.root, path)
+        return folders
+
+    def _remove_reviews(self, folders: list[Path], add_commit_path: Any) -> None:
+        """Delete those receipt folders and stage what git tracked there (JP 2026-12-13: a closed
+        task's receipts leave the desk; git keeps them at its closing commit)."""
+        for folder in folders:
+            rel = self._relative(folder)
+            tracked = self._git("ls-files", "--", rel, check=False)
+            if tracked:
+                self._git("rm", "-r", "-q", "-f", "--ignore-unmatch", "--", rel, check=False)
+                add_commit_path(rel)
+            shutil.rmtree(folder, ignore_errors=True)
 
     def _git(self, *argv: str, check: bool = True) -> str:
         result = subprocess.run(
