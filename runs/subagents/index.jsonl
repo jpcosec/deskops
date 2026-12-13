@@ -337,3 +337,4 @@
 {"task_id": "task-verificar-fastmcp-call-generate-cli-inspect-e-install-contra-sldb-mcp-con-una-extension-de-deskops", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-desk-update-retira-las-aristas-del-ciclo-de-vida-que-el-paquete-renombro-para-que-advance-no-tome-la", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-capas-md-se-pone-al-dia-con-el-codigo-de-hoy-antes-de-mover-modulos-en-e1", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-advance-y-el-cierre-toman-la-transicion-con-la-primitiva-de-sldb-y-se-borra-lifecycle-advance", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
