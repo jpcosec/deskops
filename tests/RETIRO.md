@@ -1,8 +1,8 @@
 # Retiro de la suite vieja — inventario
 
-Inventario de los 120 archivos `tests/test_*.py` de la suite vieja, fila por fila
+Inventario de los 116 archivos `tests/test_*.py` de la suite vieja, fila por fila
 (tarea «La suite vieja se retira a medida que cada módulo se muda a su capa»). La suite
-nueva vive en `tests/core/`, `tests/ops/`, `tests/surfaces/` (reservada, E2),
+nueva vive en `tests/core/`, `tests/ops/`, `tests/runtime/`, `tests/surfaces/` (reservada, E2),
 `tests/acceptance/` y `tests/arquitectura/`; ver `tests/README.md`.
 
 Método: «Capas que ejercita» sale de los imports `deskops.*` de cada archivo;
@@ -41,9 +41,9 @@ cobertura intacta los archivos del Board calculado, `tests/test_activation_rules
 (compuertas de activación como RuleDoc, a `tests/ops/`) y, en su grupo, los de ops de este tramo.
 
 Cuarto tramo (t153): los archivos `mantener` de una sola capa se mudan intactos a la
-carpeta de su capa (consecuencia: la raíz baja de 124 a 120 con ops; ver cada commit).
+carpeta de su capa (consecuencia: la raíz baja de 124 a 120 con ops y a 116 con runtime —`test_reap_orphan_branch.py` queda anotado sin mudar—; ver cada commit).
 
-Conteo: mantener 110, candidato 0,
+Conteo: mantener 106, candidato 0,
 implementacion 5, soporte 5.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -117,7 +117,6 @@ nuevo que lo reemplaza.
 | `tests/test_graph_extract_sources.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_snapshot.py` | ops | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
 | `tests/test_graph_store_index_not_nodes.py` | core, ops | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_herdr_runtime.py` | runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_inbox_promote_cli_gaps.py` | surfaces, core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_integrate.py` | core, runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_issue_cli.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
@@ -142,7 +141,7 @@ nuevo que lo reemplaza.
 | `tests/test_promotion_nesting.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_queue.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_queue_cli.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_reap_orphan_branch.py` | runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
+| `tests/test_reap_orphan_branch.py` | runtime | — | mantener | no se muda intacto en t153: importa `env` y helpers de `tests/test_dispatch.py` (suite vieja); mudarlo exige extraerlos a un módulo de soporte (reescritura), no solo rutas |
 | `tests/test_registry_robustness.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_repo_identity.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_resident_client.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
@@ -152,15 +151,12 @@ nuevo que lo reemplaza.
 | `tests/test_role_materialization.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_role_runtime_artifacts.py` | core, runtime, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_runs_register.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_runtime_grouping.py` | runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_runtime_initializer.py` | runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_runtime_profiles.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_scaffold_golden.py` | core, surfaces | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
 | `tests/test_scion_runtime.py` | core, runtime, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_skill_cli_drift.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_specs.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_suite_memory.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_supervise.py` | runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_tag_vocabulary.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_targeted_tests.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_task_files_of_other_repo.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |

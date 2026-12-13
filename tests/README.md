@@ -16,6 +16,9 @@ módulos de soporte (`closeout_desk.py`, `activation_receipts.py`).
 - `tests/ops/` — operación contra repos git temporales: lo que la operación
   deja en disco (un `init` que `sldb stores check` acepta, un cierre con su
   commit, …) se verifica sobre un repo git real creado por la fixture.
+- `tests/runtime/` — adaptadores que tocan el mundo (`deskops.runtime`: git,
+  scion, herdr, paseo, cola, wake, dispatch, supervisión); sin el ban de
+  subprocesos de `tests/core/`.
 - `tests/surfaces/` — contrato de superficies (CLI y MCP llegan a la misma
   operación). Reservado: se llena en E2; hoy solo trae su README.
 

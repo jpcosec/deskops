@@ -3,9 +3,10 @@
 Dos guardas sobre ``tests/RETIRO.md`` (el inventario de la tarea «La suite vieja se
 retira a medida que cada módulo se muda a su capa»):
 
-- Ningún test de la suite nueva (``core``/``ops``/``surfaces``/``acceptance``/
-  ``arquitectura``) importa un módulo ``test_*`` de la raíz de ``tests/``: mientras
-  ``tests/core`` importaba helpers de ``tests/test_closeout_evidence_receipts.py``,
+- Ningún test de la suite nueva (``core``/``ops``/``runtime``/``surfaces``/
+  ``acceptance``/``arquitectura``) importa un módulo ``test_*`` de la raíz de
+  ``tests/``: mientras ``tests/core`` importaba helpers de
+  ``tests/test_closeout_evidence_receipts.py``,
   ese archivo viejo no se podía retirar; los helpers compartidos viven en módulos de
   soporte (``tests/closeout_desk.py``, ``tests/activation_receipts.py``).
 - El inventario y el directorio coinciden exactamente: agregar un ``tests/test_*.py``
@@ -19,7 +20,7 @@ import re
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parents[1]
-NEW_SUITE_DIRS = ("core", "ops", "surfaces", "acceptance", "arquitectura")
+NEW_SUITE_DIRS = ("core", "ops", "runtime", "surfaces", "acceptance", "arquitectura")
 VERDICTS = ("mantener", "candidato", "implementacion", "soporte")
 OLD_IMPORT = re.compile(r"^\s*(?:from|import)\s+(test_\w+)\b", re.MULTILINE)
 INVENTORY_ROW = re.compile(r"^\| `(tests/test_\w+\.py)` \|", re.MULTILINE)
