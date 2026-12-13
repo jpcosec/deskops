@@ -342,3 +342,4 @@
 {"task_id": "task-deskops-se-declara-como-paquete-de-sldb-install-package-deskops-siembra-sus-modelos-y-vistas-y-model", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-identity-resuelve-repos-y-stores-con-catalog-store-y-store-links-de-sldb", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-message-usa-sldb-inbox-y-transacciones", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-el-estado-de-una-tarea-solo-cambia-tomando-una-arista-se-borran-los-if-de-estado-de-closure-py", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
