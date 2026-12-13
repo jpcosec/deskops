@@ -28,10 +28,9 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-import yaml
-
 from deskops.core.doc_access import desk_transaction, read_doc, write_doc
 from deskops.core.identity import resolve_registered_root
+from deskops.core.util import _under, frontmatter
 
 #: Frontmatter keys that are not content of the document.
 _SKIPPED_KEYS = frozenset({"sldb"})
@@ -97,16 +96,10 @@ def _walk(value: Any, key_path: str, top: str, index: int | None, out: list[tupl
 
 def scan_document(rel: str, text: str) -> list[AbsoluteRef]:
     """The absolute paths in the frontmatter of one document."""
-    if not text.startswith("---"):
+    if not _PREFILTER.search(text):
         return []
-    parts = text.split("---", 2)
-    if len(parts) < 3 or not _PREFILTER.search(parts[1]):
-        return []
-    try:
-        data = yaml.safe_load(parts[1])
-    except yaml.YAMLError:
-        return []
-    if not isinstance(data, dict):
+    data = frontmatter(text)
+    if not data:
         return []
     found: list[tuple[str, str, str, int | None]] = []
     for key, value in data.items():
@@ -186,13 +179,6 @@ def build_neighbours(root: Path, planned: dict[str, str] | None = None) -> Neigh
             near.roots.setdefault(target, repo_id)
         near.ids.setdefault(target, []).append(repo_id)
     return near
-
-
-def _under(path: Path, base: Path) -> PurePosixPath | None:
-    try:
-        return PurePosixPath(path.relative_to(base).as_posix())
-    except ValueError:
-        return None
 
 
 def _locate(near: Neighbours, value: str) -> tuple[Path | None, PurePosixPath, str]:

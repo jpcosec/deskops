@@ -13,16 +13,16 @@ from typing import Any
 
 import yaml
 
+from deskops.core.util import _yaml_scalar, frontmatter, frontmatter_mapping
+
 _FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
 
 def _task_frontmatter(path: Path) -> tuple[dict, str] | None:
     text = path.read_text(encoding="utf-8")
-    match = _FRONTMATTER_RE.match(text)
-    if not match:
+    if frontmatter_mapping(text) is None:
         return None
-    data = yaml.safe_load(match.group(1)) or {}
-    return (data if isinstance(data, dict) else {}), text
+    return frontmatter(text), text
 
 
 def discover_local_task_type_models(desk_dir: Path) -> list[tuple[str, str]]:
@@ -237,17 +237,6 @@ def _migrated_frontmatter(frontmatter: str, changes: dict[str, Any]) -> str:
             end += 1
         lines[index:end] = value_lines
     return "\n".join(lines)
-
-
-def _yaml_scalar(value: Any) -> str:
-    """``value`` plain when YAML reads it back as the same string, else single-quoted."""
-    text = str(value)
-    try:
-        if "\n" not in text and yaml.safe_load(f"k: {text}") == {"k": text}:
-            return text
-    except yaml.YAMLError:
-        pass
-    return "'" + text.replace("\n", " ").replace("'", "''") + "'"
 
 
 def rewrite_task_fields(path: Path, changes: dict[str, Any]) -> list[str]:

@@ -6,6 +6,9 @@ import re
 from pathlib import Path
 from typing import Any
 
+from sldb.api.edges.project_graph.frontmatter_mapping import frontmatter_mapping
+from sldb.links.sections import strip_frontmatter
+
 from deskops.core.models import TaskDoc
 from deskops.operations import DrawerService, template_placeholders
 
@@ -29,14 +32,9 @@ def _task_section_placeholder(heading: str) -> str | None:
 
 
 def _strip_markdown_frontmatter(text: str) -> str:
-    if not text.startswith("---\n"):
+    if frontmatter_mapping(text) is None:
         return text
-    try:
-        _, rest = text.split("---\n", 1)
-        _frontmatter, body = rest.split("\n---\n", 1)
-    except ValueError:
-        return text
-    return body
+    return strip_frontmatter(text)
 
 
 def _parse_task_sections(text: str) -> dict[str, Any]:  # noqa: C901  funcion legada compleja

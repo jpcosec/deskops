@@ -16,13 +16,12 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-import yaml
-
 from deskops.core import doc_access
 
 # CC35b-a3: untracked surface, resolved on disk
 from deskops.core.desk_paths import resolve_selector
 from deskops.core.errors import DomainError
+from deskops.core.util import frontmatter
 
 _FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
 _STATUS_SECTION_RE = re.compile(r"(?m)^##[ \t]+Status[ \t]*\r?\n")
@@ -112,14 +111,7 @@ def find_issue(root: Path, selector: str) -> Path:
 
 
 def _frontmatter(text: str) -> dict[str, object]:
-    match = _FRONTMATTER_RE.match(text)
-    if match is None:
-        return {}
-    try:
-        payload = yaml.safe_load(match.group(1)) or {}
-    except yaml.YAMLError:
-        return {}
-    return payload if isinstance(payload, dict) else {}
+    return frontmatter(text)
 
 
 def _normalize_status(value: object) -> str | None:

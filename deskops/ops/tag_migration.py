@@ -7,20 +7,17 @@ models in one desk transaction. Nothing here decides a hierarchy: that is sldb's
 
 from __future__ import annotations
 
-import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import yaml
 from sldb.api import describe_model, select_documents
 from sldb.store.semantic_tags import flatten_model_semantics
 
 from deskops.core import doc_access
 from deskops.core.tag_vocabulary import canonical_tags
-
-_FRONTMATTER = re.compile(r"\A---\n(.*?)\n---", re.S)
+from deskops.core.util import frontmatter
 
 
 @dataclass(frozen=True)
@@ -45,10 +42,7 @@ class TagChange:
 def _written_tags(path: Path) -> list[str]:
     """The ``tags`` the file's frontmatter carries, as written (reading through the model already
     drops what the vocabulary refuses)."""
-    match = _FRONTMATTER.match(path.read_text(encoding="utf-8"))
-    if match is None:
-        return []
-    data = yaml.safe_load(match.group(1)) or {}
+    data = frontmatter(path.read_text(encoding="utf-8"))
     tags = data.get("tags") if isinstance(data, dict) else None
     return [tag for tag in tags if isinstance(tag, str)] if isinstance(tags, list) else []
 

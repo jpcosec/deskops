@@ -19,8 +19,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from sldb.links.sections import strip_frontmatter
+
 from deskops.core.config import DeskConfig, DispatchConfig
 from deskops.core.errors import UsageError
+from deskops.runtime.git import _git
 
 EXIT_BUSY = 3
 EXIT_ALIVE = 4
@@ -164,19 +167,6 @@ def _stop_and_delete(cfg: DispatchConfig, agent: dict[str, Any]) -> tuple[str, i
         return "stop", stopped.returncode
     deleted = _scion(["scion", "delete", name, "--project", cfg.project, "--yes"])
     return ("", 0) if deleted.returncode == 0 else ("delete", deleted.returncode)
-
-
-def _git(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
-    # Messages are parsed (e.g. "would be overwritten"), so git must not localize them.
-    env = {**os.environ, "LC_ALL": "C", "LANGUAGE": ""}
-    return subprocess.run(
-        ["git", "-c", "core.quotepath=false", *argv],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        stdin=subprocess.DEVNULL,
-        env=env,
-    )
 
 
 def _git_error(result: subprocess.CompletedProcess[str]) -> str:
@@ -993,9 +983,4 @@ def reap(root: Path, task_id: str) -> int:  # noqa: C901  funcion legada complej
 
 def _role_body(role_path: Path) -> str:
     """The prose body of a RoleDoc (what follows its front matter)."""
-    text = role_path.read_text(encoding="utf-8")
-    if text.startswith("---"):
-        end = text.find("\n---", 3)
-        if end >= 0:
-            text = text[end + 4 :]
-    return text.strip()
+    return strip_frontmatter(role_path.read_text(encoding="utf-8")).strip()

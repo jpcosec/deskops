@@ -22,7 +22,6 @@ import copy
 import fnmatch
 import json
 import os
-import re
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -31,7 +30,6 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import yaml
 from sldb.api import (
     ConflictError,
     Transaction,
@@ -79,6 +77,8 @@ from deskops.core.paths import package_pythonpath
 from deskops.core.slugs import ascii_slug, slug_form  # noqa: F401  (slug_form lives in slugs; re-exported here)
 from deskops.core.specs import compile_artifact_spec, compile_task_spec
 from deskops.core.task_view import Task
+from deskops.core.util import _coerce_list as coerce_list
+from deskops.core.util import frontmatter
 
 if TYPE_CHECKING:
     from deskops.core.effects import DeskSeeder
@@ -429,9 +429,6 @@ def untrack_doc(root: Path, ref: Path | str) -> bool:
 
 
 # ---------------------------------------------------------------- read / write
-_ATOM_TYPE_LINE = re.compile(r"^atom_type:\s*['\"]?([A-Za-z0-9_.-]+)['\"]?\s*$", re.MULTILINE)
-
-
 def atom_subtype_model(model: type[Any], text: str | None = None, payload: dict[str, Any] | None = None) -> type[Any]:
     """The atom type model (``ATOM_TYPE_MODELS``) a document of ``AtomDoc`` really is.
 
@@ -445,9 +442,7 @@ def atom_subtype_model(model: type[Any], text: str | None = None, payload: dict[
     if payload is not None:
         name = str(payload.get("atom_type") or "")
     elif text is not None:
-        head = text.split("\n---", 1)[0] if text.startswith("---") else ""
-        found = _ATOM_TYPE_LINE.search(head)
-        name = found.group(1) if found else ""
+        name = str(frontmatter(text).get("atom_type") or "")
     return ATOM_TYPE_MODELS.get(name, model)
 
 
@@ -640,12 +635,6 @@ def track_created_artifact(root: Path, artifact_id: str, model: type[Any], path:
 
 
 # ---------------------------------------------------------------- values
-def coerce_list(value: Any) -> list[str]:
-    if isinstance(value, list):
-        return [str(item) for item in value]
-    if value in (None, ""):
-        return []
-    return [str(value)]
 
 
 def merge_unique(*values: list[str]) -> list[str]:
@@ -1203,16 +1192,7 @@ def _resolve_repo_board_task_path(repo_root: Path, task_ref: str) -> Path | None
 
 def _task_route_summary(task_path: Path) -> dict[str, str]:
     text = task_path.read_text(encoding="utf-8")
-    payload: dict[str, Any] = {}
-    if text.startswith("---"):
-        parts = text.split("---", 2)
-        if len(parts) >= 3:
-            try:
-                frontmatter = yaml.safe_load(parts[1])
-            except yaml.YAMLError:
-                frontmatter = None
-            if isinstance(frontmatter, dict):
-                payload = frontmatter
+    payload = frontmatter(text)
     title = next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), task_path.stem)
     legacy_status = next(
         (line.split(":", 1)[1].strip() for line in text.splitlines() if line.startswith("Status:")), "unknown"

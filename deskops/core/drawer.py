@@ -13,13 +13,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
 from sldb.runtime.validation import extract_model_data, render_model_markdown
 
 from deskops.core import doc_access
 from deskops.core.models import TaskDoc
 from deskops.core.references import alert_dangling, dangling_referrers
 from deskops.core.slugs import ascii_slug
+from deskops.core.util import frontmatter, markdown_body
 
 
 @dataclass
@@ -387,17 +387,13 @@ class DrawerService:
 
     def _read_markdown(self, path: Path) -> dict[str, str]:
         text = path.read_text(encoding="utf-8")
-        frontmatter: dict[str, Any] = {}
-        body = text
-        if text.startswith("---\n"):
-            _, rest = text.split("---\n", 1)
-            fm_block, body = rest.split("\n---\n", 1)
-            frontmatter = yaml.safe_load(fm_block) or {}
+        fm = frontmatter(text)
+        body = markdown_body(text)
         lines = body.strip().splitlines()
         title = (
             lines[0].lstrip("# ").strip()
             if lines and lines[0].startswith("# ")
-            else str(frontmatter.get("title") or path.stem)
+            else str(fm.get("title") or path.stem)
         )
         content = "\n".join(lines[1:]).strip() if lines and lines[0].startswith("# ") else body.strip()
         return {"title": title, "body": content}

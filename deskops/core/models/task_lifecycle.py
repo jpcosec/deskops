@@ -30,9 +30,8 @@ from datetime import UTC, date, datetime
 from functools import lru_cache
 from typing import Any
 
-import yaml
-
 from deskops.core.paths import DESK_DATA_PATH
+from deskops.core.util import frontmatter
 
 #: Packaged seeds live in ``deskops/data/`` (the package dir), not next to this module
 #: (``deskops/core/models/``); resolve them through the package constant in ``core.paths``.
@@ -122,16 +121,6 @@ class LifecycleTable:
     nodes: tuple[str, ...] = ()
 
 
-def _frontmatter(text: str) -> dict[str, Any]:
-    if not text.startswith("---"):
-        return {}
-    parts = text.split("---", 2)
-    if len(parts) < 3:
-        return {}
-    data = yaml.load(
-        parts[1], Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-    )  # safe_load, with libyaml when present
-    return data if isinstance(data, dict) else {}
 
 
 @lru_cache(maxsize=1)
@@ -139,7 +128,7 @@ def lifecycle_table() -> LifecycleTable:
     """The entry node and the edges of the packaged lifecycle graph, by relation type."""
     edges: dict[str, LifecycleEdge] = {}
     for path in sorted(LIFECYCLE_SEEDS_DIR.glob("*.md")):
-        data = _frontmatter(path.read_text(encoding="utf-8"))
+        data = frontmatter(path.read_text(encoding="utf-8"))
         relation_type = str(data.get("relation_type") or "")
         if not relation_type or "target_id" not in data:
             continue  # a RelationTypeDoc, not an edge

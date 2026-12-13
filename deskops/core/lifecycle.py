@@ -43,6 +43,7 @@ import yaml
 from sldb.store.layout import store_exists
 
 from deskops.core.paths import package_pythonpath
+from deskops.core.util import frontmatter, markdown_body
 
 if TYPE_CHECKING:
     from deskops.core.effects import DeskSeeder
@@ -118,35 +119,24 @@ def parse_hooks(raw: Any, relation_doc: str) -> tuple[Hook, ...]:
     return tuple(hooks)
 
 
-def _frontmatter_of(text: str) -> dict[str, Any]:
-    if not text.startswith("---"):
-        return {}
-    parts = text.split("---", 2)
-    if len(parts) < 3:
-        return {}
-    try:
-        data = yaml.safe_load(parts[1])
-    except yaml.YAMLError:
-        return {}
-    return data if isinstance(data, dict) else {}
 
 
 def hooks_from_text(text: str) -> Any:
     """``attributes.hooks`` of a lifecycle seed's frontmatter text; None when it declares none."""
-    attributes = _frontmatter_of(text).get("attributes")
+    attributes = frontmatter(text).get("attributes")
     return attributes.get("hooks") if isinstance(attributes, dict) else None
 
 
 def provenance_from_text(text: str) -> Any:
     """The ``sldb`` write provenance of a document's frontmatter text; None without it."""
-    return _frontmatter_of(text).get("sldb")
+    return frontmatter(text).get("sldb")
 
 
 def with_hooks(text: str, hooks: Any, provenance: Any = None) -> str:
     """The seed ``text`` with ``attributes.hooks`` set to ``hooks`` (the whole list, in order) and,
     when given, the desk copy's ``sldb`` write provenance (sldb adds it to a document it edits, so
     a copy carrying the hooks has it); the text unchanged when the seed has no frontmatter."""
-    front = _frontmatter_of(text)
+    front = frontmatter(text)
     if not front:
         return text
     attributes = dict(front.get("attributes") or {})
@@ -154,8 +144,9 @@ def with_hooks(text: str, hooks: Any, provenance: Any = None) -> str:
     front["attributes"] = attributes
     if provenance is not None:
         front = {"sldb": provenance, **front}
-    rest = text.split("---", 2)[2]
-    return "---\n" + yaml.safe_dump(front, sort_keys=False, allow_unicode=True) + "---" + rest
+    body = markdown_body(text)
+    dumped = yaml.safe_dump(front, sort_keys=False, allow_unicode=True)
+    return "---\n" + dumped + "---\n" + (f"\n{body}" if body else "")
 
 
 @dataclass(frozen=True, slots=True)
@@ -702,15 +693,15 @@ def _stale_renamed_lifecycle_edges(root: Path) -> list[tuple[str, str, str]]:
 
     declared: set[str] = set(lifecycle_table().edges)
     for seed in LIFECYCLE_SEEDS_DIR.glob("*.md"):
-        name = str(_frontmatter_of(seed.read_text(encoding="utf-8")).get("name") or "")
+        name = str(frontmatter(seed.read_text(encoding="utf-8")).get("name") or "")
         if name:
             declared.add(name)
     directory = Path(root).resolve() / LIFECYCLE_DIR
     stale: list[tuple[str, str, str]] = []
     if directory.is_dir():
         for path in sorted(directory.glob("*.md")):
-            frontmatter = _frontmatter_of(path.read_text(encoding="utf-8"))
-            relation = str(frontmatter.get("relation_type") or frontmatter.get("name") or "")
+            seed_frontmatter = frontmatter(path.read_text(encoding="utf-8"))
+            relation = str(seed_frontmatter.get("relation_type") or seed_frontmatter.get("name") or "")
             current = LEGACY_RELATION_NAMES.get(relation)
             if current and current in declared:
                 stale.append((f"{LIFECYCLE_DIR.as_posix()}/{path.name}", relation, current))

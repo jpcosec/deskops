@@ -11,6 +11,7 @@ from pydantic.fields import PydanticUndefined
 from deskops.core.models.task import TaskDoc
 from deskops.core.models.task_types import declared_evidence_list
 from deskops.core.slugs import ascii_slug
+from deskops.core.util import _coerce_list
 
 
 @dataclass(slots=True)
@@ -146,14 +147,6 @@ def compile_artifact_spec(  # noqa: C901  funcion legada compleja
             payload["tags"] = _coerce_list(artifact_tags_default(artifact_id))
 
     return CompiledArtifactSpec(artifact_payload=payload)
-
-
-def _coerce_list(value: Any) -> list[str]:
-    if isinstance(value, list):
-        return [str(item) for item in value]
-    if value in (None, ""):
-        return []
-    return [str(value)]
 
 
 def _slugify(text: str) -> str:

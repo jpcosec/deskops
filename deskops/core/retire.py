@@ -12,6 +12,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from sldb.api.edges.project_graph.frontmatter_mapping import is_record_text
+
 from deskops.core import doc_access
 from deskops.core.effects import GitRefChecker
 from deskops.core.errors import DomainError
@@ -144,16 +146,7 @@ def _is_orphan_issue_asset(root: Path, relative: str) -> bool:
 
 
 def _frontmatter_record(text: str) -> bool:
-    if not text.startswith("---\n"):
-        return False
-    import yaml
-
-    try:
-        block = text.split("---\n", 2)[1]
-        loaded = yaml.safe_load(block)
-    except (IndexError, yaml.YAMLError):
-        return False
-    return isinstance(loaded, dict) and loaded.get("record") is True
+    return is_record_text(text)
 
 
 def _drawer_bullets_removed(board: Path, stem: str) -> str | None:

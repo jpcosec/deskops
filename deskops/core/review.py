@@ -24,7 +24,6 @@ receipt, kept separate from comprehension findings (ritual step 5).
 
 from __future__ import annotations
 
-import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -39,6 +38,7 @@ from deskops.core.config import DeskConfig
 from deskops.core.effects import ContractSha256, ProcessRunner
 from deskops.core.errors import DomainError, UsageError
 from deskops.core.models import BoardDoc, ReviewDoc, RuntimeProfileDoc, TaskDoc
+from deskops.core.util import _coerce_list, _now
 
 # The verified reviewer profile from desk/rituals/context-review.md step 3 (D4).
 SYSTEM = (
@@ -101,10 +101,6 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _now() -> str:
-    return datetime.datetime.now(datetime.UTC).isoformat()
-
-
 def _task_contract_text(markdown: str, contract_sha256: ContractSha256 | None = None) -> str | None:
     """The TaskDoc ``__contract__`` digest that stands for the task text in a receipt's
     ``contract_sha256`` input (the same sldb digest the dispatch contract uses); ``None`` when the
@@ -116,14 +112,6 @@ def _task_contract_text(markdown: str, contract_sha256: ContractSha256 | None = 
         return contract_sha256(markdown)
     except ValueError:
         return None
-
-
-def _coerce_list(value: Any) -> list[str]:
-    if value is None:
-        return []
-    if isinstance(value, list):
-        return [str(item) for item in value]
-    return [str(value)]
 
 
 class Bundle:

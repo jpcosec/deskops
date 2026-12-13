@@ -36,6 +36,7 @@ from deskops.core.materializers.roles import iter_role_doc_paths, load_role_doc
 from deskops.core.materializers.runtime_profiles import build_agent_spec_args, load_runtime_profiles
 from deskops.core.models import RunDoc, TaskDoc
 from deskops.core.prompt_view import delivery_instructions
+from deskops.core.util import _yaml_scalar
 
 #: RuntimeProfileDoc.kind -> Scion harness-config name. Only ``claude`` and
 #: ``gemini`` ship installed; the rest need ``scion harness-config install``
@@ -395,11 +396,6 @@ def template_dir_for(root: Path, role_doc: dict[str, Any], out_dir: Path | None 
     if not name:
         raise ValueError("Role doc is missing a name")
     return root / ".scion" / "templates" / name
-
-
-def _yaml_scalar(value: Any) -> str:
-    """One-line YAML for a scalar or list: JSON is a YAML subset, and it never wraps."""
-    return json.dumps(value, ensure_ascii=False)
 
 
 def _command_args(role_doc: dict[str, Any], profile: dict[str, Any], harness: str = "") -> list[str]:

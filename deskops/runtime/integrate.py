@@ -29,6 +29,8 @@ from deskops.core.config import DeskConfig, IntegrateConfig
 from deskops.core.effects import GraphMissingChecker, GraphMissingCheckError
 from deskops.core.errors import UsageError
 from deskops.core.models.task_lifecycle import CLOSEOUT_STATES
+from deskops.core.util import frontmatter
+from deskops.runtime.git import _git
 from deskops.runtime.queue import _read_job, queue_dir, wait_reason
 
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
@@ -56,20 +58,12 @@ def _run(argv: list[str], cwd: Path, env: dict[str, str] | None = None) -> subpr
     return subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
 
 
-def _git(cwd: Path, *argv: str, step: str, env: dict[str, str] | None = None) -> str:
-    result = _run(["git", *argv], cwd, env)
+def _git_step(cwd: Path, *argv: str, step: str, env: dict[str, str] | None = None) -> str:
+    result = _git(cwd, *argv, env=env)
     if result.returncode != 0:
         detail = " ".join((result.stderr.strip() or result.stdout.strip() or f"codigo {result.returncode}").split())
         raise StepFailed(step, f"git {' '.join(argv)}: {detail}")
     return result.stdout.strip()
-
-
-def _split_frontmatter(text: str) -> dict[str, Any]:
-    parts = text.split("---", 2)
-    if len(parts) < 3:
-        return {}
-    data = yaml.safe_load(parts[1])
-    return data if isinstance(data, dict) else {}
 
 
 def _show(root: Path, rev: str, path: str) -> str | None:
@@ -109,7 +103,7 @@ def _receipt_commit(root: Path, tip: str, task_id: str) -> str | None:
 
     for name in sorted(names, key=number, reverse=True):
         text = _show(root, tip, name)
-        data = _split_frontmatter(text) if text else {}
+        data = frontmatter(text) if text else {}
         if data.get("verdict") != "accepted":
             continue
         for token in re.findall(r"[0-9a-fA-F]{40}(?![0-9a-fA-F])", str(data.get("value") or "")):
@@ -131,7 +125,7 @@ def load_closed_task(root: Path, task_id: str) -> tuple[str, str]:
     tip = find_tip(root, task_id)
     live = _show(root, "HEAD", task_rel)
     if live is not None:
-        data = _split_frontmatter(live)
+        data = frontmatter(live)
         history = [str(item) for item in data.get("history") or []]
         status, last = str(data.get("status")), (history[-1] if history else "")
         if (status, last) != ("closed", CLOSEOUT_STATES["closed"][0]):
@@ -145,7 +139,7 @@ def load_closed_task(root: Path, task_id: str) -> tuple[str, str]:
         before = _run(["git", "log", "-1", "--format=%H", f"{tip}^", "--", task_rel], root)
         revision = before.stdout.strip() if before.returncode == 0 else ""
         recorded = _show(root, revision, task_rel) if revision else None
-        references = list(_split_frontmatter(recorded).get("references") or []) if recorded else []
+        references = list(frontmatter(recorded).get("references") or []) if recorded else []
     if tip is None:
         raise UsageError(f"falta el commit de cierre 'closeout: {task_id}' en HEAD")
     code = code_commit(references) or (_receipt_commit(root, tip, task_id) if live is None else None)
@@ -183,7 +177,7 @@ def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str,
         text = board_path.read_text(encoding="utf-8") if board_path.is_file() else None
     if text is None:
         raise UsageError(f"falta el Board ({board_rel}) para resolver la fase {phase_id}")
-    phases = [p for p in _split_frontmatter(text).get("phases") or [] if isinstance(p, dict)]
+    phases = [p for p in frontmatter(text).get("phases") or [] if isinstance(p, dict)]
     matches = [p for p in phases if str(p.get("id")) == phase_id]
     if not matches:
         raise UsageError(f"la fase {phase_id} no esta declarada en el Board ({board_rel})")
@@ -520,10 +514,10 @@ def _steps(  # noqa: C901  funcion legada compleja
     temps.append(work)
     (work / "owner.pid").write_text(f"{os.getpid()}\n", encoding="utf-8")
     copy = work / "copia"
-    _git(root, "clone", "-q", "--no-hardlinks", str(root), str(copy), step="copia")
-    _git(copy, "checkout", "-q", "--detach", tip, step="copia")
-    _git(copy, "remote", "set-url", "origin", cfg.remote_url, step="copia")
-    _git(copy, "fetch", "-q", "origin", branch, step="copia")
+    _git_step(root, "clone", "-q", "--no-hardlinks", str(root), str(copy), step="copia")
+    _git_step(copy, "checkout", "-q", "--detach", tip, step="copia")
+    _git_step(copy, "remote", "set-url", "origin", cfg.remote_url, step="copia")
+    _git_step(copy, "fetch", "-q", "origin", branch, step="copia")
 
     if _run(["git", "merge-base", "--is-ancestor", "HEAD", remote_ref], copy).returncode == 0:
         raise AlreadyIntegrated()
@@ -531,7 +525,7 @@ def _steps(  # noqa: C901  funcion legada compleja
     if _run(["git", "merge-base", "--is-ancestor", remote_ref, "HEAD"], copy).returncode != 0:
         raise StepFailed("fast-forward", f"{remote_ref} no es ancestro de {tip[:SHORT]}")
 
-    changed = _git(copy, "diff", "--name-only", remote_ref, "HEAD", step="suite").splitlines()
+    changed = _git_step(copy, "diff", "--name-only", remote_ref, "HEAD", step="suite").splitlines()
     logs = (log_root or root) / "runs" / "queue" / "logs"
     if any(not path.startswith(DESK_ONLY_PREFIXES) for path in changed if path):
         _run_suite(cfg, copy, logs / f"integrate-{label}.log")
@@ -559,7 +553,7 @@ def _steps(  # noqa: C901  funcion legada compleja
             raise StepFailed("store", f"ruta ausente en el commit: {path}")
 
     base = work / "base"
-    _git(copy, "worktree", "add", "-q", "--detach", str(base), remote_ref, step="graph")
+    _git_step(copy, "worktree", "add", "-q", "--detach", str(base), remote_ref, step="graph")
     try:
         if find_missing is None:
             raise StepFailed(
@@ -587,7 +581,7 @@ def _steps(  # noqa: C901  funcion legada compleja
             or _run(["git", "log", "-1", "--format=%ae", tip], root).stdout.strip()
         )
         body = "\n".join([f"Fase: {phase_id}", *[f"Task-Id: {task_id}" for task_id in task_ids]])
-        _git(
+        _git_step(
             copy,
             "-c",
             f"user.name={name}",
@@ -602,7 +596,7 @@ def _steps(  # noqa: C901  funcion legada compleja
             body,
             step="commit-fase",
         )
-        pushed_tip = _git(copy, "rev-parse", "HEAD", step="commit-fase")
+        pushed_tip = _git_step(copy, "rev-parse", "HEAD", step="commit-fase")
         print(f"commit de cierre de fase: {pushed_tip[:SHORT]}")
 
     env = dict(os.environ)
@@ -630,12 +624,12 @@ def _steps(  # noqa: C901  funcion legada compleja
             print(f"dry-run: {line}")
     else:
         for line in pushes:
-            _git(copy, *line.split()[1:], step="push", env=env)
+            _git_step(copy, *line.split()[1:], step="push", env=env)
 
     if cfg.tools_checkout and not dry_run:
         tools = Path(cfg.tools_checkout)
-        _git(tools, "fetch", "origin", step="herramientas")
-        _git(tools, "checkout", "--detach", remote_ref, step="herramientas")
+        _git_step(tools, "fetch", "origin", step="herramientas")
+        _git_step(tools, "checkout", "--detach", remote_ref, step="herramientas")
     return pushed_tip
 
 
@@ -668,7 +662,7 @@ def _open_pr(
 
     head = task_branch(task_id)
     title = _task_title(root, tip, task_id)
-    closeout = _git(copy, "log", "-1", "--format=%B", tip, step="pr")
+    closeout = _git_step(copy, "log", "-1", "--format=%B", tip, step="pr")
     body = f"Task-Id: {task_id}\n\nCodigo: {code}\nCierre: {tip}\n\n{closeout}\n"
     push = f"git push origin {tip}:refs/heads/{head}"
     create = f"gh pr create --base {cfg.branch} --head {head} --title {title!r}"
@@ -676,7 +670,7 @@ def _open_pr(
         print(f"dry-run: {push}")
         print(f"dry-run: {create}")
         return
-    _git(copy, *push.split()[1:], step="push", env=env)
+    _git_step(copy, *push.split()[1:], step="push", env=env)
     listed = _run(
         [
             "gh",

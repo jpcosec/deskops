@@ -21,6 +21,7 @@ from typing import Any
 from sldb.core.exceptions import SLDBStoreError
 
 from deskops.core.identity import RegisteredRepository, load_repository_registry
+from deskops.core.util import _under, frontmatter
 
 EXTERNAL_TASK_TYPE = "task.external"
 OPEN_EXCLUDED_STATUSES = frozenset({"closed", "resolved", "done", "complete", "superseded", "cancelled"})
@@ -100,17 +101,8 @@ def _is_root(repo: RegisteredRepository, root: Path) -> bool:
     return repo.repo_root is not None and repo.repo_root.resolve() == root
 
 
-def _under(path: Path, base: Path) -> bool:
-    try:
-        path.relative_to(base.resolve())
-    except ValueError:
-        return False
-    return True
-
-
 def open_foreign_tasks(root: Path) -> list[tuple[str, str]]:
     """``(task id, repository id)`` for each open task that is not ``task.external`` with files elsewhere."""
-    from deskops.ops.doctor_findings import _frontmatter
 
     tasks_dir = root / "desk" / "tasks"
     if not tasks_dir.is_dir():
@@ -119,7 +111,7 @@ def open_foreign_tasks(root: Path) -> list[tuple[str, str]]:
     for path in sorted(tasks_dir.glob("*.md")):
         if path.name == "Board.md":
             continue
-        data = _frontmatter(path.read_text(encoding="utf-8"))
+        data = frontmatter(path.read_text(encoding="utf-8"))
         if not data.get("files") or str(data.get("task_type") or "") == EXTERNAL_TASK_TYPE:
             continue
         if str(data.get("status") or "") in OPEN_EXCLUDED_STATUSES:

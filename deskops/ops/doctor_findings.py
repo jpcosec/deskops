@@ -20,7 +20,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
+from deskops.core.util import frontmatter as _frontmatter
+from deskops.core.util import markdown_body
 
 REGISTER = "deskops desk update --apply"
 
@@ -230,22 +231,8 @@ class SeedDrift:
         return f"lifecycle seed out of date: {self.path} differs from the deskops package ({what}). Fix: {REGISTER}"
 
 
-def _frontmatter(text: str) -> dict[str, Any]:
-    if not text.startswith("---"):
-        return {}
-    parts = text.split("---", 2)
-    if len(parts) < 3:
-        return {}
-    try:
-        data = yaml.safe_load(parts[1])
-    except yaml.YAMLError:
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def _body(text: str) -> str:
-    parts = text.split("---", 2) if text.startswith("---") else ["", "", text]
-    return parts[2] if len(parts) == 3 else text
+    return markdown_body(text)
 
 
 def _without_hooks(front: dict[str, Any]) -> dict[str, Any]:

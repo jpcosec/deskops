@@ -24,6 +24,7 @@ from deskops.core.doc_access import read_doc
 from deskops.core.errors import UsageError
 from deskops.core.models import BoardDoc, TaskDoc
 from deskops.core.models.task_lifecycle import TERMINAL_STATUSES
+from deskops.core.util import _now
 
 STATES = ("pending", "running", "done", "failed")
 LOCK_NAME = "run.lock"
@@ -217,10 +218,6 @@ def _notify_failure(root: Path, job: dict[str, Any], *, interrupted: bool, notif
     if notify is None:
         return
     notify(root, job, interrupted)
-
-
-def _now() -> str:
-    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def _recover_interrupted(root: Path, queue: Path, notify: NotifyFailure | None = None) -> None:

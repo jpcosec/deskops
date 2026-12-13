@@ -39,6 +39,8 @@ from typing import Any
 from sldb.api.code import code_facts
 
 from deskops.core.errors import UsageError
+from deskops.core.util import frontmatter
+from deskops.runtime.git import _git
 
 RECEIPT_DIR = Path("runs") / "targeted-tests"
 RECEIPT_NAME = "receipt.json"
@@ -60,8 +62,8 @@ class Selection:
     task_id: str | None = None
 
 
-def _git(root: Path, *argv: str) -> str:
-    result = subprocess.run(["git", *argv], cwd=root, capture_output=True, text=True)
+def _git_text(root: Path, *argv: str) -> str:
+    result = _git(root, *argv)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip()
         raise UsageError(f"git {' '.join(argv[:2])} failed in {root}: {detail}")
@@ -79,10 +81,10 @@ def changed_files(root: Path, *, base: str = "HEAD") -> list[str]:
     root = Path(root).resolve()
     changed: set[str] = set()
 
-    diff = _git(root, "diff", "--name-only", "-z", base, "--")
+    diff = _git_text(root, "diff", "--name-only", "-z", base, "--")
     changed.update(name for name in diff.split("\0") if name)
 
-    status = _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+    status = _git_text(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
     tokens = [token for token in status.split("\0")]
     index = 0
     while index < len(tokens):
@@ -199,20 +201,12 @@ def _resolve_task(root: Path, selector: str) -> tuple[str, list[str], list[str]]
             [str(item) for item in doc.get("validation") or []],
         )
     except Exception:  # noqa: BLE001 - a file that does not extract still declares files in its frontmatter
-        import yaml
-
         text = path.read_text(encoding="utf-8", errors="replace")
-        frontmatter: dict[str, Any] = {}
-        if text.startswith("---"):
-            end = text.find("\n---", 3)
-            if end != -1:
-                loaded = yaml.safe_load(text[3:end]) or {}
-                if isinstance(loaded, dict):
-                    frontmatter = loaded
+        declared = frontmatter(text)
         return (
-            str(frontmatter.get("id") or path.stem),
-            [str(item) for item in frontmatter.get("files") or []],
-            [str(item) for item in frontmatter.get("validation") or []],
+            str(declared.get("id") or path.stem),
+            [str(item) for item in declared.get("files") or []],
+            [str(item) for item in declared.get("validation") or []],
         )
 
 

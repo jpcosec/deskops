@@ -34,7 +34,6 @@ from deskops.core.drawer import DrawerService
 from deskops.core.effects import ProcessResult
 from deskops.core.identity import load_ecosystem_registry, load_repository_registry
 from deskops.core.models import BoardDoc, TaskDoc
-from deskops.core.models.task_lifecycle import _frontmatter
 from deskops.core.models.task_types import (
     LEGACY_TASK_TYPE_MAP,
     TASK_TYPE_MODELS,
@@ -44,6 +43,7 @@ from deskops.core.models.task_types import (
 )
 from deskops.core.operations_context import OperationsContext
 from deskops.core.references import alert_dangling, dangling_referrers, rewrite_referrers
+from deskops.core.util import frontmatter as _frontmatter
 
 if TYPE_CHECKING:
     from deskops.core.closeout_gates import CloseoutGraph, RepositoryReferences
@@ -452,7 +452,7 @@ class ClosureService:
         board_before = board_path.read_text(encoding="utf-8") if board_path.exists() else None
         sldb_before = self._sldb_snapshot()
         for path in paths or []:
-            self._git("add", "-A", "--", path, check=False)
+            self._git_text("add", "-A", "--", path, check=False)
         commit_paths: list[str] = list(paths or [])
 
         def add_commit_path(value: str) -> None:
@@ -483,7 +483,7 @@ class ClosureService:
                         str(item) for item in board_payload.get("tasks") or [] if str(item) not in unwanted
                     ]
                     doc_access.write_doc(self.root, board_path, BoardDoc, board_payload)
-                    self._git("add", "--", "desk/tasks/Board.md", check=False)
+                    self._git_text("add", "--", "desk/tasks/Board.md", check=False)
                     add_commit_path("desk/tasks/Board.md")
                 for task_path in task_paths:
                     taken = self._take_closing_edge(task_path, SUPERSEDED_EDGE)
@@ -496,15 +496,15 @@ class ClosureService:
                 for sldb_rel, state in after.items():
                     if sldb_before.get(sldb_rel) == state:
                         continue
-                    self._git("add", "-A", "--", sldb_rel, check=False)
+                    self._git_text("add", "-A", "--", sldb_rel, check=False)
                     add_commit_path(sldb_rel)
                 for run_rel in self._unknown_registered_run_docs():
-                    self._git("add", "--", run_rel, check=False)
+                    self._git_text("add", "--", run_rel, check=False)
                     add_commit_path(run_rel)
                 for stem in stems:
                     reviews_rel = self._relative(self.desk_root / "reviews" / stem)
-                    if self._git("status", "--porcelain", "--", reviews_rel, check=False):
-                        self._git("add", "-A", "--", reviews_rel, check=False)
+                    if self._git_text("status", "--porcelain", "--", reviews_rel, check=False):
+                        self._git_text("add", "-A", "--", reviews_rel, check=False)
                         add_commit_path(reviews_rel)
                 self._remove_reviews(stale_reviews, add_commit_path)
                 for task_path, task_rel in zip(task_paths, task_rels, strict=False):
@@ -545,7 +545,7 @@ class ClosureService:
                     path.unlink()
         except Exception:
             for path in commit_paths + task_rels:
-                self._git("restore", "--staged", "--", path, check=False)
+                self._git_text("restore", "--staged", "--", path, check=False)
             for path, saved in originals.items():
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(saved)
@@ -571,18 +571,18 @@ class ClosureService:
                     }
                     handle.write(json.dumps(entry) + "\n")
             if not self._git_ignores(index_rel):
-                self._git("add", "--", index_rel)
-                self._git("commit", "--amend", "--no-edit", "--", index_rel)
+                self._git_text("add", "--", index_rel)
+                self._git_text("commit", "--amend", "--no-edit", "--", index_rel)
         except Exception:
             if index_before is None:
                 index_path.unlink(missing_ok=True)
             else:
                 index_path.write_bytes(index_before)
-            self._git("restore", "--staged", "--", index_rel, check=False)
+            self._git_text("restore", "--staged", "--", index_rel, check=False)
             raise
         # Read HEAD after the index amend above: amending made a new commit, so a sha read
         # before it would name a commit that is no longer HEAD.
-        commit = self._git("rev-parse", "HEAD")
+        commit = self._git_text("rev-parse", "HEAD")
         messages = [
             f"Closing commit {commit[:12]} made in superseded mode for {len(stems)} tasks: {reason}",
             f"Index: {index_path}",
@@ -1133,7 +1133,7 @@ class ClosureService:
             self._restore_run_doc(rel_run_dir, previous)
         else:
             # The hash cannot ride inside the commit it names: it lands in the working tree.
-            self._finish_run_doc(rel_run_dir, self._git("rev-parse", "HEAD"))
+            self._finish_run_doc(rel_run_dir, self._git_text("rev-parse", "HEAD"))
         return outcome
 
     def _restore_run_doc(self, rel_run_dir: str, previous: dict[str, Any] | None) -> None:
@@ -1220,9 +1220,9 @@ class ClosureService:
 
         if explicit_paths:
             for path in paths:
-                self._git("add", "-A", "--", path, check=False)
+                self._git_text("add", "-A", "--", path, check=False)
             for path in extra_stage_paths or []:
-                self._git("add", "-A", "--", path, check=False)
+                self._git_text("add", "-A", "--", path, check=False)
 
         commit_paths: list[str] = []
         if explicit_paths:
@@ -1268,7 +1268,7 @@ class ClosureService:
                     ]
                     board_payload["tasks"] = references
                     doc_access.write_doc(self.root, board_path, BoardDoc, board_payload)
-                    self._git("add", "--", "desk/tasks/Board.md", check=False)
+                    self._git_text("add", "--", "desk/tasks/Board.md", check=False)
                     add_commit_path("desk/tasks/Board.md")
 
                 if deferred_to is not None and task_bytes is not None:
@@ -1281,7 +1281,7 @@ class ClosureService:
                     cleaned_paths = {location.split(" (", 1)[0] for location in cleaned}
                     for location in cleaned:
                         rel = location.split(" (", 1)[0]
-                        self._git("add", "-A", "--", rel, check=False)
+                        self._git_text("add", "-A", "--", rel, check=False)
                         add_commit_path(rel)
                     for candidate in defer_candidates:
                         rel = self._relative(candidate)
@@ -1296,7 +1296,7 @@ class ClosureService:
                         candidate.write_text(updated, encoding="utf-8")
                         cleaned.append(f"{rel} (depends_on)")
                         cleaned_paths.add(rel)
-                        self._git("add", "-A", "--", rel, check=False)
+                        self._git_text("add", "-A", "--", rel, check=False)
                         add_commit_path(rel)
                     self._deferred_cleaned = cleaned
 
@@ -1321,7 +1321,7 @@ class ClosureService:
                         DrawerService.drawer_task_name(task_id),
                     )
                     drawer_rel = self._relative(deferred_to)
-                    self._git("add", "-A", "--", drawer_rel, check=False)
+                    self._git_text("add", "-A", "--", drawer_rel, check=False)
                     add_commit_path(drawer_rel)
 
                 # Only what this close wrote: never a .sldb file that was already untracked
@@ -1330,20 +1330,20 @@ class ClosureService:
                 for sldb_rel, state in after.items():
                     if sldb_before.get(sldb_rel) == state:
                         continue
-                    self._git("add", "-A", "--", sldb_rel, check=False)
+                    self._git_text("add", "-A", "--", sldb_rel, check=False)
                     add_commit_path(sldb_rel)
 
                 # The store this commit publishes may register RunDocs of other runs whose
                 # run.md git has never seen; a clean clone could not build that store.
                 for run_rel in self._unknown_registered_run_docs():
-                    self._git("add", "--", run_rel, check=False)
+                    self._git_text("add", "--", run_rel, check=False)
                     add_commit_path(run_rel)
 
                 # The desk/reviews/<task> projection of the evidence receipts verify wrote
                 # (`.sldb/core` is ignored: the .md files are the truth) enters the same closing commit.
                 reviews_rel = self._relative(self.desk_root / "reviews" / task_id)
-                if self._git("status", "--porcelain", "--", reviews_rel, check=False):
-                    self._git("add", "-A", "--", reviews_rel, check=False)
+                if self._git_text("status", "--porcelain", "--", reviews_rel, check=False):
+                    self._git_text("add", "-A", "--", reviews_rel, check=False)
                     add_commit_path(reviews_rel)
                 self._remove_reviews(stale_reviews, add_commit_path)
 
@@ -1352,7 +1352,7 @@ class ClosureService:
                     # --paths can stage a task created in this cycle, and HEAD never had it.
                     in_head = self._in_head(task_rel)
                     if not in_head:
-                        self._git("rm", "--cached", "-q", "--ignore-unmatch", "--", task_rel, check=False)
+                        self._git_text("rm", "--cached", "-q", "--ignore-unmatch", "--", task_rel, check=False)
                     if in_head:
                         removed = self._run_git(["git", "rm", "-f", "--", task_rel])
                         if removed.returncode != 0:
@@ -1364,9 +1364,9 @@ class ClosureService:
                         paths_to_remove.append(task_path)
 
                 if not explicit_paths and not (
-                    commit_paths and self._git("diff", "--cached", "--name-only", "--", *commit_paths, check=False)
+                    commit_paths and self._git_text("diff", "--cached", "--name-only", "--", *commit_paths, check=False)
                 ):
-                    modified = self._git("status", "--porcelain", "--untracked-files=all", check=False)
+                    modified = self._git_text("status", "--porcelain", "--untracked-files=all", check=False)
                     hint = "Pass --paths" if route == "manual" else "Pass --paths or record 'touched' in run.yaml"
                     raise _NothingStaged(
                         f"Nothing staged and no paths given. {hint}."
@@ -1386,8 +1386,8 @@ class ClosureService:
                         trailers = [*trailers, trailer]
                 message = subject + "\n\n" + "\n".join(trailers) + "\n"
 
-                head_task_id = self._git("log", "-1", "--format=%(trailers:key=Task-Id,valueonly)", check=False)
-                head_mode = self._git("log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)", check=False)
+                head_task_id = self._git_text("log", "-1", "--format=%(trailers:key=Task-Id,valueonly)", check=False)
+                head_mode = self._git_text("log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)", check=False)
                 # Without --paths the commit is still limited to what the close itself staged:
                 # a change somebody else already staged must not ride along.
                 pathspec = list(dict.fromkeys(commit_paths))
@@ -1449,7 +1449,7 @@ class ClosureService:
                 item for item in dangling if not (item.referrer.field == "depends_on" and item.path in cleaned_paths)
             ]
         alert_dangling(task_rel, dangling)
-        commit = self._git("rev-parse", "HEAD")
+        commit = self._git_text("rev-parse", "HEAD")
         messages: list[str] = []
         if index_entry:
             index_path = self.root / "runs" / "subagents" / "index.jsonl"
@@ -1463,16 +1463,16 @@ class ClosureService:
                 # A project that ignores the run index keeps it local: the entry is written,
                 # but neither staged nor folded into the closing commit (the trailer is enough).
                 if not self._git_ignores(index_rel):
-                    self._git("add", "--", index_rel)
-                    self._git("commit", "--amend", "--no-edit", "--", index_rel)
+                    self._git_text("add", "--", index_rel)
+                    self._git_text("commit", "--amend", "--no-edit", "--", index_rel)
             except Exception:
                 if index_before is None:
                     index_path.unlink(missing_ok=True)
                 else:
                     index_path.write_bytes(index_before)
-                self._git("restore", "--staged", "--", index_rel, check=False)
+                self._git_text("restore", "--staged", "--", index_rel, check=False)
                 raise
-            commit = self._git("rev-parse", "HEAD")
+            commit = self._git_text("rev-parse", "HEAD")
             messages.append(f"Index: {index_path}")
         messages = [*self._gate_notes, *messages] if run_gates else messages
         if success_line:
@@ -2095,7 +2095,7 @@ class ClosureService:
         """Whether HEAD's full sha starts with a cited reference or equals a receipt value."""
         if not refs and not receipts:
             return False
-        head = self._git("rev-parse", "HEAD", check=False)
+        head = self._git_text("rev-parse", "HEAD", check=False)
         if not head:
             return False
         return head in receipts or any(head.startswith(ref) for ref in refs)
@@ -2480,16 +2480,7 @@ class ClosureService:
             if not isinstance(loaded, dict):
                 return False
             return bool(loaded.get("source_atoms") or loaded.get("provenance"))
-        if not text.startswith("---\n"):
-            return False
-        try:
-            _, rest = text.split("---\n", 1)
-            block, _body = rest.split("\n---", 1)
-        except ValueError:
-            return False
-        loaded = yaml.safe_load(block) or {}
-        if not isinstance(loaded, dict):
-            return False
+        loaded = _frontmatter(text)
         return bool(loaded.get("source_atoms") or loaded.get("provenance"))
 
     def _normalize_repo_relative_path(self, raw_path: str) -> str | None:
@@ -2640,7 +2631,7 @@ class ClosureService:
 
     def _restore_index(self, commit_paths: list[str], task_rel: str) -> None:
         for path in dict.fromkeys([*commit_paths, task_rel]):
-            self._git("restore", "--staged", "--", path, check=False)
+            self._git_text("restore", "--staged", "--", path, check=False)
 
     def _relative(self, path: Path) -> str:
         try:
@@ -2707,8 +2698,8 @@ class ClosureService:
                     candidates.append(rel)
         if not candidates:
             return []
-        known = set(self._git("ls-files", "-z", check=False).split("\0"))
-        known |= set(self._git("ls-tree", "-r", "--name-only", "-z", "HEAD", check=False).split("\0"))
+        known = set(self._git_text("ls-files", "-z", check=False).split("\0"))
+        known |= set(self._git_text("ls-tree", "-r", "--name-only", "-z", "HEAD", check=False).split("\0"))
         unknown = [rel for rel in candidates if rel not in known]
         ignored = self._git_ignored(unknown)
         return [rel for rel in unknown if rel not in ignored]
@@ -2735,7 +2726,7 @@ class ClosureService:
         reviews = self.desk_root / "reviews"
         if not reviews.is_dir():
             return []
-        subjects = self._git("log", "--format=%s", "--grep=^closeout: ", check=False).splitlines()
+        subjects = self._git_text("log", "--format=%s", "--grep=^closeout: ", check=False).splitlines()
         closed = {line.split("closeout: ", 1)[1].split()[0] for line in subjects if line.startswith("closeout: ")}
         return [
             folder
@@ -2760,9 +2751,9 @@ class ClosureService:
         task's receipts leave the desk; git keeps them at its closing commit)."""
         for folder in folders:
             rel = self._relative(folder)
-            tracked = self._git("ls-files", "--", rel, check=False)
+            tracked = self._git_text("ls-files", "--", rel, check=False)
             if tracked:
-                self._git("rm", "-r", "-q", "-f", "--ignore-unmatch", "--", rel, check=False)
+                self._git_text("rm", "-r", "-q", "-f", "--ignore-unmatch", "--", rel, check=False)
                 add_commit_path(rel)
             shutil.rmtree(folder, ignore_errors=True)
 
@@ -2775,7 +2766,8 @@ class ClosureService:
             )
         return self._runner.run(argv, cwd=self.root, input=input)
 
-    def _git(self, *argv: str, check: bool = True) -> str:
+    def _git_text(self, *argv: str, check: bool = True) -> str:
+        """stdout limpio del git del runner inyectado (core no spawna procesos: capa R1)."""
         result = self._run_git(["git", "-c", "core.quotepath=false", *argv])
         if check and result.returncode != 0:
             raise ClosureCommitError(f"git {' '.join(argv)} failed: {result.stderr.strip()}")

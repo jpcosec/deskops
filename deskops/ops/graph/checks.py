@@ -6,8 +6,8 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
-import yaml
 from sldb.api.edges.project_graph import MissingProjectTarget as MissingGraphTarget
+from sldb.api.edges.project_graph.frontmatter_mapping import frontmatter_mapping
 
 from deskops.core.atom_references import (
     ALLOWED_ROLES,
@@ -129,7 +129,7 @@ def _classify_planned_target(root: Path, finding: GraphMissingFinding) -> GraphM
         text = (Path(root) / finding.provenance_path).read_text(encoding="utf-8")
     except OSError:
         return finding
-    status = (_frontmatter_mapping(text) or {}).get("status")
+    status = (frontmatter_mapping(text) or {}).get("status")
     if isinstance(status, str) and status.strip().lower() in CLOSED_TASK_STATUSES:
         return finding
     return replace(finding, kind=PLANNED_TARGET_KIND, record=True)
@@ -183,26 +183,11 @@ def find_atom_reference_violations(root: Path) -> list[AtomReferenceFinding]:
             text = (project_root / relative_path).read_text(encoding="utf-8")
         except OSError:
             continue
-        frontmatter = _frontmatter_mapping(text)
+        frontmatter = frontmatter_mapping(text)
         if frontmatter is not None:
             findings.extend(_atom_reference_findings(frontmatter, relative_path))
 
     return sorted(findings, key=lambda finding: (finding.path, finding.locator, finding.kind))
-
-
-def _frontmatter_mapping(text: str) -> dict[Any, Any] | None:
-    if not text.startswith("---\n"):
-        return None
-    try:
-        _, rest = text.split("---\n", 1)
-        block, _body = rest.split("\n---", 1)
-    except ValueError:
-        return None
-    try:
-        loaded = yaml.safe_load(block)
-    except yaml.YAMLError:
-        return None
-    return loaded if isinstance(loaded, dict) else None
 
 
 def _atom_reference_findings(mapping: dict[Any, Any], path: str) -> list[AtomReferenceFinding]:
