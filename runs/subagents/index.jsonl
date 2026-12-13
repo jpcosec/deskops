@@ -336,3 +336,4 @@
 {"task_id": "task-al-cerrar-una-tarea-se-borran-sus-reviewdoc-en-el-mismo-commit-de-cierre-y-una-pasada-unica-borra-lo", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-verificar-fastmcp-call-generate-cli-inspect-e-install-contra-sldb-mcp-con-una-extension-de-deskops", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-desk-update-retira-las-aristas-del-ciclo-de-vida-que-el-paquete-renombro-para-que-advance-no-tome-la", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-capas-md-se-pone-al-dia-con-el-codigo-de-hoy-antes-de-mover-modulos-en-e1", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}

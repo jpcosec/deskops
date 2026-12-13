@@ -1662,7 +1662,6 @@ include:
   paths:
   - desk/tasks/task-la-skill-deskops-workflow-es-el-skill-md-generado-por-fastmcp-mas-una-parte-corta-del-workflow-desde.md
   - desk/tasks/task-los-docs-de-deskops-son-materializaciones-de-atomos-con-una-pagina-por-capa.md
-  - desk/tasks/task-capas-md-se-pone-al-dia-con-el-codigo-de-hoy-antes-de-mover-modulos-en-e1.md
 - model: TaskExternalDoc
   paths:
   - desk/tasks/task-traderbot-y-sldb-migran-sus-task-type-viejos-con-deskops-desk-update-apply.md
