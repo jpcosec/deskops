@@ -36,3 +36,19 @@ class GitRefChecker:
         except FileNotFoundError:
             return False
         return done.returncode == 0
+
+    def path_ever_existed(self, root: Path, relative_path: str) -> bool | None:
+        """Whether any ref's history contains ``relative_path``; None outside a git repository."""
+        try:
+            done = subprocess.run(
+                ["git", "log", "--all", "--format=%H", "-1", "--", relative_path],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except FileNotFoundError:
+            return None
+        if done.returncode != 0:
+            return None
+        return bool(done.stdout.strip())

@@ -218,9 +218,27 @@ class TasksService:
         if document is None:
             return []
         try:
-            return lifecycle.transition_findings(self.root, document, payload, snapshot=self._ops.snapshot)
+            findings = lifecycle.transition_findings(self.root, document, payload, snapshot=self._ops.snapshot)
         except Exception:
-            return []
+            findings = []
+        # N7: the activation rules' `all(depends_on: status = "closed")` holds vacuously over
+        # a dependency that does not exist (sldb omits missing documents), so a typo'd id must
+        # be named here as what holds the activation edge back.
+        if str(payload.get("current_node") or lifecycle.entry_node()) == lifecycle.entry_node():
+            missing = self._nonexistent_dependencies(payload)
+            if missing:
+                findings = [
+                    *findings,
+                    {
+                        "level": "error",
+                        "code": "nonexistent_dependency",
+                        "subject": document,
+                        "what": "depends_on names task(s) that do not exist: "
+                        + ", ".join(missing)
+                        + '; all(depends_on: status = "closed") requires every dependency to exist and be closed',
+                    },
+                ]
+        return findings
 
     def _transition_hooks(self, node: str) -> dict[str, list[dict[str, Any]]]:
         """relation_type -> the post-hooks of each transition leaving ``node`` that declares any."""
@@ -361,7 +379,10 @@ class TasksService:
                 dep_payload = doc_access.read_doc(path, TaskDoc)
             except Exception:
                 # Closing a task removes its file, so a dependency that no longer
-                # resolves is closed, not open (a typo'd id is doctor's to report).
+                # resolves may be closed-and-gone; only one that never existed
+                # (N7) is open here.
+                if self._is_nonexistent_dependency(dep):
+                    open_dependencies.append({"id": selector, "title": "", "status": "missing"})
                 continue
             status = str(dep_payload.get("status") or "")
             if status != "closed":
@@ -373,6 +394,52 @@ class TasksService:
                     }
                 )
         return open_dependencies
+
+    def _nonexistent_dependencies(self, payload: dict[str, Any]) -> list[str]:
+        """``depends_on`` entries that resolve to no task and never existed (N7), as declared."""
+        missing: list[str] = []
+        seen: set[str] = set()
+        for raw_dep in payload.get("depends_on") or []:
+            dep = str(raw_dep).strip()
+            if not dep or dep in seen:
+                continue
+            seen.add(dep)
+            if self._is_nonexistent_dependency(dep):
+                missing.append(dep)
+        return missing
+
+    def _is_nonexistent_dependency(self, dep: str) -> bool:
+        """Whether ``dep`` names no task file and no task that ever existed.
+
+        A closed task's file is removed at closeout, so an unresolved dependency may be
+        closed-and-gone (its git history remains: closeout commits its body before removing
+        it) or a typo that never existed; only the second is nonexistent. Without a git
+        history to tell them apart, the dependency keeps the old behaviour.
+        """
+        selector = Path(dep).stem if dep.endswith(".md") else dep.removeprefix("task:")
+        if (self.desk_root / "tasks" / f"{selector}.md").exists():
+            return False
+        if (self.desk_root / "drawer" / "tasks" / f"{selector}.md").exists():
+            return False
+        return self._task_ever_existed(selector) is False
+
+    def _task_ever_existed(self, selector: str) -> bool | None:
+        """True/False from git history; None when the root is not a git repository."""
+        checker = getattr(self._ops, "git_ref_checker", None)
+        path_ever_existed = getattr(checker, "path_ever_existed", None)
+        if path_ever_existed is None:
+            return None
+        checked = False
+        for folder in (self.desk_root / "tasks", self.desk_root / "drawer" / "tasks"):
+            try:
+                relative = (folder / f"{selector}.md").resolve().relative_to(self.root.resolve())
+            except ValueError:
+                continue
+            existed = path_ever_existed(self.root, relative.as_posix())
+            if existed:
+                return True
+            checked = checked or existed is False
+        return False if checked else None
 
     # ---------------------------------------------------------------- advance
     def advance_task(self, task_id: str, back_reason: str | None = None) -> tuple[Task | None, TransitionResult | None]:
@@ -390,6 +457,20 @@ class TasksService:
         payload = doc_access.read_doc(task_path, TaskDoc)
         node = str(payload.get("current_node") or lifecycle.entry_node())
         status = str(payload.get("status") or "")
+        if back_reason is None and node == lifecycle.entry_node():
+            # N7: `all(depends_on: status = "closed")` holds vacuously for a dependency that
+            # does not exist, so activation must refuse it before sldb's rules are asked.
+            missing = self._nonexistent_dependencies(payload)
+            if missing:
+                names = ", ".join(missing)
+                return doc_access.hydrate_task(payload), TransitionResult(
+                    node,
+                    status,
+                    False,
+                    True,
+                    f"Dependencies that do not exist: {names}. "
+                    'all(depends_on: status = "closed") requires every dependency to exist and be closed.',
+                )
         document = lifecycle.task_document(self.root, task_path)
         planned = lifecycle.take(self.root, document, node, status, back_reason=back_reason, dry_run=True)
         if not planned.progressed:

@@ -2184,10 +2184,13 @@ class ClosureService:
         local = self._ops.closeout_gates
         references = [str(ref).strip() for ref in doc_access.coerce_list(payload.get("references") or [])]
         qualified = self._verify_repository_references(references)
+        own_task_id = str(payload.get("id") or "")
         return local.closeout_reference_evidence(
             payload,
             points_to_atom=lambda reference: reference_points_to_atom(self.root, reference),
-            points_to_routed_follow_up=self._reference_points_to_routed_follow_up,
+            points_to_routed_follow_up=lambda reference: self._reference_points_to_routed_follow_up(
+                reference, own_task_id=own_task_id
+            ),
             points_to_commit=lambda reference: qualified.points_to_commit(reference, local),
         )
 
@@ -2343,9 +2346,13 @@ class ClosureService:
             if any(pattern.search(text) for pattern in patterns)
         ]
 
-    def _reference_points_to_routed_follow_up(self, reference: str) -> bool:
+    def _reference_points_to_routed_follow_up(self, reference: str, *, own_task_id: str = "") -> bool:
         candidate = reference.strip()
         if not candidate:
+            return False
+        # N11: a reference to the task itself is not a routed follow-up: it would
+        # exempt every changed file from the link gate in the task's own closeout.
+        if own_task_id and self._reference_is_own_task(candidate, own_task_id):
             return False
         if candidate.startswith(("task:", "issue:")):
             return self._reference_points_to_existing_route(candidate)
@@ -2358,6 +2365,20 @@ class ClosureService:
                 for relative in ("desk/tasks", "desk/drawer/issues", "desk/drawer/tasks")
             )
         return False
+
+    def _reference_is_own_task(self, reference: str, own_task_id: str) -> bool:
+        """Whether ``reference`` names the task ``own_task_id`` (``task:<id>`` or its desk/tasks path)."""
+        candidate = reference.strip()
+        if candidate.startswith("task:"):
+            identifier = candidate.removeprefix("task:").split("::", 1)[0].strip()
+            return identifier == own_task_id or Path(identifier).stem == own_task_id
+        path_text = candidate.split("::", 1)[0].strip()
+        if not path_text.endswith(".md"):
+            return False
+        path = Path(path_text)
+        if not path.is_absolute():
+            path = self.root / path
+        return path.resolve() == (self.desk_root / "tasks" / f"{own_task_id}.md").resolve()
 
     def _reference_points_to_existing_route(self, reference: str) -> bool:
         kind, _, identifier = reference.partition(":")

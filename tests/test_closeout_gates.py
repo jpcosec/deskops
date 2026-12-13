@@ -411,6 +411,25 @@ def test_commit_evidence_prefers_the_desk_registry_over_the_ecosystem(xrepo: dic
     assert _commit_gate(desk, [f"{ECO_ID}:{xrepo['work']}"])["ok"] is False
 
 
+def test_self_reference_is_not_document_evidence(tmp_path: Path) -> None:
+    # N11 (document form): a task referencing its own file must not count it as
+    # document evidence; the task bundle under desk/tasks/ is excluded.
+    from deskops.core.closeout_gates import CloseoutGatesService
+
+    _write(tmp_path / "desk" / "tasks" / "task-x.md", "# X\n")
+    gate = CloseoutGatesService(tmp_path)
+
+    assert gate.reference_points_to_document("desk/tasks/task-x.md") is False
+    evidence = gate.closeout_reference_evidence(
+        {"references": ["desk/tasks/task-x.md"], "files": [], "atoms": []},
+        points_to_atom=lambda reference: False,
+        points_to_routed_follow_up=lambda reference: False,
+        points_to_commit=lambda reference: False,
+    )
+    assert evidence["document"] == []
+    assert all(not kinds for kinds in evidence.values())
+
+
 def test_commit_evidence_of_an_ecosystem_repo_missing_on_this_machine_is_not_found(
     xrepo: dict[str, object],
 ) -> None:

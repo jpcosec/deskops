@@ -57,6 +57,12 @@ class GitRefChecker(Protocol):
         """Whether ``ancestor`` is ``descendant`` or one of its ancestors."""
         ...
 
+    def path_ever_existed(self, root: Path, relative_path: str) -> bool | None:
+        """Whether git history knows ``relative_path`` under ``root``; None when it cannot tell
+        (``root`` is not a git repository). A task closed by closeout was committed before its
+        file was removed, so a closed dependency has history while a typo never did."""
+        ...
+
 
 #: The versioned files under a root, as ``git ls-files`` lists them (relative names).
 TrackedFiles = Callable[[Path], list[str]]

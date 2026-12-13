@@ -611,6 +611,90 @@ def test_n9_un_recibo_engine_human_no_cumple_la_barrera_de_revision(lifecycle_de
     assert "current_node: ritual-execution" in task_text
 
 
+# ------------------------------------------- N7, N11
+#
+# N7: una dependencia inexistente (que nunca existió) no satisface
+# `all(depends_on: status = "closed")` vaciamente; una dependencia cerrada y
+# borrada del desk si cuenta como cerrada. N11: una referencia a la propia
+# tarea (follow-up autorreferente) no exime a un archivo cambiado del gate
+# de vínculos (atom/materialization).
+
+
+def _create(root: Path, title: str, **extra: object) -> str:
+    from deskops.operations import DeskopsOperations
+
+    payload: dict[str, object] = {
+        "title": title,
+        "goal": "g",
+        "scope": "s",
+        "implementation_path": "i",
+        "done_when": "d",
+        "validation": ["pytest"],
+        "task_type": "task.aggregate",
+        **extra,
+    }
+    return DeskopsOperations(root).create_task_bundle(payload).task_id
+
+
+def test_n7_una_dependencia_inexistente_no_satisface_el_gate_de_activacion(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    task_id = _create(root, "Aggregate", depends_on=["task-inexistente"])
+
+    code, out = run_cli(["advance", "task", task_id, "--root", str(root)])
+
+    assert code == 1, out
+    assert "task-inexistente" in out
+    assert 'all(depends_on: status = "closed")' in out
+    task_text = (root / "desk" / "tasks" / f"{task_id}.md").read_text(encoding="utf-8")
+    assert "current_node: ritual-execution" in task_text
+
+
+def test_n7_una_dependencia_cerrada_y_borrada_si_satisface_el_gate(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    # La dependencia existió, se commiteó y su cierre la borró del desk (como
+    # hace un closeout): el historial git la recuerda y no bloquea.
+    from deskops.core import doc_access
+
+    blocker = _create(root, "Blocker")
+    blocker_path = root / "desk" / "tasks" / f"{blocker}.md"
+    git(root, "add", "--", blocker_path.relative_to(root).as_posix())
+    git(root, "commit", "-q", "-m", "blocker")
+    doc_access.untrack_doc(root, blocker_path)
+    blocker_path.unlink()
+    git(root, "add", "-A", "--", ".sldb", "desk")
+    git(root, "commit", "-q", "-m", "close blocker")
+
+    task_id = _create(root, "Depende de la cerrada", depends_on=[blocker])
+    code, out = run_cli(["advance", "task", task_id, "--root", str(root)])
+
+    assert code == 0, out
+    assert "Current node: ritual-testing" in out
+
+
+def test_n11_una_autorreferencia_no_exime_del_gate_de_vinculos(lifecycle_desk: Path) -> None:
+    root = lifecycle_desk
+    task_id = receipt_desk(root)
+    _route(root, task_id)
+    changed = root / "docs" / "diagram.md"
+    changed.parent.mkdir(parents=True, exist_ok=True)
+    changed.write_text("# Diagrama\n", encoding="utf-8")
+    import json as _json
+
+    from deskops.core import doc_access as _da
+
+    payload = _da.read_doc(root / "desk" / "tasks" / f"{task_id}.md", _da.TaskDoc)
+    references = [*(payload.get("references") or []), f"task:{task_id}"]
+    code, out = run_cli(["edit", "task", task_id, "references", _json.dumps(references), "--root", str(root)])
+    assert code == 0, out
+    code, out = run_cli(["edit", "task", task_id, "files", _json.dumps(["docs/diagram.md"]), "--root", str(root)])
+    assert code == 0, out
+
+    code, out = run_cli(["closeout", "verify", "--task", task_id, "--root", str(root)])
+
+    assert code == 1, out
+    assert "missing_changed_file_link" in out
+
+
 def test_n6_los_prompts_del_tester_y_del_coordinador_piden_task_hands_to_closeout() -> None:
     from deskops.core.prompt_view import delivery_instructions as _base_instructions
     from deskops.runtime.scion import render_coordinator_agents_md, render_tester_agents_md
