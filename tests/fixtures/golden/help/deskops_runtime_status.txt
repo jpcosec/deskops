@@ -1,8 +1,0 @@
-usage: deskops runtime status [-h] [--root ROOT] [--herdr HERDR]
-
-Show this desk's Herdr Space.
-
-options:
-  -h, --help     show this help message and exit
-  --root ROOT    Target repository root.
-  --herdr HERDR  Herdr executable.

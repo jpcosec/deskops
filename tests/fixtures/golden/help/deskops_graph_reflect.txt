@@ -1,8 +1,0 @@
-usage: deskops graph reflect [-h] [--root ROOT] [--graph GRAPH]
-
-Write review-only self-reflection findings for a graph snapshot.
-
-options:
-  -h, --help     show this help message and exit
-  --root ROOT    Target repository root.
-  --graph GRAPH  Graph snapshot path; defaults to the root runtime snapshot.

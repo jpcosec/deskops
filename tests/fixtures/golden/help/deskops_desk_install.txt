@@ -1,9 +1,0 @@
-usage: deskops desk install [-h] path
-
-Scaffold a minimal local desk/ surface in a repo.
-
-positional arguments:
-  path        Target repository path
-
-options:
-  -h, --help  show this help message and exit

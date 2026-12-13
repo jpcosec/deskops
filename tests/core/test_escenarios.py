@@ -20,6 +20,13 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
+# Estos escenarios W3/W5 ejercitan cierres que exigen commits git reales
+# (evidencia de commit), así que quedan eximidos del ban autouse de
+# subprocess de tests/core (ver tests/core/conftest.py y tests/README.md).
+pytestmark = pytest.mark.allow_subprocess
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from activation_receipts import accept_receipts  # noqa: E402

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
@@ -231,3 +232,73 @@ def lifecycle_desk(tmp_path: Path, _lifecycle_desk_template: Path) -> Path:
 
     SLDBBootstrap().ensure_merge_driver(root / ".sldb")
     return root
+
+
+# --- suite por capa (tests/README.md): fixtures `desk`, `git_repo` y `no_subprocess` ---
+
+
+class ExampleDesk(NamedTuple):
+    """Un desk recién inicializado (`deskops init`) con una tarea mínima creada."""
+
+    root: Path
+    task_id: str
+
+
+@pytest.fixture
+def git_repo(tmp_path: Path) -> Path:
+    """Un repo git temporal: `git init` en `main`, usuario de prueba y un commit inicial."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "config", "user.email", "test@example.com")
+    _git(root, "config", "user.name", "Test")
+    (root / "seed.txt").write_text("seed\n", encoding="utf-8")
+    _git(root, "add", "seed.txt")
+    _git(root, "commit", "-q", "-m", "seed")
+    return root
+
+
+@pytest.fixture
+def desk(tmp_path: Path, _lifecycle_desk_template: Path) -> ExampleDesk:
+    """`deskops init` en `tmp_path` más una tarea `task.code` mínima creada.
+
+    El template de sesión es lo que `deskops init` deja en disco (store, scaffold,
+    grafo de lifecycle y declaraciones del store, ver `_lifecycle_desk_template`);
+    la tarea se crea con la misma operación que `deskops add task --task-type code`
+    (`DeskopsOperations.create_task_bundle`), sin subproceso: título, goal, scope y
+    validation mínimos. Devuelve el `root` del repo y el `task_id` creado.
+    """
+    from deskops.operations import DeskopsOperations
+
+    root = tmp_path / "repo"
+    shutil.copytree(_lifecycle_desk_template, root, ignore=shutil.ignore_patterns(".sldb_cache"))
+    bundle = DeskopsOperations(root).create_task_bundle(
+        {
+            "title": "Tarea de ejemplo",
+            "goal": "goal de ejemplo",
+            "scope": "alcance de ejemplo",
+            "validation": ["pytest"],
+            "task_type": "task.code",
+        }
+    )
+    assert (root / "desk" / "tasks" / f"{bundle.task_id}.md").is_file()
+    return ExampleDesk(root=root, task_id=bundle.task_id)
+
+
+def _subprocess_forbidden(*args: object, **kwargs: object) -> None:
+    raise AssertionError(
+        "subprocess está prohibido en los tests del núcleo (tests/core): "
+        "el código bajo prueba debe correr en proceso, sin subprocesos"
+    )
+
+
+@pytest.fixture
+def no_subprocess(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`subprocess.run`/`Popen`/`check_output` fallan: ban explícito para un test.
+
+    En `tests/core` este ban es además autouse durante la llamada del test (ver
+    `tests/core/conftest.py`); pedir la fixture a mano sirve fuera de `tests/core`.
+    """
+    monkeypatch.setattr(subprocess, "run", _subprocess_forbidden)
+    monkeypatch.setattr(subprocess, "Popen", _subprocess_forbidden)
+    monkeypatch.setattr(subprocess, "check_output", _subprocess_forbidden)

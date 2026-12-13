@@ -35,7 +35,6 @@ RUN_DIR = "runs/subagents/golden-run"
 RUN_ID = "run-golden-001"
 SESSION_SHA256 = "1" * 64
 
-POSITIONAL_ARGUMENT_RE = re.compile(r"^    (?P<name>\S+)(?:\s{2,}|$)")
 ISO_TIMESTAMP_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\b")
 COMMIT_SHA_RE = re.compile(r"\b[0-9a-f]{40}\b")
 TRAILER_RE = re.compile(r"^(?P<key>[A-Z][A-Za-z0-9-]+): (?P<value>.+)$")
@@ -270,57 +269,9 @@ def test_closeout_trailers_golden(golden_outputs: dict[str, Any], request: pytes
     _check_golden("closeout_trailers.json", actual, request)
 
 
-def _positional_names(help_text: str) -> list[str]:
-    names: list[str] = []
-    in_positionals = False
-    for line in help_text.splitlines():
-        if line.strip() == "positional arguments:":
-            in_positionals = True
-            continue
-        if not in_positionals:
-            continue
-        if line and not line.startswith(" "):
-            break
-        match = POSITIONAL_ARGUMENT_RE.match(line)
-        if match:
-            names.append(match.group("name"))
-    return names
-
-
-def _help(prefix: list[str]) -> str:
-    result = _cli(REPO_ROOT, *prefix, "--help")
-    assert result.stdout.startswith("usage: deskops"), result.stdout
-    return result.stdout
-
-
-def _collect_help() -> dict[str, str]:
-    outputs: dict[str, str] = {}
-    pending: list[list[str]] = [[]]
-    while pending:
-        prefix = pending.pop(0)
-        name = "_".join(["deskops", *prefix])
-        text = _help(prefix)
-        outputs[f"help/{name}.txt"] = text
-        for candidate in _positional_names(text):
-            if candidate in {"-h", "--help"}:
-                continue
-            child = [*prefix, candidate]
-            result = _cli(REPO_ROOT, *child, "--help")
-            if result.stdout.startswith("usage: deskops"):
-                pending.append(child)
-    return outputs
-
-
-def test_help_goldens(request: pytest.FixtureRequest) -> None:
-    outputs = _collect_help()
-    update = request.config.getoption("--update-golden")
-    if update:
-        help_dir = GOLDEN_DIR / "help"
-        for stale in help_dir.glob("*.txt"):
-            if f"help/{stale.name}" not in outputs:
-                stale.unlink()
-    for relative_path, actual in sorted(outputs.items()):
-        _check_golden(relative_path, actual, request)
+# Los goldens de --help (tests/fixtures/golden/help/) se borraron con la
+# suite por capa: la ayuda es superficie y se cubre en tests/surfaces (E2).
+# Ver tests/README.md.
 
 
 # --- command output goldens -------------------------------------------------

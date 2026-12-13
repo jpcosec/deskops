@@ -4,9 +4,9 @@ The parser in :mod:`deskops.surfaces.cli.parser` only walks this data; it declar
 command itself. Each command appears exactly once, with its full path, help
 text, arguments, handler, and whether it can mutate desk state.
 
-``--help`` output must stay byte-identical to ``tests/fixtures/golden/help``:
-argument order, help text, descriptions, epilogs, and formatter choice are all
-part of the contract.
+Argument order, help text, descriptions, epilogs, and formatter choice are
+all part of the CLI contract (the ``--help`` goldens that pinned them byte by
+byte were retired with the layered test suite; see ``tests/README.md``).
 """
 
 from __future__ import annotations

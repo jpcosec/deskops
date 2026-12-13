@@ -1,9 +1,0 @@
-usage: deskops graph missing [-h] [--root ROOT] [--graph GRAPH]
-
-Report missing graph targets and dangling declared references.
-
-options:
-  -h, --help     show this help message and exit
-  --root ROOT    Target repository root.
-  --graph GRAPH  Optional graph snapshot path to check for missing edge
-                 targets.

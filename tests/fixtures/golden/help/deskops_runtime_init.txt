@@ -1,9 +1,0 @@
-usage: deskops runtime init [-h] [--root ROOT] [--agents] [--herdr HERDR]
-
-Initialize or reuse this desk's Herdr Space.
-
-options:
-  -h, --help     show this help message and exit
-  --root ROOT    Target repository root.
-  --agents       Start executor and tester Pi agents.
-  --herdr HERDR  Herdr executable.
