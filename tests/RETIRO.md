@@ -1,8 +1,9 @@
 # Retiro de la suite vieja — inventario
 
-Inventario de los 116 archivos `tests/test_*.py` de la suite vieja, fila por fila
+Inventario de los 114 archivos `tests/test_*.py` de la suite vieja, fila por fila
 (tarea «La suite vieja se retira a medida que cada módulo se muda a su capa»). La suite
-nueva vive en `tests/core/`, `tests/ops/`, `tests/runtime/`, `tests/surfaces/` (reservada, E2),
+nueva vive en `tests/core/`, `tests/ops/`, `tests/runtime/`, `tests/operations/`,
+`tests/surfaces/` (reservada, E2),
 `tests/acceptance/` y `tests/arquitectura/`; ver `tests/README.md`.
 
 Método: «Capas que ejercita» sale de los imports `deskops.*` de cada archivo;
@@ -41,9 +42,9 @@ cobertura intacta los archivos del Board calculado, `tests/test_activation_rules
 (compuertas de activación como RuleDoc, a `tests/ops/`) y, en su grupo, los de ops de este tramo.
 
 Cuarto tramo (t153): los archivos `mantener` de una sola capa se mudan intactos a la
-carpeta de su capa (consecuencia: la raíz baja de 124 a 120 con ops y a 116 con runtime —`test_reap_orphan_branch.py` queda anotado sin mudar—; ver cada commit).
+carpeta de su capa (consecuencia: la raíz baja de 124 a 120 con ops a 116 con runtime —`test_reap_orphan_branch.py` queda anotado sin mudar— y a 114 con operations; ver cada commit).
 
-Conteo: mantener 106, candidato 0,
+Conteo: mantener 104, candidato 0,
 implementacion 5, soporte 5.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -77,7 +78,6 @@ nuevo que lo reemplaza.
 | `tests/test_closeout_evidence_receipts.py` | core, operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout_resolved_by_xrepo.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout_rules.py` | core, operations | `tests/test_doctor_lost_receipts.py` | soporte | mover antes los helpers que importan `tests/test_doctor_lost_receipts.py` |
-| `tests/test_closeout_skill_links.py` | operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout_takes_edge.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout_test_paths.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_command_registry.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
@@ -123,7 +123,6 @@ nuevo que lo reemplaza.
 | `tests/test_kimun_packages.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_large_doc_materialization.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_legacy_task_states.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_lifecycle_end_to_end.py` | operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_lifecycle_graph.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_lifecycle_seed_drift.py` | core, operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_materialization_contract.py` | core, operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |

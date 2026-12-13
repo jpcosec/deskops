@@ -9,7 +9,7 @@ from deskops.core import doc_access
 from deskops.core.models.task import TaskDoc
 from deskops.operations import DeskopsOperations
 from tests.activation_receipts import accept_receipts
-from tests.test_lifecycle_end_to_end import _cli, _make_repo
+from tests.operations.test_lifecycle_end_to_end import _cli, _make_repo
 
 
 def _fail_sldb_create(monkeypatch: pytest.MonkeyPatch) -> None:

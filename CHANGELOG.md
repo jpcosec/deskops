@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `test(suite)`: los tests `mantener` de una sola capa `operations` se mudan intactos a la nueva `tests/operations/` (con su `README.md` y su lugar en la guarda de `tests/arquitectura/test_suite_retirement.py`): `test_closeout_skill_links.py` y `test_lifecycle_end_to_end.py` (raíz a `parents[2]`), con la misma cobertura; se borran sus filas de `tests/RETIRO.md` (raíz 116 → 114).
+
 - `test(suite)`: los tests `mantener` de una sola capa `runtime` se mudan intactos a la nueva `tests/runtime/` (con su `README.md` y su lugar en la guarda de `tests/arquitectura/test_suite_retirement.py`): `test_herdr_runtime.py`, `test_runtime_grouping.py`, `test_runtime_initializer.py` y `test_supervise.py`, con la misma cobertura; se borran sus filas de `tests/RETIRO.md` (raíz 120 → 116). `test_reap_orphan_branch.py` no se muda: importa `env` y helpers de `tests/test_dispatch.py` (suite vieja), así que mudarlo exige extraerlos a un módulo de soporte; queda anotado en su fila.
 
 - `test(suite)`: los tests `mantener` de una sola capa `ops` se mudan intactos a `tests/ops/` (`test_gitignore_policy.py` con su raíz a `parents[2]`, `test_graph_checks.py`, `test_graph_missing_existing_files.py` y `test_graph_self_reflection.py` con su fixture a `tests/fixtures/`), caso a caso contra la misma cobertura que fijaban en la raíz; se borran sus filas de `tests/RETIRO.md` (raíz 124 → 120). Nota: `test_sldb_core_and_store_declaration_are_tracked_and_cache_is_ignored` ya falla en origin/main, verificado en el worktree limpio antes de mudar; se muda intacto.

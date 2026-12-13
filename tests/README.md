@@ -19,6 +19,9 @@ módulos de soporte (`closeout_desk.py`, `activation_receipts.py`).
 - `tests/runtime/` — adaptadores que tocan el mundo (`deskops.runtime`: git,
   scion, herdr, paseo, cola, wake, dispatch, supervisión); sin el ban de
   subprocesos de `tests/core/`.
+- `tests/operations/` — el contrato de operaciones (`deskops.operations`:
+  una función por operación, la que publica MCP; compone `core`, `ops` y
+  `runtime`), sin el ban de subprocesos de `tests/core/`.
 - `tests/surfaces/` — contrato de superficies (CLI y MCP llegan a la misma
   operación). Reservado: se llena en E2; hoy solo trae su README.
 

@@ -9,7 +9,7 @@ import pytest
 from deskops.operations import DeskopsOperations
 from tests.activation_receipts import accept_receipts
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CLI = [sys.executable, "-m", "deskops"]
 
 
