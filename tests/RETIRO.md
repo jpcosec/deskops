@@ -40,8 +40,8 @@ registros de revisión), así que sin mudanza previa no se retiran. Sí se mudar
 cobertura intacta los archivos del Board calculado, `tests/test_activation_rules.py`
 (compuertas de activación como RuleDoc, a `tests/ops/`) y, en su grupo,
 
-Conteo: mantener 114, candidato 1,
-implementacion 5, soporte 6.
+Conteo: mantener 114, candidato 0,
+implementacion 5, soporte 5.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
 `test_retirement_inventory_covers_every_old_file` exige que la tabla y el directorio
@@ -147,7 +147,6 @@ nuevo que lo reemplaza.
 | `tests/test_registry_robustness.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_repo_identity.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_resident_client.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_retire_cli.py` | surfaces, core, runtime | — | candidato (acceptance `test_closeout_retire_removes_a_legacy_task` (parcial)) | retirar tras verificar caso a caso que la aceptación prueba la misma capacidad |
 | `tests/test_review_command.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_review_doc.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_review_record.py` | core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
