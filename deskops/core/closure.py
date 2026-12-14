@@ -34,7 +34,7 @@ from deskops.core.constants import SKILL_TREE_PREFIXES
 from deskops.core.drawer import DrawerService
 from deskops.core.effects import ProcessResult
 from deskops.core.identity import load_ecosystem_registry, load_repository_registry
-from deskops.core.models import TaskDoc
+from deskops.core.models import BoardDoc, TaskDoc
 from deskops.core.models.task_types import (
     LEGACY_TASK_TYPE_MAP,
     TASK_TYPE_MODELS,
@@ -464,11 +464,18 @@ class ClosureService:
             for task_path in task_paths
         }
         paths_to_remove: list[Path] = []
+        board_backups: dict[Path, bytes] = {}
         try:
             for task_path, task_rel in zip(task_paths, task_rels, strict=False):
                 self._record_uncommitted_task(task_path.stem, task_path, task_rel)
             with doc_access.desk_transaction(self.root):
-                # No Board write: a superseded task leaves the computed board when its file does.
+                # A superseded task leaves the computed board when its file does; purge
+                # its route from the Board documents' legacy lists in this same commit.
+                board_backups = self._purge_closed_tasks_from_boards(task_paths)
+                for board_path in board_backups:
+                    board_rel = self._relative(board_path)
+                    self._git_text("add", "-A", "--", board_rel, check=False)
+                    add_commit_path(board_rel)
                 for task_path in task_paths:
                     taken = self._take_closing_edge(task_path, SUPERSEDED_EDGE)
                     if taken is not None and not taken.progressed:
@@ -532,6 +539,8 @@ class ClosureService:
                 self._git_text("restore", "--staged", "--", path, check=False)
             for path, saved in originals.items():
                 path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(saved)
+            for path, saved in board_backups.items():
                 path.write_bytes(saved)
             raise
         for task_rel in task_rels:
@@ -1223,8 +1232,10 @@ class ClosureService:
             self._cited_commit_evidence(task_id, task_path) if task_bytes is not None else ([], set())
         )
         paths_to_remove: list[Path] = []
+        board_backups: dict[Path, bytes] = {}
         # The close deletes the task, which unroutes it from the computed Board; what else
-        # names it is left as it is and reported.
+        # names it is left as it is and reported. The Board's own legacy `tasks` list is
+        # the exception: the closed task's route leaves it in this same commit, below.
         dangling = (
             dangling_referrers(self.root, task_path, excluded=(board_path,) if routed else ())
             if task_bytes is not None
@@ -1244,7 +1255,15 @@ class ClosureService:
                 self._record_uncommitted_task(task_id, task_path, task_rel)
 
             with doc_access.desk_transaction(self.root) as tx:
-                # No Board write: the deleted task file is what unroutes it from the computed board.
+                # The deleted task file unroutes it from the computed board; purge its
+                # route from the Board documents' legacy lists too, in this transaction
+                # and this commit, so no dead route survives the close.
+                if task_bytes is not None:
+                    board_backups = self._purge_closed_tasks_from_boards([task_path])
+                    for board_path in board_backups:
+                        board_rel = self._relative(board_path)
+                        self._git_text("add", "-A", "--", board_rel, check=False)
+                        add_commit_path(board_rel)
 
                 if deferred_to is not None and task_bytes is not None:
                     # Before untracking: drop the depends_on field references to the moved
@@ -1406,6 +1425,8 @@ class ClosureService:
             if task_bytes is not None:
                 task_path.parent.mkdir(parents=True, exist_ok=True)
                 task_path.write_bytes(task_bytes)
+            for board_path, saved in board_backups.items():
+                board_path.write_bytes(saved)
             if deferred_to is not None:
                 if deferred_to.exists():
                     deferred_to.unlink()
@@ -2666,6 +2687,99 @@ class ClosureService:
             and resolved.name != "Board.md"
             and not resolved.name.startswith("board-")
         )
+
+    def _board_document_paths(self) -> list[Path]:
+        """The Board documents: the seeded ``Board.md`` and any ``board-*.md`` beside it."""
+        tasks_dir = self.desk_root / "tasks"
+        candidates = [tasks_dir / "Board.md", *sorted(tasks_dir.glob("board-*.md"))]
+        return [path for path in dict.fromkeys(candidates) if path.is_file()]
+
+    @staticmethod
+    def _names_closed_task(ref: Any, closed: set[tuple[str, str, str]]) -> bool:
+        """Whether a Board ``tasks`` entry names one of the closed task files.
+
+        Entries appear as the repo-relative path (``desk/tasks/task-x.md``), the file
+        name or the bare stem/id; a path from another directory naming a like-named file
+        is not this task's route.
+        """
+        text = str(ref or "").strip().strip("`'\"")
+        if not text:
+            return False
+        name = Path(text).name
+        for rel, file_name, stem in closed:
+            if text in {rel, file_name, stem} or text.endswith(f"/{rel}"):
+                return True
+            if name == file_name and ("/" not in text or "/tasks/" in text or text.startswith("tasks/")):
+                return True
+        return False
+
+    def _purge_closed_tasks_from_boards(self, task_paths: list[Path]) -> dict[Path, bytes]:
+        """Drop the closed tasks' routes from every Board document, in this transaction.
+
+        The computed board unroutes a deleted task file by itself, but the legacy
+        ``BoardDoc.tasks`` list (and a phase's ``tasks``) kept naming the dead file.
+        Returns the pre-edit bytes of each rewritten board so a failed close can
+        restore them byte for byte; a board that does not name a closed task is
+        left untouched (and out of the closing commit).
+        """
+        closed = {(self._relative(path), path.name, path.stem) for path in task_paths}
+        backups: dict[Path, bytes] = {}
+        for board_path in self._board_document_paths():
+            try:
+                payload = doc_access.read_doc(board_path, BoardDoc)
+            except Exception:  # noqa: BLE001 - fall through to the textual purge below
+                payload = None
+            original = board_path.read_bytes()
+            if payload is not None:
+                kept_tasks = [ref for ref in payload.get("tasks") or [] if not self._names_closed_task(ref, closed)]
+                phases = payload.get("phases") or []
+                kept_phases = [
+                    {
+                        **phase,
+                        "tasks": [ref for ref in phase.get("tasks") or [] if not self._names_closed_task(ref, closed)],
+                    }
+                    for phase in phases
+                ]
+                if kept_tasks == list(payload.get("tasks") or []) and kept_phases == phases:
+                    continue
+                payload["tasks"] = kept_tasks
+                payload["phases"] = kept_phases
+                try:
+                    doc_access.write_doc(self.root, board_path, BoardDoc, payload)
+                    backups[board_path] = original
+                    continue
+                except Exception:  # noqa: BLE001 - the model cannot rewrite this board: purge textually
+                    board_path.write_bytes(original)
+            if self._purge_board_tasks_textually(board_path, closed):
+                backups[board_path] = original
+        return backups
+
+    @staticmethod
+    def _purge_board_tasks_textually(board_path: Path, closed: set[tuple[str, str, str]]) -> bool:
+        """Remove the closed tasks' ``- <ref>`` lines from a board's frontmatter ``tasks:`` block."""
+        lines = board_path.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept: list[str] = []
+        changed = False
+        in_frontmatter = False
+        in_tasks = False
+        for line in lines:
+            stripped = line.strip()
+            if stripped == "---":
+                in_frontmatter = not in_frontmatter
+                in_tasks = False
+                kept.append(line)
+                continue
+            if in_frontmatter and line and not line[0].isspace() and not line.startswith("-"):
+                in_tasks = stripped.startswith("tasks:")
+                kept.append(line)
+                continue
+            if in_tasks and stripped.startswith("- ") and ClosureService._names_closed_task(stripped[2:], closed):
+                changed = True
+                continue
+            kept.append(line)
+        if changed:
+            board_path.write_text("".join(kept), encoding="utf-8")
+        return changed
 
     def _sldb_snapshot(self) -> dict[str, tuple[str, str | None]]:
         """Path -> (porcelain status code, content sha256) for everything under ``.sldb``.

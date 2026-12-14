@@ -653,10 +653,13 @@ Closed.
 
 
 def _assert_unrouted(root: Path, task_id: str) -> None:
-    """The closed task left the computed board (its file is gone); Board.md is not rewritten."""
+    """The closed task left the computed board (its file is gone) and Board.tasks."""
     from deskops.core import doc_access
+    from deskops.core.models.board import BoardDoc
 
     assert f"desk/tasks/{task_id}.md" not in doc_access.board_task_refs(root)
+    board_tasks = doc_access.read_doc(root / "desk" / "tasks" / "Board.md", BoardDoc).get("tasks") or []
+    assert f"desk/tasks/{task_id}.md" not in board_tasks
 
 
 def _commit_task_on_board(root: Path, task_id: str = "task-x") -> None:
@@ -703,6 +706,7 @@ def test_closeout_supersede_closes_a_task_with_a_reason_and_commit_ref(
     }
     assert _git(root, "log", "-1", "--format=%H", "--grep", "Task-Id: task-x") == _git(root, "rev-parse", "HEAD")
     assert sorted(_git(root, "show", "--name-only", "--format=", "HEAD").splitlines()) == [
+        "desk/tasks/Board.md",
         "desk/tasks/task-x.md",
         "runs/subagents/index.jsonl",
     ]
@@ -762,7 +766,7 @@ def test_closeout_supersede_closes_two_tasks_in_one_commit(tmp_path: Path, capsy
     assert not (root / "desk" / "tasks" / "task-y.md").exists()
     _assert_unrouted(root, "task-x")
     _assert_unrouted(root, "task-y")
-    assert board.read_bytes() == board_before_bytes
+    assert board.read_bytes() != board_before_bytes  # las rutas cerradas salen de Board.tasks
     assert _git(root, "status", "--porcelain") == ""
     entries = [
         json.loads(line)
@@ -809,6 +813,7 @@ def test_closeout_supersede_closes_a_task_whose_lifecycle_the_model_rejects(
     _assert_unrouted(root, "task-x")
     assert _git(root, "status", "--porcelain") == ""
     assert sorted(_git(root, "show", "--name-only", "--format=", "HEAD").splitlines()) == [
+        "desk/tasks/Board.md",
         "desk/tasks/task-x.md",
         "runs/subagents/index.jsonl",
     ]
@@ -1163,6 +1168,7 @@ def test_closeout_retire_removes_a_legacy_resolved_task(
     }
     assert _git(root, "log", "-1", "--format=%H", "--grep", "Task-Id: task-x") == _git(root, "rev-parse", "HEAD")
     assert sorted(_git(root, "show", "--name-only", "--format=", "HEAD").splitlines()) == [
+        "desk/tasks/Board.md",
         "desk/tasks/task-x.md",
         "runs/subagents/index.jsonl",
     ]

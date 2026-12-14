@@ -901,6 +901,36 @@ def resolve_ritual_selector(root: Path, selector: str) -> Path:
     return resolve_artifact_selector(root, "artifact.ritual", directory, selector)
 
 
+def _resolve_board_by_id(root: Path, selector: str) -> Path:
+    """The board whose frontmatter ``id`` the selector names (exact, then unique prefix).
+
+    The seeded board lives in ``desk/tasks/Board.md`` with ``id: board-001``: the store
+    indexes it by its file stem (``Board``), so neither resolution path sees the id an
+    operator actually quotes. The board files are ``Board.md`` and ``board-*.md``.
+    """
+    stem = selector_stem(desk_root(root), selector)
+    tasks_dir = desk_root(root) / "tasks"
+    candidates = [tasks_dir / "Board.md", *sorted(tasks_dir.glob("board-*.md"))]
+    by_id: list[tuple[str, Path]] = []
+    for path in dict.fromkeys(candidates):
+        if not path.is_file():
+            continue
+        try:
+            doc_id = str(read_doc(path, BoardDoc).get("id") or "")
+        except Exception:  # noqa: BLE001 - a board the model cannot read cannot be named by id
+            continue
+        if doc_id:
+            by_id.append((doc_id, path))
+    exact = [path for doc_id, path in by_id if doc_id == stem]
+    prefix = [path for doc_id, path in by_id if doc_id.startswith(stem)]
+    for matches in (exact, prefix):
+        if len(matches) == 1:
+            return matches[0]
+        if matches:
+            raise ValueError(f"Ambiguous board selector '{selector}': {relative_candidates(desk_root(root), matches)}")
+    raise FileNotFoundError(not_found_message("artifact.board", selector))
+
+
 def editable_artifact(root: Path, subject: str, selector: str) -> tuple[type[Any], Path, str]:
     """The model, file and kind of the document `deskops edit <subject> <selector>` names."""
     if subject == "task":
@@ -921,7 +951,12 @@ def editable_artifact(root: Path, subject: str, selector: str) -> tuple[type[Any
     directories = [desk_root(root) / ARTIFACT_PATHS[artifact_id]]
     if artifact_id == "artifact.pill":
         directories.append(desk_root(root) / "drawer" / "pills")
-    path = resolve_artifact_selector_multi(root, artifact_id, directories, selector)
+    try:
+        path = resolve_artifact_selector_multi(root, artifact_id, directories, selector)
+    except FileNotFoundError:
+        if artifact_id != "artifact.board":
+            raise
+        path = _resolve_board_by_id(root, selector)
     if artifact_id == "artifact.atom":
         model = atom_subtype_model(model, text=path.read_text(encoding="utf-8"))
     return model, path, subject

@@ -209,6 +209,7 @@ def test_resolved_by_closes_with_an_ancestor_commit_and_an_accepted_test(
         "mode": "resolved-by",
     }
     assert sorted(_git(repo, "show", "--name-only", "--format=", "HEAD").splitlines()) == [
+        "desk/tasks/Board.md",
         "desk/tasks/task-x.md",
         "runs/subagents/index.jsonl",
     ]

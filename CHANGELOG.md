@@ -13,6 +13,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `fix(closeout)`: al cerrar una tarea (commit, resolved-by, supersede —simple y en lote— y retire) su ruta sale de `Board.tasks` (y de las fases) en el mismo commit de cierre, sin rutas muertas; un Board que no la nombra no se toca. Y `deskops edit board board-001 ...` resuelve el board por su `id` además de por su ruta o nombre de archivo. Tests: `tests/test_closeout_board_tasks.py`.
+
 - `test`: vuelven a pasar los goldens y registros de la suite vieja que fallaban en main: `config` (1df1b414a) se clasifica como admin en la gramática CLI y el test contra los goldens de `--help` se retira porque a8e885cfb los borró a propósito; la poda de `--update-golden` ya no borra los goldens de doctor/lifecycle que comparten `output/`; y se regeneran `list_rituals.json` (7dbf7b2d7), las vistas (2a9d6b768, cfa519e22) y el scaffold (7dbf7b2d7, cfa519e22, 34d503764, e17d60943).
 
 - `fix(tests)`: vuelven a pasar las fallas de comportamiento de la suite vieja (t177/t178): una edición manual previa a la lectura ya no bloquea la siguiente edición de deskops, `message list` recupera el título del primer `# ` en notas sin título en el payload, y `desk update` no trackea tareas que su modelo rechaza ni saltea en silencio un frontmatter ilegible.
