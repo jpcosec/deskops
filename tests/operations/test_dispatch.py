@@ -857,9 +857,11 @@ def test_start_commits_the_rundoc_so_reap_brings_an_executor_commit_touching_the
     assert "[skip ci]" in _git(env.root, "log", "-1", "--format=%B")
     assert _git(env.root, "status", "--short", "unrelated.txt") == "?? unrelated.txt"
     worktree = env.root / ".worktrees" / name
-    index = worktree / ".sldb/core/store_index.yaml"
+    # `.sldb/core/` salió de git (índice SQLite de sldb, ignorado): el archivo del store
+    # que sí se versiona y que start commitea con el RunDoc es `.sldb/store.yaml`.
+    index = worktree / ".sldb/store.yaml"
     index.write_text(index.read_text() + "\n# executor sync\n")
-    _git(worktree, "add", ".sldb/core/store_index.yaml")
+    _git(worktree, "add", ".sldb/store.yaml")
     _git(worktree, "-c", "user.email=a@b", "-c", "user.name=A", "commit", "-q", "-m", "sync store")
     (env.root / "main.txt").write_text("m")
     _git(env.root, "add", "main.txt")
@@ -867,7 +869,7 @@ def test_start_commits_the_rundoc_so_reap_brings_an_executor_commit_touching_the
     _finished(env, name)
     result = env.cli("dispatch", "reap", "--task", TASK)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "executor sync" in (env.root / ".sldb/core/store_index.yaml").read_text()
+    assert "executor sync" in (env.root / ".sldb/store.yaml").read_text()
     assert not worktree.exists()
 
 
@@ -880,10 +882,14 @@ def test_start_commits_the_run_md_with_the_rundoc_and_the_store_gate_passes(env:
     run_md = f"runs/subagents/exec-{name}/run.md"
     files = _git(env.root, "show", "--name-only", "--format=%s", "HEAD").splitlines()
     assert files[0] == f"run: {name}"
-    assert run_md in files and any("RunDoc/run-" in f for f in files)
+    # El RunDoc es el propio run.md; su registro va en `.sldb/store.yaml`, commiteado con él.
+    assert run_md in files and ".sldb/store.yaml" in files
     store = yaml.safe_load(_git(env.root, "show", "HEAD:.sldb/store.yaml"))
     for path in _collect_paths(store):
-        if not path.startswith("../"):
+        # Solo las rutas del repo deben existir en HEAD: las externas (`../` o absolutas,
+        # como el enlace al store dueño que la fixture `lifecycle_desk` registra absoluto
+        # para que las copias del template lo resuelvan) no se versionan en este repo.
+        if not path.startswith("../") and not Path(path).is_absolute():
             _git(env.root, "cat-file", "-e", f"HEAD:{path.rstrip('/') or '.'}")
 
 

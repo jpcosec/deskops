@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
 
 from deskops.core.config import DispatchConfig
 from deskops.runtime import paseo
@@ -217,12 +216,17 @@ def test_reap_delete_error_fails(penv: PaseoEnv) -> None:
 
 
 def test_config_requires_the_fields_of_its_runtime() -> None:
+    # Los campos de runtime se exigen al despachar (`missing_runtime_fields`), no al cargar:
+    # los de máquina viven en el no versionado `config.local.json`, así que un checkout sin
+    # ese archivo debe seguir cargando su configuración (13bf598e1). Por eso aquí no se
+    # espera un ValidationError de `model_validate`, sino la lista de faltantes.
     roles = {"executor": {"role": "e", "provider": "pi"}, "tester": {"role": "t", "provider": "pi"}}
-    assert DispatchConfig.model_validate({"runtime": "paseo", "roles": roles}).project is None
-    with pytest.raises(ValidationError, match="roles.tester.provider"):
-        DispatchConfig.model_validate({"runtime": "paseo", "roles": {**roles, "tester": {"role": "t"}}})
-    with pytest.raises(ValidationError, match="project"):
-        DispatchConfig.model_validate({"roles": roles})  # scion is the default runtime
+    paseo = DispatchConfig.model_validate({"runtime": "paseo", "roles": roles})
+    assert paseo.project is None and paseo.missing_runtime_fields() == []
+    sin_provider = DispatchConfig.model_validate({"runtime": "paseo", "roles": {**roles, "tester": {"role": "t"}}})
+    assert sin_provider.missing_runtime_fields() == ["roles.tester.provider"]
+    # scion es el runtime por defecto: sin `project`, despachar se niega y lo nombra.
+    assert "project" in DispatchConfig.model_validate({"roles": roles}).missing_runtime_fields()
 
 
 def test_paseo_helpers() -> None:
