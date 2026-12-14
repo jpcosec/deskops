@@ -74,8 +74,26 @@ caja negra (`test_review_record.py`, `test_task_types.py`, `test_queue_cli.py` �
 sin cambiar ese import (como ya hace `tests/runtime/test_dispatch_paseo.py`). Se borran sus
 siete filas (la raíz baja de 77 a 70).
 
-Conteo: mantener 62, candidato 0,
-implementacion 5, soporte 3.
+Noveno tramo (t175): salen los cuatro archivos viejos que no pasan por `surfaces`.
+`test_closeout_atomless.py` (sin capa, CLI como caja negra en subproceso) se muda intacto
+a `tests/acceptance/` y `test_closeout_rules.py` (core, operations; los helpers
+`_desk`/`_run` que importaba `tests/test_doctor_lost_receipts.py` ya viven en
+`tests/closeout_desk.py` como `receipt_desk`/`run_cli` —ese archivo viejo ya importaba
+nombres inexistentes en origin/main y no se toca en esta corrida—) a
+`tests/operations/`, su capa más alta; `test_graph_snapshot.py` (ops: construir, escribir
+y leer el snapshot del grafo y sus rechazos) se muda intacto a `tests/ops/` —el golden
+de `tests/fixtures/` pasa a `parents[1]`—. `test_model_contract_snapshot.py` se borra sin
+mudanza: fijaba hashes byte a byte (además rancios desde la mudanza E1: los de
+`InboxNoteDoc` y `RepositoryDoc` ya no coinciden con el fixture en origin/main); el
+conjunto de modelos registrados lo fija `tests/ops/test_package_declaration.py`
+(`test_the_declaration_is_the_package_as_data`, `test_install_package_arms_a_synthetic_store`)
+y el hash de contrato como disparador de migración, `tests/ops/test_migrate_desk_stores.py`
+(`test_changed_contract_plans_a_model_update_and_desk_update`,
+`test_unchanged_contract_skips_the_model_update`, con `hash_model_contract` en vivo).
+Se borran sus cuatro filas (la raíz baja de 70 a 66).
+
+Conteo: mantener 61, candidato 0,
+implementacion 3, soporte 2.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
 `test_retirement_inventory_covers_every_old_file` exige que la tabla y el directorio
@@ -97,9 +115,7 @@ nuevo que lo reemplaza.
 | `tests/test_cli_grammar.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_cli_help_examples.py` | operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout.py` | surfaces, core, operations, runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces`. Los helpers que importaban `test_closeout_atom_cites_file.py`, `test_closeout_atomless.py` y `test_closeout_declared_evidence.py` se mudaron a `tests/closeout_desk.py` en t159 |
-| `tests/test_closeout_atomless.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces`. Su helper `_cli` se mudó a `tests/closeout_desk.py` en t159 y quedó sin importadores |
 | `tests/test_closeout_resolved_by_xrepo.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_closeout_rules.py` | core, operations | `tests/test_doctor_lost_receipts.py` | soporte | mover antes los helpers que importan `tests/test_doctor_lost_receipts.py` |
 | `tests/test_closeout_takes_edge.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_command_registry.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_config.py` | core, surfaces, runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
@@ -122,14 +138,12 @@ nuevo que lo reemplaza.
 | `tests/test_federated_models.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_cli.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_graph_declared_edges.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_graph_snapshot.py` | ops | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
 | `tests/test_inbox_promote_cli_gaps.py` | surfaces, core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_issue_cli.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_legacy_task_states.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_lifecycle_graph.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_lifecycle_seed_drift.py` | core, operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_materialization_contract.py` | core, operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_model_contract_snapshot.py` | ops | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
 | `tests/test_model_validators.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_output_goldens.py` | — | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
 | `tests/test_packaging.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |

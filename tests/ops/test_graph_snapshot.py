@@ -124,7 +124,7 @@ Existing knowledge.
 
 
 def test_read_graph_snapshot_flattens_nested_edges() -> None:
-    path = Path(__file__).parent / "fixtures/golden/graph_snapshot.kg.json"
+    path = Path(__file__).resolve().parents[1] / "fixtures/golden/graph_snapshot.kg.json"
 
     snapshot = read_graph_snapshot(path)
 
