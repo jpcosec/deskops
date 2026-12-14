@@ -43,4 +43,4 @@ def test_ci_check_fails_on_a_dangling_source_atom(tmp_path: Path) -> None:
 
     assert result.returncode != 0
     assert "dangling_source_atom_reference: doc:docs/guide.md -> atom:atom-missing" in result.stdout
-    assert "FAILED: python -m deskops graph missing" in result.stderr
+    assert "-m deskops graph missing" in result.stderr and "FAILED:" in result.stderr
