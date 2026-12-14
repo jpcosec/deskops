@@ -360,3 +360,4 @@
 {"task_id": "task-los-3-tests-de-aceptacion-y-arquitectura-que-fallan-en-main-pasan", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-los-3-tests-de-dispatch-que-fallan-en-main-pasan", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-init-no-enlaza-el-store-dueno-de-deskops-para-heredar-modelos-siembra-el-paquete-con-install-package", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-los-21-tests-de-la-suite-vieja-que-fallan-en-main-vuelven-a-pasar", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
