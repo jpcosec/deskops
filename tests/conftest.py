@@ -213,11 +213,16 @@ def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     # without this step the template is not "as deskops init leaves it" and desk update repairs it.
     sync_tag_declaration(root)
     declare_desk_graph(root)
+    # `init` no longer links the owner store, but these lifecycle desks exercise the
+    # linked-rules path on purpose, so link the package store of this checkout by hand.
     # The template is copied to each test's own tmp_path, at a different depth: a link
     # recorded relative to the template root would not resolve from the copy, and the
     # copied desk would lose the linked package store (its rules and graph). Record the
     # owner link absolute so every copy still resolves it.
-    if (owner := SLDBBootstrap()._deskops_owner_store()) is not None:
+    from deskops.core.paths import package_pythonpath
+
+    owner = Path(package_pythonpath()) / ".sldb"
+    if owner.exists():
         from sldb.api import link_store
 
         with contextlib.redirect_stdout(io.StringIO()):

@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-from deskops.core.paths import package_pythonpath
 from deskops.ops.bootstrap import MODEL_REFS
 from deskops.ops.desk_seed import seed_desk
 from deskops.surfaces.cli.main import main
@@ -101,7 +99,8 @@ def test_init_registers_every_deskops_model(tmp_path: Path) -> None:
         "RelationTypeDoc",
         "RelationDoc",
         "RuleDoc",
-    }  # sldb models: lifecycle graph (CC31), activation rules (CC32)
+        "ViewDoc",
+    }  # sldb models: lifecycle graph (CC31), activation rules (CC32), packaged views
     assert names == expected
 
 
@@ -140,82 +139,25 @@ def _sldb_stores_check(store: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-def _delete_deskops_link_target(root: Path, tmp_path: Path) -> Path:
-    from sldb.api import init_store
-
-    deleted = tmp_path / "deleted" / ".sldb"
-    (tmp_path / "deleted").mkdir()
-    init_store(tmp_path / "deleted")
-    _point_deskops_link_at(root, deleted)
-    shutil.rmtree(tmp_path / "deleted")
-    return deleted
-
-
-def test_init_repairs_a_broken_deskops_link(tmp_path: Path, capsys, monkeypatch) -> None:
-    """A link whose path is gone and that sldb cannot resolve by name is replaced.
-
-    Current sldb resolves a missing path by the store's name, so the broken status is
-    simulated: `store_links` reports `missing` while the stored path does not exist.
-    """
-    import sldb.api
-
-    root = tmp_path / "repo"
-    _init_repo(root, capsys)
-    owner = (Path(package_pythonpath()) / ".sldb").resolve()
-    deleted = _delete_deskops_link_target(root, tmp_path)
-    real_store_links = sldb.api.store_links
-
-    def unresolved_store_links(store_path):
-        links = []
-        for link in real_store_links(store_path):
-            if link["name"] == "deskops" and not (Path(store_path).parent / link["path"]).exists():
-                link = {**link, "resolved": str(deleted), "status": "missing", "by": "path"}
-            links.append(link)
-        return links
-
-    monkeypatch.setattr(sldb.api, "store_links", unresolved_store_links)
-
-    assert main(["init", str(root)]) == 0
-    out, _ = capsys.readouterr()
-    assert "Replaced broken 'deskops' link" in out
-    assert (root / _deskops_link(root)["path"]).resolve() == owner
-
-    check = _sldb_stores_check(root / ".sldb")
-    assert check.returncode == 0, check.stdout + check.stderr
-
-
-def test_init_leaves_a_deskops_link_with_a_stale_path_that_resolves_by_name(tmp_path: Path, capsys) -> None:
-    """With name resolution (sldb #3) a missing path that resolves to the owner is not broken."""
+def test_init_neither_creates_nor_touches_a_deskops_link(tmp_path: Path, capsys) -> None:
+    """`init` registers the models with `install_package` and never manages a `deskops`
+    link: it does not create one (not even from an editable checkout), and a link the
+    user placed by hand is left exactly as it is."""
     from sldb.api import store_links
 
     root = tmp_path / "repo"
     _init_repo(root, capsys)
-    owner = (Path(package_pythonpath()) / ".sldb").resolve()
-    _delete_deskops_link_target(root, tmp_path)
+    assert all(link["name"] != "deskops" for link in store_links(root / ".sldb"))
 
-    assert main(["init", str(root)]) == 0
-    out, _ = capsys.readouterr()
-    assert "Replaced broken" not in out
-    assert "already links" not in out
-
-    link = next(link for link in store_links(root / ".sldb") if link["name"] == "deskops")
-    assert link["status"] == "ok"
-    assert Path(link["resolved"]) == owner
-
-    check = _sldb_stores_check(root / ".sldb")
-    assert check.returncode == 0, check.stdout + check.stderr
-
-
-def test_init_leaves_a_healthy_deskops_link_to_another_store(tmp_path: Path, capsys) -> None:
-    root = tmp_path / "repo"
-    _init_repo(root, capsys)
     other = tmp_path / "other"
     _init_repo(other, capsys)
     other_store = (other / ".sldb").resolve()
-
     _point_deskops_link_at(root, other_store)
 
     assert main(["init", str(root)]) == 0
     out, _ = capsys.readouterr()
-    assert "already links 'deskops'" in out
+    assert "already links" not in out and "Replaced broken" not in out
     assert (root / _deskops_link(root)["path"]).resolve() == other_store
+
+    check = _sldb_stores_check(root / ".sldb")
+    assert check.returncode == 0, check.stdout + check.stderr

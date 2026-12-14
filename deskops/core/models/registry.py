@@ -1,4 +1,4 @@
-"""The model registry table: every deskops model inherited from the owner store, by name.
+"""The model registry table: every deskops model, by name and `model_ref`.
 
 Moved here from ``deskops.bootstrap`` (layer R3 in capas.md) so ``core`` consumers such as
 ``domain_tree`` do not import the ops-layer bootstrap. The ``deskops.models:`` ref strings are
@@ -63,8 +63,8 @@ def package_declaration() -> Any:
     `sldb stores install-package deskops` (entry point `sldb.plugins` -> `PLUGIN` below)
     installs exactly this through `sldb.api.install_package`, which also seeds sldb's builtin
     relation types itself, so no consumer needs to import `MODEL_REFS` or locate
-    `data/views/board.md` to arm a deskops store. `deskops init` on a regular install (no
-    owner store to inherit from) goes through the same declaration.
+    `data/views/board.md` to arm a deskops store. `deskops init` goes through the same
+    declaration -- editable checkout or regular install -- and never links an owner store.
     """
     from sldb.api import PackageDeclaration
 

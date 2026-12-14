@@ -333,26 +333,9 @@ class DeskCLI:
             registered_entries = bootstrap._registered_model_entries(store_dir)
             moved_contracts = moved_model_contracts(root, registered_entries)
 
-        unregistered_models: list[str] = []
-        copied_models: list[str] = []
-        # A non-editable install has no owner store to inherit from; its directly
-        # registered models are the expected state, not copies to convert.
-        owner_store = bootstrap._deskops_owner_store()
-        if owner_store is not None and store_dir.exists() and store_dir.resolve() == owner_store.resolve():
-            # The owner store registers the deskops models directly; that is what
-            # the other stores link to, not a copy of it.
-            owner_store = None
-        for model_name, model_ref in MODEL_REFS.items():
-            entry = registered_entries.get(model_name)
-            if entry is None:
-                unregistered_models.append(model_name)
-            elif (
-                owner_store is not None
-                and not getattr(entry, "origin", None)
-                and getattr(entry, "model_ref", None) == model_ref
-                and not bootstrap.is_local_model_entry(entry, store_dir)
-            ):
-                copied_models.append(model_name)
+        # Directly registered models are the expected state: `deskops init` seeds every
+        # store through `install_package` (no owner link to inherit from), editable or not.
+        unregistered_models = [name for name in MODEL_REFS if name not in registered_entries]
 
         invalid_docs: list[str] = []
         missing_docs: list[str] = []
@@ -401,7 +384,6 @@ class DeskCLI:
             and not missing_store
             and not missing_desk_files
             and not unregistered_models
-            and not copied_models
             and not untracked_docs
             and not invalid_docs
             and not store_invalid_docs
@@ -434,8 +416,6 @@ class DeskCLI:
             print(f"- Missing desk structure: {', '.join(missing_desk_files)}")
         if unregistered_models:
             print(f"- Unregistered models: {', '.join(unregistered_models)}")
-        if copied_models:
-            print(f"- Copied deskops models: {', '.join(copied_models)}")
         if untracked_docs:
             print(f"- Untracked desk documents: {', '.join(path for _model, path in untracked_docs)}")
         if tag_declaration_pending:
@@ -486,9 +466,9 @@ class DeskCLI:
                 print(f"Lifecycle graph: {change}")
 
         failed = False
-        if unregistered_models or copied_models:
+        if unregistered_models:
             if bootstrap.init_local_store(root) == 0:
-                print("Registered missing models and converted copied deskops models.")
+                print("Registered missing models.")
             else:
                 print(
                     "Error: could not register the missing models (sldb rejects a tracked document; see the report "

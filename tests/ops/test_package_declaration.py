@@ -1,8 +1,9 @@
 """deskops as a package of sldb: its declaration (the `sldb.plugins` entry point) installed
 by `sldb.api.install_package` -- or by name, `sldb stores install-package deskops` -- registers
 the `MODEL_REFS` models and seeds the packaged views in a bare store, with no consumer
-importing deskops internals; and `deskops init` without an owner store (a regular install)
-goes through that same `install_package` and leaves the same store.
+importing deskops internals; and `deskops init` (editable checkout or regular install)
+goes through that same `install_package` and leaves the same store, with no link to an
+owner store.
 """
 
 from __future__ import annotations
@@ -84,10 +85,9 @@ def test_the_cli_installs_the_package_by_its_entry_point_name(tmp_path: Path) ->
     assert _view_names(root) == VIEW_NAMES
 
 
-def test_init_without_owner_store_installs_the_package(tmp_path: Path, monkeypatch) -> None:
-    """`deskops init`'s model registration on a regular install is the package install:
-    the same registered models and the same seeded views `install_package` leaves."""
-    monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: None)
+def test_init_installs_the_package(tmp_path: Path) -> None:
+    """`deskops init`'s model registration is the package install: the same registered
+    models and the same seeded views `install_package` leaves."""
     via_init = tmp_path / "via-init"
     via_init.mkdir()
     assert SLDBBootstrap().init_local_store(via_init) == 0
@@ -99,3 +99,42 @@ def test_init_without_owner_store_installs_the_package(tmp_path: Path, monkeypat
     assert _registered_names(via_init) == _registered_names(via_package)
     assert _view_names(via_init) == _view_names(via_package) == VIEW_NAMES
     assert (via_init / "views" / "board.md").is_file()
+
+
+def test_init_from_an_editable_checkout_does_not_link_the_owner_store(tmp_path: Path, monkeypatch) -> None:
+    """With a synthetic editable checkout (a deskops package dir carrying its own `.sldb`
+    store), `init` still installs the package instead of linking that owner store: no
+    link in store.yaml, the models are registered directly, listing documents with
+    `include_linked` brings none of the owner's, and the seeded desk's board works."""
+    import yaml
+
+    owner_root = tmp_path / "owner"
+    owner_root.mkdir()
+    # The synthetic checkout is the deskops package dir: point the bootstrap's
+    # package_pythonpath there, so an owner-linking init would find (and link)
+    # owner_root/.sldb once it exists.
+    monkeypatch.setattr("deskops.ops.bootstrap.package_pythonpath", lambda: str(owner_root))
+    assert SLDBBootstrap().init_local_store(owner_root) == 0
+    assert (owner_root / ".sldb").is_dir()
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    assert SLDBBootstrap().init_local_store(root) == 0
+
+    declaration = yaml.safe_load((root / ".sldb" / "store.yaml").read_text(encoding="utf-8"))
+    assert not declaration.get("links")
+    assert all(not model.get("origin") for model in declaration["models"])
+    store = root / ".sldb"
+    assert api.store_links(store) == []
+    entries = {model.name: model for model in load_store_index(store).models}
+    assert all(entries[name].model_ref == ref and entries[name].origin is None for name, ref in MODEL_REFS.items())
+
+    linked = api.select_documents(store, {"include_linked": True})
+    assert linked and all(not str(row.get("export_id", "")).startswith("deskops:") for row in linked)
+
+    from deskops.ops.desk_seed import seed_desk
+    from deskops.surfaces.cli.commands.view import run_view
+
+    seed_desk(root)
+    board = run_view(root, "board")
+    assert set(board["sections"]) == {"board", "tasks", "pills", "atoms", "evidence"}

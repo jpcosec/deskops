@@ -4,7 +4,6 @@ from pathlib import Path
 import yaml
 from sldb.api.documents.track_document_file import track_document_file
 
-from deskops.ops.bootstrap import SLDBBootstrap
 from deskops.ops.desk_seed import seed_desk
 from deskops.surfaces.cli.main import CLI
 
@@ -313,27 +312,18 @@ def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys)
     assert main(["desk", "update", "--root", str(tmp_path)]) == 0
 
 
-def test_desk_update_does_not_call_the_owner_store_models_copies(tmp_path: Path, monkeypatch, capsys) -> None:
-    from deskops.ops.bootstrap import SLDBBootstrap
+def test_desk_update_does_not_call_directly_registered_models_copies(tmp_path: Path, capsys) -> None:
+    """Directly registered models are the expected state everywhere: `init` seeds them
+    through `install_package` (editable checkout or not), so `desk update` never
+    reports them as copies to convert."""
     from deskops.surfaces.cli.main import main
 
-    # Without an owner store, init registers the models directly, which is the
-    # shape of the deskops owner store itself.
-    monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: None)
     assert main(["init", str(tmp_path)]) == 0
-    assert main(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
-    other = tmp_path.parent / f"{tmp_path.name}-owner" / ".sldb"
-    other.mkdir(parents=True)
     capsys.readouterr()
-
-    monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: other)
-    main(["desk", "update", "--root", str(tmp_path)])
-    assert "Copied deskops models" in capsys.readouterr().out, "another store's direct models are copies"
-
-    owner = tmp_path / ".sldb"
-    monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: owner)
-    main(["desk", "update", "--root", str(tmp_path)])
+    assert main(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
     assert "Copied deskops models" not in capsys.readouterr().out
+    assert main(["desk", "update", "--root", str(tmp_path)]) == 0
+    assert "Desk is up to date." in capsys.readouterr().out
 
 
 def test_desk_update_apply_resigns_a_moved_model_contract(tmp_path: Path, capsys) -> None:
@@ -449,11 +439,10 @@ def test_declared_includes_cover_what_desk_update_used_to_guess(tmp_path: Path) 
     }
 
 
-def test_desk_update_apply_keeps_the_local_path_of_a_declared_model(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_desk_update_apply_keeps_the_local_path_of_a_declared_model(tmp_path: Path, capsys) -> None:
     """A store that declares a deskops model with a local source path keeps that path."""
     from deskops.surfaces.cli.main import main
 
-    monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: None)
     assert main(["init", str(tmp_path)]) == 0
     source = tmp_path / "deskops" / "models" / "role.py"
     source.parent.mkdir(parents=True)
@@ -479,13 +468,6 @@ def test_desk_update_apply_keeps_the_local_path_of_a_declared_model(tmp_path: Pa
     index.path = "deskops/models/role.py"
     save_models_index(model_path, index)
 
-    # Another deskops checkout owns the models; this store only declares local copies.
-    owner_root = tmp_path.parent / f"{tmp_path.name}-owner"
-    owner_root.mkdir()
-    monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: None)
-    assert main(["init", str(owner_root)]) == 0
-    owner = owner_root / ".sldb"
-    monkeypatch.setattr(SLDBBootstrap, "_deskops_owner_store", lambda self: owner)
     capsys.readouterr()
 
     main(["desk", "update", "--root", str(tmp_path), "--apply"])

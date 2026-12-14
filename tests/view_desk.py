@@ -121,7 +121,9 @@ def install_views(root: Path) -> list[str]:
 
     The real desks reach them through a link to the deskops store (b2); sldb's ``run_view``
     does not resolve a ViewDoc of a linked store yet (H9), so the tests track a copy locally.
-    The copy is made through sldb (``add_model`` + ``create_document``), never by hand."""
+    The copy is made through sldb (``add_model`` + ``create_document``), never by hand.
+    A desk seeded by `deskops init` already carries these views (`install_package` seeds
+    them), so ones already tracked are skipped."""
     from sldb.core.exceptions import SLDBModelError
     from sldb.models.notation.view_doc import ViewDoc
     from sldb.runtime.validation import extract_model_data
@@ -137,7 +139,12 @@ def install_views(root: Path) -> list[str]:
     names = []
     for seed in sorted(VIEWS_DIR.glob("*.md")):
         payload = ViewDoc.model_validate(extract_model_data(ViewDoc, seed.read_text(encoding="utf-8"))).model_dump()
-        api.create_document(store, "ViewDoc", root / "views" / seed.name, payload, payload["name"], "")
+        try:
+            tracked = api.doc_status(store, f"ViewDoc/{payload['name']}").status == "ok"
+        except Exception:  # noqa: BLE001 - not tracked yet: create it below
+            tracked = False
+        if not tracked:
+            api.create_document(store, "ViewDoc", root / "views" / seed.name, payload, payload["name"], "")
         names.append(payload["name"])
     return names
 

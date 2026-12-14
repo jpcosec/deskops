@@ -57,16 +57,7 @@ def linked_desk(tmp_path: Path) -> tuple[Path, str]:
     and a task.code whose activation receipts are accepted (built in setup, like the
     session template in tests/conftest.py)."""
     owner = tmp_path / "owner"
-    # Build the owner without linking the package store of this checkout: a transitive
-    # link under the same alias would merge a second, older graph into the qualified ids.
-    from deskops.ops.bootstrap import SLDBBootstrap
-
-    original = SLDBBootstrap._deskops_owner_store
-    SLDBBootstrap._deskops_owner_store = lambda self: None  # type: ignore[method-assign]
-    try:
-        _build_desk(owner)
-    finally:
-        SLDBBootstrap._deskops_owner_store = original  # type: ignore[method-assign]
+    _build_desk(owner)
 
     root = tmp_path / "repo"
     _build_desk(root)
@@ -90,31 +81,32 @@ def linked_desk(tmp_path: Path) -> tuple[Path, str]:
 
 
 def _build_desk_with_owner(root: Path, owner_store: Path) -> None:
-    """A desk built as `deskops init` leaves it when the package store is linked: its models
-    are inherited from ``owner_store`` (``origin: deskops``), so sldb applies that store's
-    rules to it (linked rules, C1) with no local copies."""
-    from deskops.ops.bootstrap import SLDBBootstrap
+    """A desk linked by hand to ``owner_store`` before seeding: sldb applies that
+    store's rules to it (linked rules, C1) with no local copies. (`init` itself no
+    longer creates such a link; this fixture links explicitly to exercise the
+    linked-rules path.)"""
+    from sldb.api import inherit_model, link_store
 
-    original = SLDBBootstrap._deskops_owner_store
-    SLDBBootstrap._deskops_owner_store = lambda self: owner_store  # type: ignore[method-assign]
-    try:
-        _build_desk(root)
-    finally:
-        SLDBBootstrap._deskops_owner_store = original  # type: ignore[method-assign]
+    from deskops.ops.bootstrap import MODEL_REFS, SLDBBootstrap
+    from deskops.ops.desk_seed import seed_desk
+
+    root.mkdir(parents=True)
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert SLDBBootstrap().init_local_store(root) == 0
+        link_store(root / ".sldb", owner_store, "deskops", replace=True)
+        # Linked rules only flow to models inherited from the linked store
+        # (`origin: deskops`); `init` registers them directly, so inherit them here.
+        for name in MODEL_REFS:
+            inherit_model(root / ".sldb", f"deskops:{name}", pythonpath=package_pythonpath())
+    seed_desk(root)
+    lifecycle.write_lifecycle_graph(root, seeder=DeskopsOperations(root))
 
 
 @pytest.fixture
 def linked_rules_desk(tmp_path: Path) -> tuple[Path, str]:
-    """A desk inheriting its models from an owner store, with a task.code and no receipts."""
+    """A desk linked to an owner store, with a task.code and no receipts."""
     owner = tmp_path / "owner"
-    from deskops.ops.bootstrap import SLDBBootstrap
-
-    original = SLDBBootstrap._deskops_owner_store
-    SLDBBootstrap._deskops_owner_store = lambda self: None  # type: ignore[method-assign]
-    try:
-        _build_desk(owner)
-    finally:
-        SLDBBootstrap._deskops_owner_store = original  # type: ignore[method-assign]
+    _build_desk(owner)
     root = tmp_path / "repo"
     _build_desk_with_owner(root, owner / ".sldb")
     bundle = DeskopsOperations(root).create_task_bundle(

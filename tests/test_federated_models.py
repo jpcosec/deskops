@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from sldb.api import add_model, doc_status, init_store, store_links, track_document_file
+from sldb.api import add_model, doc_status, init_relations, init_store, store_links, track_document_file
 from sldb.store.io import load_store_index
 
 from deskops.ops.bootstrap import MODEL_REFS
@@ -29,7 +29,12 @@ def _stores_check(store_path: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_deskops_init_inherits_deskops_models_instead_of_copying(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_deskops_init_registers_models_directly_without_linking_the_owner_store(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    """From an editable checkout, `init` seeds the models through `install_package`
+    like a regular install: no `deskops` link in store.yaml, so listing documents
+    with `include_linked` cannot drag the owner store's documents in."""
     monkeypatch.setattr("deskops.surfaces.cli.main.SLDBBootstrap.ensure_machine_ready", lambda self: 0)
     root = tmp_path / "repo"
     root.mkdir()
@@ -43,25 +48,28 @@ def test_deskops_init_inherits_deskops_models_instead_of_copying(tmp_path: Path,
     assert set(entries) == set(MODEL_REFS)
     for name, model_ref in MODEL_REFS.items():
         entry = entries[name]
-        assert entry.origin == "deskops"
-        assert entry.path == ""
+        assert entry.origin is None
         assert entry.model_ref == model_ref
 
-    links = store_links(store)
-    assert [link["name"] for link in links] == ["deskops"]
-    assert links[0]["status"] == "ok"
+    assert store_links(store) == []
 
     check = _stores_check(store)
     assert check.returncode == 0, check.stdout + check.stderr
 
 
-def test_desk_update_apply_converts_copied_deskops_models(tmp_path: Path, capsys) -> None:
+def test_desk_update_apply_leaves_directly_registered_models_as_they_are(tmp_path: Path, capsys) -> None:
+    """Models registered directly by `model_ref` are the expected state (what `init`
+    leaves since it stopped linking the owner store): `desk update --apply` neither
+    converts them to inherited models nor loses their tracked documents."""
     root = tmp_path / "repo"
     root.mkdir()
     location = init_store(root)
     store = location.store_path
     for model_ref in MODEL_REFS.values():
         add_model(store, model_ref, pythonpath=str(ROOT))
+    # The builtin relation models an `init`-seeded store already carries (what
+    # `install_package` registers alongside the deskops models).
+    init_relations(store, pythonpath=str(ROOT))
     seed_desk(root)
     track_document_file(
         store,
@@ -77,9 +85,8 @@ def test_desk_update_apply_converts_copied_deskops_models(tmp_path: Path, capsys
 
     for name in MODEL_REFS:
         entry = next(entry for entry in load_store_index(store).models if entry.name == name)
-        assert entry.origin == "deskops"
-        assert entry.path == ""
-    assert doc_status(store, "BoardDoc/Board").status == "ok", "conversion keeps tracked documents"
+        assert entry.origin is None
+    assert doc_status(store, "BoardDoc/Board").status == "ok", "the apply keeps tracked documents"
 
     check = _stores_check(store)
     assert check.returncode == 0, check.stdout + check.stderr
