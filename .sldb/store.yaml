@@ -1589,12 +1589,6 @@ include:
     name: review-atom-la-superficie-es-un-contrato-de-editores-texto-y-grafo-son-sus-dos-casos-owner-1
   - path: desk/reviews/atom-specir-cumple-capacidades-no-reproduce-el-codigo-de-spec2viz/owner-1.md
     name: review-atom-specir-cumple-capacidades-no-reproduce-el-codigo-de-spec2viz-owner-1
-  - path: desk/reviews/task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph/evidence-tests-1.md
-    name: review-task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph-evidence-tests-1
-  - path: desk/reviews/task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph/evidence-commit-1.md
-    name: review-task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph-evidence-commit-1
-  - path: desk/reviews/task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph/evidence-atom-1.md
-    name: review-task-deskops-usa-las-apis-publicas-de-sldb-ya-integradas-y-borra-sus-rodeos-rewrite-references-con-graph-evidence-atom-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
