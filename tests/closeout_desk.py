@@ -14,7 +14,10 @@ import contextlib
 import io
 import json
 import subprocess
+import sys
 from pathlib import Path
+
+import yaml
 
 from deskops.core import doc_access
 from deskops.core.models import TaskDoc
@@ -27,6 +30,129 @@ from deskops.surfaces.cli.main import main
 
 def git(root: Path, *argv: str) -> str:
     return subprocess.run(["git", *argv], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def write(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def make_repo(tmp_path: Path) -> Path:
+    """A git repo with a committed ``seed.txt``/.gitignore and nothing else (no store)."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    git(root, "init", "-q")
+    git(root, "config", "user.email", "test@example.com")
+    git(root, "config", "user.name", "Test")
+    (root / "seed.txt").write_text("seed\n", encoding="utf-8")
+    (root / ".gitignore").write_text(".deskops.log\n.sldb/core/\n", encoding="utf-8")
+    git(root, "add", "seed.txt", ".gitignore")
+    git(root, "commit", "-q", "-m", "seed")
+    return root
+
+
+def write_atom(root: Path, atom_id: str = "atom-evidence") -> None:
+    write(
+        root / "desk" / "atoms" / f"{atom_id}.md",
+        f"""---
+id: {atom_id}
+title: Evidence Atom
+five_wh_one_plus: what
+tags: []
+provenance: null
+---
+
+# Evidence Atom
+
+## Answer
+
+Closeout evidence.
+""",
+    )
+
+
+def write_task(root: Path, references: list[str], files: list[str], *, task_id: str = "task-x") -> None:
+    write(
+        root / "desk" / "tasks" / f"{task_id}.md",
+        f"""---
+id: {task_id}
+status: active
+current_node: ritual-testing
+history:
+- task_hands_to_testing
+references:
+{yaml.safe_dump(references, sort_keys=False).rstrip()}
+depends_on: []
+pills: []
+files:
+{yaml.safe_dump(files, sort_keys=False).rstrip()}
+checklists: []
+tags: []
+---
+
+# Task X
+
+## Rationale
+
+Not provided.
+
+## Goal
+
+Verify closeout.
+
+## Scope
+
+Stay scoped.
+
+## Implementation Path
+
+Implement verify.
+
+## Validation
+
+- pytest
+
+## Done When
+
+Verified.
+""",
+    )
+
+
+def write_board(root: Path, task_id: str = "task-x") -> None:
+    write(
+        root / "desk" / "tasks" / "Board.md",
+        f"""---
+id: board-tasks
+scope: desk
+tasks:
+- desk/tasks/{task_id}.md
+pills: []
+rituals: []
+tags: []
+---
+
+# Repo Board
+
+## Purpose
+
+Route the active task.
+
+## Notes
+
+No additional notes.
+
+## Task Details
+""",
+    )
+
+
+def run_closeout_cli(root: Path, command: str, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "deskops", "closeout", command, "--root", str(root), "--task", "task-x", *args],
+        capture_output=True,
+        text=True,
+    )
 
 
 def store_repo(root: Path) -> Path:

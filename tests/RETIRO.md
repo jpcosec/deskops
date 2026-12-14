@@ -60,8 +60,10 @@ intactos a la carpeta de su capa más alta (orden `operations` > `runtime` > `op
 en su fila: importa helpers de `tests/test_closeout.py` (suite vieja, soporte), así que
 mudarlo a `tests/operations/` rompería la guarda de la suite nueva sin extraerlos antes.
 
-Conteo: mantener 69, candidato 0,
-implementacion 5, soporte 5.
+Séptimo tramo (t159), primer paso: los helpers `_git`/`_make_repo`/`_write`/`_write_atom`/`_write_task`/`_write_board` de `tests/test_closeout.py` y `_cli` de `tests/test_closeout_atomless.py` se mudaron a `tests/closeout_desk.py` (`git`/`make_repo`/`write`/`write_atom`/`write_task`/`write_board`/`run_closeout_cli`) y todos sus importadores —los dos archivos viejos y `test_closeout_atom_cites_file.py`/`test_closeout_declared_evidence.py`— re-apuntaron al soporte, que los importa con alias `_…` sin cambiar sus cuerpos. `test_closeout.py` y `test_closeout_atomless.py` quedan sin importadores y pasan de `soporte` a `mantener`.
+
+Conteo: mantener 71, candidato 0,
+implementacion 5, soporte 3.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
 `test_retirement_inventory_covers_every_old_file` exige que la tabla y el directorio
@@ -82,10 +84,10 @@ nuevo que lo reemplaza.
 | `tests/test_cli_escape_hatches.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_cli_grammar.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_cli_help_examples.py` | operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_closeout.py` | surfaces, core, operations, runtime | `tests/test_closeout_atom_cites_file.py`, `tests/test_closeout_atomless.py`, `tests/test_closeout_declared_evidence.py` | soporte | mover antes los helpers que importan `tests/test_closeout_atom_cites_file.py`, `tests/test_closeout_atomless.py`, `tests/test_closeout_declared_evidence.py` |
-| `tests/test_closeout_atom_cites_file.py` | — | — | mantener | no se muda en t155: importa `_git`/`_make_repo`/`_write`/`_write_atom`/`_write_task` de `tests/test_closeout.py` y `_cli` de `tests/test_closeout_atomless.py` (suite vieja, soporte); mudarlo a `tests/acceptance/` rompería la guarda que prohíbe importar la suite vieja desde la nueva y exige extraer esos helpers a un módulo de soporte antes, no solo rutas |
-| `tests/test_closeout_atomless.py` | — | `tests/test_closeout_atom_cites_file.py` | soporte | mover antes los helpers que importan `tests/test_closeout_atom_cites_file.py` |
-| `tests/test_closeout_declared_evidence.py` | core, operations | — | mantener | no se muda en t157: importa `_git`/`_write`/`_write_board` de `tests/test_closeout.py` (suite vieja, soporte); mudarlo a `tests/operations/` rompería la guarda que prohíbe importar la suite vieja desde la nueva y exige extraer esos helpers a un módulo de soporte antes, no solo rutas |
+| `tests/test_closeout.py` | surfaces, core, operations, runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces`. Los helpers que importaban `test_closeout_atom_cites_file.py`, `test_closeout_atomless.py` y `test_closeout_declared_evidence.py` se mudaron a `tests/closeout_desk.py` en t159 |
+| `tests/test_closeout_atom_cites_file.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces`. En t155 no se mudó porque importaba helpers de la suite vieja; en t159 esos helpers ya viven en `tests/closeout_desk.py` |
+| `tests/test_closeout_atomless.py` | — | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces`. Su helper `_cli` se mudó a `tests/closeout_desk.py` en t159 y quedó sin importadores |
+| `tests/test_closeout_declared_evidence.py` | core, operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces`. En t157 no se mudó porque importaba helpers de `tests/test_closeout.py` (suite vieja, soporte); en t159 esos helpers ya viven en `tests/closeout_desk.py` |
 | `tests/test_closeout_resolved_by_xrepo.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_closeout_rules.py` | core, operations | `tests/test_doctor_lost_receipts.py` | soporte | mover antes los helpers que importan `tests/test_doctor_lost_receipts.py` |
 | `tests/test_closeout_takes_edge.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |

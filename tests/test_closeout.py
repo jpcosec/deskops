@@ -8,6 +8,12 @@ from types import SimpleNamespace
 
 import pytest
 import yaml
+from closeout_desk import git as _git
+from closeout_desk import make_repo as _make_repo
+from closeout_desk import write as _write
+from closeout_desk import write_atom as _write_atom
+from closeout_desk import write_board as _write_board
+from closeout_desk import write_task as _write_task
 
 from deskops.surfaces.cli.commands.closeout import CloseoutCLI
 from deskops.surfaces.cli.main import main
@@ -15,25 +21,6 @@ from deskops.surfaces.cli.main import main
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-
-def _git(root: Path, *argv: str) -> str:
-    result = subprocess.run(["git", *argv], cwd=root, capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
-    return result.stdout.strip()
-
-
-def _make_repo(tmp_path: Path) -> Path:
-    root = tmp_path / "repo"
-    root.mkdir()
-    _git(root, "init", "-q")
-    _git(root, "config", "user.email", "test@example.com")
-    _git(root, "config", "user.name", "Test")
-    (root / "seed.txt").write_text("seed\n", encoding="utf-8")
-    (root / ".gitignore").write_text(".deskops.log\n.sldb/core/\n", encoding="utf-8")
-    _git(root, "add", "seed.txt", ".gitignore")
-    _git(root, "commit", "-q", "-m", "seed")
-    return root
 
 
 def _make_run_dir(root: Path, name: str = "20260729-120000-task-x") -> Path:
@@ -57,79 +44,6 @@ def _args(root: Path, **overrides) -> SimpleNamespace:
     }
     base.update(overrides)
     return SimpleNamespace(**base)
-
-
-def _write(path: Path, content: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
-
-
-def _write_atom(root: Path, atom_id: str = "atom-evidence") -> None:
-    _write(
-        root / "desk" / "atoms" / f"{atom_id}.md",
-        f"""---
-id: {atom_id}
-title: Evidence Atom
-five_wh_one_plus: what
-tags: []
-provenance: null
----
-
-# Evidence Atom
-
-## Answer
-
-Closeout evidence.
-""",
-    )
-
-
-def _write_task(root: Path, references: list[str], files: list[str], *, task_id: str = "task-x") -> None:
-    _write(
-        root / "desk" / "tasks" / f"{task_id}.md",
-        f"""---
-id: {task_id}
-status: active
-current_node: ritual-testing
-history:
-- task_hands_to_testing
-references:
-{yaml.safe_dump(references, sort_keys=False).rstrip()}
-depends_on: []
-pills: []
-files:
-{yaml.safe_dump(files, sort_keys=False).rstrip()}
-checklists: []
-tags: []
----
-
-# Task X
-
-## Rationale
-
-Not provided.
-
-## Goal
-
-Verify closeout.
-
-## Scope
-
-Stay scoped.
-
-## Implementation Path
-
-Implement verify.
-
-## Validation
-
-- pytest
-
-## Done When
-
-Verified.
-""",
-    )
 
 
 def test_closeout_commit_links_commit_to_run(tmp_path: Path) -> None:
@@ -677,34 +591,6 @@ def test_closeout_committed_task_keeps_a_single_closing_commit(
     assert _git(root, "status", "--porcelain") == ""
     assert _git(root, "log", "--format=%s", f"{before}..HEAD").splitlines() == ["closeout: task-x"]
     assert not (root / "desk" / "tasks" / "task-x.md").exists()
-
-
-def _write_board(root: Path, task_id: str = "task-x") -> None:
-    _write(
-        root / "desk" / "tasks" / "Board.md",
-        f"""---
-id: board-tasks
-scope: desk
-tasks:
-- desk/tasks/{task_id}.md
-pills: []
-rituals: []
-tags: []
----
-
-# Repo Board
-
-## Purpose
-
-Route the active task.
-
-## Notes
-
-No additional notes.
-
-## Task Details
-""",
-    )
 
 
 def _advance_to_closeout(root: Path, task_id: str) -> None:

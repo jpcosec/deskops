@@ -18,8 +18,10 @@ from pathlib import Path
 
 import pytest
 import yaml
+from closeout_desk import git as _git
 from closeout_desk import store_repo, track_task
-from test_closeout import _git, _write, _write_board
+from closeout_desk import write as _write
+from closeout_desk import write_board as _write_board
 
 CLI = [sys.executable, "-m", "deskops"]
 TASK_ID = "task-x"

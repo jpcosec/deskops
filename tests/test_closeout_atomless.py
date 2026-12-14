@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import json
 import shutil
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 import yaml
+from closeout_desk import git as _git
+from closeout_desk import make_repo as _make_repo
+from closeout_desk import run_closeout_cli as _cli
 from closeout_desk import store_repo, track_task
-from test_closeout import _git, _make_repo, _write, _write_atom, _write_board
-from test_closeout import _write_task as _write_existing_task
+from closeout_desk import write as _write
+from closeout_desk import write_atom as _write_atom
+from closeout_desk import write_board as _write_board
+from closeout_desk import write_task as _write_existing_task
 
 
 def _write_task(root: Path, refs: list[str], files: list[str]) -> None:
@@ -29,14 +32,6 @@ def _write_task(root: Path, refs: list[str], files: list[str]) -> None:
     payload["files"] = files
     payload.pop("checklists", None)  # not a TaskDoc field: a tracked task would refuse it
     path.write_text("---\n" + yaml.safe_dump(payload, sort_keys=False) + "---" + body)
-
-
-def _cli(root: Path, command: str, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-m", "deskops", "closeout", command, "--root", str(root), "--task", "task-x", *args],
-        capture_output=True,
-        text=True,
-    )
 
 
 def _repo(tmp_path: Path) -> tuple[Path, list[str]]:

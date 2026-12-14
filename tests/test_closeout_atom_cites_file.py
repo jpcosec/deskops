@@ -13,9 +13,12 @@ from pathlib import Path
 
 import pytest
 import yaml
-from test_closeout import _git, _make_repo, _write, _write_atom
-from test_closeout import _write_task as _write_existing_task
-from test_closeout_atomless import _cli
+from closeout_desk import git as _git
+from closeout_desk import make_repo as _make_repo
+from closeout_desk import run_closeout_cli as _cli
+from closeout_desk import write as _write
+from closeout_desk import write_atom as _write_atom
+from closeout_desk import write_task as _write_existing_task
 
 UI_FILES = [
     "frontend/src/screens/ocs/OcsPanel.tsx",

@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `test(suite)`: los helpers de cierre `_git`/`_make_repo`/`_write`/`_write_atom`/`_write_task`/`_write_board` (de `tests/test_closeout.py`) y `_cli` (de `tests/test_closeout_atomless.py`) se mudan a `tests/closeout_desk.py`, y `tests/test_closeout.py`, `tests/test_closeout_atomless.py`, `tests/test_closeout_atom_cites_file.py` y `tests/test_closeout_declared_evidence.py` importan del soporte; sin cambio de cobertura.
+
 - `test(suite)`: los tests `mantener` de varias capas con `ops` como capa más alta (`test_atom_reference_convention.py`, `test_desk_graph_declared.py`, `test_graph_store_index_not_nodes.py`, `test_package_declaration.py` y `test_task_policy_leaks.py`) se mudan intactos a `tests/ops/`, con la misma cobertura; se borran sus filas de `tests/RETIRO.md` (raíz 84 → 79). Con este tramo, los 14 `mantener` de dos o más capas sin `surfaces` quedan mudados salvo `test_closeout_declared_evidence.py`, anotado en su fila por importar helpers de `tests/test_closeout.py` (suite vieja, soporte).
 
 - `test(suite)`: los tests `mantener` de varias capas con `runtime` como capa más alta (`test_dispatch_paseo.py`, `test_frontmatter_una_fuente.py` y `test_integrate.py`) se mudan intactos a `tests/runtime/` (raíz a `parents[2]` en `test_frontmatter_una_fuente.py` y `test_integrate.py`), con la misma cobertura; se borran sus filas de `tests/RETIRO.md` (raíz 87 → 84). Nota: `test_config_requires_the_fields_of_its_runtime` ya falla en origin/main, verificado en el worktree limpio antes de mudar; se muda intacto.
