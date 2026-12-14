@@ -876,7 +876,7 @@ def test_start_commits_the_rundoc_so_reap_brings_an_executor_commit_touching_the
 def test_start_commits_the_run_md_with_the_rundoc_and_the_store_gate_passes(env: Env) -> None:
     from deskops.runtime.integrate import _collect_paths
 
-    _git(env.root, "add", ".sldb", "desk", "sldb")
+    _git(env.root, "add", ".sldb", "desk", "sldb", "views")
     _git(env.root, "commit", "-q", "-m", "desk")
     name = _start_executor(env)
     run_md = f"runs/subagents/exec-{name}/run.md"
