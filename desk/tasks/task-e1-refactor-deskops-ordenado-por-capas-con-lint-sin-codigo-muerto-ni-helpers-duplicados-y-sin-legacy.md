@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T22:57:10Z'
+  at: '2026-12-14T18:52:55Z'
   authority: generated
   via: save_document_payload
 id: task-e1-refactor-deskops-ordenado-por-capas-con-lint-sin-codigo-muerto-ni-helpers-duplicados-y-sin-legacy
@@ -22,10 +22,10 @@ depends_on:
 - task-el-frontmatter-se-lee-solo-por-sldb-y-se-eliminan-los-helpers-duplicados
 - task-suite-de-tests-nueva-por-capa-escenarios-del-nucleo-operacion-con-repos-git-temporales-y-contrato-de
 - task-escenarios-del-workflow-escritos-para-fallar-hoy-cerrar-desde-ejecucion-con-tests-rojos-fuera-del-bo
-- task-traderbot-y-sldb-migran-sus-task-type-viejos-con-deskops-desk-update-apply
 - task-borrar-la-migracion-de-task-type-viejo-legacy-task-type-keys-y-migrate-task-types-y-sus-tests
 pills: []
 files: []
+pointers: []
 task_type: task.aggregate
 inherits_from: []
 inherit_acceptance_context: false
