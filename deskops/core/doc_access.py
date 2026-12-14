@@ -9,17 +9,17 @@ facade over these functions and the services; the services call them directly.
 Writes: every document write of deskops goes through the desk's ``sldb.api.transaction``
 (``desk_transaction``), so a service that writes several documents wraps them in one block
 and a failure anywhere restores them all. An update of a tracked document carries
-``expected_source_hash``: the hash the store had indexed for the document when
-``read_doc`` read it (``index_entry``, from the store's indexes alone), so a document the
-store rewrote in between is refused with the deskops conflict message and nothing is
-written. A document edited by hand and not reindexed keeps its indexed hash, so the next
-deskops edit of it goes through.
+``expected_source_hash``: the hash of the text ``read_doc`` read from the file, so a
+document the store rewrote in between is refused with the deskops conflict message and
+nothing is written. A document edited by hand before that read keeps the hash of the
+edited text, so the next deskops edit of it goes through and preserves the hand edit.
 """
 
 from __future__ import annotations
 
 import copy
 import fnmatch
+import hashlib
 import json
 import os
 import sys
@@ -151,7 +151,7 @@ _TRACKED_ON_CREATE = {"artifact.atom", "artifact.pill", "artifact.materializatio
 # (absolute path, model) -> (text, payload): ``read_doc`` parses a document once per text.
 _DOC_PAYLOADS: dict[tuple[str, Any], tuple[str, dict[str, Any]]] = {}
 
-# absolute path -> the source hash the store had indexed for the document when ``read_doc``
+# absolute path -> the source hash of the text ``read_doc`` last read for the document
 # last read it (None: not tracked then): the ``expected_source_hash`` of its next update.
 _READ_HASHES: dict[str, str | None] = {}
 
@@ -357,11 +357,22 @@ def _store_root_of(path: Path) -> Path | None:
     return None
 
 
-def _note_read(path: Path) -> None:
-    """Keep the source hash the store has for ``path`` as of this read."""
+def _note_read(path: Path, text: str | None = None) -> None:
+    """Keep the source hash of the text read from ``path`` as the guard baseline.
+
+    The hash is of the bytes actually read, not the store's indexed hash: a document
+    edited by hand since the index was built must still take the next deskops edit
+    (which writes the payload read from that text), while a change after this read
+    moves the file hash away from the baseline and is refused. Untracked documents
+    keep ``None`` (no guard)."""
     root = _store_root_of(path)
     entry = index_entry(root, path) if root is not None else None
-    _READ_HASHES[os.path.abspath(path)] = entry.source_hash if entry is not None else None
+    if entry is None:
+        _READ_HASHES[os.path.abspath(path)] = None
+    elif text is not None:
+        _READ_HASHES[os.path.abspath(path)] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    else:
+        _READ_HASHES[os.path.abspath(path)] = entry.source_hash
 
 
 def _note_written(root: Path, path: Path) -> None:
@@ -543,7 +554,7 @@ def read_doc(path: Path, model: type[Any]) -> dict[str, Any]:
     if indexed is not None:
         return indexed
     raw_text = path.read_text(encoding="utf-8")
-    _note_read(path)
+    _note_read(path, raw_text)
     model = atom_subtype_model(model, text=raw_text)
     key = (os.path.abspath(path), model)
     hit = _DOC_PAYLOADS.get(key)

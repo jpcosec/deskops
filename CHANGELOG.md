@@ -7,6 +7,7 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `fix(tests)`: vuelven a pasar las fallas de comportamiento de la suite vieja (t177/t178): una edición manual previa a la lectura ya no bloquea la siguiente edición de deskops, `message list` recupera el título del primer `# ` en notas sin título en el payload, y `desk update` no trackea tareas que su modelo rechaza ni saltea en silencio un frontmatter ilegible.
 - `fix(init)`: `deskops init` siembra los modelos siempre con `install_package` (también desde un checkout editable) y deja de enlazar el store dueño de deskops como `deskops` en `store.yaml`: ese enlace solo servía para heredar modelos, pero como enlace de documentos arrastraba los documentos del dueño a toda vista `include_linked` del store sembrado. `desk update` ya no reporta los modelos registrados directamente como copias a convertir. Un enlace `deskops` colocado a mano no se toca.
 - `test(suite)`: `test_reap_orphan_branch.py` se muda intacto a `tests/runtime/` (ejercita `dispatch.reap` de `deskops.runtime`; su import de la fixture `env` y helpers de `tests/operations/test_dispatch.py` no cambia), con la misma cobertura; se borra su fila de `tests/RETIRO.md` (raíz 71 → 70). Con esto cierra el octavo tramo (t162): los siete que no cabían en `tests/core` quedan mudados.
 
