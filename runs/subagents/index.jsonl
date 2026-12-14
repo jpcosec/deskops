@@ -367,3 +367,4 @@
 {"task_id": "task-e1-refactor-deskops-ordenado-por-capas-con-lint-sin-codigo-muerto-ni-helpers-duplicados-y-sin-legacy", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-closeout-verify-corre-las-pruebas-citadas-con-el-entorno-del-proyecto-que-las-contiene", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-despues-de-dos-review-dispose-seguidos-el-indice-no-queda-danado", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
+{"task_id": "task-deskops-review-doc-revisa-en-frio-un-documento-cualquiera-de-un-store-no-solo-tareas", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
