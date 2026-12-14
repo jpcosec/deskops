@@ -1660,6 +1660,9 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
+- model: TaskDebugDoc
+  paths:
+  - desk/tasks/task-desk-update-apply-no-falla-cuando-el-indice-sigue-documentos-borrados-en-git.md
 graph_backend: networkx
 policy: {}
 project_graph:
