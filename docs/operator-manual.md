@@ -752,6 +752,10 @@ Closing is `deskops closeout commit` for work that was done, `closeout
 resolved-by` for work that already entered the history (for example through a
 PR) before the closeout, `closeout supersede` when the task's subject no longer
 exists, and `closeout retire` for a task resolved before the ritual lifecycle.
+The one close a human can authorize by name is `closeout resolved-by
+--authorized-by <name>`, for integrated work that never went through its review
+cycle (see "Close a task whose work already entered the history"); it writes no
+review receipt and the activation and closeout rules stay as they are.
 
 ## Host queue
 
@@ -1279,6 +1283,37 @@ deskops closeout resolved-by --root . \
   --ref infra:87671716 --ref https://example.com/org/infra/pull/7 \
   --test infra:tests/test_wire.py
 ```
+
+#### Manual close with a human's permission
+
+A task whose work is already integrated (its PR merged in the repository that
+owns the code) but that never went through its review cycle cannot pass the
+activation rule (preflight and bundle receipts) or the closeout rule (evidence
+and goldens receipts): those receipts would describe reviews that did not
+happen, and recording them as accepted would be inventing them. When the human
+who owns the desk explicitly allows closing it anyway (JP, 2026-11-30), add
+`--authorized-by <name>` to `closeout resolved-by`, with the name of that human
+and a `--reason` that says why and where the work was integrated:
+
+```bash
+deskops closeout resolved-by --root . \
+  --task task-integrated-without-review \
+  --reason "Integrada en PR #5; JP autoriza cerrarla sin el ciclo de revisión" \
+  --ref 19327c7996e385f1727308db491528ae41270007 \
+  --authorized-by JP
+```
+
+It is never the default and an agent uses it only when that human said so in
+the session. With it `--test` is optional (a test that is given is still
+checked); `--reason` and at least one `--ref` that is HEAD or an ancestor
+commit are still required, and a blank name is refused. No review receipt is
+written. The closing commit carries, besides the resolved-by trailers,
+`Closeout-Authorized-By: <name>` and `Closeout-Review: none (manual close with a
+human's explicit permission; no review receipt was recorded)`, and the run index
+entry records `authorized_by`. Closing removes the task, so the closing commit is
+where the trace lives (`git log --grep 'Closeout-Authorized-By'`). `closeout
+commit`, `advance` and the activation and closeout rules are unchanged: this
+permission does not skip reviews when a task is activated or executed.
 
 ## Issues
 

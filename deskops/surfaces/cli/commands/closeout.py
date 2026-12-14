@@ -95,9 +95,14 @@ class CloseoutCLI:
         if (
             not getattr(args, "test", None)
             and not getattr(args, "validation", None)
+            and getattr(args, "authorized_by", None) is None
             and service.resolved_by_requires_test_or_validation(args.task)
         ):
-            print("deskops closeout resolved-by: error: --test/--validation required", file=sys.stderr)
+            print(
+                "deskops closeout resolved-by: error: --test/--validation required "
+                "(or, only with a human's explicit permission, --authorized-by <name>)",
+                file=sys.stderr,
+            )
             return 2
         outcome = service.close_resolved_by(
             args.task,
@@ -107,6 +112,7 @@ class CloseoutCLI:
             paths=getattr(args, "paths", None),
             message=getattr(args, "message", None),
             validations=getattr(args, "validation", None),
+            authorized_by=getattr(args, "authorized_by", None),
         )
         for message in outcome.messages:
             print(message)

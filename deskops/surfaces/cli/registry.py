@@ -2156,6 +2156,13 @@ ref, and the run index entry is marked legacy-resolved.
                         "task.docs/task.decision instead of a --test; repeat for more."
                     ),
                 ),
+                A(
+                    "--authorized-by",
+                    help=(
+                        "Name of the human who explicitly authorized closing this integrated task "
+                        "without its review cycle; recorded in the closing commit. Only with that permission."
+                    ),
+                ),
                 A(("-m", "--message"), help="Commit message subject."),
                 A("--paths", nargs="*", default=None, help="Extra paths to stage into the closing commit."),
             ),
@@ -2182,6 +2189,20 @@ commit: status `resolved` and history `resolved-by`, the commit carries
 Closeout-Mode: resolved-by with Closeout-Reason, one Closeout-Ref per ref, one
 Closeout-Test per test and one Closeout-Validation per validation, the task
 leaves the Board, and the run index entry is marked resolved-by.
+
+Manual close with human permission:
+  deskops closeout resolved-by --root . --task task-fix-thing \\
+    --reason "Integrated in PR #42; JP authorized closing it without the review cycle" \\
+    --ref 9f64f0f --ref https://example.com/org/repo/pull/42 \\
+    --authorized-by JP
+
+--authorized-by names the human who explicitly allowed closing a task whose
+work is already integrated but never went through its review cycle. It is never
+the default: use it only when that human said so. With it no --test or
+--validation is required (any given is still checked); the ref and reason gates
+are the same. No review receipt is written. The closing commit adds
+Closeout-Authorized-By: <name> and Closeout-Review: none (manual close ...), and
+the index entry records authorized_by. A blank name is refused.
 """.strip(),
             raw_text=True,
         ),

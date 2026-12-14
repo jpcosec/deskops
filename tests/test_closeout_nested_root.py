@@ -44,8 +44,6 @@ def test_supersede_closes_tracked_task_from_nested_repo_root(tmp_path: Path, cap
     message = _git(git_root, "log", "-1", "--format=%B")
     assert "Closeout-Mode: superseded" in message
     assert "Closeout-Reason: The nested task subject was removed" in message
-    assert "packages/project/desk/tasks/task-x.md" in _git(
-        git_root, "show", "--format=", "--name-only", "HEAD"
-    )
+    assert "packages/project/desk/tasks/task-x.md" in _git(git_root, "show", "--format=", "--name-only", "HEAD")
     entries = (project_root / "runs/subagents/index.jsonl").read_text(encoding="utf-8").splitlines()
     assert json.loads(entries[-1])["task_id"] == "task-x"

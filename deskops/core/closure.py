@@ -54,6 +54,9 @@ if TYPE_CHECKING:
 #: Engine of the ``evidence`` receipts ``deskops closeout verify`` writes (CC33a).
 EVIDENCE_ENGINE = "deskops-closeout"
 
+#: ``Closeout-Review`` trailer of a resolved-by close authorized by a human: no review happened.
+MANUAL_CLOSE_REVIEW = "none (manual close with a human's explicit permission; no review receipt was recorded)"
+
 #: The terminal lifecycle edge ``closeout commit`` takes, and the code of the finding that
 #: blocks closure when that edge does not hold from the task's real node.
 COMPLETES_EDGE = "task_completes"
@@ -725,6 +728,7 @@ class ClosureService:
         paths: list[str] | None = None,
         message: str | None = None,
         validations: list[str] | None = None,
+        authorized_by: str | None = None,
     ) -> ClosureOutcome:
         """Close a task whose work already entered the history, for example through a PR.
 
@@ -749,6 +753,14 @@ class ClosureService:
         desk's declared patterns, which the task's ``files`` do not widen) and
         kept as written in the trailers. A registered root missing on this
         machine refuses the close.
+
+        ``authorized_by`` is the manual close with human permission (JP,
+        2026-11-30): the name of the human who explicitly authorized closing the
+        integrated task without its review cycle. With it no ``--test`` or
+        ``--validation`` is required (any given is still checked), and the closing
+        commit says so in the open: ``Closeout-Authorized-By: <name>`` and
+        ``Closeout-Review: none ...``; the index entry records ``authorized_by``.
+        No review receipt is written. A blank name is refused.
         """
         gates = self._ops.closeout_gates
         reason = " ".join((reason or "").split())
@@ -757,6 +769,17 @@ class ClosureService:
                 1,
                 ["Resolved-by needs a non-empty --reason saying where the task's work entered the history."],
             )
+        authorizer: str | None = None
+        if authorized_by is not None:
+            authorizer = " ".join(authorized_by.split())
+            if not authorizer:
+                return ClosureOutcome(
+                    1,
+                    [
+                        "--authorized-by needs the name of the human who explicitly authorized closing "
+                        "this task without its review cycle."
+                    ],
+                )
 
         cleaned_refs = [str(ref).strip() for ref in refs or [] if str(ref).strip()]
         cleaned_tests = [str(test).strip() for test in tests or [] if str(test).strip()]
@@ -850,7 +873,9 @@ class ClosureService:
                     "(need a command from the task's Validation section)."
                 ],
             )
-        if tests_declared:
+        if authorizer is not None:
+            pass
+        elif tests_declared:
             if not accepted_tests:
                 return ClosureOutcome(
                     1,
@@ -876,6 +901,21 @@ class ClosureService:
             *[f"Closeout-Test: {test}" for test in accepted_tests],
             *[f"Closeout-Validation: {v}" for v in [*validation_tests, *cleaned_validations]],
         ]
+        index_entry: dict[str, Any] = {
+            "task_id": task_id,
+            "run_id": None,
+            "run_dir": None,
+            "session_sha256": None,
+            "mode": "resolved-by",
+        }
+        success_line = f"Closing commit {{commit}} made in resolved-by mode: {reason}"
+        if authorizer is not None:
+            trailers += [f"Closeout-Authorized-By: {authorizer}", f"Closeout-Review: {MANUAL_CLOSE_REVIEW}"]
+            index_entry["authorized_by"] = authorizer
+            success_line = (
+                f"Closing commit {{commit}} made in resolved-by mode, manually, authorized by "
+                f"{authorizer} (no review receipt): {reason}"
+            )
         try:
             outcome = self._close(
                 task_id,
@@ -885,14 +925,8 @@ class ClosureService:
                 paths=list(paths or []),
                 explicit_paths=True,
                 run_gates=False,
-                index_entry={
-                    "task_id": task_id,
-                    "run_id": None,
-                    "run_dir": None,
-                    "session_sha256": None,
-                    "mode": "resolved-by",
-                },
-                success_line=f"Closing commit {{commit}} made in resolved-by mode: {reason}",
+                index_entry=index_entry,
+                success_line=success_line,
                 closing_edge=RESOLVED_BY_EDGE,
             )
         except Exception:
