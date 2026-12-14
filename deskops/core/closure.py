@@ -18,6 +18,7 @@ import json
 import re
 import shutil
 import sys
+import tomllib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -2215,13 +2216,51 @@ class ClosureService:
             points_to_commit=lambda reference: qualified.points_to_commit(reference, local),
         )
 
+    def _nearest_project_dir(self, relative: str) -> Path | None:
+        """Directory of the closest ``pyproject.toml`` with a ``[project]`` table above a
+        cited test file, walking up to (and including) the repository root; ``None`` when
+        no such project contains the file. A tool-only ``pyproject.toml`` (no ``[project]``)
+        does not stop the walk: it declares no environment to run the test with."""
+        boundary = self.root.resolve()
+        directory = (boundary / relative).parent
+        while True:
+            candidate = directory / "pyproject.toml"
+            if candidate.is_file():
+                try:
+                    with candidate.open("rb") as stream:
+                        if "project" in tomllib.load(stream):
+                            return directory
+                except (OSError, tomllib.TOMLDecodeError):
+                    pass
+            if directory == boundary or directory.parent == directory:
+                return None
+            directory = directory.parent
+
+    def _cited_test_argv(self, relative: str) -> list[str]:
+        """Argv that runs a cited test file with the environment of the project containing it.
+
+        When a ``uv`` binary is available and a project (a ``pyproject.toml`` with a
+        ``[project]`` table) contains the file, the test runs through that project's
+        environment -- ``uv run --project <dir> --with pytest pytest ...`` -- so a
+        dependency the project declares (its own dev group, or the package itself) is
+        importable and the verifier's own interpreter is never required to carry pytest.
+        Without ``uv`` or without a containing project, the historical
+        ``<this interpreter> -m pytest`` form is kept."""
+        pytest_args = ["-q", "-p", "no:cacheprovider", "--no-header", relative]
+        project_dir = self._nearest_project_dir(relative)
+        uv = shutil.which("uv") if project_dir is not None else None
+        if project_dir is not None and uv:
+            return [uv, "run", "--project", str(project_dir), "--with", "pytest", "pytest", *pytest_args]
+        return [sys.executable, "-m", "pytest", *pytest_args]
+
     def _failed_test_evidence(self, tests: list[str]) -> tuple[set[str], list[dict[str, str]]]:
         """``(refs whose cited Python test ran red, findings)`` for the tests gate (N3).
 
         Each cited ``.py`` test file is run once with pytest through the injected
-        process runner. Only a real failure verdict (exit 1) removes the reference:
-        exit 0 passes, and an inconclusive run keeps the existence evidence (no
-        runner, a timeout, a collection error or no tests collected, or a
+        process runner, with the environment of the project that contains the file
+        (see ``_cited_test_argv``). Only a real failure verdict (exit 1) removes the
+        reference: exit 0 passes, and an inconclusive run keeps the existence evidence
+        (no runner, a timeout, a collection error or no tests collected, or a
         candidate that is not a Python file in this repository) -- the diagnostic
         behind N3 is that nobody read the tester's result, not that every cited
         file must be runnable by this verifier."""
@@ -2239,7 +2278,7 @@ class ClosureService:
                 result = verdicts.get(relative)
                 if result is None:
                     result = self._runner.run(
-                        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--no-header", relative],
+                        self._cited_test_argv(relative),
                         cwd=self.root,
                         stdin_devnull=True,
                         timeout=300,

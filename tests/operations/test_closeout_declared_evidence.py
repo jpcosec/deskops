@@ -174,6 +174,44 @@ def test_code_task_with_its_evidence_closes(repo: Path) -> None:
     assert "esta tarea declaró tests, commit, atom|materialization; encontré tests" in closed.stdout
 
 
+@pytest.mark.skipif(shutil.which("uv") is None, reason="closeout verify needs uv to run a cited test")
+def test_code_task_citing_a_subproject_test_runs_with_the_subproject_environment(repo: Path) -> None:
+    """A cited test that imports a dependency only the subproject containing it declares
+    (hypothesis, in its dev group) passes: verify runs it with that subproject's
+    environment (``uv run --project <subproject>``), not with this interpreter's."""
+    root = repo
+    sub = root / "sub"
+    _write(
+        sub / "pyproject.toml",
+        '[project]\nname = "subpkg"\nversion = "0.1.0"\nrequires-python = ">=3.12"\ndependencies = []\n\n'
+        '[dependency-groups]\ndev = ["pytest", "hypothesis"]\n\n'
+        '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n\n'
+        '[tool.hatch.build.targets.wheel]\npackages = ["subpkg"]\n',
+    )
+    _write(sub / "subpkg" / "__init__.py", "")
+    _write(
+        sub / "tests" / "test_env.py",
+        "def test_env_is_available() -> None:\n"
+        "    import hypothesis\n"
+        "    from hypothesis import given, strategies as st\n\n"
+        "    @given(st.integers())\n"
+        "    def check(n: int) -> None:\n"
+        "        assert isinstance(n, int)\n\n"
+        "    check()\n"
+        "    assert hypothesis.__version__\n",
+    )
+    _write(root / "feature.py", "x = 1\n")
+    _git(root, "add", "sub", "feature.py")
+    _git(root, "commit", "-q", "-m", "subproject")
+    refs = ["sub/tests/test_env.py", _git(root, "rev-parse", "HEAD")]
+    _write_declared_task(root, task_type="task.code", references=refs, files=["feature.py"])
+
+    report, _ = _verify(root)
+    assert report["ok"], report
+    assert "tests" in report["found"]
+    assert report["gates"]["tests"]["evidence"] == ["sub/tests/test_env.py"]
+
+
 def test_python_changes_without_declared_tests_alert_but_do_not_block(repo: Path) -> None:
     root = repo
     _write_declared_task(root, task_type="task.external", references=[URL], files=["feature.py"])
