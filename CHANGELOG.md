@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `test(suite)`: `test_reap_orphan_branch.py` se muda intacto a `tests/runtime/` (ejercita `dispatch.reap` de `deskops.runtime`; su import de la fixture `env` y helpers de `tests/operations/test_dispatch.py` no cambia), con la misma cobertura; se borra su fila de `tests/RETIRO.md` (raíz 71 → 70). Con esto cierra el octavo tramo (t162): los siete que no cabían en `tests/core` quedan mudados.
+
 - `test(suite)`: `test_review_record.py`, `test_task_types.py` y `test_queue_cli.py` se mudan intactos a `tests/acceptance/` (raíz a `parents[2]`; el import de `test_queue_cli.py` sigue apuntando a `tests/acceptance/test_queue.py`), con la misma cobertura; se borran sus filas de `tests/RETIRO.md` (raíz 74 → 71). Son el segundo paso del octavo tramo (t162): lanzan la CLI por subproceso como caja negra y no cabían en `tests/core` por su ban de subprocesos.
 
 - `test(suite)`: `test_materialization_targets_outside_package.py`, `test_message_ecosystem_registry.py` y `test_migrate_desk_stores.py` se mudan intactos a `tests/ops/` (raíz a `parents[2]`), con la misma cobertura; se borran sus filas de `tests/RETIRO.md` (raíz 77 → 74). Es el primer paso del octavo tramo (t162): los que no cabían en `tests/core` por lanzar la CLI/git por subproceso verifican lo que la operación deja en un repo git real.

@@ -62,7 +62,19 @@ mudarlo a `tests/operations/` rompería la guarda de la suite nueva sin extraerl
 
 Séptimo tramo (t159), primer paso: los helpers `_git`/`_make_repo`/`_write`/`_write_atom`/`_write_task`/`_write_board` de `tests/test_closeout.py` y `_cli` de `tests/test_closeout_atomless.py` se mudaron a `tests/closeout_desk.py` (`git`/`make_repo`/`write`/`write_atom`/`write_task`/`write_board`/`run_closeout_cli`) y todos sus importadores —los dos archivos viejos y `test_closeout_atom_cites_file.py`/`test_closeout_declared_evidence.py`— re-apuntaron al soporte, que los importa con alias `_…` sin cambiar sus cuerpos. `test_closeout.py` y `test_closeout_atomless.py` quedan sin importadores y pasan de `soporte` a `mantener`. Segundo paso: con los helpers ya en el soporte, `test_closeout_declared_evidence.py` (core, operations) se muda intacto a `tests/operations/` —raíz a `parents[2]`— y `test_closeout_atom_cites_file.py` (sin capa, CLI como caja negra) a `tests/acceptance/`; se borran sus filas (la raíz baja de 79 a 77).
 
-Conteo: mantener 63, candidato 0,
+Octavo tramo (t162): los siete archivos que quedaban anotados sin mudar porque el ban de
+subprocesos de `tests/core` los rompía se mudan intactos, cada uno a la carpeta de lo que
+ejercita: a `tests/ops/` los que verifican lo que la operación deja en un repo git real
+(`test_materialization_targets_outside_package.py`, `test_message_ecosystem_registry.py`,
+`test_migrate_desk_stores.py` —raíz a `parents[2]`—), a `tests/acceptance/` los de CLI como
+caja negra (`test_review_record.py`, `test_task_types.py`, `test_queue_cli.py` —raíz a
+`parents[2]`; el import de este último a `tests/acceptance/test_queue.py` no cambia—) y a
+`tests/runtime/` `test_reap_orphan_branch.py`, que ejercita `dispatch.reap` de
+`deskops.runtime` e importa la fixture `env` y helpers de `tests/operations/test_dispatch.py`
+sin cambiar ese import (como ya hace `tests/runtime/test_dispatch_paseo.py`). Se borran sus
+siete filas (la raíz baja de 77 a 70).
+
+Conteo: mantener 62, candidato 0,
 implementacion 5, soporte 3.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -122,7 +134,6 @@ nuevo que lo reemplaza.
 | `tests/test_output_goldens.py` | — | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
 | `tests/test_packaging.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_promotion_nesting.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_reap_orphan_branch.py` | runtime | — | mantener | no se muda en t153 ni en t157: importa `env` y helpers de `tests/operations/test_dispatch.py` (a donde se mudó `test_dispatch.py` en t157); queda anotado para su tramo |
 | `tests/test_registry_robustness.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_repo_identity.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_resident_client.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
