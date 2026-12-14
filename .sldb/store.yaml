@@ -1660,9 +1660,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskDebugDoc
-  paths:
-  - desk/tasks/task-los-3-tests-de-dispatch-que-fallan-en-main-pasan.md
 graph_backend: networkx
 policy: {}
 project_graph:
