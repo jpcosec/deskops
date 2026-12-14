@@ -9,7 +9,7 @@ from sldb.runtime.validation import extract_model_data, render_model_markdown
 from deskops.core.atom_tags import add_namespace, axis_folder
 from deskops.core.models import AtomDoc
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

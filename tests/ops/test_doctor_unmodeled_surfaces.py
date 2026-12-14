@@ -5,19 +5,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+from doctor_desk import init_repo as _init_repo
+from doctor_desk import prepare_current_modeled_surfaces as _prepare_current_modeled_surfaces
+from doctor_desk import write as _write
+
 from deskops.ops.desk_inspection import desk_doc_is_modeled_by_sldb
 from deskops.surfaces.cli.main import main
-
-
-def _init_repo(root: Path, capsys) -> None:
-    root.mkdir()
-    assert main(["init", str(root)]) == 0
-    capsys.readouterr()
-
-
-def _write(path: Path, content: str = "# Note\n") -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
 
 
 def _seed_unmodeled_docs(root: Path) -> None:
@@ -43,23 +36,11 @@ def _mock_store_check(monkeypatch, tracked_docs: list[str]) -> None:
     monkeypatch.setattr("sldb.api.check_store", lambda *a, **k: payload)
 
 
-def _prepare_current_modeled_surfaces(root: Path) -> list[str]:
-    _write(root / "desk" / "rituals" / "phase.md", "# Phase\n")
-    return [
-        "desk/tasks/Board.md",
-        "desk/contexts/pills.md",
-        "desk/rituals/execution.md",
-        "desk/rituals/testing.md",
-        "desk/rituals/closeout.md",
-        "desk/rituals/phase.md",
-    ]
-
-
 def test_doctor_accepts_deskless_root_without_crashing(tmp_path: Path) -> None:
     root = tmp_path / "empty"
     root.mkdir()
     env = dict(os.environ)
-    repo_root = str(Path(__file__).resolve().parents[1])
+    repo_root = str(Path(__file__).resolve().parents[2])
     env["PYTHONPATH"] = repo_root + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
 
     result = subprocess.run(

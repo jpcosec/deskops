@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from test_doctor_unmodeled_surfaces import _init_repo
+from doctor_desk import init_repo as _init_repo
 
 from deskops.surfaces.cli.main import main
 

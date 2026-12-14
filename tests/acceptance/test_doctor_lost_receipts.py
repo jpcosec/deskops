@@ -5,7 +5,9 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from test_doctor_alerts import _desk, _doctor, _store_check_says
+from doctor_desk import desk as _desk
+from doctor_desk import doctor as _doctor
+from doctor_desk import store_check_says as _store_check_says
 
 _real_run = subprocess.run
 

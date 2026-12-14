@@ -186,7 +186,7 @@ def test_repo_register_accepts_optional_path_flag_and_does_not_crash_on_registry
 
     init_store(path=root)
     store_path = root / ".sldb"
-    add_model(store_path, "deskops.models:RepositoryDoc", pythonpath=str(Path(__file__).resolve().parents[1]))
+    add_model(store_path, "deskops.models:RepositoryDoc", pythonpath=str(Path(__file__).resolve().parents[2]))
 
     _write_repo_doc(registry_dir, repo_id="existing-repo", repo_path="tools/existing-repo")
 

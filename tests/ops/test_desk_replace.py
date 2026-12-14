@@ -101,7 +101,7 @@ def test_replace_retracks_a_role_doc_and_keeps_the_store_pass(tmp_path: Path, ca
         + "\n",
     )
     track_document_file(
-        root / ".sldb", "RoleDoc", role_path, pythonpath=str(Path(__file__).resolve().parents[1]), force=True
+        root / ".sldb", "RoleDoc", role_path, pythonpath=str(Path(__file__).resolve().parents[2]), force=True
     )
     capsys.readouterr()
 
@@ -110,7 +110,7 @@ def test_replace_retracks_a_role_doc_and_keeps_the_store_pass(tmp_path: Path, ca
     assert "New body" not in role_path.read_text(encoding="utf-8")
     assert "# Workflow Lead" in role_path.read_text(encoding="utf-8")
     assert doc_status(root / ".sldb", "desk/roles/deskops-supervisor.md").exists
-    check = check_store(root / ".sldb", root, pythonpath=str(Path(__file__).resolve().parents[1]))
+    check = check_store(root / ".sldb", root, pythonpath=str(Path(__file__).resolve().parents[2]))
     assert check["ok"] is True
 
 
@@ -227,7 +227,7 @@ def test_replace_refuses_a_tracked_document_the_new_text_breaks(tmp_path: Path, 
         + "\n"
     )
     role_path = _write(root, "desk/roles/deskops-supervisor.md", text)
-    pythonpath = str(Path(__file__).resolve().parents[1])
+    pythonpath = str(Path(__file__).resolve().parents[2])
     track_document_file(root / ".sldb", "RoleDoc", role_path, pythonpath=pythonpath, force=True)
     capsys.readouterr()
 

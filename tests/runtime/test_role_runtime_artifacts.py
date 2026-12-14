@@ -14,7 +14,7 @@ from deskops.core.materializers.runtime_profiles import load_runtime_profiles
 from deskops.runtime.scion import find_role_doc, scion_template_files
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

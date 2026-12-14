@@ -16,7 +16,7 @@ import pytest
 
 from tests.conftest import SLDB_SRC
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 
 
 def _env(home: Path, resident: bool) -> dict[str, str]:

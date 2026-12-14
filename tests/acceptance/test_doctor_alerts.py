@@ -10,28 +10,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from test_doctor_unmodeled_surfaces import _init_repo, _prepare_current_modeled_surfaces, _write
+from doctor_desk import desk as _desk
+from doctor_desk import doctor as _doctor
+from doctor_desk import init_repo as _init_repo
+from doctor_desk import prepare_current_modeled_surfaces as _prepare_current_modeled_surfaces
+from doctor_desk import store_check_says as _store_check_says
+from doctor_desk import write as _write
 
 from deskops.core.paths import package_pythonpath
 from deskops.surfaces.cli.main import main
-
-
-def _store_check_says(monkeypatch, documents: list[dict], **store: object) -> None:
-    # A model deskops does not own, so the placeholder Markdown is not read as a TaskDoc.
-    payload = {"models": [{"name": "NoteDoc", "documents": documents}], **store}
-
-    monkeypatch.setattr("sldb.api.check_store", lambda *a, **k: payload)
-
-
-def _desk(tmp_path: Path, capsys) -> tuple[Path, list[dict]]:
-    root = tmp_path / "project"
-    _init_repo(root, capsys)
-    return root, [{"path": p, "note": "ok"} for p in _prepare_current_modeled_surfaces(root)]
-
-
-def _doctor(root: Path, capsys, *extra: str) -> tuple[int, str]:
-    code = main(["doctor", "--root", str(root), *extra])
-    return code, capsys.readouterr().out
 
 
 def test_hitl_with_only_a_note_for_the_human_does_not_alert(tmp_path: Path, monkeypatch, capsys) -> None:

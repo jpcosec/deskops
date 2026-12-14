@@ -9,7 +9,7 @@ from sldb.store.io import load_documents_index, load_models_index, load_store_in
 
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

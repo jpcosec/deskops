@@ -58,7 +58,7 @@ def test_desk_declaration_and_templates_ship_inside_the_package() -> None:
 
 
 def test_packaged_faq_matches_the_human_copy() -> None:
-    repo_faq = Path(__file__).resolve().parents[1] / "docs" / "faq.md"
+    repo_faq = Path(__file__).resolve().parents[2] / "docs" / "faq.md"
 
     assert paths.data_path("data", "faq.md").read_text(encoding="utf-8") == repo_faq.read_text(encoding="utf-8")
 
@@ -97,7 +97,7 @@ def test_ruff_is_configured_pinned_and_enforced_in_precommit_and_ci() -> None:
 
     import yaml
 
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     ruff = pyproject["tool"]["ruff"]
     assert ruff["line-length"] == 120

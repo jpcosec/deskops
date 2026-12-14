@@ -104,7 +104,9 @@ def test_a_type_only_adds_and_the_untyped_atom_contract_is_unchanged() -> None:
     # AtomDoc's contract hash is the one the snapshot pins: the subtype did not move it.
     from sldb.store.hashing import hash_model_contract
 
-    snapshot = json.loads((Path(__file__).with_name("fixtures") / "model_contract_hashes.json").read_text())
+    snapshot = json.loads(
+        (Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "model_contract_hashes.json").read_text()
+    )
     assert hash_model_contract(AtomDoc) == snapshot["AtomDoc"]
     assert "decided_by" not in json.dumps(AtomDoc.model_json_schema(), sort_keys=True)
 

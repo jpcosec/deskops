@@ -25,7 +25,7 @@ from sldb.runtime.validation import extract_model_data, render_model_markdown
 from deskops.core.models import ReviewDoc
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CLI = [sys.executable, "-m", "deskops"]
 SLDB = [sys.executable, "-m", "sldb"]
 

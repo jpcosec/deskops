@@ -20,7 +20,7 @@ from deskops.operations import DeskopsOperations
 from deskops.ops.graph.export import build_graph_snapshot
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PILLS = [
     "pill-001-task-closure-commit",
     "pill-005-subagent-execution",

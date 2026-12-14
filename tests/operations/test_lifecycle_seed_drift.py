@@ -27,9 +27,9 @@ from deskops.ops.desk_seed import desk_seed_text
 from deskops.ops.doctor_findings import seed_drift
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
-GOLDEN_DIR = Path(__file__).resolve().parent / "fixtures" / "golden" / "output"
+GOLDEN_DIR = ROOT / "tests" / "fixtures" / "golden" / "output"
 EDGE = "desk/lifecycle/execution-task_hands_to_testing.md"
 TASK_ID = "task-repro-advance"
 DOCTOR_LINE = (

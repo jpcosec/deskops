@@ -8,7 +8,7 @@ from deskops.ops.graph.export import DEFAULT_SNAPSHOT_PATH, networkx_path_for_sn
 from deskops.ops.graph.self_reflection import DEFAULT_REPORT_PATH
 from deskops.surfaces.cli.main import main
 
-FIXTURE_GRAPH = Path(__file__).parent / "fixtures/knowledge_graph/static_desk_source_graph.json"
+FIXTURE_GRAPH = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "knowledge_graph" / "static_desk_source_graph.json"
 
 
 def test_graph_neighbors_shows_fixture_node_neighbors(capsys) -> None:

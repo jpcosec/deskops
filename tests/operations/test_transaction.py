@@ -27,7 +27,7 @@ from deskops.operations import DeskopsOperations
 from deskops.surfaces.cli.main import main
 from tests.activation_receipts import accept_receipts
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

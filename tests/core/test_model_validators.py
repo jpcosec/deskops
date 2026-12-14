@@ -16,7 +16,7 @@ from deskops.core.models import AtomDoc, CrossroadDoc, ProtoAtomDoc
 from deskops.core.models.validation import InvalidDocument, model_errors, validated, validation_messages
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

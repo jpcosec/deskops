@@ -11,7 +11,7 @@ from deskops.ops.bootstrap import MODEL_REFS
 from deskops.ops.desk_seed import seed_desk
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _deskops_model_entries(store_path: Path) -> list:

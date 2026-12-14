@@ -11,8 +11,10 @@ import json
 from pathlib import Path
 
 import pytest
-from test_doctor_alerts import _doctor, _store_check_says
-from test_doctor_unmodeled_surfaces import _init_repo, _prepare_current_modeled_surfaces
+from doctor_desk import doctor as _doctor
+from doctor_desk import init_repo as _init_repo
+from doctor_desk import prepare_current_modeled_surfaces as _prepare_current_modeled_surfaces
+from doctor_desk import store_check_says as _store_check_says
 
 from deskops.ops.foreign_files import task_warning
 from deskops.surfaces.cli.main import main
