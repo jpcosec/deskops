@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:29:43Z'
+  at: '2026-12-14T14:34:32Z'
   authority: generated
   via: save_document_payload
 id: task-traderbot-y-sldb-migran-sus-task-type-viejos-con-deskops-desk-update-apply
@@ -11,10 +11,12 @@ tags:
 - host:robocop2
 current_node: ritual-execution
 history: []
-references: []
+references:
+- sldb@2f20d9659
 depends_on: []
 pills: []
 files: []
+pointers: []
 task_type: task.external
 inherits_from: []
 inherit_acceptance_context: false
