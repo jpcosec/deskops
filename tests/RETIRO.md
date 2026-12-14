@@ -62,7 +62,7 @@ mudarlo a `tests/operations/` rompería la guarda de la suite nueva sin extraerl
 
 Séptimo tramo (t159), primer paso: los helpers `_git`/`_make_repo`/`_write`/`_write_atom`/`_write_task`/`_write_board` de `tests/test_closeout.py` y `_cli` de `tests/test_closeout_atomless.py` se mudaron a `tests/closeout_desk.py` (`git`/`make_repo`/`write`/`write_atom`/`write_task`/`write_board`/`run_closeout_cli`) y todos sus importadores —los dos archivos viejos y `test_closeout_atom_cites_file.py`/`test_closeout_declared_evidence.py`— re-apuntaron al soporte, que los importa con alias `_…` sin cambiar sus cuerpos. `test_closeout.py` y `test_closeout_atomless.py` quedan sin importadores y pasan de `soporte` a `mantener`. Segundo paso: con los helpers ya en el soporte, `test_closeout_declared_evidence.py` (core, operations) se muda intacto a `tests/operations/` —raíz a `parents[2]`— y `test_closeout_atom_cites_file.py` (sin capa, CLI como caja negra) a `tests/acceptance/`; se borran sus filas (la raíz baja de 79 a 77).
 
-Conteo: mantener 69, candidato 0,
+Conteo: mantener 66, candidato 0,
 implementacion 5, soporte 3.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -117,9 +117,6 @@ nuevo que lo reemplaza.
 | `tests/test_lifecycle_graph.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_lifecycle_seed_drift.py` | core, operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_materialization_contract.py` | core, operations, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_materialization_targets_outside_package.py` | core | — | mantener | no se muda intacto en t153: ejercita vía CLI/git con `subprocess` durante la llamada; en `tests/core` el ban sin subprocesos lo rompe y mudarlo exige reescribirlo en proceso |
-| `tests/test_message_ecosystem_registry.py` | core | — | mantener | no se muda intacto en t153: ejercita vía CLI con `subprocess` durante la llamada; en `tests/core` el ban sin subprocesos lo rompe y mudarlo exige reescribirlo en proceso |
-| `tests/test_migrate_desk_stores.py` | core | — | mantener | no se muda intacto en t153: arma repos con `git init` vía `subprocess` dentro de cada test; en `tests/core` el ban sin subprocesos lo rompe y mudarlo exige reescribir ese setup |
 | `tests/test_model_contract_snapshot.py` | ops | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
 | `tests/test_model_validators.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_output_goldens.py` | — | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |

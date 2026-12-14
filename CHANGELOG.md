@@ -7,6 +7,8 @@ Entries cover the unreleased changes since tag `v-stable-2026.08.29`.
 
 ## [Unreleased]
 
+- `test(suite)`: `test_materialization_targets_outside_package.py`, `test_message_ecosystem_registry.py` y `test_migrate_desk_stores.py` se mudan intactos a `tests/ops/` (raíz a `parents[2]`), con la misma cobertura; se borran sus filas de `tests/RETIRO.md` (raíz 77 → 74). Es el primer paso del octavo tramo (t162): los que no cabían en `tests/core` por lanzar la CLI/git por subproceso verifican lo que la operación deja en un repo git real.
+
 - `fix(tests)`: los 3 tests de dispatch que fallaban en main quedan verdes, cada uno por su causa y sin tocar código de producto: los dos de `tests/operations/test_dispatch.py` quedaron viejos cuando `.sldb/core/` salió de git (32eb6950a, índice SQLite derivado ignorado) y el RunDoc pasó a ser el propio `runs/subagents/exec-<agente>/run.md` registrado en `.sldb/store.yaml`, así que ahora ejercen el commit del ejecutor y la puerta del store contra ese archivo versionado (y el gate solo exige en `HEAD` las rutas del repo, no el enlace absoluto al store dueño que registra la fixture); `test_config_requires_the_fields_of_its_runtime` esperaba un `ValidationError` al cargar, pero desde 13bf598e1 los campos de runtime se exigen al despachar vía `missing_runtime_fields()` (los de máquina viven en el no versionado `config.local.json`), así que ahora afirma esa lista de faltantes para paseo y para scion.
 - `test(suite)`: `tests/test_closeout_declared_evidence.py` se muda intacto a `tests/operations/test_closeout_declared_evidence.py` (raíz a `parents[2]`) y `tests/test_closeout_atom_cites_file.py` a `tests/acceptance/test_closeout_atom_cites_file.py`, con la misma cobertura; se borran sus filas de `tests/RETIRO.md` (raíz 79 → 77).
 
