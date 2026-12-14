@@ -1,33 +1,14 @@
-"""The declared command registry must match the frozen CLI surface.
+"""El registro declarado de comandos está bien formado.
 
-The help goldens were captured from the hand-built parser by
-task-rw-f1-output-golden-files, so comparing registry paths against that
-directory catches both dropped commands and accidental new ones.
+Los goldens de ``--help`` contra los que este módulo comparaba los paths se
+borraron a propósito en a8e885cfb («se borran los goldens de --help»); el
+contrato de superficie se cubre en ``tests/surfaces`` (E2), ver tests/README.md.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from deskops.surfaces.cli import model_introspection, registry
 from deskops.surfaces.cli.registry import command_for_path, command_registry
-
-HELP_GOLDENS = Path(__file__).resolve().parent / "fixtures" / "golden" / "help"
-
-
-def _golden_command_paths() -> set[tuple[str, ...]]:
-    paths: set[tuple[str, ...]] = set()
-    for path in HELP_GOLDENS.glob("deskops_*.txt"):
-        if path.name == "deskops.txt":
-            continue
-        paths.add(tuple(path.stem.split("_")[1:]))
-    return paths
-
-
-def test_registry_paths_match_help_goldens() -> None:
-    declared = {command.path for command in command_registry()}
-
-    assert declared == _golden_command_paths()
 
 
 def test_registry_paths_are_unique_and_have_parents() -> None:

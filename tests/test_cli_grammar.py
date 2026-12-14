@@ -46,6 +46,7 @@ TOP_LEVEL_GRAMMAR: dict[str, frozenset[str]] = {
             "repo",
             "owner",
             "desk",
+            "config",
             "tags",
         }
     ),
