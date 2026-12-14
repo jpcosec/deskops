@@ -374,8 +374,16 @@ class MessageCLI:
             # still lists and reads, with the raw text as its body.
             return {}, text
 
+    @staticmethod
+    def _heading_title(text: str) -> str:
+        """The first ``# `` heading of a note the model cannot read (its title line)."""
+        for line in text.splitlines():
+            if line.startswith("# "):
+                return line[2:].strip()
+        return ""
+
     def _note_summary(self, path: Path) -> dict[str, str | None]:
-        payload, _text = self._note_payload(path)
+        payload, text = self._note_payload(path)
         return {
             "id": path.stem,
             "path": str(path),
@@ -386,7 +394,7 @@ class MessageCLI:
             "created_at": payload.get("created_at") or "",
             "acknowledged_by": payload.get("acknowledged_by"),
             "acknowledged_at": payload.get("acknowledged_at"),
-            "title": payload.get("title") or path.stem,
+            "title": payload.get("title") or self._heading_title(text) or path.stem,
         }
 
     def _note_detail(self, path: Path) -> dict[str, Any]:
@@ -394,7 +402,7 @@ class MessageCLI:
         detail: dict[str, Any] = {
             "id": path.stem,
             "path": str(path),
-            "title": payload.get("title") or path.stem,
+            "title": payload.get("title") or self._heading_title(text) or path.stem,
             "body": payload.get("body") or (text.strip() if not payload else ""),
         }
         for key, value in payload.items():
