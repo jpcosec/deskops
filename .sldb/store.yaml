@@ -1647,9 +1647,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskDebugDoc
-  paths:
-  - desk/tasks/task-despues-de-dos-review-dispose-seguidos-el-indice-no-queda-danado.md
 graph_backend: networkx
 policy: {}
 project_graph:
