@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-14T20:48:02Z'
+  at: '2026-12-14T21:53:47Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-despues-de-dos-review-dispose-seguidos-el-indice-no-queda-danado
 status: draft
 summary: ''
@@ -33,7 +33,7 @@ Not provided.
 
 _Describe the concrete result this task must produce._
 
-Nota desk/inbox/20261212-154825 (antonia-lab, robocop2): tras dos deskops review dispose seguidos, el siguiente deskops advance task falla con 'database disk image is malformed' (tres veces el 12-12); se arregla moviendo .sldb/core/index.sqlite* y reconstruyendo. Reproducir en un desk sintético y encontrar qué escritura deja el índice dañado (o que advance lo detecte y reconstruya).
+Nota desk/inbox/20261212-154825 (antonia-lab): tras dos deskops review dispose seguidos, el siguiente advance falla con 'database disk image is malformed'. La recuperación (reconstruir el índice derivado al abrirlo) es de sldb: tarea fb8624eaf en su desk. Aquí queda encontrar qué escritura de review dispose deja el índice dañado (dos conexiones al mismo archivo, un borrado del archivo con una conexión abierta, un residente que sigue escribiendo) y corregirla, con un test dispose → dispose → advance en un desk sintético. No reintentar órdenes en la CLI ni importar internos de sldb (se descartó ember/dispose-index por eso).
 
 ## Scope
 
