@@ -19,6 +19,7 @@ import deskops.core.models as models
 from deskops.core.errors import DeskopsEnvironmentError
 from deskops.core.paths import package_pythonpath
 from deskops.operations import (
+    LEGACY_TAG_REGISTRY,
     MODEL_REFS,
     SLDBBootstrap,
     apply_desk_includes,
@@ -37,7 +38,6 @@ from deskops.operations import (
     pending_local_task_type_models,
     register_local_task_type_models,
     seed_desk,
-    LEGACY_TAG_REGISTRY,
     sync_tag_declaration,
 )
 
