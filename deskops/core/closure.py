@@ -2727,8 +2727,12 @@ class ClosureService:
         for board_path in self._board_document_paths():
             try:
                 payload = doc_access.read_doc(board_path, BoardDoc)
-            except Exception:  # noqa: BLE001 - fall through to the textual purge below
-                payload = None
+            except Exception as exc:  # noqa: BLE001 - a board the model cannot read is reported, not edited
+                print(
+                    f"Warning: {board_path.name} still lists the closed task: could not read it as BoardDoc ({exc}).",
+                    file=sys.stderr,
+                )
+                continue
             original = board_path.read_bytes()
             if payload is not None:
                 kept_tasks = [ref for ref in payload.get("tasks") or [] if not self._names_closed_task(ref, closed)]
@@ -2748,38 +2752,14 @@ class ClosureService:
                     doc_access.write_doc(self.root, board_path, BoardDoc, payload)
                     backups[board_path] = original
                     continue
-                except Exception:  # noqa: BLE001 - the model cannot rewrite this board: purge textually
+                except Exception as exc:  # noqa: BLE001 - a board the model cannot rewrite is reported, not edited
                     board_path.write_bytes(original)
-            if self._purge_board_tasks_textually(board_path, closed):
-                backups[board_path] = original
+                    print(
+                        f"Warning: {board_path.name} still lists the closed task: "
+                        f"could not rewrite it as BoardDoc ({exc}).",
+                        file=sys.stderr,
+                    )
         return backups
-
-    @staticmethod
-    def _purge_board_tasks_textually(board_path: Path, closed: set[tuple[str, str, str]]) -> bool:
-        """Remove the closed tasks' ``- <ref>`` lines from a board's frontmatter ``tasks:`` block."""
-        lines = board_path.read_text(encoding="utf-8").splitlines(keepends=True)
-        kept: list[str] = []
-        changed = False
-        in_frontmatter = False
-        in_tasks = False
-        for line in lines:
-            stripped = line.strip()
-            if stripped == "---":
-                in_frontmatter = not in_frontmatter
-                in_tasks = False
-                kept.append(line)
-                continue
-            if in_frontmatter and line and not line[0].isspace() and not line.startswith("-"):
-                in_tasks = stripped.startswith("tasks:")
-                kept.append(line)
-                continue
-            if in_tasks and stripped.startswith("- ") and ClosureService._names_closed_task(stripped[2:], closed):
-                changed = True
-                continue
-            kept.append(line)
-        if changed:
-            board_path.write_text("".join(kept), encoding="utf-8")
-        return changed
 
     def _sldb_snapshot(self) -> dict[str, tuple[str, str | None]]:
         """Path -> (porcelain status code, content sha256) for everything under ``.sldb``.
