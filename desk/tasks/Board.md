@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-14T18:52:25Z'
+  at: '2026-12-14T18:53:21Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -18,7 +18,6 @@ tasks:
 - desk/tasks/task-la-skill-deskops-workflow-es-el-skill-md-generado-por-fastmcp-mas-una-parte-corta-del-workflow-desde.md
 - desk/tasks/task-los-docs-de-deskops-son-materializaciones-de-atomos-con-una-pagina-por-capa.md
 - desk/tasks/task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada.md
-- desk/tasks/task-e1-refactor-deskops-ordenado-por-capas-con-lint-sin-codigo-muerto-ni-helpers-duplicados-y-sin-legacy.md
 - desk/tasks/task-e2-pluginizacion-las-operaciones-como-herramientas-mcp-sobre-sldb-cli-generado-y-docs-que-salen-de-a.md
 - desk/tasks/task-e3-responsabilidades-a-sldb-deskops-deja-de-envolver-sldb-y-declara-su-workflow-como-dato-que-sldb-e.md
 - desk/tasks/task-e4-rediseno-del-testing-suite-nueva-por-capa-guardas-de-arquitectura-escenarios-del-workflow-y-tests.md
@@ -73,6 +72,5 @@ _Generated from the task references above._
 - La skill deskops-workflow es el SKILL.md generado por fastmcp más una parte corta del workflow desde átomos [draft] - La skill que leen los agentes se arma con el SKILL.md que genera fastmcp generate-cli (no puede divergir del CLI) más una parte escrita sobre los ritos, materializada desde átomos.
 - Los docs de deskops son materializaciones de átomos, con una página por capa [draft] - operator-manual.md, quickstart.md, faq.md, workflow-policy-reference.md y README.md se reescriben desde átomos, cada sección cita su átomo, y hay una página que explica núcleo, operación y uso.
 - Migrar los repos que consumen deskops a la versión refactorizada [draft] - Cada repo del registro de deskops usa la versión refactorizada y pasa deskops doctor.
-- E1 Refactor: CI en verde, lint, red de tests de aceptación y deskops ordenado por capas, sin código muerto ni legacy [draft] - Todas las subtareas de E1 cerradas.
 - E2 Pluginización: las operaciones como herramientas MCP sobre sldb, CLI generado y docs que salen de ahí [draft] - Todas las subtareas de E2 cerradas.
 - E4 Testing: guardas de arquitectura, tests de lo que mutó antes del CI, retiro de la suite vieja y suite liviana [draft] - Todas las subtareas de E4 cerradas.
