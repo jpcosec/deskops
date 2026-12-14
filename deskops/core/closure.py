@@ -2835,6 +2835,12 @@ class ClosureService:
         except ValueError:
             return path.as_posix()
 
+    def _git_path(self, path: str) -> str:
+        """Translate a desk-root-relative path to a Git tree path."""
+        result = self._run_git(["git", "rev-parse", "--show-prefix"])
+        prefix = result.stdout.strip() if result.returncode == 0 else ""
+        return f"{prefix}{path}" if prefix else path
+
     @staticmethod
     def _is_under(path: Path, parent: Path) -> bool:
         try:
@@ -2845,7 +2851,7 @@ class ClosureService:
 
     def _in_head(self, path: str) -> bool:
         """Whether `path` is already committed in HEAD."""
-        return self._run_git(["git", "cat-file", "-e", f"HEAD:{path}"]).returncode == 0
+        return self._run_git(["git", "cat-file", "-e", f"HEAD:{self._git_path(path)}"]).returncode == 0
 
     def _record_uncommitted_task(self, task_id: str, task_path: Path, task_rel: str) -> None:
         """Commit the body of a task HEAD never saw, before the closing commit removes it.
