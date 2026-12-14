@@ -69,14 +69,16 @@ def test_closeout_known_only_by_its_subject_does_not_alert(tmp_path: Path, monke
 
 
 def test_a_task_closed_with_a_real_closeout_commit_leaves_no_lost_alert(lifecycle_desk: Path, capsys) -> None:
-    from test_closeout_rules import _desk as _closeable_task
-    from test_closeout_rules import _route, _run
+    from closeout_desk import receipt_desk as _closeable_task
+    from closeout_desk import run_cli as _run
+    from operations.test_closeout_rules import _advance_to_closeout, _route
 
     from deskops.surfaces.cli.main import main
 
     root = lifecycle_desk
     task_id = _closeable_task(root)
     _route(root, task_id)
+    _advance_to_closeout(root, task_id)
     code, out = _run(["closeout", "verify", "--task", task_id, "--root", str(root)])
     assert code == 0, out
     args = [
