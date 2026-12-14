@@ -43,8 +43,9 @@ def test_desk_declaration_and_templates_ship_inside_the_package() -> None:
     # edges, one per ritual) plus their RelationTypeDocs; CC32: one activation RuleDoc per type.
     relations = [seed for seed in lifecycle if seed["file"].startswith("lifecycle/")]
     rules = [seed for seed in lifecycle if seed["file"].startswith("rules/")]
-    # 7 activation rules (CC32), 7 closeout rules, 2 closeout field alerts (CC33b) and 2 ADR rules.
-    assert len(relations) == 20 and len(rules) == 18 and len(lifecycle) == 38
+    # 7 activation rules (CC32), 7 closeout rules plus the implicit-code one, 2 closeout field
+    # alerts (CC33b) and 2 ADR rules.
+    assert len(relations) == 20 and len(rules) == 19 and len(lifecycle) == 39
     config = yaml.safe_load((DESK_TEMPLATES_PATH / "config.json").read_text(encoding="utf-8"))
     assert config["versions"]["desk_format"] == CURRENT_DESK_FORMAT
 
@@ -106,7 +107,8 @@ def test_ruff_is_configured_pinned_and_enforced_in_precommit_and_ci() -> None:
     assert set(ruff["lint"]["select"]) == {"E", "F", "I", "UP", "B", "C901", "D100", "D104"}
     ignores = ruff["lint"]["per-file-ignores"]
     assert any(code.startswith("D") for code in ignores["tests/**"])
-    assert ignores["deskops/cli/commands/atoms.py"] == ["D100", "D104"]
+    # Every package module has its docstring: only the tests are exempt from the D rules.
+    assert set(ignores) == {"tests/**"}
 
     dev = pyproject["project"]["optional-dependencies"]["dev"]
     pinned = [dep for dep in dev if dep.startswith("ruff==")]
