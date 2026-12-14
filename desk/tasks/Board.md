@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T16:46:18Z'
+  at: '2026-12-14T18:52:25Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-traderbot-y-sldb-migran-sus-task-type-viejos-con-deskops-desk-update-apply.md
 - desk/tasks/task-las-operaciones-de-deskops-se-definen-una-sola-vez-como-herramientas-mcp-en-una-extension-del-servid.md
 - desk/tasks/task-la-suite-vieja-se-retira-a-medida-que-cada-modulo-se-muda-a-su-capa.md
 - desk/tasks/task-el-board-es-una-vista-calculada-sobre-las-tareas-y-deja-de-ser-un-documento-que-reescriben-todas-las.md
@@ -67,10 +66,8 @@ No active tasks routed.
 
 _Generated from the task references above._
 
-- TraderBot y sldb migran sus task_type viejos con deskops desk update --apply [draft] - En los desks de TraderBot y sldb, `deskops desk update --apply` migro los task_type viejos y quedo commiteado; ninguna tarea de esos desks usa ya code/implementation/test/docs/spec/design/external sin prefijo task.
 - Las operaciones de deskops se definen una sola vez como herramientas MCP en una extensión del servidor de sldb [draft] - Una sola capa de operaciones (deskops/operations) expuesta como herramientas MCP con la API de extensión de sldb (build_server, extensions), con su guard, niveles y señales; CLI, MCP y UI la consumen.
 - La suite vieja se retira a medida que cada módulo se muda a su capa [draft] - Cada test de la suite vieja queda reemplazado por uno de la suite nueva que prueba la misma capacidad, o se borra si fijaba implementación; al final tests/ solo tiene la suite nueva.
-- El Board es un documento generado desde las tareas y sus operaciones quedan mapeadas [draft] - La lista de tareas del board sale del store y ningún verbo (add task, cierres) reescribe Board.md. Board.md queda solo con la definición de las fases (decisión de JP del 2026-12-11). La fase de cada tarea es un campo de la tarea que se edita con deskops edit task; no hay comando de fases.
 - El CLI de deskops sale de fastmcp generate-cli y el CLI escrito a mano queda solo para bootstrap e init [draft] - El CLI de uso diario es el que genera fastmcp generate-cli desde las herramientas (o fastmcp call), regenerado en el build; cli/registry.py deja de existir salvo lo que no es herramienta.
 - deskops se instala en Claude Code y otros clientes con fastmcp install [draft] - Un comando instala el servidor de sldb con la extensión de deskops en Claude Code (y Cursor, Gemini CLI) para el desk del repo.
 - La skill deskops-workflow es el SKILL.md generado por fastmcp más una parte corta del workflow desde átomos [draft] - La skill que leen los agentes se arma con el SKILL.md que genera fastmcp generate-cli (no puede divergir del CLI) más una parte escrita sobre los ritos, materializada desde átomos.
@@ -78,7 +75,4 @@ _Generated from the task references above._
 - Migrar los repos que consumen deskops a la versión refactorizada [draft] - Cada repo del registro de deskops usa la versión refactorizada y pasa deskops doctor.
 - E1 Refactor: CI en verde, lint, red de tests de aceptación y deskops ordenado por capas, sin código muerto ni legacy [draft] - Todas las subtareas de E1 cerradas.
 - E2 Pluginización: las operaciones como herramientas MCP sobre sldb, CLI generado y docs que salen de ahí [draft] - Todas las subtareas de E2 cerradas.
-- E3 Responsabilidades a sldb: deskops deja de envolver sldb y declara su workflow como dato que sldb evalúa [draft] - Todas las subtareas de E3 cerradas.
 - E4 Testing: guardas de arquitectura, tests de lo que mutó antes del CI, retiro de la suite vieja y suite liviana [draft] - Todas las subtareas de E4 cerradas.
-- Verificar y arreglar dependencias inexistentes (N7) y la autorreferencia que exime del gate de vínculos (N11) [draft] - Dos escenarios que demuestran o descartan N7 y N11, y el arreglo de lo que se confirme.
-- Fusionar dos desks: un comando o una receta en el manual, con las colisiones nombradas [draft] - Una decisión de JP y, según ella, un comando `deskops desk merge` o una receta en el manual que nombre las colisiones de ids de andamiaje y qué se hace con cada una, sin perder el board de ningún desk.

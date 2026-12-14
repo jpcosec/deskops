@@ -363,3 +363,4 @@
 {"task_id": "task-los-21-tests-de-la-suite-vieja-que-fallan-en-main-vuelven-a-pasar", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-desk-update-apply-no-falla-cuando-el-indice-sigue-documentos-borrados-en-git", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-closeout-saca-la-tarea-cerrada-de-board-tasks-y-edit-board-resuelve-el-board-por-id", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-traderbot-y-sldb-migran-sus-task-type-viejos-con-deskops-desk-update-apply", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
