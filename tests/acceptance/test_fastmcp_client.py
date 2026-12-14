@@ -93,8 +93,8 @@ def run_fastmcp(*args: str, env: dict[str, str] | None = None, timeout: int = 18
     )
 
 
-def test_extension_registers_exactly_two_probe_tools() -> None:
-    """Sin la extensión mínima no hay nada que verificar: `register` existe y es llamable."""
+def test_extension_registers_probe_tools() -> None:
+    """La extensión conserva las herramientas de sonda: `register` existe y es llamable."""
     assert callable(mcp_extension.register)
 
 

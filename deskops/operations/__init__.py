@@ -339,8 +339,60 @@ class DeskopsOperations:
         return self.tasks.render_next_action_diagram()
 
     # ---------------------------------------------------------------- closeout
-    def verify_task_closeout(self, task_selector: str, *, task_path: Path | None = None) -> dict[str, Any]:
-        return self.closure.verify_task_closeout(task_selector, task_path=task_path)
+    def verify_task_closeout(
+        self,
+        task_selector: str,
+        *,
+        task_path: Path | None = None,
+        write_receipts: bool = False,
+        run_dir: str | Path | None = None,
+    ) -> dict[str, Any]:
+        return self.closure.verify_task_closeout(
+            task_selector, task_path=task_path, write_receipts=write_receipts, run_dir=run_dir
+        )
+
+    def closeout_commit(
+        self,
+        task_id: str,
+        *,
+        run_dir: str | Path | None = None,
+        reason: str | None = None,
+        paths: list[str] | None = None,
+        message: str | None = None,
+        run_id: str | None = None,
+        session: str | None = None,
+    ) -> dict[str, Any]:
+        """La operación ``closeout commit``: una sola ruta, con run enlazado o manual (``--no-run``).
+
+        Devuelve el sobre del outcome (`exit_code` + `messages`) que la CLI imprime; es la
+        misma decisión de rutas que `CloseoutCLI._commit` aplicaba sobre `ClosureService`.
+        """
+        if run_dir and reason is not None:
+            return {"exit_code": 1, "messages": ["Pass either run_dir or reason, not both."]}
+        if run_dir:
+            outcome = self.closure.close_with_run(
+                task_id, run_dir=run_dir, paths=paths, run_id=run_id, session=session, message=message
+            )
+        else:
+            outcome = self.closure.close_manual(task_id, reason=reason or "", paths=paths, message=message)
+        return {"exit_code": outcome.exit_code, "messages": list(outcome.messages)}
+
+    # ---------------------------------------------------------------- review
+    def review_status(self, target: str | None = None) -> list[dict[str, Any]]:
+        return self.review_service().status(target)
+
+    def review_dispose(self, review_id: str, verdict: str, reason: str) -> dict[str, Any]:
+        return self.review_service().dispose(review_id, verdict, reason)
+
+    def review_record(
+        self,
+        task_id: str,
+        kind: str,
+        evidence: list[str] | None = None,
+        reason: str = "",
+        operator: str | None = None,
+    ) -> dict[str, Any]:
+        return self.review_service().record_receipt(task_id, kind, list(evidence or []), reason, operator)
 
     # ---------------------------------------------------------------- drawer
     def resolve_drawer_source(self, selector: str) -> Path:
