@@ -31,13 +31,23 @@ def _eco(tmp_path: Path, capsys, *, neighbours=("sldb", "spec2viz")) -> Path:
     root = eco / "project"
     root.mkdir(parents=True)
     for name in neighbours:
-        (eco / name / ".sldb").mkdir(parents=True)
+        # A neighbour is a repository with a store: a bare `.sldb/` directory is
+        # "not-a-store" for sldb's link check (store/link-broken is an error).
+        store_dir = eco / name / ".sldb"
+        store_dir.mkdir(parents=True)
+        (store_dir / "store.yaml").write_text("version: 1\nlinks: []\nmodels: []\n", encoding="utf-8")
     assert main(["init", str(root)]) == 0
     capsys.readouterr()
     store = root / ".sldb" / "store.yaml"
     text = store.read_text(encoding="utf-8")
     links = "".join(f"- name: {n}\n  path: ../{n}/.sldb\n" for n in neighbours)
-    store.write_text(text.replace("links:\n", "links:\n" + links, 1), encoding="utf-8")
+    # `init` writes an empty `links: []`; older declarations wrote a bare `links:` line.
+    if "links: []\n" in text:
+        text = text.replace("links: []\n", "links:\n" + links, 1)
+    else:
+        assert "links:\n" in text
+        text = text.replace("links:\n", "links:\n" + links, 1)
+    store.write_text(text, encoding="utf-8")
     return root
 
 
