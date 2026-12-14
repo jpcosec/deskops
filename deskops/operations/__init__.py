@@ -572,6 +572,7 @@ _SURFACE_EXPORTS: dict[str, tuple[str, str | None]] = {
     "stale_semantic_documents": ("deskops.ops.tag_migration", "stale_semantic_documents"),
     "summarize": ("deskops.ops.tag_migration", "summarize"),
     "SuperviseOutcome": ("deskops.runtime.supervise", "SuperviseOutcome"),
+    "LEGACY_TAG_REGISTRY": ("deskops.core.atom_tags", "LEGACY_REGISTRY"),
     "sync_tag_declaration": ("deskops.core.atom_tags", "sync_tag_declaration"),
     "task_warning": ("deskops.ops.foreign_files", "task_warning"),
     "template_placeholders": ("deskops.core.doc_access", "template_placeholders"),

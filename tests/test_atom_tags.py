@@ -238,3 +238,21 @@ def test_desk_update_reports_no_divergence_after_declaring_host(tmp_path: Path, 
         "tag"
         not in "".join(line for line in checked.stdout.splitlines() if "alert" in line and "doc_" not in line).lower()
     )
+
+
+def test_desk_update_apply_says_it_moved_and_deleted_the_legacy_registry(tmp_path: Path, capsys) -> None:
+    """The deletion of the legacy file is the migration, and `desk update --apply` says so:
+    a reader who only sees the file gone would restore it (inbox note from mepu, 2026-12-14)."""
+    from deskops.surfaces.cli.main import CLI
+
+    cli = CLI()
+    assert cli.run(["init", str(tmp_path)]) == 0
+    registry = tmp_path / "desk" / "atoms" / "tag-namespaces.yaml"
+    registry.write_text("namespaces:\n  recipe:\n    meaning: A recipe.\n", encoding="utf-8")
+    capsys.readouterr()
+    assert cli.run(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
+    out = capsys.readouterr().out
+    assert "Moved desk/atoms/tag-namespaces.yaml into .sldb/store.yaml (tag_namespaces) and deleted it" in out
+    assert not registry.exists()
+    assert cli.run(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
+    assert "Moved desk/atoms/tag-namespaces.yaml" not in capsys.readouterr().out

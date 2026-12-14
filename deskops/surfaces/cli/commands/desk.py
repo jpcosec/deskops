@@ -37,6 +37,7 @@ from deskops.operations import (
     pending_local_task_type_models,
     register_local_task_type_models,
     seed_desk,
+    LEGACY_TAG_REGISTRY,
     sync_tag_declaration,
 )
 
@@ -484,6 +485,7 @@ class DeskCLI:
             return 1
 
         # Always: a store this --apply just created has no declaration yet (idempotent).
+        legacy_tags = (root / LEGACY_TAG_REGISTRY).is_file()
         try:
             declared_tags = sync_tag_declaration(root)
         except Exception as exc:
@@ -491,6 +493,11 @@ class DeskCLI:
             return 1
         if declared_tags:
             print("Declared the tag namespaces in .sldb/store.yaml.")
+        if declared_tags and legacy_tags:
+            print(
+                f"Moved {LEGACY_TAG_REGISTRY.as_posix()} into .sldb/store.yaml (tag_namespaces) and deleted it: "
+                "commit the deletion; a restored copy is moved again by the next update."
+            )
         if declare_desk_graph(root):
             print("Declared the desk graph (project_graph) in .sldb/store.yaml.")
         if declare_renaming_globs(root):

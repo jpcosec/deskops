@@ -1,3 +1,7 @@
+## Unreleased
+
+- `deskops desk update --apply` dice que movió `desk/atoms/tag-namespaces.yaml` a `.sldb/store.yaml` y lo borró, y que hay que commitear el borrado: el archivo desaparecía sin aviso y quien lo veía lo restauraba (nota de mepu, 2026-12-14). Test: `tests/test_atom_tags.py::test_desk_update_apply_says_it_moved_and_deleted_the_legacy_registry`.
+
 # Changelog
 
 All notable changes to deskops are recorded here.
