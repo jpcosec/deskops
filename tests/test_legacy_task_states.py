@@ -493,7 +493,9 @@ def test_desk_update_and_doctor_name_a_store_invalid_document_once(lifecycle_des
     assert f"- Invalid task document: {task_rel}:" in out
     assert "- Invalid desk document: desk/rituals/phase.md: invalid: RitualDoc rejects desk/rituals/phase.md" in out
     assert f"- Invalid desk document: {task_rel}:" not in out
-    assert "TaskCodeDoc:" not in out
+    # Scoped to the doc-invalid finding: sldb also alerts (store/model-shadowed, 0463a9b60)
+    # on the local copies of the linked owner's models, a line of its own (- TaskCodeDoc: ...).
+    assert not any("TaskCodeDoc rejects" in ln for ln in out.splitlines())
 
 
 # ------------------------------------------------------------------ doctor (d2, b9)
@@ -526,7 +528,9 @@ def test_doctor_reports_each_invalid_task_and_runs_every_other_check(legacy_desk
     # from its store/doc-invalid finding (g3).
     assert "SLDB store check crashed" not in out
     assert "- Invalid desk document: desk/tasks/" not in out
-    assert "TaskCodeDoc:" not in out  # sldb's finding does not repeat the frontmatter listing
+    # sldb's finding does not repeat the frontmatter listing (scoped: the model-shadowed
+    # alert - TaskCodeDoc: a copy of ... is a different finding, sldb 0463a9b60).
+    assert not any("TaskCodeDoc rejects" in ln for ln in out.splitlines())
     assert ran == ["models"]
 
 
