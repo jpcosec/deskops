@@ -30,7 +30,7 @@ from deskops.core.models import (
 )
 from deskops.core.models.task_types import TASK_TYPE_MODELS, canonical_task_type_name, closeout_evidence_kinds
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CLI = [sys.executable, "-m", "deskops"]
 SLDB = [sys.executable, "-m", "sldb"]
 

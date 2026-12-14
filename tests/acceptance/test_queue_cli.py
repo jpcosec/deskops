@@ -8,7 +8,7 @@ from pathlib import Path
 from deskops.core.config import DeskConfig
 from tests.acceptance.test_queue import _cli, _configure, _sh
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _read(root: Path) -> dict:

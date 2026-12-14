@@ -62,7 +62,7 @@ mudarlo a `tests/operations/` rompería la guarda de la suite nueva sin extraerl
 
 Séptimo tramo (t159), primer paso: los helpers `_git`/`_make_repo`/`_write`/`_write_atom`/`_write_task`/`_write_board` de `tests/test_closeout.py` y `_cli` de `tests/test_closeout_atomless.py` se mudaron a `tests/closeout_desk.py` (`git`/`make_repo`/`write`/`write_atom`/`write_task`/`write_board`/`run_closeout_cli`) y todos sus importadores —los dos archivos viejos y `test_closeout_atom_cites_file.py`/`test_closeout_declared_evidence.py`— re-apuntaron al soporte, que los importa con alias `_…` sin cambiar sus cuerpos. `test_closeout.py` y `test_closeout_atomless.py` quedan sin importadores y pasan de `soporte` a `mantener`. Segundo paso: con los helpers ya en el soporte, `test_closeout_declared_evidence.py` (core, operations) se muda intacto a `tests/operations/` —raíz a `parents[2]`— y `test_closeout_atom_cites_file.py` (sin capa, CLI como caja negra) a `tests/acceptance/`; se borran sus filas (la raíz baja de 79 a 77).
 
-Conteo: mantener 66, candidato 0,
+Conteo: mantener 63, candidato 0,
 implementacion 5, soporte 3.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
@@ -122,14 +122,12 @@ nuevo que lo reemplaza.
 | `tests/test_output_goldens.py` | — | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
 | `tests/test_packaging.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_promotion_nesting.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_queue_cli.py` | core | — | mantener | no se muda intacto en t153: importa `_cli`/`_configure`/`_sh` de `tests/acceptance/test_queue.py` (mudado en t155) y spawnea la CLI; en `tests/core` el ban sin subprocesos lo rompe y mudarlo exige extraer el helper y reescribirlo en proceso |
 | `tests/test_reap_orphan_branch.py` | runtime | — | mantener | no se muda en t153 ni en t157: importa `env` y helpers de `tests/operations/test_dispatch.py` (a donde se mudó `test_dispatch.py` en t157); queda anotado para su tramo |
 | `tests/test_registry_robustness.py` | core, ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_repo_identity.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_resident_client.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_review_command.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_review_doc.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_review_record.py` | core | — | mantener | no se muda intacto en t153: ejercita vía CLI con `subprocess` durante la llamada; en `tests/core` el ban sin subprocesos lo rompe y mudarlo exige reescribirlo en proceso |
 | `tests/test_role_materialization.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_role_runtime_artifacts.py` | core, runtime, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_runs_register.py` | surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
@@ -140,7 +138,6 @@ nuevo que lo reemplaza.
 | `tests/test_targeted_tests.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_task_files_of_other_repo.py` | ops, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_task_lifecycle_validator.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_task_types.py` | core | — | mantener | no se muda intacto en t153: ejercita vía CLI/git con `subprocess` durante la llamada; en `tests/core` el ban sin subprocesos lo rompe y mudarlo exige reescribirlo en proceso |
 | `tests/test_tracked_selector_resolution.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_transaction.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
 | `tests/test_view.py` | operations, surfaces, core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |

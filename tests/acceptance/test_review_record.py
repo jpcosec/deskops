@@ -22,7 +22,7 @@ from sldb.runtime.validation import extract_model_data
 
 from deskops.core.models import ReviewDoc
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CLI = [sys.executable, "-m", "deskops"]
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
