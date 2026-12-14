@@ -75,8 +75,8 @@ TIMEOUT = 900
 RECORD_KINDS = ("reproduction", "goldens", "owner", "preflight", "bundle")
 
 # Recorded by hand, ``preflight`` and ``bundle`` name their operator (``--operator``) and say
-# why no model reviewed them; they are for desks without a model (CI scenarios, the quickstart),
-# not a substitute for ``deskops review preflight|bundle`` on a real desk.
+# why no model reviewed them. They never activate a task: the activation rules require
+# ``engine != "human"`` (N9). A desk without a real model declares a stub RuntimeProfileDoc instead.
 HUMAN_REVIEW_KINDS = ("preflight", "bundle")
 NO_MODEL_REASON = "no model available"
 

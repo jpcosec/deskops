@@ -1084,8 +1084,10 @@ and a ReviewDoc receipt under desk/reviews/. `--engine` names a RuntimeProfileDo
 (default runtime-pi-deepseek-flash). An unchanged input is not reviewed again; `--max-attempts` (default 2)
 caps good attempts per key unless --force --reason. `record` writes a reproduction, goldens or owner
 receipt from evidence the operator names, without calling the model; `dispose` gives it the verdict.
-Where no model is available (CI scenarios, the quickstart), `record --kind preflight|bundle --operator`
-writes a human receipt that says so.
+`record --kind preflight|bundle --operator` writes a human receipt that says no model reviewed; it
+does not activate a task: the activation rules require receipts produced by an engine. A desk without a
+real model (CI scenarios, the quickstart) declares a RuntimeProfileDoc whose binary is a stub and runs
+`review preflight|bundle --engine <that profile>`.
 """.strip(),
             raw_text=True,
             subcommand_dest="review_command",
@@ -1245,10 +1247,9 @@ Example:
                 "sorted\n"
                 "evidence files; `deskops review dispose <review-id>` writes its verdict. A preflight or "
                 "bundle\n"
-                'recorded by hand requires --operator and says "no model available": it is for desks without '
-                "a\n"
-                "model (CI scenarios, the quickstart), never a stand-in for `deskops review "
-                "preflight|bundle`.\n"
+                'recorded by hand requires --operator and says "no model available"; it never activates a\n'
+                "task: the activation rules require engine != human. Without a real model (CI scenarios, the\n"
+                "quickstart), declare a stub RuntimeProfileDoc and run `deskops review preflight|bundle --engine`.\n"
             ).strip(),
             raw_text=True,
         ),

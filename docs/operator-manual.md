@@ -1774,7 +1774,12 @@ for `deskops review preflight|bundle` on a desk where the model runs, and it
 does not activate a task: the `task.code`, `task.debug`, `task.docs` and
 `task.external` activation rules require a `preflight` (and `task.code` also a
 `bundle`) with `engine != "human"`. Only the hand-recorded kinds above
-(`reproduction`, `goldens`, `owner`) activate their task types.
+(`reproduction`, `goldens`, `owner`) activate their task types. A desk without
+a real model that must activate a task (a CI scenario) declares a
+`RuntimeProfileDoc` whose `binary` is a stub printing the reviewer's sections
+(`deskops add runtime-profile --from-yaml <file>`) and runs
+`deskops review preflight|bundle <task> --engine <that profile id>`; the receipt
+then carries that engine.
 
 ```bash
 deskops review record task-fix-thing --kind preflight --operator "Ana" --evidence desk/tasks/task-fix-thing.md --reason "read the contract; no ambiguity" --root .
