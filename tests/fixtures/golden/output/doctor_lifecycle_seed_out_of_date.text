@@ -1,4 +1,30 @@
 Errors (the desk is broken):
 - lifecycle seed out of date: desk/lifecycle/execution-task_hands_to_testing.md differs from the deskops package (attributes). Fix: deskops desk update --apply
+Alerts (the store moved under an expected change; nothing is broken):
+- AtomAdrDoc: a copy of the model the store linked as 'deskops' owns
+- CrossroadDoc: a copy of the model the store linked as 'deskops' owns
+- AtomDoc: a copy of the model the store linked as 'deskops' owns
+- BoardDoc: a copy of the model the store linked as 'deskops' owns
+- DeskFAQDoc: a copy of the model the store linked as 'deskops' owns
+- InboxNoteDoc: a copy of the model the store linked as 'deskops' owns
+- MaterializationContractDoc: a copy of the model the store linked as 'deskops' owns
+- PillDoc: a copy of the model the store linked as 'deskops' owns
+- ProtoAtomDoc: a copy of the model the store linked as 'deskops' owns
+- RepositoryDoc: a copy of the model the store linked as 'deskops' owns
+- ReviewDoc: a copy of the model the store linked as 'deskops' owns
+- RitualDoc: a copy of the model the store linked as 'deskops' owns
+- RoleDoc: a copy of the model the store linked as 'deskops' owns
+- RunDoc: a copy of the model the store linked as 'deskops' owns
+- RuntimeProfileDoc: a copy of the model the store linked as 'deskops' owns
+- StepDoc: a copy of the model the store linked as 'deskops' owns
+- TaskAggregateDoc: a copy of the model the store linked as 'deskops' owns
+- TaskCodeDoc: a copy of the model the store linked as 'deskops' owns
+- TaskDebugDoc: a copy of the model the store linked as 'deskops' owns
+- TaskDecisionDoc: a copy of the model the store linked as 'deskops' owns
+- TaskDoc: a copy of the model the store linked as 'deskops' owns
+- TaskDocsDoc: a copy of the model the store linked as 'deskops' owns
+- TaskExternalDoc: a copy of the model the store linked as 'deskops' owns
+- TaskRefactorDoc: a copy of the model the store linked as 'deskops' owns
+  register edits, moves and new documents with: deskops desk update --apply
 
 Run with --repair to attempt automatic fixes.

@@ -95,42 +95,11 @@ def pre_cc31_desk(lifecycle_desk: Path) -> Path:
         == 0
     )
     assert "attributes: {}" in (root / EDGE).read_text(encoding="utf-8")
-    evidence = root / "notes" / "evidence.txt"
-    evidence.parent.mkdir()
-    evidence.write_text("contract read\n", encoding="utf-8")
-    for kind in ("preflight", "bundle"):
-        code, out, err = _run(
-            [
-                "review",
-                "record",
-                TASK_ID,
-                "--kind",
-                kind,
-                "--operator",
-                "coord2",
-                "--evidence",
-                "notes/evidence.txt",
-                "--reason",
-                "contract read",
-                "--root",
-                str(root),
-            ]
-        )
-        assert code == 0, out + err
-        code, out, err = _run(
-            [
-                "review",
-                "dispose",
-                f"review-{TASK_ID}-{kind}-1",
-                "--verdict",
-                "accepted",
-                "--reason",
-                "ok",
-                "--root",
-                str(root),
-            ]
-        )
-        assert code == 0, out + err
+    # Accepted receipts from a non-human engine: hand-recorded receipts are always
+    # `engine: human` and the activation rules require a model receipt (cfa519e22).
+    from tests.activation_receipts import accept_receipts
+
+    accept_receipts(root, TASK_ID)
     return root
 
 
