@@ -9,7 +9,7 @@
       "in_lifecycle": true,
       "node": "ritual-execution",
       "phase": "execution",
-      "purpose": "Confirm initialization gate before implementation.",
+      "purpose": "Review the board, bind the relevant pills, keep scope tight, and implement only the active task for repo.",
       "tasks": [
         {
           "atoms": [
@@ -60,7 +60,7 @@
                   "code": "rules/rule-activation-task-code",
                   "level": "error",
                   "subject": "TaskCodeDoc:task-view-golden-execution",
-                  "what": "Una tarea task.code se activa con recibos preflight y bundle aceptados e intactos y sus dependencias cerradas. | any(^subject: anchor_state = \"intact\" and verdict = \"accepted\" and kind = \"preflight\") (seen: {})"
+                  "what": "Una tarea task.code se activa con recibos preflight y bundle aceptados, intactos y producidos por un motor (no humanos) y sus dependencias cerradas. | any(^subject: anchor_state = \"intact\" and verdict = \"accepted\" and kind = \"preflight\" and engine != \"human\") (seen: {})"
                 }
               ],
               "holds": false,
@@ -90,7 +90,7 @@
       "in_lifecycle": true,
       "node": "ritual-testing",
       "phase": "testing",
-      "purpose": "Prove the implementation contract and bound pill guardrails.",
+      "purpose": "Run the smallest relevant validation first, then broaden coverage when repo changes shared behavior.",
       "tasks": [
         {
           "atoms": [],
@@ -152,7 +152,7 @@
       "in_lifecycle": true,
       "node": "ritual-closeout",
       "phase": "closeout",
-      "purpose": "Close only after evidence, cleanup, and atomic commit.",
+      "purpose": "Close a repo task only after validation passes, any durable knowledge from bound pills is linked to an atom when needed, the board is updated, and the final change is ready to commit.\n\nEvery close takes a declared edge of the lifecycle graph from the task's real node; no close writes a status directly. The normal close takes `task_completes`. The alternative closes are manual edges declared the same way, taken only by their own route:\n\n- `superseded` (`deskops closeout supersede`): the task's subject no longer exists; a reason and a resolvable ref are the evidence. Sets `status: superseded`.\n- `resolved-by` (`deskops closeout resolved-by`): the task's work already entered the history, for example through a PR; a reason, a commit ref and the tests its type declares are the evidence. Sets `status: resolved`.\n- `legacy-resolved` (`deskops closeout retire`): the task was already resolved before the lifecycle existed; it keeps its status and a reason and a commit ref are the evidence.",
       "tasks": [
         {
           "atoms": [],

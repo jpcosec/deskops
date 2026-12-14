@@ -90,7 +90,7 @@
             "code": "rules/rule-activation-task-code",
             "level": "error",
             "subject": "TaskCodeDoc:task-view-golden-execution",
-            "what": "Una tarea task.code se activa con recibos preflight y bundle aceptados e intactos y sus dependencias cerradas. | any(^subject: anchor_state = \"intact\" and verdict = \"accepted\" and kind = \"preflight\") (seen: {})"
+            "what": "Una tarea task.code se activa con recibos preflight y bundle aceptados, intactos y producidos por un motor (no humanos) y sus dependencias cerradas. | any(^subject: anchor_state = \"intact\" and verdict = \"accepted\" and kind = \"preflight\" and engine != \"human\") (seen: {})"
           }
         ],
         "holds": false,
