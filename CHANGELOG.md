@@ -1,6 +1,7 @@
 ## Unreleased
 
 - `review record --help` and the review help no longer offer a hand-recorded preflight or bundle as the way to activate a task without a model: since N9 the activation rules require `engine != "human"`. A desk without a real model declares a stub `RuntimeProfileDoc` and runs `review preflight|bundle --engine`.
+- `fix(desk)`: `desk update --apply` deja de seguir los documentos trackeados cuyo archivo ya no existe antes de re-extraer el contrato del modelo: antes salía 1 con `FileNotFoundError` en `Updating the <Model> contract...` en cada corrida y `doctor` seguía reportando «Tracked document is gone». Test: `tests/ops/test_desk_update_untracks_missing_before_contract.py`.
 - `deskops desk update --apply` dice que movió `desk/atoms/tag-namespaces.yaml` a `.sldb/store.yaml` y lo borró, y que hay que commitear el borrado: el archivo desaparecía sin aviso y quien lo veía lo restauraba (nota de mepu, 2026-12-14). Test: `tests/test_atom_tags.py::test_desk_update_apply_says_it_moved_and_deleted_the_legacy_registry`.
 
 # Changelog

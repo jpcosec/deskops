@@ -76,6 +76,18 @@ def moved_model_contracts(root: Path, entries: dict[str, Any]) -> list[str]:
     return moved
 
 
+def missing_tracked_document_names(store_dir: Path, root: Path) -> list[str]:
+    """Names of tracked documents whose file is gone, in store order, without duplicates."""
+    names: list[str] = []
+    for model in (check_store(store_dir, root) or {}).get("models", []):
+        for doc in model.get("documents", []):
+            if doc.get("note") == "missing":
+                name = doc.get("name") or Path(doc.get("path") or "").stem
+                if name and name not in names:
+                    names.append(name)
+    return names
+
+
 def migrate_legacy_faq_model(root: Path, *, pythonpath: str | None = None) -> list[str]:
     """Move an existing store from `FAQDoc` to `DeskFAQDoc`, keeping its documents.
 
@@ -319,6 +331,27 @@ class DeskCLI:
                 print(f"Error: {exc}")
                 return 1
             legacy_faq_pending = False
+
+        # A tracked document whose file is gone (e.g. inbox notes removed in git) must stop
+        # being tracked before any contract re-extraction below: reindexing its model reads
+        # every tracked document and would fail with FileNotFoundError on every run.
+        if apply and store_dir.exists():
+            pythonpath = package_pythonpath()
+            try:
+                missing_names = missing_tracked_document_names(store_dir, root)
+            except Exception:
+                missing_names = []  # the full store check below reports it properly
+            for name in missing_names:
+                try:
+                    untrack_document(store_dir, name, pythonpath=pythonpath)
+                    print(f"Untracked {name}: its file is gone.")
+                except Exception as e:
+                    print(f"Failed to untrack {name}: {e}")
+            if missing_names:
+                try:
+                    registered_entries = bootstrap._registered_model_entries(store_dir)
+                except Exception:
+                    pass
 
         moved_contracts = moved_model_contracts(root, registered_entries) if store_dir.exists() else []
         if moved_contracts and apply:
