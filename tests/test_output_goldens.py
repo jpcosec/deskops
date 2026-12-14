@@ -604,8 +604,12 @@ def test_command_output_goldens(output_golden_env: dict[str, Path], request: pyt
         output_dir = GOLDEN_DIR / "output"
         output_dir.mkdir(parents=True, exist_ok=True)
         for stale in output_dir.glob("*"):
-            # view_*.json belong to tests/test_view_goldens.py (CC34 a3).
-            if f"output/{stale.name}" not in outputs and not stale.name.startswith("view_"):
+            # view_*.json belong to tests/test_view_goldens.py (CC34 a3); doctor_*,
+            # desk_update_* and advance_* belong to the doctor/lifecycle tests that
+            # share this directory; pruning them here broke those tests.
+            if f"output/{stale.name}" not in outputs and not stale.name.startswith(
+                ("view_", "doctor_", "desk_update_", "advance_")
+            ):
                 stale.unlink()
     for name, actual in sorted(outputs.items()):
         _check_golden(f"output/{name}", actual, request)
