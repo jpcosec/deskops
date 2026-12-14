@@ -28,7 +28,7 @@ TASK_ID = "task-x"
 TASK_REL = f"desk/tasks/{TASK_ID}.md"
 URL = "https://linear.app/example/issue/LIN-1"
 IMPLICIT_RULE = (
-    Path(__file__).resolve().parents[1] / "deskops" / "data" / "rules" / "rule-closeout-alert-implicit-code.md"
+    Path(__file__).resolve().parents[2] / "deskops" / "data" / "rules" / "rule-closeout-alert-implicit-code.md"
 )
 
 
@@ -398,7 +398,7 @@ def test_commit_and_verify_share_the_run_evidence_helper(tmp_path: Path) -> None
 
     (tmp_path / "board.txt").write_text("b\n", encoding="utf-8")
     assert ClosureService.missing_run_evidence(tmp_path) == ["task.txt", "git-status.txt", "result-summary.md"]
-    source = (Path(__file__).resolve().parents[1] / "deskops" / "core" / "closure.py").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[2] / "deskops" / "core" / "closure.py").read_text(encoding="utf-8")
     assert source.count("self.missing_run_evidence(resolved_run_dir)") == 2
 
 
