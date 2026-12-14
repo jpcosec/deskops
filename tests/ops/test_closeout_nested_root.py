@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from test_closeout import _git, _make_repo, _write_board, _write_lifecycle_task
-
 from deskops.surfaces.cli.main import main
+from tests.closeout_desk import git as _git
+from tests.closeout_desk import make_repo as _make_repo
+from tests.closeout_desk import write_board as _write_board
+from tests.test_closeout import _write_lifecycle_task
 
 
 def test_supersede_closes_tracked_task_from_nested_repo_root(tmp_path: Path, capsys) -> None:
