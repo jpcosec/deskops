@@ -21,6 +21,11 @@ _FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 def _task_frontmatter(path: Path) -> tuple[dict, str] | None:
     text = path.read_text(encoding="utf-8")
     if frontmatter_mapping(text) is None:
+        if _FRONTMATTER_RE.match(text):
+            # A frontmatter block is there but does not parse: report it instead of
+            # silently skipping the task (`frontmatter_mapping` returns None for both
+            # "no block" and "unreadable block"; the callers already catch YAMLError).
+            raise yaml.YAMLError(f"unreadable frontmatter in {path.name}")
         return None
     return frontmatter(text), text
 

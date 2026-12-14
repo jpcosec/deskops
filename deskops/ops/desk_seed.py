@@ -257,7 +257,8 @@ def _pending_copied_tasks(root: Path) -> list[tuple[str, str]]:
     file's own ``task_type`` frontmatter against the desk's registered task types. A
     ``task_type`` the desk does not register (empty, legacy or unknown) tracks as the
     generic ``TaskDoc``, whose ``task_type`` field accepts any string; rewriting the
-    frontmatter is the owner's decision, not tracking's."""
+    frontmatter is the owner's decision, not tracking's. A task the model rejects is not
+    pending: it stays untracked until its owner (or the legacy-state migration) fixes it."""
     root = root.resolve()
     tasks_dir = root / "desk" / "tasks"
     if not tasks_dir.is_dir():
@@ -274,6 +275,17 @@ def _pending_copied_tasks(root: Path) -> list[tuple[str, str]]:
     pending = [path for path in sorted(tasks_dir.glob("task-*.md")) if path.relative_to(root).as_posix() not in tracked]
     if not pending:
         return []
+    # A task its model rejects waits for its owner untracked (``desk update`` reports it as
+    # invalid): tracking it here with ``force=True`` would put a document the lifecycle
+    # validator refuses into the store.
+    from deskops.ops.migrations.task_migrations import legacy_task_states
+
+    migratable, unmigratable = legacy_task_states(root)
+    invalid = {state.rel for state in [*migratable, *unmigratable]}
+    if invalid:
+        pending = [path for path in pending if path.relative_to(root).as_posix() not in invalid]
+        if not pending:
+            return []
     from deskops.core.tasks import registered_task_types
     from deskops.core.util import frontmatter
 
