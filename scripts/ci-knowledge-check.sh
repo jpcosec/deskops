@@ -8,18 +8,20 @@
 set -u
 
 root="${1:-.}"
+# The interpreter with deskops and sldb installed; tests pass their own (sys.executable).
+py="${PYTHON:-python3}"
 
 gate() {
   echo "== $*"
   "$@" || { echo "FAILED: $*" >&2; exit 1; }
 }
 
-gate python -m deskops doctor --root "$root"
-gate python -m sldb stores check --store "$root/.sldb"
-gate python -m deskops graph missing --root "$root"
+gate "$py" -m deskops doctor --root "$root"
+gate "$py" -m sldb stores check --store "$root/.sldb"
+gate "$py" -m deskops graph missing --root "$root"
 
 agents_out="$(mktemp -d)"
 trap 'rm -rf "$agents_out"' EXIT
-echo "== python -m deskops drift check --root $root (advisory)"
-python -m deskops drift check --root "$root" --out "$agents_out" \
+echo "== $py -m deskops drift check --root $root (advisory)"
+"$py" -m deskops drift check --root "$root" --out "$agents_out" \
   || echo "drift check reported findings; review them, they do not fail CI"

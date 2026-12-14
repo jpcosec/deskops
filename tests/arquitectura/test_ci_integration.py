@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +22,8 @@ def _sandbox_desk(tmp_path: Path) -> Path:
 
 
 def _run_check(repo: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["bash", str(SCRIPT), str(repo)], capture_output=True, text=True)
+    env = {**os.environ, "PYTHON": sys.executable}  # the interpreter under test, not whatever `python` is on PATH
+    return subprocess.run(["bash", str(SCRIPT), str(repo)], capture_output=True, text=True, env=env)
 
 
 def test_ci_check_passes_on_a_fresh_desk(tmp_path: Path) -> None:
