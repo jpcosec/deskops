@@ -276,6 +276,79 @@ def test_bundle_includes_rituals_pills_and_files_in_order(lifecycle_desk: Path, 
     assert file_headers == ordered
 
 
+def test_doc_review_composes_the_document_with_its_one_hop_neighbours(
+    lifecycle_desk: Path, fake_pi: tuple[Path, Path]
+) -> None:
+    root = lifecycle_desk
+    _add_task(root, title="X")
+    pill = _deskops(
+        root,
+        "add",
+        "pill",
+        "--title",
+        "Guardrail",
+        "--what",
+        "keep layers clean",
+        "--why",
+        "safety",
+        "--when",
+        "always",
+        "--where",
+        "desk",
+        "--how",
+        "read first",
+        "--how-not",
+        "skip it",
+    )
+    assert pill.returncode == 0, pill.stdout + pill.stderr
+    assert _deskops(root, "bind", "pill", "task-x", "pill-guardrail").returncode == 0
+    # A transclusion in the body: compose expands it into the root document.
+    task_path = root / "desk" / "tasks" / "task-x.md"
+    task_path.write_text(task_path.read_text(encoding="utf-8") + "\n![[pill-guardrail]]\n", encoding="utf-8")
+
+    result = _deskops(root, "review", "doc", "TaskCodeDoc:task-x", "--store", ".sldb", "--run", "test-run")
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    attempts = _attempt_dirs(root, "task-x/doc")
+    assert len(attempts) == 1
+    attempt = attempts[0]
+    input_text = (attempt / "input.md").read_text(encoding="utf-8")
+    file_headers = [line for line in input_text.splitlines() if line.startswith("FILE:")]
+    assert file_headers[0] == "FILE:desk/tasks/task-x.md"
+    assert file_headers[-1] == "FILE:instruccion"
+    assert file_headers.count("FILE:desk/contexts/pill-guardrail.md") == 1
+    # The transcluded pill is expanded inside the composed root (its frontmatter stripped there).
+    assert "keep layers clean" in input_text
+    manifest = _json(attempt / "manifest.json")
+    projections = [source["projection"] for source in manifest["sources"]]
+    assert projections[0] == "composed"
+    assert "neighbour:PillDoc:pill-guardrail" in projections
+    assert all(item == "composed" or item.startswith("neighbour:") for item in projections)
+    docs = [doc for doc in _review_docs(root) if doc["id"] == "review-task-x-doc-1"]
+    assert len(docs) == 1
+    assert docs[0]["kind"] == "doc"
+    assert re.fullmatch(r"doc:TaskCodeDoc:task-x(@sha256:[0-9a-f]{64})?", docs[0]["subject"]), docs[0]["subject"]
+    assert docs[0]["verdict"] == "pending"
+    assert docs[0]["run_dir"] == attempt.relative_to(root).as_posix()
+
+
+def test_doc_review_rejects_a_selector_without_model_and_an_unknown_document(
+    lifecycle_desk: Path, fake_pi: tuple[Path, Path]
+) -> None:
+    root = lifecycle_desk
+    _add_task(root, title="X")
+
+    bare = _deskops(root, "review", "doc", "task-x", "--run", "test-run")
+    assert bare.returncode == 2, bare.stdout + bare.stderr
+    assert "<Modelo>:<nombre>" in bare.stdout + bare.stderr
+
+    missing = _deskops(root, "review", "doc", "TaskCodeDoc:nope", "--run", "test-run")
+    assert missing.returncode == 1, missing.stdout + missing.stderr
+    assert "not found in store" in missing.stdout + missing.stderr
+    assert _attempt_dirs(root, "nope/doc") == []
+    assert _review_docs(root) == []
+
+
 def test_node_writes_one_review_doc_per_node(lifecycle_desk: Path, fake_pi: tuple[Path, Path]) -> None:
     root = lifecycle_desk
     plan_dir = root / "desk" / "drawer" / "plans" / "gates-por-tipo"

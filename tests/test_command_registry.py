@@ -47,6 +47,7 @@ MUTATING_COMMANDS: set[tuple[str, ...]] = {
     ("integrate",),
     ("review",),
     ("review", "node"),
+    ("review", "doc"),
     ("review", "preflight"),
     ("review", "bundle"),
     ("review", "dispose"),

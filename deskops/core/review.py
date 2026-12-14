@@ -8,6 +8,7 @@ and one ``ReviewDoc`` receipt under ``desk/reviews/``.
 
 Modes:
   node <plan-dir> [IDS...]   review drawer dag.yaml nodes (contract + neighbours + gates)
+  doc <Modelo:nombre>        cold review of any store document: composed text + one-hop neighbours
   preflight <task>           TaskDoc-only review before dispatch
   bundle <task>              cold bundle: TaskDoc + routed rituals + pills + atoms + files + validation
   status [task | plan-dir]   compare current inputs with recorded reviews; no model call
@@ -537,6 +538,105 @@ class ReviewService:
         )
         return bundle.close(instruction), bundle.sources, bundle.omitted
 
+    # ------------------------------------------------------------------ doc
+    def _store_for(self, store_arg: str | Path | None) -> Path:
+        store = Path(store_arg) if store_arg else doc_access.store_path(self.root)
+        if not store.is_absolute():
+            store = self.root / store
+        if not store.exists():
+            raise DomainError(f"Store not found: {store} (pass --store or run inside a desk with a .sldb store)")
+        return store.resolve()
+
+    def _resolve_store_doc(self, selector: str, store_arg: str | Path | None) -> tuple[Path, str, str, Path]:
+        """``(store, model, name, path)`` of ``<Modelo>:<nombre>`` in the store (exact or base model)."""
+        model, sep, name = (selector or "").partition(":")
+        model, name = model.strip(), name.strip()
+        if not sep or not model or not name:
+            raise UsageError(f"review doc expects '<Modelo>:<nombre>' (e.g. TaskCodeDoc:task-x), got {selector!r}")
+        store = self._store_for(store_arg)
+        from sldb.api.stores.ambiguous_document import AmbiguousDocument
+        from sldb.api.stores.resolve_indexed_document import resolve_indexed_document
+
+        try:
+            hit = resolve_indexed_document(store, model, name)
+        except AmbiguousDocument as exc:
+            raise DomainError(f"Ambiguous document '{selector}' in store {store}: {exc}") from exc
+        if hit is None:
+            raise DomainError(f"Document '{selector}' not found in store {store}")
+        from sldb.store.layout import project_root
+
+        raw_path = Path(hit["path"])
+        doc_path = raw_path if raw_path.is_absolute() else project_root(store) / raw_path
+        if not doc_path.is_file():
+            raise DomainError(f"Document '{selector}' is tracked at {hit['path']} but the file is missing")
+        return store, hit["model"], hit["name"], doc_path
+
+    def _doc_label(self, path: Path) -> str:
+        try:
+            return path.relative_to(self.root).as_posix()
+        except ValueError:
+            return path.as_posix()
+
+    def _neighbour_docs(
+        self, store: Path, model: str, name: str, transclusions: list[str]
+    ) -> list[tuple[str, str, Path]]:
+        """One-hop neighbours of ``model:name``: graph-edge ends plus transclusion targets, resolved."""
+        from sldb.api.edges.document_edges import document_edges
+        from sldb.api.stores.indexed_documents import indexed_documents
+        from sldb.api.stores.resolve_indexed_document import resolve_indexed_document
+        from sldb.store.layout import project_root
+
+        root_id = f"{model}:{name}"
+        wanted: set[tuple[str, str]] = set()
+        try:
+            edges = document_edges(store, doc_id=root_id)
+        except Exception as exc:
+            raise DomainError(f"Could not read the neighbours of {root_id} from {store}: {exc}") from exc
+        for edge in edges:
+            other = edge.target if edge.source == root_id else edge.source
+            other_model, sep, other_name = other.partition(":")
+            if sep and (other_model, other_name) != (model, name):
+                wanted.add((other_model, other_name))
+        indexed = indexed_documents(store)
+        for raw in transclusions:
+            base = raw.split("#", 1)[0].strip()
+            hits = [d for d in indexed if d["name"] == base] or [d for d in indexed if Path(d["path"]).stem == base]
+            if len(hits) == 1:
+                wanted.add((hits[0]["model"], hits[0]["name"]))
+        found: list[tuple[str, str, Path]] = []
+        for n_model, n_name in sorted(wanted):
+            hit = resolve_indexed_document(store, n_model, n_name)
+            if hit is None:
+                continue
+            raw_path = Path(hit["path"])
+            path = raw_path if raw_path.is_absolute() else project_root(store) / raw_path
+            if path.is_file():
+                found.append((hit["model"], hit["name"], path))
+        return found
+
+    def _doc_input(self, store: Path, model: str, name: str, doc_path: Path) -> tuple[bytes, list[dict], list[dict]]:
+        """The composed document and its one-hop neighbours, nothing else (the ``doc`` bundle)."""
+        from sldb.links import compose_document
+
+        bundle = Bundle()
+        composed = compose_document(doc_path, store)
+        if composed.get("missing_section"):
+            raise DomainError(f"Could not compose {self._doc_label(doc_path)} from store {store}")
+        bundle.add(self._doc_label(doc_path), composed["markdown"], "composed")
+        for n_model, n_name, n_path in self._neighbour_docs(store, model, name, composed.get("transclusions") or []):
+            neighbour = compose_document(n_path, store)
+            if not neighbour.get("missing_section"):
+                bundle.add(self._doc_label(n_path), neighbour["markdown"], f"neighbour:{n_model}:{n_name}")
+        for raw in composed.get("unresolved") or []:
+            bundle.omit(raw, "unresolved")
+        instruction = (
+            f"Revisión en frío del documento {model}:{name}: reformula el encargo tal como lo leería "
+            "un ejecutor sin ningún otro contexto, lista ambigüedades con cita textual del input y "
+            "da el DRY-RUN sin ejecutar nada. El input es solo el documento compuesto y sus vecinos "
+            "a un salto. No ejecutes nada."
+        )
+        return bundle.close(instruction), bundle.sources, bundle.omitted
+
     def _find_plan_dir(self, plan_id: str) -> Path | None:
         plans_root = self.desk_root / "drawer" / "plans"
         if not plans_root.exists():
@@ -1016,6 +1116,23 @@ class ReviewService:
             reports.append(self._state_for_key(f"{dag['id']}/{node_id}", input_data))
         return reports
 
+    def _doc_input_for_key(self, doc_name: str) -> tuple[bytes, str] | None:
+        """Current input of a ``doc`` receipt, rebuilt from the default store (a custom ``--store`` is not recorded)."""
+        from sldb.api.stores.indexed_documents import indexed_documents
+
+        store = doc_access.store_path(self.root)
+        if not store.exists():
+            return None
+        hits = [d for d in indexed_documents(store) if d["name"] == doc_name]
+        if len(hits) != 1:
+            return None
+        try:
+            store, model, name, doc_path = self._resolve_store_doc(f"{hits[0]['model']}:{doc_name}", None)
+            input_data, _, _ = self._doc_input(store, model, name, doc_path)
+        except DomainError:
+            return None
+        return input_data, ""
+
     def _input_for_key(self, key: str) -> tuple[bytes, str] | None:
         """The current input of ``key`` and, for task keys, its contract digest (else empty)."""
         if "/preflight" in key or "/bundle" in key:
@@ -1029,6 +1146,8 @@ class ReviewService:
             builder = self._preflight_input if mode == "preflight" else self._bundle_input
             input_data, _, _ = builder(task_path, task_id)
             return input_data, self._contract_sha(mode, task_path, task_id)
+        if key.endswith("/doc"):
+            return self._doc_input_for_key(key[: -len("/doc")])
         # node key <plan-id>/<NODE>
         parts = key.split("/", 1)
         if len(parts) != 2:
@@ -1078,6 +1197,40 @@ class ReviewService:
             timeout=timeout,
             kind=mode,
             subject=subject,
+            subject_ref="",
+            node_id=None,
+        )
+
+    def run_doc(
+        self,
+        selector: str,
+        *,
+        store: str | Path | None = None,
+        run_name: str,
+        engine: str,
+        max_attempts: int,
+        force: bool,
+        reason: str,
+        timeout: int,
+    ) -> dict[str, Any]:
+        """Cold review of any store document (``<Modelo>:<nombre>``): composed text plus one-hop neighbours."""
+        if force and not (reason and reason.strip()):
+            raise UsageError("--force requires --reason (recorded in manifest.json and the ReviewDoc)")
+        store_path, model, name, doc_path = self._resolve_store_doc(selector, store)
+        input_data, sources, omitted = self._doc_input(store_path, model, name, doc_path)
+        return self._run_one(
+            run_name=run_name,
+            key=f"{name}/doc",
+            input_data=input_data,
+            sources=sources,
+            omitted=omitted,
+            engine_id=engine,
+            max_attempts=max_attempts,
+            force=force,
+            reason=reason,
+            timeout=timeout,
+            kind="doc",
+            subject=f"doc:{model}:{name}",
             subject_ref="",
             node_id=None,
         )

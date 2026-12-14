@@ -70,6 +70,8 @@ class ReviewCLI:
 
         command = getattr(args, "review_command", None)
 
+        if command == "doc":
+            return self._run_doc(service, args, fmt)
         if command == "preflight":
             return self._run_task(service, args, fmt, "preflight")
         if command == "bundle":
@@ -89,6 +91,22 @@ class ReviewCLI:
             result = service.run_task(
                 mode,
                 args.task,
+                run_name=getattr(args, "run", None) or _now_run(),
+                engine=getattr(args, "engine", None) or DEFAULT_ENGINE,
+                max_attempts=args.max_attempts,
+                force=bool(getattr(args, "force", False)),
+                reason=getattr(args, "reason", None) or "",
+                timeout=args.timeout,
+            )
+        except (DomainError, UsageError) as exc:
+            return render_error(str(exc), fmt, type_name=type(exc).__name__, text=f"Error: {exc}", code=exc.exit_code)
+        return render(result, fmt, _format_run_report)
+
+    def _run_doc(self, service: Any, args: Any, fmt: str) -> int:
+        try:
+            result = service.run_doc(
+                args.document,
+                store=getattr(args, "store", None),
                 run_name=getattr(args, "run", None) or _now_run(),
                 engine=getattr(args, "engine", None) or DEFAULT_ENGINE,
                 max_attempts=args.max_attempts,

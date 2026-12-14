@@ -1066,12 +1066,13 @@ Examples:
         ),
         Command(
             path=("review",),
-            help="Run and dispose cold context reviews (node, preflight, bundle, status, dispose).",
+            help="Run and dispose cold context reviews (node, doc, preflight, bundle, status, dispose).",
             args=(),
             handler="deskops.surfaces.cli.commands.review:ReviewCLI",
             mutates=True,
             epilog="""
 Examples:
+  deskops review doc TaskCodeDoc:task-fix-thing --root .
   deskops review preflight task-fix-thing --root .
   deskops review bundle task-fix-thing --root .
   deskops review node desk/drawer/plans/mi-plan N01 --root .
@@ -1112,6 +1113,33 @@ real model (CI scenarios, the quickstart) declares a RuntimeProfileDoc whose bin
             epilog="""
 Example:
   deskops review node desk/drawer/plans/mi-plan N01 --root .
+""".strip(),
+            raw_text=True,
+        ),
+        Command(
+            path=("review", "doc"),
+            help="Cold-review any store document (composed text plus its one-hop neighbours).",
+            args=(
+                A("document", help="Document as <Modelo>:<nombre> (e.g. TaskCodeDoc:task-fix-thing)."),
+                ROOT_ARG,
+                A("--store", help="Store directory (default: <root>/.sldb)."),
+                A("--engine", help="RuntimeProfileDoc id under desk/runtimes (default runtime-pi-deepseek-flash)."),
+                A("--max-attempts", type=int, default=2, help="Maximum good attempts per key (default 2)."),
+                A("--force", action="store_true", help="Re-review even when the cap is reached; requires --reason."),
+                A("--reason", help="Why this forced re-review runs; recorded in manifest.json and the ReviewDoc."),
+                A("--timeout", type=int, default=900, help="Model call timeout in seconds (default 900)."),
+                A("--run", help="Run directory name under runs/subagents/ (default a timestamp)."),
+                OUTPUT_FORMAT_YAML_ARG,
+            ),
+            handler="deskops.surfaces.cli.commands.review:ReviewCLI",
+            mutates=True,
+            epilog="""
+Example:
+  deskops review doc TaskCodeDoc:task-fix-thing --store .sldb --root .
+
+The reviewer receives only the composed document (sldb docs compose) and its one-hop
+neighbours, and answers with the same sections as preflight. The receipt is a ReviewDoc
+with kind doc and subject doc:<Modelo>:<nombre>.
 """.strip(),
             raw_text=True,
         ),

@@ -25,14 +25,14 @@ from pydantic import Field, field_validator, model_validator
 from sldb import StructuredNLDoc
 
 REVIEW_ID_PATTERN = (
-    r"^review-.+-(preflight|bundle|reproduction|goldens|owner|node"
+    r"^review-.+-(preflight|bundle|reproduction|goldens|owner|node|doc"
     r"|evidence-(tests|commit|atom|materialization|document|external))-[0-9]+$"
 )
 SUBJECT_PATTERN = r"^(doc:[A-Z][A-Za-z0-9_]*:[^\s:@]+(@sha256:[0-9a-f]{64})?)?$"
 SUBJECT_REF_PATTERN = r"^([^\s#]+#node:[A-Za-z0-9_.-]+)?$"
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
-ReviewKind = Literal["preflight", "bundle", "reproduction", "goldens", "owner", "node", "evidence"]
+ReviewKind = Literal["preflight", "bundle", "reproduction", "goldens", "owner", "node", "doc", "evidence"]
 #: Closeout evidence a kind ``evidence`` receipt records (CC33a): one receipt per verified kind.
 EvidenceFact = Literal["", "tests", "commit", "atom", "materialization", "document", "external"]
 ReviewVerdict = Literal["pending", "accepted", "rejected", "incomplete"]
@@ -49,7 +49,7 @@ class ReviewDoc(StructuredNLDoc):
     __template__ = """---
 # review-<task>-<kind>-<n>
 id: ⸢rev•id⸥
-# preflight | bundle | reproduction | goldens | owner | node | evidence
+# preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: ⸢rev•kind⸥
 # kind evidence only: tests | commit | atom | materialization | document | external
 fact: ⸢rev•fact⸥
@@ -114,7 +114,7 @@ _Record the verdict rationale and who disposed of the review._
     )
     title: str = Field(description="Short human-readable label for the review.")
     kind: ReviewKind = Field(
-        description="Review kind: preflight, bundle, reproduction, goldens, owner, node, or evidence."
+        description="Review kind: preflight, bundle, reproduction, goldens, owner, node, doc, or evidence."
     )
     fact: EvidenceFact = Field(
         default="",
