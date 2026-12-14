@@ -283,6 +283,7 @@ def write(path: Path, content: str) -> None:
 
 def test_graph_missing_surfaces_an_import_failure_instead_of_masking_it(tmp_path: Path, monkeypatch, capsys) -> None:
     import builtins
+    import sys
 
     real_import = builtins.__import__
 
@@ -292,6 +293,20 @@ def test_graph_missing_surfaces_an_import_failure_instead_of_masking_it(tmp_path
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", failing_import)
+    # `_missing` imports through `deskops.operations` (R8, 1c29afc01), whose lazy
+    # re-exports resolve with `importlib.import_module`, not `builtins.__import__`:
+    # fail that path too, and evict the already-loaded checks module so it would load.
+    import importlib
+
+    real_import_module = importlib.import_module
+
+    def failing_import_module(name, *args, **kwargs):
+        if name == "deskops.ops.graph.checks":
+            raise SyntaxError("broken module")
+        return real_import_module(name, *args, **kwargs)
+
+    monkeypatch.setattr(importlib, "import_module", failing_import_module)
+    monkeypatch.delitem(sys.modules, "deskops.ops.graph.checks", raising=False)
     assert main(["graph", "missing", "--root", str(tmp_path)]) == 3
     message = capsys.readouterr().err
     assert "GraphMissingCheckError" not in message
