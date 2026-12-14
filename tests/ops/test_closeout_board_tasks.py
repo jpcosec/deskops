@@ -14,18 +14,16 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from closeout_desk import git as _git
-from closeout_desk import make_repo as _make_repo
-from closeout_desk import write as _write
-from closeout_desk import write_board as _write_board
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # tests/: the closeout_desk helpers
 
-from deskops.core import doc_access
-from deskops.core.models.board import BoardDoc
-from deskops.surfaces.cli.main import main
+from closeout_desk import git as _git  # noqa: E402
+from closeout_desk import make_repo as _make_repo  # noqa: E402
+from closeout_desk import write as _write  # noqa: E402
+from closeout_desk import write_board as _write_board  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from deskops.core import doc_access  # noqa: E402
+from deskops.core.models.board import BoardDoc  # noqa: E402
+from deskops.surfaces.cli.main import main  # noqa: E402
 
 
 def _write_task(
