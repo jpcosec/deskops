@@ -57,7 +57,7 @@ def _is_write_side_module(module: str) -> bool:
         return True
     if module == "sldb.cli.commands" or module.startswith("sldb.cli.commands."):
         return True
-    if module.startswith("sldb.api.documents."):
+    if module.startswith("sldb.stores.documents."):
         leaf = module.rsplit(".", 1)[-1]
         return leaf.startswith(WRITE_MODULE_PREFIXES)
     return False
@@ -114,8 +114,8 @@ def _create_task(operations: DeskopsOperations, title: str, **fields: object) ->
 
 
 def _fail_sldb_call(monkeypatch: pytest.MonkeyPatch, name: str, fail_at: int) -> dict[str, int]:
-    """Make the ``fail_at``-th call of ``sldb.api.documents.transaction_ops.<name>`` raise."""
-    from sldb.api.documents import transaction_ops
+    """Make the ``fail_at``-th call of ``sldb.stores.documents.transaction_ops.<name>`` raise."""
+    from sldb.stores.documents import transaction_ops
 
     calls = {"count": 0}
     original = getattr(transaction_ops, name)

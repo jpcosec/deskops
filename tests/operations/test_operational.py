@@ -14,7 +14,7 @@ from tests.operations.test_lifecycle_end_to_end import _cli, _make_repo
 
 def _fail_sldb_create(monkeypatch: pytest.MonkeyPatch) -> None:
     """The store's `create_document` (what `Transaction.create` calls) fails."""
-    from sldb.api.documents import transaction_ops
+    from sldb.stores.documents import transaction_ops
 
     def fail_tracking(*_args: object, **_kwargs: object) -> None:
         raise RuntimeError("tracking failed")
