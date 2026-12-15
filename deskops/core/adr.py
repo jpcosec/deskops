@@ -56,8 +56,7 @@ def create_adr(root: Path, raw_payload: dict[str, Any], seeder: DeskSeeder | Non
 def _record_relation(root: Path, new_id: str, old_id: str, section: str | None) -> None:
     if not doc_access.has_store(root):
         return
-    from sldb.api import edge_node, relation_type_node_id
-    from sldb.models.relation_doc import RelationDoc
+    from sldb.api import RelationDoc, edge_node, relation_type_node_id
     from sldb.models.relation_type_doc import RelationTypeDoc
 
     directory = root / SUPERSESSIONS_DIR

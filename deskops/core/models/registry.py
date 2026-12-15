@@ -40,8 +40,7 @@ def view_seeds() -> list[Any]:
     The payload is the one sldb's own extraction reads from the file (title from its heading,
     description from its body), so the seeded copy renders back to the packaged file.
     """
-    from sldb.api import Seed, extract_payload
-    from sldb.models.notation.view_doc import ViewDoc
+    from sldb.api import Seed, ViewDoc, extract_payload
 
     seeds = []
     for path in sorted(data_path("data", "views").glob("*.md")):

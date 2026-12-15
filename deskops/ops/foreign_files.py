@@ -18,7 +18,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from sldb.core.exceptions import SLDBStoreError
+from sldb.api import SLDBStoreError
 
 from deskops.core.identity import RegisteredRepository, load_repository_registry
 from deskops.core.util import _under, frontmatter

@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sldb.links.sections import strip_frontmatter
+from sldb.api import strip_frontmatter
 
 from deskops.core.config import DeskConfig, DispatchConfig
 from deskops.core.errors import UsageError

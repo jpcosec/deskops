@@ -15,9 +15,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from sldb.api import catalog_store, extract_payload, get_store_context, store_links
-from sldb.core.exceptions import SLDBStoreError
-from sldb.store.layout import project_root, store_exists
+from sldb.api import SLDBStoreError, catalog_store, extract_payload, get_store_context, store_exists, store_links
+from sldb.store.layout import project_root
 
 from deskops.core.config import DeskConfig
 from deskops.core.models import RepositoryDoc

@@ -8,8 +8,15 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from sldb.api import extract_payload, get_store_context, registered_model, render_model_with_roundtrip, transaction
-from sldb.core.exceptions import SLDBStoreError
+from sldb.api import (
+    SLDBStoreError,
+    extract_payload,
+    get_store_context,
+    registered_model,
+    render_model_with_roundtrip,
+    tracked_documents,
+    transaction,
+)
 from sldb.store.layout import project_root
 
 from deskops.core.models import RepositoryDoc
@@ -108,11 +115,7 @@ class RepoCLI:
                 )
                 return 1
 
-        from sldb.store.io import load_documents_index, load_models_index
-
-        models_idx = load_models_index(root / entry.models_index)
-        docs_idx = load_documents_index(root / models_idx.documents_index)
-        if any(d.name == f"repo-{repo_id}" for d in docs_idx.documents):
+        if tracked_documents(store_path, [f"RepositoryDoc/repo-{repo_id}"]):
             print(f"Error: Repository repo-{repo_id} is already registered in the store.")
             return 1
 

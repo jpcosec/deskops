@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from sldb.api import (
+    SLDBStoreError,
+    SLDBValidationError,
     Transaction,
     extract_payload,
     get_store_context,
@@ -16,7 +18,6 @@ from sldb.api import (
     render_model_with_roundtrip,
     transaction,
 )
-from sldb.core.exceptions import SLDBStoreError, SLDBValidationError
 from sldb.runtime.validation import render_model_markdown, validate_model_input_roundtrip
 from sldb.store.layout import project_root
 

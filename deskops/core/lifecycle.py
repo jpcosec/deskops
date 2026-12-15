@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
-from sldb.store.layout import store_exists
+from sldb.api import store_exists
 
 from deskops.core.paths import package_pythonpath
 from deskops.core.util import frontmatter, markdown_body

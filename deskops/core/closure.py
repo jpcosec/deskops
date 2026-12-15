@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
-from sldb.core.exceptions import SLDBStoreError
+from sldb.api import SLDBStoreError
 
 from deskops.core import closeout_gates as closeout_gates_module
 from deskops.core import doc_access, lifecycle

@@ -195,7 +195,8 @@ def _error_parts(exc: BaseException) -> tuple[int, str, str, str, Any]:
     """One (code, type, message, display text, stream) tuple for every failure."""
 
     from pydantic import ValidationError
-    from sldb.core.exceptions import SLDBRuleViolationError, SLDBStoreError
+    from sldb.api import SLDBStoreError
+    from sldb.core.exceptions import SLDBRuleViolationError
 
     if isinstance(exc, DeskopsError):
         stream = sys.stdout if isinstance(exc, UsageError) else sys.stderr

@@ -166,7 +166,7 @@ DOMAIN_ANCHOR = {"model": "CrossroadDoc", "field": "path", "value": "bare"}
 
 def tag_store(root: Path) -> Path | None:
     """The desk's store, or None when the repository has none (then nothing is checked)."""
-    from sldb.store.layout import store_exists
+    from sldb.api import store_exists
 
     store = Path(root) / ".sldb"
     return store if store_exists(store) else None

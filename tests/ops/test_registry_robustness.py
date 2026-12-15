@@ -7,8 +7,7 @@ import re
 from pathlib import Path
 
 import pytest
-from sldb.api import doc_exists
-from sldb.core.exceptions import SLDBStoreError
+from sldb.api import SLDBStoreError, doc_exists
 from sldb.runtime.validation import render_model_markdown
 
 from deskops.core.identity import EcosystemIdentity, load_repository_registry

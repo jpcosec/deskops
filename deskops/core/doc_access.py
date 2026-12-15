@@ -41,6 +41,7 @@ from sldb.api import (
     open_store,
     parse_data_value,
     stale_checked_once,
+    store_exists,
     transaction,
 )
 from sldb.api.documents.frontmatter_keys import undeclared_frontmatter_keys
@@ -48,7 +49,6 @@ from sldb.api.documents.structural_noise import find_structural_noise
 from sldb.core.ast import AST_Handler
 from sldb.runtime.validation import render_model_markdown
 from sldb.store.io import index_db
-from sldb.store.layout import store_exists
 
 from deskops.core.atom_tags import axis_folder, folder_axis_value, load_namespaces
 from deskops.core.config import DeskConfig

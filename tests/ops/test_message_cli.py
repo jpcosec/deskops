@@ -375,8 +375,7 @@ def test_message_ack_refreshes_note_tracked_in_target_repo_store(tmp_path: Path)
 
 
 def test_message_ack_restores_note_when_tracking_fails(tmp_path: Path, monkeypatch) -> None:
-    from sldb.api import doc_status
-    from sldb.core.exceptions import SLDBStoreError
+    from sldb.api import SLDBStoreError, doc_status
 
     repo_a, repo_b = _init_repos(tmp_path)
     note, _ = _deliver(repo_a, repo_b, "Restored when tracking fails")

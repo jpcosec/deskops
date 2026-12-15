@@ -818,8 +818,7 @@ class AtomsService:
         """(path, payload) of every tracked ``cited_by`` RelationDoc of the desk's store."""
         if not doc_access.has_store(self.root):
             return []
-        from sldb.api import select_documents
-        from sldb.models.relation_doc import RelationDoc
+        from sldb.api import RelationDoc, select_documents
 
         found: list[tuple[Path, dict[str, Any]]] = []
         for row in select_documents(doc_access.store_path(self.root), {"model": "RelationDoc"}):
@@ -845,8 +844,7 @@ class AtomsService:
     def _write_citations(self, report: AtomCitationReport, wanted: set[tuple[str, str]]) -> None:
         if not doc_access.has_store(self.root):
             raise ValueError("--write needs the desk's sldb store; run 'deskops init' first.")
-        from sldb.api import edge_node, relation_type_node_id
-        from sldb.models.relation_doc import RelationDoc
+        from sldb.api import RelationDoc, edge_node, relation_type_node_id
         from sldb.models.relation_type_doc import RelationTypeDoc
 
         directory = self.root / CITATIONS_DIR

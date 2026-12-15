@@ -46,10 +46,8 @@ def desk_graph(root: Path) -> ProjectGraph:
     Either way sldb keeps it between reads until a file it read moves; reading never writes
     (``deskops init`` and ``deskops desk update --apply`` declare it, ``declare_desk_graph``).
     """
-    from sldb.api import project_graph
+    from sldb.api import SLDBStoreError, project_graph, store_exists
     from sldb.api.edges.project_graph.project_graph_memo import memoized_project_graph
-    from sldb.core.exceptions import SLDBStoreError
-    from sldb.store.layout import store_exists
 
     root = Path(root).resolve()
     store = root / ".sldb"

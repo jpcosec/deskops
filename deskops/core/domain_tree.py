@@ -291,8 +291,7 @@ class DomainTree:
         return matches[0]
 
     def _resolve_model(self, name: str) -> type[Any]:
-        from sldb.api import registered_models, resolve_model_ref
-        from sldb.store.layout import store_exists
+        from sldb.api import registered_models, resolve_model_ref, store_exists
 
         store = self.root / ".sldb"
         if store_exists(store):

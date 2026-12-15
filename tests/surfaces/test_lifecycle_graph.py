@@ -81,7 +81,7 @@ def test_the_seeds_declare_the_effects_of_each_transition_and_one_edge_per_ritua
     """GO09: each RelationDoc carries `attributes.sets.status` and `terminal`; `task_completes` is the
     terminal one. One edge leaves each ritual, so the order sldb returns holding edges in decides
     nothing (k4, n3)."""
-    from sldb.models.relation_doc import RelationDoc
+    from sldb.api import RelationDoc
     from sldb.runtime.validation import extract_model_data
 
     edges = {
@@ -140,8 +140,7 @@ def test_a_desk_edge_whose_sets_differ_from_the_package_is_refused_before_the_wr
     write: since the advance/doctor task.debug (d2) the refusal is ``LifecycleSeedOutOfDate``,
     naming the edge and ``desk update --apply``, instead of the model's ValidationError. The task
     stays as it was; no seed of the package changes."""
-    from sldb.api import save_document_payload
-    from sldb.models.relation_doc import RelationDoc
+    from sldb.api import RelationDoc, save_document_payload
     from sldb.runtime.validation import extract_model_data
 
     packaged_edge = DESK_DATA_PATH / "lifecycle" / "execution-task_hands_to_testing.md"

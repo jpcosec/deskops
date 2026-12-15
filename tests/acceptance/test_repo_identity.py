@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from sldb.core.exceptions import SLDBStoreError
+from sldb.api import SLDBStoreError
 from sldb.runtime.validation import render_model_markdown
 
 from deskops.core.identity import (

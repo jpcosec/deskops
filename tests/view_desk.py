@@ -124,8 +124,8 @@ def install_views(root: Path) -> list[str]:
     The copy is made through sldb (``add_model`` + ``create_document``), never by hand.
     A desk seeded by `deskops init` already carries these views (`install_package` seeds
     them), so ones already tracked are skipped."""
+    from sldb.api import ViewDoc
     from sldb.core.exceptions import SLDBModelError
-    from sldb.models.notation.view_doc import ViewDoc
     from sldb.runtime.validation import extract_model_data
 
     from sldb import api

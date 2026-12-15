@@ -177,7 +177,7 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
             update={"seeds": [Seed(path=seed.path, mode="if_missing", text=seed.text) for seed in declaration.seeds]}
         )
     report = scaffold_store(target_path, declaration=declaration, apply=apply)
-    from sldb.store.layout import store_exists
+    from sldb.api import store_exists
 
     if apply and report.rewritten and store_exists(target_path / ".sldb"):
         from sldb.api import update_store_indexes
