@@ -1,0 +1,2 @@
+{"path": "desk/lifecycle/execution-task_activates.md", "reason": "the deskops package renamed this lifecycle edge to task_hands_to_testing; desk update retires the old edge so advance does not take it", "refs": ["desk/lifecycle/execution-task_hands_to_testing.md"]}
+{"path": "desk/lifecycle/type-task_activates.md", "reason": "the deskops package renamed this lifecycle edge to task_hands_to_testing; desk update retires the old edge so advance does not take it", "refs": ["desk/lifecycle/type-task_hands_to_testing.md"]}
