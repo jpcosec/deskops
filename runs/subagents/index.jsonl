@@ -369,3 +369,4 @@
 {"task_id": "task-despues-de-dos-review-dispose-seguidos-el-indice-no-queda-danado", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
 {"task_id": "task-deskops-review-doc-revisa-en-frio-un-documento-cualquiera-de-un-store-no-solo-tareas", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-las-operaciones-de-deskops-se-definen-una-sola-vez-como-herramientas-mcp-en-una-extension-del-servid", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-doctor-deja-de-recetar-sldb-stores-migrate-layout-un-store-viejo-se-reconstruye-con-stores-build", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
