@@ -155,13 +155,11 @@ include:
 - model: RelationDoc
   paths:
   - desk/lifecycle/closeout-task_completes.md
-  - desk/lifecycle/execution-task_activates.md
   - desk/lifecycle/testing-task_hands_to_closeout.md
   - desk/lifecycle/testing-task_returns_to_execution.md
   - desk/supersessions/supersedes-atom-pron-queda-archivado-y-la-puerta-al-store-es-la-api-de-sldb-atom-sldb-absorbe-kgdb-un-sustrato-con-dos-capas-internas.md
 - model: RelationTypeDoc
   paths:
-  - desk/lifecycle/type-task_activates.md
   - desk/lifecycle/type-task_completes.md
   - desk/lifecycle/type-task_hands_to_closeout.md
   - desk/lifecycle/type-task_returns_to_execution.md
@@ -1623,6 +1621,9 @@ include:
   - desk/tasks/task-el-cli-de-deskops-sale-de-fastmcp-generate-cli-y-el-cli-escrito-a-mano-queda-solo-para-bootstrap-e-i.md
   - desk/tasks/task-deskops-se-instala-en-claude-code-y-otros-clientes-con-fastmcp-install.md
   - desk/tasks/task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada.md
+  - desk/tasks/task-una-tarea-con-un-history-heredado-que-el-ciclo-actual-no-reconoce-se-puede-cargar-migrar-y-cerrar-po.md
+  - desk/tasks/task-closeout-test-patterns-se-declara-versionado-en-desk-config-json-con-una-operacion-de-deskops.md
+  - desk/tasks/task-message-send-entrega-la-nota-por-git-al-desk-destino-y-no-la-deja-sin-commitear-en-un-checkout-viejo.md
 - model: TaskDocsDoc
   paths:
   - desk/tasks/task-la-skill-deskops-workflow-es-el-skill-md-generado-por-fastmcp-mas-una-parte-corta-del-workflow-desde.md
