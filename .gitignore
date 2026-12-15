@@ -28,3 +28,6 @@ runs/e2e/**/events.jsonl
 runs/queue/
 runs/hooks/
 .sldb/core/
+
+# salida de setuptools (pip install / build)
+/build/
