@@ -14,7 +14,6 @@ import contextlib
 import io
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 import yaml
@@ -26,6 +25,7 @@ from deskops.core.models.task_types import TASK_TYPE_MODELS
 from deskops.core.paths import package_pythonpath
 from deskops.operations import DeskopsOperations
 from deskops.surfaces.cli.main import main
+from tests.cli_in_process import deskops as deskops_in_process
 
 
 def git(root: Path, *argv: str) -> str:
@@ -148,11 +148,7 @@ No additional notes.
 
 
 def run_closeout_cli(root: Path, command: str, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-m", "deskops", "closeout", command, "--root", str(root), "--task", "task-x", *args],
-        capture_output=True,
-        text=True,
-    )
+    return deskops_in_process(root, "closeout", command, "--root", str(root), "--task", "task-x", *args)
 
 
 def store_repo(root: Path) -> Path:

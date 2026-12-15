@@ -108,6 +108,24 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         )
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """HOME is a throwaway directory for the whole session, not only per test.
+
+    Session and module fixtures run before the autouse ``_isolated_home`` below, so without
+    this a fixture that builds a desk (``deskops init``) writes and locks the real ~/.sldb
+    ("Store at ~/.sldb is busy" when another process holds it). Each test still gets its own
+    HOME from ``_isolated_home``.
+    """
+    import tempfile
+
+    home = Path(tempfile.mkdtemp(prefix="deskops-test-home-"))
+    (home / ".gitconfig").write_text(
+        "[user]\n\tname = Deskops Test\n\temail = test@example.com\n",
+        encoding="utf-8",
+    )
+    os.environ["HOME"] = str(home)
+
+
 @pytest.fixture(autouse=True)
 def _isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Point HOME at a throwaway directory so no test writes the real ~/.sldb.
