@@ -34,7 +34,7 @@ deskops keeps three things: the ritual a task is at, whose own ``RitualDoc`` say
 (``sldb.api.edges_holding``) and their effects (``sldb.api.apply_effects``), and the
 task's ``history``. There is no second text per ritual: no lifecycle spec file.
 The lifecycle rituals and their order come from the packaged seeds
-(``deskops.models.task_lifecycle.lifecycle_table``).
+(``deskops.core.models.task_lifecycle.lifecycle_table``).
 """
 
 from __future__ import annotations

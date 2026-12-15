@@ -6,7 +6,7 @@ produce las vistas que dibuja la UI de deskops (graph_ui, `frontends/desk/`).
 `board` y `task` son `ViewDoc` de sldb: las semillas `deskops/data/views/board.md` y
 `task.md` (viven solo en el paquete, sin `desk/views/`), trackeadas como `ViewDoc` en el
 store del propio repo deskops. `deskops view` las evalúa con `sldb.api.run_view` sobre el
-store del desk y `deskops.cli.commands.view.project(view, resultado, root)` proyecta el
+store del desk y `deskops.surfaces.cli.commands.view.project(view, resultado, root)` proyecta el
 resultado a este contrato. graph_ui lee `GET /views/<vista>` de `sldb serve` (con ETag) y
 llama a la misma `project` en proceso, así que sirve exactamente el mismo JSON. `drawer`,
 `inbox` y `agents` los arma el CLI (ver «Fuentes de cada campo»).

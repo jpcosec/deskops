@@ -171,7 +171,7 @@ def test_the_entry_point_imports_no_library():
     probe = (
         "import sys, deskops.surfaces.cli.thin; "
         "print(sorted(m for m in sys.modules if m.split('.')[0] in ('pydantic', 'yaml')"
-        " or m.startswith(('sldb.api', 'sldb.core', 'sldb.store', 'deskops.surfaces.cli.main', 'deskops.models'))))"
+        " or m.startswith(('sldb.api', 'sldb.core', 'sldb.store', 'deskops.surfaces.cli.main', 'deskops.core.models'))))"
     )
     paths = [str(SLDB_SRC)] if SLDB_SRC is not None else []
     done = subprocess.run(

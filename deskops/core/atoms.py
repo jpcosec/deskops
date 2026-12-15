@@ -1,6 +1,6 @@
 """Atom domain service: create, validate, reorganize, merge, retarget, delete.
 
-Every atom write goes through ``deskops.doc_access`` and the desk's
+Every atom write goes through ``deskops.core.doc_access`` and the desk's
 ``sldb.api.transaction``; merge runs inside one ``desk_transaction``
 block so a failure restores the original files and store entries.
 """
@@ -198,7 +198,7 @@ class AtomsService:
         self.desk_root = operations.desk_root
         self.logger = operations.logger
 
-    # Document access is ``deskops.doc_access``; these keep the service's own vocabulary.
+    # Document access is ``deskops.core.doc_access``; these keep the service's own vocabulary.
     def ensure_workspace(self) -> None:
         self._ops.ensure_workspace()
 

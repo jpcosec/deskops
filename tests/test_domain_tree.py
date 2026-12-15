@@ -260,7 +260,7 @@ def test_domain_tree_documents_are_tracked_in_the_store(tmp_path: Path) -> None:
     store = tmp_path / ".sldb"
     for model in ("AtomDoc", "ProtoAtomDoc", "CrossroadDoc"):
         assert (
-            sldb_main(["models", "add", f"deskops.models:{model}", "--store", str(store), "--pythonpath", str(ROOT)])
+            sldb_main(["models", "add", f"deskops.core.models:{model}", "--store", str(store), "--pythonpath", str(ROOT)])
             == 0
         )
 

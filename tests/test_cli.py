@@ -499,7 +499,7 @@ def _setup_inbox_identity_env(tmp_path: Path, monkeypatch) -> tuple[Path, Path, 
     from sldb.api import add_model, init_store
 
     init_store(path=target_repo)
-    add_model(target_repo / ".sldb", "deskops.models:InboxNoteDoc", pythonpath=str(ROOT))
+    add_model(target_repo / ".sldb", "deskops.core.models:InboxNoteDoc", pythonpath=str(ROOT))
 
     store_path = tmp_path / ".sldb"
 
@@ -2774,7 +2774,7 @@ def test_add_atom_tracks_local_sldb_store_when_atomdoc_registered(tmp_path: Path
             [
                 "models",
                 "add",
-                "deskops.models:AtomDoc",
+                "deskops.core.models:AtomDoc",
                 "--store",
                 str(store),
                 "--pythonpath",

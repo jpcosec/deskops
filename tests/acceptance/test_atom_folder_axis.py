@@ -25,7 +25,7 @@ def _init_store(root: Path) -> None:
             [
                 "models",
                 "add",
-                "deskops.models:AtomDoc",
+                "deskops.core.models:AtomDoc",
                 "--store",
                 str(root / ".sldb"),
                 "--pythonpath",

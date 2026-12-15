@@ -173,7 +173,7 @@ def changed_models(store: Path) -> list[str]:
     for entry in payload.get("models") or []:
         name = entry.get("name")
         model_ref = entry.get("model_ref") or ""
-        if not name or not model_ref.startswith("deskops.models:"):
+        if not name or not model_ref.startswith(("deskops.core.models:", "deskops.models:")):
             continue
 
         module_name, _, class_name = model_ref.partition(":")

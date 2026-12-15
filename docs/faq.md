@@ -133,7 +133,7 @@ The `add`, `edit`, `list`, and `show` subcommands for spec-driven artifacts (ato
 
 For repository registration, prefer `deskops repo register`. It is the canonical ecosystem registration path because it anchors the repository document in the configured SLDB store. `deskops add repository` only creates a local `desk/registry/repo-*.md` artifact through the generic spec-driven add path.
 
-The models under `deskops.models` and the materializers under `deskops.materializers` are also importable from Python.
+The models under `deskops.core.models` and the materializers under `deskops.core.materializers` are also importable from Python.
 
 Durable workflow guidance lives under `docs/`, including:
 

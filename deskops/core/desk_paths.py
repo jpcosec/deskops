@@ -1,7 +1,7 @@
 """Selector resolution on disk, for the desk surfaces the store does not track.
 
 Tracked documents resolve through ``sldb.api.select_documents``
-(``deskops.doc_access.resolve_document``). What the store does not track (the drawer,
+(``deskops.core.doc_access.resolve_document``). What the store does not track (the drawer,
 ``desk/issues``, a desk without a store) keeps this rule: exact name or stem first, then a
 unique prefix; anything else is an error. Both paths word their errors with
 ``relative_candidates`` and ``not_found_message`` so the messages are the same.

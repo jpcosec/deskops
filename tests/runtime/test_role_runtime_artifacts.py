@@ -30,7 +30,7 @@ def _desk(root: Path, *, store: bool) -> Path:
                     [
                         "models",
                         "add",
-                        f"deskops.models:{model}",
+                        f"deskops.core.models:{model}",
                         "--store",
                         str(root / ".sldb"),
                         "--pythonpath",

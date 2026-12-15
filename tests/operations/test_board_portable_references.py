@@ -66,7 +66,7 @@ def test_linked_board_context_belongs_to_provider_despite_consumer_path_collisio
         copy_context(root)
         store = init_store(root).store_path
         for model in ("BoardDoc", "PillDoc", "RitualDoc"):
-            add_model(store, f"deskops.models:{model}", pythonpath=str(ROOT))
+            add_model(store, f"deskops.core.models:{model}", pythonpath=str(ROOT))
         for model, name, relative in CONTEXT:
             # Consumer has identical paths but deliberately distinct tracked identities.
             track_document_file(

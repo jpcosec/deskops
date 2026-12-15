@@ -46,7 +46,7 @@ from deskops.operations import (
 LEGACY_FAQ_MODEL = "FAQDoc"
 LEGACY_FAQ_MODEL_REF = "deskops.models:FAQDoc"
 FAQ_MODEL = "DeskFAQDoc"
-FAQ_MODEL_REF = "deskops.models:DeskFAQDoc"
+FAQ_MODEL_REF = "deskops.core.models:DeskFAQDoc"
 
 
 def legacy_faq_model_pending(entries: dict[str, Any]) -> bool:
@@ -65,7 +65,7 @@ def moved_model_contracts(root: Path, entries: dict[str, Any]) -> list[str]:
         model_ref = getattr(entry, "model_ref", "") or ""
         model_type = getattr(models, name, None)
         models_index = getattr(entry, "models_index", None)
-        if not model_ref.startswith("deskops.models:") or model_type is None or not models_index:
+        if not model_ref.startswith(("deskops.core.models:", "deskops.models:")) or model_type is None or not models_index:
             continue
         try:
             stored = load_models_index(root / models_index).contract_hash

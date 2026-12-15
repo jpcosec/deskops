@@ -78,7 +78,7 @@ class RepoCLI:
             model_type, entry, idx = registered_model(store_path, "RepositoryDoc", args.pythonpath)
         except SLDBStoreError:
             print("Error: RepositoryDoc model is not registered in the store.")
-            print("Register it first with: python -m sldb models add deskops.models:RepositoryDoc --store <path>")
+            print("Register it first with: python -m sldb models add deskops.core.models:RepositoryDoc --store <path>")
             return 1
         except (FileNotFoundError, OSError) as e:
             print(f"Error: cannot read store at {store_path}: {e}")

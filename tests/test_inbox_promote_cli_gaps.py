@@ -123,7 +123,7 @@ def test_promote_untracks_the_note_from_the_store(tmp_path: Path) -> None:
     note = _write_note(tmp_path, "20260101-000000-suggestion-tracked", "# Tracked\n\nBody.\n")
 
     assert sldb_main(["stores", "init", "--path", str(tmp_path)]) == 0
-    assert sldb_main(["models", "add", "deskops.models:InboxNoteDoc", "--store", str(tmp_path / ".sldb")]) == 0
+    assert sldb_main(["models", "add", "deskops.core.models:InboxNoteDoc", "--store", str(tmp_path / ".sldb")]) == 0
     assert (
         sldb_main(
             [
@@ -403,7 +403,7 @@ def test_drawer_remove_untracks_the_entry_from_the_store(tmp_path: Path) -> None
         "---\nkind: suggestion\ncreated_at: 2026-10-18T00:00:00\nstatus: open\n---\n\n# Tracked\n\nBody.\n",
     )
     assert sldb_main(["stores", "init", "--path", str(tmp_path)]) == 0
-    assert sldb_main(["models", "add", "deskops.models:InboxNoteDoc", "--store", str(tmp_path / ".sldb")]) == 0
+    assert sldb_main(["models", "add", "deskops.core.models:InboxNoteDoc", "--store", str(tmp_path / ".sldb")]) == 0
     assert (
         sldb_main(
             [

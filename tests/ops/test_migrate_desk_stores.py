@@ -33,7 +33,7 @@ def _make_store(
             yaml.safe_dump(
                 {
                     "name": "TaskDoc",
-                    "model_ref": "deskops.models:TaskDoc",
+                    "model_ref": "deskops.core.models:TaskDoc",
                     "documents_index": ".sldb/core/documents/TaskDoc.yaml",
                     "contract_hash": contract_hash,
                 },
@@ -48,7 +48,7 @@ def _make_store(
                     "models": [
                         {
                             "name": "TaskDoc",
-                            "model_ref": "deskops.models:TaskDoc",
+                            "model_ref": "deskops.core.models:TaskDoc",
                             "models_index": ".sldb/core/models/TaskDoc.yaml",
                         }
                     ],

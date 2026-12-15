@@ -123,11 +123,11 @@ def inspect_desk(root: Path) -> DeskInspection:
 
 
 def retired_deskops_models(entries: dict[str, object]) -> list[str]:
-    """Registered `deskops.models:<Name>` entries whose class this package no longer has.
+    """Registered `deskops.core.models:<Name>` (or legacy `deskops.models:<Name>`) entries whose class this package no longer has.
 
     A retired model (RoutineDoc and its sibling primitives) has no successor to adopt its
     documents into: every store read fails on the unimportable class, so the desk is stuck
-    until the entry leaves the declaration. Only `deskops.models:` references count; a
+    until the entry leaves the declaration. Only deskops model references count; a
     desk-local or third-party model this checkout cannot import is its owner's business.
     """
     import deskops.core.models as deskops_models
@@ -135,7 +135,7 @@ def retired_deskops_models(entries: dict[str, object]) -> list[str]:
     retired: list[str] = []
     for name, entry in sorted(entries.items()):
         model_ref = getattr(entry, "model_ref", "") or ""
-        if not model_ref.startswith("deskops.models:"):
+        if not model_ref.startswith(("deskops.core.models:", "deskops.models:")):
             continue
         if getattr(deskops_models, model_ref.split(":", 1)[1], None) is None:
             retired.append(name)

@@ -3,7 +3,7 @@
 TaskDoc reads go only through sldb's ``extract_model_data``; this service never
 overlays a regex parse on top of the model. Document storage (read/write/track,
 selector resolution, the task payload with its inherited context) is
-``deskops.doc_access``; the lifecycle graph is ``deskops.lifecycle``.
+``deskops.core.doc_access``; the lifecycle graph is ``deskops.core.lifecycle``.
 """
 
 from __future__ import annotations

@@ -73,7 +73,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from deskops.models import TaskDoc
+from deskops.core.models import TaskDoc
 
 
 class TaskRunbookDoc(TaskDoc):

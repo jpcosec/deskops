@@ -1,8 +1,8 @@
 """The facade of one desk: every operation the CLI and the UIs call, as one call each.
 
 ``DeskopsOperations`` builds the arguments and delegates to the service that owns the
-operation (tasks, atoms, closure, drawer, closeout gates), to ``deskops.doc_access`` for
-plain document reads and writes, or to ``deskops.lifecycle``. No logic lives here.
+operation (tasks, atoms, closure, drawer, closeout gates), to ``deskops.core.doc_access`` for
+plain document reads and writes, or to ``deskops.core.lifecycle``. No logic lives here.
 """
 
 from __future__ import annotations

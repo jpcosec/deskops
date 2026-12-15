@@ -3,8 +3,8 @@
 Verificación hecha con **fastmcp 4.2.9** y **mcp 2.3.0** (el SDK que `sldb` declara como
 `mcp>=2.2`). La tarea nombraba FastMCP v3; los cuatro comandos siguen existiendo en la 4.x,
 con diferencias que importan (abajo). El servidor probado es el de sldb tal cual:
-`python -m sldb mcp --store <repo>/.sldb --level 0 --extension deskops.mcp_extension:register`,
-donde `deskops.mcp_extension` es una extensión mínima de sonda con dos herramientas
+`python -m sldb mcp --store <repo>/.sldb --level 0 --extension deskops.surfaces.mcp_extension:register`,
+donde `deskops.surfaces.mcp_extension` es una extensión mínima de sonda con dos herramientas
 (`deskops_probe_ping`, `deskops_probe_models`). La prueba quedó como test versionado en
 `tests/test_fastmcp_client.py`; sin `fastmcp` o sin el extra `mcp` de sldb en el entorno, se salta.
 
@@ -50,7 +50,7 @@ srv.py` responde a `call` correctamente.
   mantener ese wrapper como parte de la superficie, o esperar a que el servidor sea FastMCP.
 - `install claude-code` no deja un comando stdio válido contra un servidor MCP «clásico»:
   hay que corregir la entrada a mano o instalar el comando
-  `python -m sldb mcp --store … --extension deskops.mcp_extension:register` en el cliente.
+  `python -m sldb mcp --store … --extension deskops.surfaces.mcp_extension:register` en el cliente.
 - `generate-cli` no produce el CLI agrupado (`deskops tasks show …`) que la tarea del CLI
   generado imaginaba: produce un cliente plano `call-tool <tool>`, útil como SKILL.md pero no
   como sustituto del CLI humano.

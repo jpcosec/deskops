@@ -151,7 +151,7 @@ def tracked_desk(tmp_path: Path) -> Path:
     store = tmp_path / ".sldb"
     for model in ("AtomDoc", "ProtoAtomDoc", "CrossroadDoc"):
         assert (
-            _sldb(["models", "add", f"deskops.models:{model}", "--store", str(store), "--pythonpath", str(ROOT)]) == 0
+            _sldb(["models", "add", f"deskops.core.models:{model}", "--store", str(store), "--pythonpath", str(ROOT)]) == 0
         )
     assert (
         main(["atoms", "crossroad", "pizzeria", "--title", "Pizzería", "--content", "All.", "--root", str(tmp_path)])

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def _deskops_model_entries(store_path: Path) -> list:
     return [
-        entry for entry in load_store_index(store_path).models if (entry.model_ref or "").startswith("deskops.models:")
+        entry for entry in load_store_index(store_path).models if (entry.model_ref or "").startswith("deskops.core.models:")
     ]
 
 
@@ -93,3 +93,41 @@ def test_desk_update_apply_leaves_directly_registered_models_as_they_are(tmp_pat
 
     assert main(["desk", "update", "--root", str(root), "--apply"]) == 0
     assert "Desk is up to date." in capsys.readouterr().out
+
+
+def test_store_declared_with_legacy_deskops_models_ref_still_loads(tmp_path: Path) -> None:
+    """A consumer store still declaring the old form (`model_ref deskops.models:<Doc>`
+    plus `path: deskops/models/<file>.py`) keeps loading through the `deskops.models`
+    shim, unrewritten: bootstrap does not auto-migrate it (see MIGRATE.md)."""
+    from sldb.api import load_registered_model
+    from sldb.api.stores.store_declaration import load_declaration, save_declaration
+
+    from deskops.core.models import TaskDoc
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    store = init_store(root).store_path
+    declaration = load_declaration(store)
+    declaration.models = [
+        {
+            "name": "TaskDoc",
+            "model_ref": "deskops.models:TaskDoc",
+            "path": "deskops/models/task.py",
+        }
+    ]
+    save_declaration(store, declaration)
+
+    build = subprocess.run(
+        [sys.executable, "-m", "sldb", "stores", "build", "--store", str(store)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert build.returncode == 0, build.stdout + build.stderr
+
+    check = _stores_check(store)
+    assert check.returncode == 0, check.stdout + check.stderr
+
+    registered = load_registered_model(store, "TaskDoc", pythonpath=str(ROOT))
+    assert registered.model_type is TaskDoc
+    assert registered.entry.model_ref == "deskops.models:TaskDoc"

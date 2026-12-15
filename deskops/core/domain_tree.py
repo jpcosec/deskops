@@ -8,7 +8,7 @@ as a redirect stub whose ``typed_as`` names the typed document.
 
 What one document must satisfy on its own (the form of its id, its tags and its
 domain paths, one ``domain:`` tag per protoatom, a crossroad id naming its path)
-is a validator of its model in ``deskops.models``. The declared namespaces and the
+is a validator of its model in ``deskops.core.models``. The declared namespaces and the
 written parents of a domain path are sldb's rule family ``builtin:tag_namespace``
 (``deskops.atom_tags``: the store declares ``domain`` anchored by ``CrossroadDoc.path``).
 What is checked here needs the file tree: the file name of a document and the

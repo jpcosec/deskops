@@ -38,7 +38,7 @@ class BoardDoc(OperationalArtifactDoc):
     __compositions__ = {
         "task_summaries": {
             "source_field": "tasks",
-            "model": "deskops.models:TaskDoc",
+            "model": "deskops.core.models:TaskDoc",
             "template": "- {title} [{status}] - {goal}",
         }
     }
