@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T19:48:08Z'
+  at: '2026-12-15T20:34:20Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-el-cli-de-deskops-sale-de-fastmcp-generate-cli-y-el-cli-escrito-a-mano-queda-solo-para-bootstrap-e-i
 status: draft
 summary: ''
@@ -16,6 +16,7 @@ depends_on:
 - task-las-operaciones-de-deskops-se-definen-una-sola-vez-como-herramientas-mcp-en-una-extension-del-servid
 pills: []
 files: []
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
@@ -34,13 +35,13 @@ Sale del diagnóstico de deskops del 25-11 (desk/drawer/plans/deskops-plugin-de-
 
 _Describe the concrete result this task must produce._
 
-El CLI de uso diario es el que genera fastmcp generate-cli desde las herramientas (o fastmcp call), regenerado en el build; cli/registry.py deja de existir salvo lo que no es herramienta.
+El MCP de deskops cubre todas las operaciones de uso diario del CLI, las dos superficies llaman a la misma operación de deskops/operations y un test de contrato impide que se separen. El CLI escrito a mano se queda: fastmcp generate-cli da un cliente plano call-tool, no un CLI humano (docs/mcp-fastmcp.md; decidido 2026-12-15).
 
 ## Scope
 
 _State what is in scope and what is out of scope._
 
-Entra: generación en el build, CLI mínimo de bootstrap e init, borrar registry.py y los goldens de ayuda. Sale: cambiar operaciones.
+Entra: clasificación versionada de los comandos (uso diario o administración), herramientas MCP que faltan, test de contrato CLI-MCP y deskops mcp install por stdio. Sale: borrar registry.py y generar el CLI con fastmcp.
 
 ## Implementation Path
 
