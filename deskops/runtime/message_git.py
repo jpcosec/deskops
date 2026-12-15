@@ -71,8 +71,8 @@ def verificar_checkout(repo_root: Path) -> Path | None:
     top = git_root(root)
     if top is None:
         return None
-    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    if not branch or branch == "HEAD":
+    branch = _git(root, "symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
+    if not branch:  # symbolic-ref falla solo en HEAD detached; una rama sin commits (unborn) es una rama
         raise _refuse(root, "está en HEAD detached; commitear allí perdería la nota.")
     if _upstream_ref(root, branch) is None:
         return None

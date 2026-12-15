@@ -145,3 +145,21 @@ def test_message_send_with_up_to_date_target_commits_note_and_track(tmp_path: Pa
     shown = _git(target, "show", f"HEAD:desk/inbox/{note.name}")
     assert "Destino al dia" in shown.stdout
     assert note.stem in _git(target, "log", "-1", "--format=%s").stdout
+
+
+def test_message_send_to_a_fresh_repo_without_commits_writes_the_note(tmp_path: Path) -> None:
+    """Un `git init` sin commits está en una rama sin nacer, no en HEAD detached: la nota se escribe."""
+    sender = tmp_path / "sender-repo"
+    target = tmp_path / "target-repo"
+    for repo in (sender, target):
+        repo.mkdir(parents=True)
+        init = _cli(repo, "init", str(repo))
+        assert init.returncode == 0, init.stderr or init.stdout
+    _git(target, "init", "-q", "-b", "main")
+    _git(target, "config", "user.name", "Mensaje Test")
+    _git(target, "config", "user.email", "mensaje@test.invalid")
+
+    result = _send(sender, target, "Repo recien iniciado")
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    assert len(_notes(target)) == 1
