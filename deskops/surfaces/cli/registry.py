@@ -114,8 +114,7 @@ RUNTIME_ROOT_ARG = A("--root", default=".", help="Target repository root.")
 def _add_subject_help(subject: str) -> str:
     if subject == "repository":
         return (
-            "Create a local repository artifact doc; use 'deskops repo register' "
-            "for canonical ecosystem registration."
+            "Create a local repository artifact doc; use 'deskops repo register' for canonical ecosystem registration."
         )
     article = "an" if subject[:1] in "aeiou" else "a"
     return f"Create {article} {subject} artifact."
@@ -1101,6 +1100,34 @@ Examples:
   deskops integrate --phase p1 --root .
 """.strip(),
             raw_text=True,
+        ),
+        Command(
+            path=("mcp",),
+            help="Install the deskops MCP server into a client (stdio, via `claude mcp add`).",
+            args=(),
+            handler="deskops.surfaces.cli.commands.mcp:McpCLI",
+            mutates=True,
+            epilog="""
+Examples:
+  deskops mcp install --root .
+  deskops mcp install --root . --scope user
+  deskops mcp install --root . --dry-run
+""".strip(),
+            raw_text=True,
+            subcommand_dest="mcp_command",
+        ),
+        Command(
+            path=("mcp", "install"),
+            help="Register the stdio `python -m sldb mcp` server (deskops extension) in the client; "
+            "--dry-run only prints the command.",
+            args=(
+                ROOT_ARG,
+                A("--client", choices=("claude-code",), default="claude-code", help="MCP client to install into."),
+                A("--scope", choices=("project", "user"), default="project", help="Claude Code configuration scope."),
+                A("--dry-run", action="store_true", help="Print the registration command without running it."),
+            ),
+            handler="deskops.surfaces.cli.commands.mcp:McpCLI",
+            mutates=True,
         ),
     ]
 

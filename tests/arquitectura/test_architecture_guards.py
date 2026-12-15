@@ -60,7 +60,11 @@ EXCEPCIONES: dict[str, list[str]] = {
         "deskops/ops/migrations/task_migrations.py:rewrite_task_fields",
         "deskops/ops/migrations/task_migrations.py:rewrite_task_fields",
     ],
-    "subprocess_a_sldb": [],
+    # `mcp install` no invoca a sldb: escribe en el cliente el argv stdio del servidor
+    # (`python -m sldb mcp ...`) para que Claude Code lo lance; es su única razón de ser.
+    "subprocess_a_sldb": [
+        "deskops/surfaces/cli/commands/mcp.py:server_argv",
+    ],
     "include_linked_false": [
         "deskops/surfaces/cli/commands/view.py:_receipts",
         "deskops/core/adr.py:_record_relation",

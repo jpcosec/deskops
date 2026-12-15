@@ -36,7 +36,7 @@ def test_cli_help_uses_deskops_name(capsys) -> None:
     assert result == 0
     assert "usage: deskops" in captured.out
     assert (
-        "{about,config,doctor,status,faq,bootstrap,init,message,queue,dispatch,runs,test,integrate,review,promote,drawer,retire,issue,add,edit,bind,next,list,show,advance,repo,owner,desk,atoms,graph,materialize,tags,drift,closeout,view,runtime}"
+        "{about,config,doctor,status,faq,bootstrap,init,message,queue,dispatch,runs,test,integrate,mcp,review,promote,drawer,retire,issue,add,edit,bind,next,list,show,advance,repo,owner,desk,atoms,graph,materialize,tags,drift,closeout,view,runtime}"
         in captured.out
     )
     assert "Typical flow:" in captured.out
@@ -1182,17 +1182,13 @@ def test_list_tasks_filters_by_tag_owner(tmp_path: Path, capsys) -> None:
 def test_list_tasks_tag_repeated_is_and(tmp_path: Path, capsys) -> None:
     _create_tag_tasks(tmp_path, capsys)
 
-    result = main(
-        ["list", "tasks", "--root", str(tmp_path), "--tag", "host:robocop2", "--tag", "layer:cli"]
-    )
+    result = main(["list", "tasks", "--root", str(tmp_path), "--tag", "host:robocop2", "--tag", "layer:cli"])
     output = capsys.readouterr()
     assert result == 0
     assert "task-robo-task" in output.out
     assert "task-local-task" not in output.out
 
-    result = main(
-        ["list", "tasks", "--root", str(tmp_path), "--tag", "host:robocop2", "--tag", "owner:ana"]
-    )
+    result = main(["list", "tasks", "--root", str(tmp_path), "--tag", "host:robocop2", "--tag", "owner:ana"])
     output = capsys.readouterr()
     assert result == 0
     assert "task-robo-task" not in output.out

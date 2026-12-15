@@ -515,6 +515,93 @@ class DeskopsOperations:
 
         return retire_document(self.root, target, reason, refs, force=force, git_refs=self.git_ref_checker)
 
+    # ------------------------------------------------- daily surface operations (MCP)
+    def drawer_remove(self, selector: str, *, force: bool = False, reason: str | None = None, refs: Any = None) -> Any:
+        return self.drawer.remove_entry(selector, force=force, reason=reason, refs=list(refs or []))
+
+    def promote_inbox_to_drawer_task(self, selector: str, title: str | None, parse_sections: Any) -> Any:
+        return self.drawer.promote_inbox_to_drawer_task(selector, title, parse_sections=parse_sections)
+
+    def issue_list(self, status: str = "all") -> Any:
+        from deskops.core.issues import list_issues
+
+        return list_issues(self.root, status)
+
+    def issue_close(self, selector: str, reason: str, ref: str | None = None, *, force: bool = False) -> Any:
+        from datetime import date
+
+        from deskops.core.issues import close_issue, find_issue
+
+        return close_issue(
+            find_issue(self.root, selector), reason, ref, date.today().isoformat(), root=self.root, force=force
+        )
+
+    def runs_list(self, task_id: str | None = None, host: str | None = None) -> list[dict[str, Any]]:
+        from deskops.core.runs import list_runs
+
+        return list_runs(self.root, task_id=task_id, host=host)
+
+    def runs_register(self, task_id: str, **kwargs: Any) -> dict[str, Any]:
+        from deskops.core.runs import register_run
+
+        return register_run(self.root, task_id=task_id, **kwargs)
+
+    def review_run_task(self, mode: str, task_id: str, **kwargs: Any) -> dict[str, Any]:
+        return self.review_service().run_task(mode, task_id, **kwargs)
+
+    def review_run_doc(self, selector: str, **kwargs: Any) -> dict[str, Any]:
+        return self.review_service().run_doc(selector, **kwargs)
+
+    def review_run_nodes(self, plan_dir: str, ids: Any, **kwargs: Any) -> list[dict[str, Any]]:
+        return self.review_service().run_nodes(plan_dir, list(ids or []), **kwargs)
+
+    def _closeout_envelope(self, outcome: Any) -> dict[str, Any]:
+        return {"exit_code": outcome.exit_code, "messages": list(outcome.messages)}
+
+    def closeout_supersede(
+        self, task_id: Any, *, reason: str = "", refs: Any = None, paths: Any = None, message: str | None = None
+    ) -> dict[str, Any]:
+        tasks = list(task_id) if isinstance(task_id, (list, tuple)) else [task_id]
+        if len(tasks) > 1:
+            outcome = self.closure.close_superseded_many(tasks, reason=reason, refs=refs)
+        else:
+            outcome = self.closure.close_superseded(tasks[0], reason=reason, refs=refs, paths=paths, message=message)
+        return self._closeout_envelope(outcome)
+
+    def closeout_defer(
+        self, task_id: str, *, reason: str = "", refs: Any = None, paths: Any = None, message: str | None = None
+    ) -> dict[str, Any]:
+        return self._closeout_envelope(
+            self.closure.defer_task(task_id, reason=reason, refs=refs, paths=paths, message=message)
+        )
+
+    def closeout_retire(self, task_id: str, *, reason: str = "", refs: Any = None) -> dict[str, Any]:
+        return self._closeout_envelope(self.closure.close_retired(task_id, reason=reason, refs=refs))
+
+    def closeout_resolved_by(self, task_id: str, **kwargs: Any) -> dict[str, Any]:
+        return self._closeout_envelope(self.closure.close_resolved_by(task_id, **kwargs))
+
+    def atom_citations(self, *, write: bool = False) -> Any:
+        return self.atoms.atom_citations(write=write)
+
+    def domain_tree(self) -> Any:
+        from deskops.core.domain_tree import DomainTree
+
+        return DomainTree(self.root, seeder=self)
+
+    def desk_replace(self, path: str, old: str, new: str, *, count: int = 1) -> Any:
+        from deskops.core.replace import replace_text
+
+        return replace_text(self.root, path, old, new, count=count)
+
+    def graph_neighbors(self, node_id: str, graph: str | Path | None = None) -> dict[str, Any]:
+        from deskops.ops.graph.view import graph_neighbors, graph_view
+
+        return graph_neighbors(graph_view(self.root, Path(graph) if graph else None), node_id)
+
+    def graph_missing(self, graph: str | Path | None = None) -> Any:
+        return self.find_missing_graph_references(self.root, Path(graph) if graph else None)
+
     # ---------------------------------------------------------------- private helpers
     def _atom_doc_path(self, atom_id: str, tags: list[str]) -> Path:
         return doc_access.atom_doc_path(self.root, atom_id, tags)
