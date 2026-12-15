@@ -373,3 +373,4 @@
 {"task_id": "task-deskops-sin-legacy-fuera-los-shims-de-la-raiz-graph-ui-migrado-y-la-suite-vieja-retirada", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-la-suite-vieja-se-retira-a-medida-que-cada-modulo-se-muda-a-su-capa", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-las-tareas-se-filtran-por-tags-y-el-responsable-es-un-tag-owner-nombre", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-deskops-va-solo-por-sldb-api-sin-imports-internos-de-sldb-sin-yaml-propio-y-sin-sldb-cache", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
