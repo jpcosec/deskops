@@ -25,6 +25,8 @@ This FAQ is the first-use orientation layer for `deskops`.
 
 ## How do I run the CLI correctly?
 
+Átomo: `atom-todo-sustantivo-de-primer-nivel-del-cli-de-deskops-está-clasificado-una-sola-vez-en-su-gramática`
+
 Use the installed console script `deskops ...`.
 
 You can also run the module form `python -m deskops ...` from this repo checkout.
@@ -41,9 +43,13 @@ python -m deskops --help
 
 ## What does this repo provide today?
 
-deskops provides a spec-driven artifact pipeline: YAML specs under `deskops/spec/` define every artifact model, fields, and operational behavior. The compiler turns specs into sldb docs at runtime. The CLI is partially derived from specs.
+Átomo: `atom-la-forma-de-cada-artefacto-la-declara-su-modelo-y-el-registro-genera-add-edit-list-show`
+
+deskops provides a spec-driven artifact pipeline: every artifact model, its fields and schema vocabulary (`id_pattern`, `status_default`, `tags`) live in the model classes under `deskops/core/models/`, and the `add`/`edit`/`list`/`show` grammar is generated from the artifact registry in `deskops/core/doc_access.py`. There is no `deskops/spec/` directory.
 
 ### Core CLI commands
+
+Átomo: `atom-cli-is-thin-over-primitives-and-sldb`
 
 - `deskops about` — short overview and first-use orientation
 - `deskops bootstrap` — machine-level sldb and global-store setup
@@ -62,14 +68,17 @@ deskops provides a spec-driven artifact pipeline: YAML specs under `deskops/spec
 - `deskops drawer`, `issue`, `retire` — manage deferred drawer entries, close and list issues, retire obsolete desk documents
 - `deskops atoms` — atom namespaces, protoatoms, crossroads, the domain tree, validation and reorganization
 - `deskops runtime`, `materialize`, `drift` — live Herdr agents and Scion templates, installed role prompts, and drift between them
+- `deskops queue`, `dispatch`, `runs`, `test targeted`, `integrate`, `mcp install`, `view`, `config set`, `owner`, `tags migrate` — host queue and dispatch, run registry, targeted tests, integration, MCP installation, read-only views, local config, repo owner lookup, and tag migration
 
 ### Spec-driven artifact commands
+
+Átomo: `atom-la-forma-de-cada-artefacto-la-declara-su-modelo-y-el-registro-genera-add-edit-list-show`
 
 **Add artifacts** — `deskops add <artifact> [--flags...]`
 
 Creates structured artifact docs from spec templates. Spec fields populate the artifact model's own fields; they do not create separate desk field-instance documents.
 
-Supported artifact types:
+Supported artifact types (`add`; `edit`, `show` and plural `list` take the same subjects, plus `role` and `runtime-profile`):
 
 | Subject | Description | Key flags |
 |---|---|---|
@@ -129,11 +138,13 @@ deskops add task --root . --from-drawer <drawer-selector> --task-type task.docs 
 
 ### Generated CLI surface
 
-The `add`, `edit`, `list`, and `show` subcommands for spec-driven artifacts (atoms, pills, rituals, boards, repositories, inbox-notes, faq-docs, steps) are automatically generated from the artifact registry. When a new artifact type is added to `ARTIFACT_SUBJECTS` in `deskops/operations.py`, subcommands and `--flag` generation follow automatically.
+Átomo: `atom-la-forma-de-cada-artefacto-la-declara-su-modelo-y-el-registro-genera-add-edit-list-show`
+
+The `add`, `edit`, `list`, and `show` subcommands for spec-driven artifacts are automatically generated from the artifact registry. When a new artifact type is added to `ARTIFACT_SUBJECTS` in `deskops/core/doc_access.py` (the registry that `deskops/operations/`, the facade package, re-exports), subcommands and `--flag` generation follow automatically. `deskops/operations.py` is not a module: the facade is the `deskops/operations/` package.
 
 For repository registration, prefer `deskops repo register`. It is the canonical ecosystem registration path because it anchors the repository document in the configured SLDB store. `deskops add repository` only creates a local `desk/registry/repo-*.md` artifact through the generic spec-driven add path.
 
-The models under `deskops.core.models` and the materializers under `deskops.core.materializers` are also importable from Python.
+The models under `deskops.core.models` and the materializers under `deskops.core.materializers` are also importable from Python (both paths exist in the checkout).
 
 Durable workflow guidance lives under `docs/`, including:
 
@@ -147,11 +158,15 @@ Durable workflow guidance lives under `docs/`, including:
 
 ## What is the relationship between `deskops` and `sldb`?
 
+Átomo: `atom-deskops-es-un-plugin-sobre-sldb-no-una-reimplementacion`
+
 `sldb` is the infrastructure layer.
 
 `deskops` is the workflow-domain layer built on top of that infrastructure. It depends on `sldb` for structured document contracts, validation, store resolution, and tracked-document operations.
 
 ## How do I install it for local use?
+
+Átomo: `atom-deskops-es-un-paquete-sobre-sldb-api-y-no-importa-internos-de-sldb`
 
 Install `deskops` from this repo checkout.
 
@@ -171,6 +186,8 @@ If you only need the runtime package instead of the dev extras, `pip install -e 
 
 ## Do I need `--root .` when I am already in the repo?
 
+Átomo: `atom-desk-test-root-precedence-is-explicit`
+
 Usually no.
 
 When you run `deskops` from the target repo root, the local desk is the implied default. Prefer the shorter local form in human-facing examples:
@@ -185,6 +202,8 @@ Use `--root` when you are intentionally overriding the local default, for exampl
 
 ## What should I run first in a repo?
 
+Átomo: `atom-la-estructura-inicial-de-un-desk-se-declara-en-el-paquete-de-deskops-y-la-aplica-sldb`
+
 Use `deskops init` from the target repo root.
 
 ```bash
@@ -194,6 +213,8 @@ deskops init .
 This command ensures `sldb` is available, creates a local `.sldb/` store if it does not already exist, and scaffolds `desk/` if needed.
 
 ## Is a store required?
+
+Átomo: `atom-en-deskops-el-store-de-sldb-se-versiona-entero-y-solo-la-caché-se-ignora`
 
 Not for every command.
 
@@ -206,13 +227,15 @@ If no store is available, commands that depend on registry lookup or tracked-doc
 
 ## What is the `desk/` directory for?
 
+Átomo: `atom-desk-workspaces-classify-as-absent-empty-legacy-or-current`
+
 `desk/` is the operational workspace for the repo.
 
 It holds active execution surfaces such as task docs, context pills, rituals, inbox notes, and deferred drawer work that should not become permanent documentation by default.
 
 Durable knowledge should eventually land in code, tests, docs, or git history rather than staying only in `desk/`.
 
-Each `desk/<folder>/` has one job (`deskops about` names them too; this list and `DESK_FOLDERS` in `deskops/about.py` are kept equal by a test):
+Each `desk/<folder>/` has one job (`deskops about` names them too; this list and `DESK_FOLDERS` in `deskops/core/about.py` are kept equal by a test):
 
 - `desk/tasks/` — active task documents and the Board that routes them
 - `desk/contexts/` — pills: reusable context documents
@@ -232,6 +255,8 @@ Each `desk/<folder>/` has one job (`deskops about` names them too; this list and
 
 ## How do I log an unclear point or suggestion?
 
+Átomo: `atom-deskops-message-es-el-unico-comando-de-mensajeria-del-desk`
+
 Use `deskops message send`.
 
 Examples:
@@ -247,6 +272,8 @@ Use `--kind unclear` for unresolved confusion, `--kind suggestion` for proposed 
 
 ## How do I target another repo's desk?
 
+Átomo: `atom-canonical-project-identity-resolves-through-a-shared-registry-resolver`
+
 There are three main targeting modes:
 
 - run inside the target repo so the default local `desk/` is used
@@ -257,6 +284,8 @@ If you use `--to`, the target repository must already be registered and discover
 
 ## How do I route sibling repo tasks without copying them?
 
+Átomo: `atom-la-ficha-de-repo-del-registro-declara-owns-paths-y-owns-topics-y-deskops-owner-responde-el-dueno`
+
 Register sibling repositories as local repository artifacts, then ask `list tasks` to include repo-routed boards:
 
 ```bash
@@ -266,9 +295,11 @@ deskops list tasks --include-repos
 
 `--include-repos` reads `desk/registry/repo-*.md`, resolves each registered repository path, opens that repo's `desk/tasks/Board.md`, and lists only the task files routed by that board. It does not copy sibling task files into the current repo and it does not require those task files to be tracked in SLDB.
 
-This keeps the boundary clear: `deskops` is the current implementation of the broader `opsys` workflow layer, while SLDB remains the modeled Markdown/store layer. Cross-repo mutation, advancement, and closeout are intentionally separate future workflow decisions.
+This keeps the boundary clear: `deskops` is the workflow-domain layer, while SLDB remains the modeled Markdown/store layer. Cross-repo mutation, advancement, and closeout are separate operations, not copies of sibling task files.
 
 ## What does `repo register` do?
+
+Átomo: `atom-repo-register-accepts-explicit-path-and-registry-errors-name-the-fix`
 
 It writes a repository registration document into the ecosystem desk registry and tracks it through `sldb` when the `RepositoryDoc` model is registered.
 
@@ -276,9 +307,11 @@ This command is for cross-repo discovery inside the workflow ecosystem, not for 
 
 ## What does `desk install` do right now?
 
+Átomo: `atom-desk-workspaces-classify-as-absent-empty-legacy-or-current`
+
 It scaffolds a minimal repo-local `desk/` surface in a target repository.
 
-The scaffold creates local `tasks/`, `contexts/`, `rituals/`, `inbox/`, `drawer/`, `atoms/`, and `roles/` directories plus `config.json` and starter files for the board, pills, rituals, the atom tag namespaces, and the drawer README.
+The scaffold creates local `tasks/`, `contexts/`, `rituals/`, `inbox/`, `drawer/`, `atoms/`, and `roles/` directories plus `config.json` and starter files for the board, pills, rituals, and the drawer README. Tag namespaces are declared in the store (`.sldb/store.yaml`), which `desk install` does not create; `deskops init` declares the package namespaces there.
 
 It does not create the `.sldb/` store or the lifecycle graph that `deskops advance` reads; run `deskops init` for that.
 
@@ -286,11 +319,15 @@ It does not auto-register the repository in an ecosystem registry. If you want c
 
 ## What does `deskops bootstrap` do?
 
+Átomo: `atom-deskops-es-un-plugin-sobre-sldb-no-una-reimplementacion`
+
 It is the machine-level first-use repair command.
 
 When `sldb` is missing, it installs or repairs it from the sibling `../sldb` checkout. It then initializes the global `~/.sldb` store if needed and registers the deskops model set there.
 
 ## What does `deskops init` do?
+
+Átomo: `atom-la-estructura-inicial-de-un-desk-se-declara-en-el-paquete-de-deskops-y-la-aplica-sldb`
 
 It is the repo-level first-use command.
 
@@ -298,15 +335,17 @@ It runs the bootstrap preflight, creates a local `.sldb/` store in the target re
 
 ## How do I organize atoms into folders by a tag namespace?
 
-Set `atom_folder_axis` in `desk/config.json` to one registered tag namespace, for example:
+Átomo: `atom-atom-folder-axis-is-one-configurable-tag-namespace`
+
+Set `atom_folder_axis` in `desk/config.json` to one registered tag namespace, for example `topic`:
 
 ```json
-{ "atom_folder_axis": "object" }
+{ "atom_folder_axis": "topic" }
 ```
 
 Behavior (see `desk/atoms/atom-atom-folder-axis-is-one-configurable-tag-namespace.md`):
 
-- `deskops add atom` with one `object:<value>` tag lands in `desk/atoms/<value>/`; dot-notation nests (`object:mepu.licitaciones` → `desk/atoms/mepu/licitaciones/`).
+- `deskops add atom` with one `topic:<value>` tag lands in `desk/atoms/<value>/`; dot-notation nests (`topic:mepu.licitaciones` → `desk/atoms/mepu/licitaciones/`).
 - Atoms without an axis tag, and desks without the config, stay flat (fully backwards compatible).
 - Multiple axis values on one atom are rejected with an explicit error.
 - `deskops list atoms --axis-value <value>` filters by the axis value; the axis value is shown in list output.
@@ -314,13 +353,19 @@ Behavior (see `desk/atoms/atom-atom-folder-axis-is-one-configurable-tag-namespac
 
 ## Where is the rule for X?
 
+Átomo: `atom-docs-configuration-md-explica-que-es-configuracion-en-deskops-y-como-se-declara-un-tipo-de-tarea`
+
 Configuration is documents. When a task of type T may start is `desk/lifecycle/rule-activation-<T>.md`; what it needs to close is `desk/lifecycle/rule-closeout-<T>.md`; what a transition does to the task is the `attributes` of the `desk/lifecycle/<node>-<verb>.md` relation. `sldb rules explain <rule> <Model>:<id> --store .sldb --pythonpath desk` says whether a rule holds on a task, and `deskops next <task> --root .` says why a task does not advance. The full map is in `docs/configuration.md`.
 
 ## How do I add a task type?
 
+Átomo: `atom-docs-configuration-md-explica-que-es-configuracion-en-deskops-y-como-se-declara-un-tipo-de-tarea`
+
 Write a `TaskDoc` subclass in `desk/models/<file>.py` that fixes `task_type`, write its `RuleDoc` as `desk/lifecycle/rule-activation-<type>.md`, and run `deskops desk update --apply --root .`. Then `deskops add task --task-type <type>` creates tasks of the new type and `deskops advance task` applies your rule. The tested recipe, with the view recipe, is in `docs/configuration.md`.
 
 ## How do I validate changes in this repo?
+
+Átomo: `atom-cli-mutation-testing-uses-sandbox-desk-roots`
 
 Run the test suite from the repo root.
 

@@ -10,8 +10,8 @@ Los marcados como administración quedan fuera del MCP (ver el motivo en `MCP_SU
 |---|---|---|---|
 
 | `deskops about` | Print a short overview of deskops and its first-use commands. | — | — administración: ayuda de primera-uso: texto fijo, no una operación sobre el desk |
-| `deskops config` | Write machine-local desk configuration in desk/config.local.json. | — | — grupo: requiere un subcomando |
-| `deskops config set` | Set one dotted key in desk/config.local.json, validated as a DeskConfig. | `--local` `--root` | — administración: configuración local de la máquina (desk/config.local.json) |
+| `deskops config` | Write desk configuration in desk/config.local.json (--local) or desk/config.json (--shared). | — | — grupo: requiere un subcomando |
+| `deskops config set` | Set one dotted key in desk/config.local.json (--local) or desk/config.json (--shared), validated as a DeskConfig. | `--local` `--shared` `--root` | — administración: configuración local de la máquina (desk/config.local.json) |
 | `deskops doctor` | Detect and repair common broken desk states safely. | `--root` `--repair` | `deskops_doctor` |
 | `deskops status` | Deprecated alias for deskops doctor. | `--root` | `deskops_doctor` |
 | `deskops faq` | Browse the first-use FAQ by question. | `--format` `--faq-path` | — administración: ayuda de primera-uso: consulta documentación, no el desk |

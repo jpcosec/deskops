@@ -157,9 +157,11 @@ def test_fastmcp_install_claude_code(server_py: Path, mcp_config: Path, tmp_path
     claude = shutil.which("claude")
     if claude is None:
         pytest.skip("no hay binario `claude` para instalar el servidor en Claude Code")
-    import sldb
+    import sldb.api
 
-    sldb_root = Path(sldb.__file__).resolve().parent.parent.parent
+    # sldb es un paquete namespace (Polylith): sin __file__ propio. Su api vive en
+    # <repo>/components/sldb/api/__init__.py, así que la raíz del repo está tres niveles arriba.
+    sldb_root = Path(sldb.api.__file__).resolve().parents[3]
     fake_home = tmp_path / "home"
     fake_home.mkdir(exist_ok=True)
     env = os.environ.copy()
