@@ -116,7 +116,7 @@ loose by design and a task is a fully authored, compiled bundle. Author the task
 old layout: `.sldb/runtime/`, `.sldb/journal`, or `.sldb/core/` still tracked by git. Since
 2026-12-07 `.sldb/core/` holds sldb's derived SQLite index: it is ignored by git and
 `sldb stores build` regenerates it; only `.sldb/store.yaml` is versioned. Per repo: catch up
-with the integration branch; run `sldb stores migrate-layout --store <repo>/.sldb`;
+with the integration branch; run `sldb stores build --store <repo>/.sldb` to rebuild the old store;
 `git rm -r --cached .sldb/core` if it is still tracked; `git add .gitignore .sldb/store.yaml`
 (never `git add -A`); `deskops doctor --root .`; commit with `[skip ci]` and push; tell the
 other sessions of the repo.

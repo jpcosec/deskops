@@ -22,7 +22,7 @@ def old_layout_signals(repo_root: Path) -> list[str]:
 
 
 def remedy(repo_root: Path) -> str:
-    return f"sldb stores migrate-layout --store {repo_root / '.sldb'}"
+    return f"sldb stores build --store {repo_root / '.sldb'}"
 
 
 def old_layout_message(repo_root: Path) -> str | None:

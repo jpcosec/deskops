@@ -54,7 +54,7 @@ def test_each_old_layout_signal_is_an_error_with_the_remedy(tmp_path: Path, caps
     signal(root)
     code, out = _doctor(root, capsys)
     assert code == 1
-    assert f"sldb stores migrate-layout --store {root / '.sldb'}" in out
+    assert f"sldb stores build --store {root / '.sldb'}" in out
     assert "Desk is healthy" not in out
 
 
@@ -71,7 +71,7 @@ def test_runtime_output_is_not_an_old_layout(tmp_path: Path, capsys, signal) -> 
     (root / ".sldb" / "runtime" / "graphs").mkdir(parents=True, exist_ok=True)
     (root / ".sldb" / "runtime" / "graphs" / "desk.kg.json").write_text("{}\n", encoding="utf-8")
     code, out = _doctor(root, capsys)
-    assert "migrate-layout" not in out
+    assert "sldb stores build" not in out
     assert "old .sldb layout" not in out
 
 
@@ -81,14 +81,14 @@ def test_ignoring_the_derived_index_is_not_an_old_layout(tmp_path: Path, capsys)
     _init_repo(root, capsys)
     _signal_ignore_core(root)
     _, out = _doctor(root, capsys)
-    assert "migrate-layout" not in out
+    assert "sldb stores build" not in out
 
 
 def test_a_migrated_repo_has_no_layout_issue(tmp_path: Path, capsys) -> None:
     root = tmp_path / "project"
     _init_repo(root, capsys)
     _, out = _doctor(root, capsys)
-    assert "migrate-layout" not in out
+    assert "sldb stores build" not in out
 
 
 def test_init_refuses_an_old_layout_and_names_the_remedy(tmp_path: Path, capsys) -> None:
@@ -97,7 +97,7 @@ def test_init_refuses_an_old_layout_and_names_the_remedy(tmp_path: Path, capsys)
     _signal_journal(root)
     capsys.readouterr()
     assert main(["init", str(root)]) != 0
-    assert f"sldb stores migrate-layout --store {root / '.sldb'}" in capsys.readouterr().out
+    assert f"sldb stores build --store {root / '.sldb'}" in capsys.readouterr().out
 
 
 def test_init_in_a_repo_without_a_store_succeeds_even_with_an_old_gitignore_line(tmp_path: Path, capsys) -> None:
@@ -114,7 +114,7 @@ def test_init_accepts_a_runtime_output_directory(tmp_path: Path, capsys) -> None
     _signal_runtime(root)
     capsys.readouterr()
     assert main(["init", str(root)]) == 0
-    assert "migrate-layout" not in capsys.readouterr().out
+    assert "sldb stores build" not in capsys.readouterr().out
 
 
 def test_init_message_format(tmp_path: Path, capsys) -> None:
@@ -124,4 +124,4 @@ def test_init_message_format(tmp_path: Path, capsys) -> None:
     capsys.readouterr()
     assert main(["init", str(root)]) != 0
     out = capsys.readouterr().out
-    assert f"old .sldb layout (.sldb/journal exists): run sldb stores migrate-layout --store {root / '.sldb'}" in out
+    assert f"old .sldb layout (.sldb/journal exists): run sldb stores build --store {root / '.sldb'}" in out
