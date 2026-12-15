@@ -11,7 +11,6 @@ read the project graph live, so a missing or stale derived snapshot is rebuilt, 
 from __future__ import annotations
 
 import json
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -110,17 +109,10 @@ def _validated_snapshot(snapshot: dict[str, Any]) -> Any:
 def _save_derived_snapshot(root: Path, snapshot: dict[str, Any]) -> None:
     """Store the snapshot (and its NetworkX projection) as derived payloads sealed with the
     store index generation, so ``load_derived`` yields them only while that generation is current."""
-    from sldb.api import save_derived, save_graph_snapshot
+    from sldb.api import graph_snapshot_networkx, save_derived
 
     save_derived(root, SNAPSHOT_DERIVED_NAME, snapshot)
-    # The NetworkX node-link projection is sldb's format conversion; sldb.api exposes it only
-    # as a file write, so convert through a throwaway temp file outside the desk and keep the
-    # payload itself as a derived entry, not as a loose file in the desk.
-    with tempfile.TemporaryDirectory(prefix="deskops-graph-nx-") as tmp:
-        nx_path = Path(tmp) / "deskops.nx.json"
-        save_graph_snapshot(_validated_snapshot(snapshot), nx_path)
-        networkx_payload = json.loads(nx_path.read_text(encoding="utf-8"))
-    save_derived(root, NETWORKX_DERIVED_NAME, networkx_payload)
+    save_derived(root, NETWORKX_DERIVED_NAME, graph_snapshot_networkx(_validated_snapshot(snapshot)))
 
 
 def load_saved_graph_snapshot(root: Path) -> dict[str, Any]:
