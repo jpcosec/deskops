@@ -56,7 +56,9 @@ class McpCLI:
             print(shlex.join(argv))
             return 0
         try:
-            completed = subprocess.run(argv, check=False)  # noqa: S603 - argv construido acá, sin shell
+            # cwd=root: con --scope project, claude escribe .mcp.json en el directorio actual, y debe
+            # quedar en el repo del desk, no donde se corrió el comando.
+            completed = subprocess.run(argv, check=False, cwd=root)  # noqa: S603 - argv construido acá, sin shell
         except FileNotFoundError:
             print("Error: no se encontró `claude` en PATH; instalá Claude Code o usá --dry-run para ver el comando.")
             return 1

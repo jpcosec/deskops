@@ -102,7 +102,8 @@ def test_mcp_install_runs_claude_from_path(capsys, tmp_path: Path, monkeypatch) 
     bin_dir.mkdir()
     calls = tmp_path / "claude-calls.json"
     fake = bin_dir / "claude"
-    fake.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" > {calls}\nexit 0\n")
+    cwd_file = tmp_path / "claude-cwd.txt"
+    fake.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" > {calls}\npwd > {cwd_file}\nexit 0\n")
     fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}")
 
@@ -120,3 +121,5 @@ def test_mcp_install_runs_claude_from_path(capsys, tmp_path: Path, monkeypatch) 
     assert "-m" in argv and "sldb" in argv and "mcp" in argv
     assert str(tmp_path / ".sldb") in argv
     assert "deskops.surfaces.mcp_extension:register" in argv
+    # claude corre en el repo del desk: con --scope project su .mcp.json queda ahí.
+    assert cwd_file.read_text().strip() == str(tmp_path.resolve())

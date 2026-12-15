@@ -25,6 +25,13 @@ deskops mcp install [--client claude-code] [--scope project|user] [--root <repo>
 Registra por stdio el comando de arriba con `claude mcp add` (no `fastmcp install`, que
 no pone stdio). Con `--dry-run` imprime el comando sin ejecutarlo.
 
+`claude` se ejecuta en el repo de `--root`: con `--scope project` el registro queda en el
+`.mcp.json` de ese repo y no toca la configuración del usuario; con `--scope user` va a
+`~/.claude.json`. Un servidor de `.mcp.json` aparece en `claude mcp list` como *Pending
+approval* hasta que se lo aprueba la primera vez que se abre `claude` en ese repo.
+Comprobado el 2026-12-15 en un desk desechable: `claude mcp list` lo muestra, y el mismo
+comando, hablado por stdio, entrega las 83 herramientas (`deskops_list_tasks` responde).
+
 ## Herramientas de uso diario (81)
 
 Generada desde `MCP_SURFACE` (regenerar con el script de la cabecera de ese módulo).
