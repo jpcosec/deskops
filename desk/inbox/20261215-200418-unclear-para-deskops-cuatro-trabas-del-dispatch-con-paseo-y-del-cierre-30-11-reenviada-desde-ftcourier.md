@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-15T23:04:18Z'
+  at: '2026-12-15T23:17:08Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # unclear | suggestion | alert
 kind: unclear
 # e.g., other_repo
@@ -13,11 +13,20 @@ target_project: deskops
 # ISO 8601 timestamp
 created_at: '2026-12-15T20:04:18'
 # open | closed
-status: open
+status: closed
 # project identity that acknowledged the note
+acknowledged_by: deskops
 # ISO 8601 timestamp, set when acknowledged
+acknowledged_at: '2026-12-15T20:17:08'
 # why the note was acknowledged; empty when no reason was given
-ack_reason: ''
+ack_reason: '(1) reap con submódulos: arreglado en ff2698276 (reintenta con --force
+  si el worktree está limpio). (2) runs/subagents ignorado: resuelto desde 4cd7e1d61,
+  test nuevo en ff2698276. (3) conflictos en .sldb/core/store_index.yaml: desde 32eb6950a
+  .sldb/core es derivado e ignorado; migrar con MIGRATE.md / sldb stores build y git
+  rm --cached .sldb/core. (4) trabajo hecho fuera de git: crear la tarea como task.external
+  (evidencia URL) en vez de task.docs. paseo 0.18 ''bypassPermissions'': deskops no
+  fija el modo, es config de cada repo (kimun sigue con ''bypass''). integrate exige
+  tarea cerrada: para abrir el PR de una tarea en QA, gh a mano sigue siendo el camino.'
 # conversation thread/message the note came from, e.g. #hilo/1234
 ---
 
