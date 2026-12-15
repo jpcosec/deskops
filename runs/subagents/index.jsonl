@@ -376,3 +376,4 @@
 {"task_id": "task-deskops-va-solo-por-sldb-api-sin-imports-internos-de-sldb-sin-yaml-propio-y-sin-sldb-cache", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-calidad-de-deskops-ninguna-funcion-sobre-ccn-15-suite-en-verde-y-en-la-mitad-del-tiempo", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-el-cli-de-deskops-sale-de-fastmcp-generate-cli-y-el-cli-escrito-a-mano-queda-solo-para-bootstrap-e-i", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-e4-rediseno-del-testing-suite-nueva-por-capa-guardas-de-arquitectura-escenarios-del-workflow-y-tests", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
