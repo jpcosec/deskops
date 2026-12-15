@@ -289,12 +289,19 @@ _ALTERNATIVE_CLOSE_EDGES = ("superseded", "resolved-by", "legacy-resolved")
 
 
 def _strip_alternative_close_edges(root: Path) -> None:
-    """Leave the desk as seeded before the alternative-close edges: graph without them."""
-    from sldb.api import untrack_document
+    """Leave the desk as seeded before the alternative-close edges: graph without them.
+
+    The linked package store declares those edges too, and a desk reads its lifecycle from
+    the link as well, so the link goes first: otherwise the test passed only where the
+    package store happened not to be linked (a checkout with no built ``.sldb``).
+    """
+    from sldb.api import store_links, unlink_store, untrack_document
 
     from deskops.core import lifecycle
     from deskops.core.paths import package_pythonpath
 
+    for link in store_links(root / ".sldb"):
+        unlink_store(root / ".sldb", link["name"])
     for ritual in ("execution", "testing", "closeout"):
         for edge in _ALTERNATIVE_CLOSE_EDGES:
             stem = f"{ritual}-{edge}"
