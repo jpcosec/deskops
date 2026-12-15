@@ -244,10 +244,22 @@ def _remove_worktree(root: Path, name: str) -> subprocess.CompletedProcess[str] 
     path = _worktree_path(root, name)
     if path.exists():
         removed = _git(root, "worktree", "remove", str(path))
+        if removed.returncode != 0 and _only_submodules_block(path, removed):
+            # git refuses any worktree with submodules ("cannot be moved or removed"); the
+            # worktree is clean, so --force removes only what is already committed.
+            removed = _git(root, "worktree", "remove", "--force", str(path))
         if removed.returncode != 0:
             return removed
     deleted = _git(root, "branch", "-D", _agent_branch(name))
     return deleted if deleted.returncode != 0 else None
+
+
+def _only_submodules_block(path: Path, removed: subprocess.CompletedProcess[str]) -> bool:
+    """git refused the removal only because the worktree has submodules, and nothing is uncommitted."""
+    if "submodule" not in _git_error(removed):
+        return False
+    status = _git(path, "status", "--porcelain", "--ignore-submodules=none")
+    return status.returncode == 0 and not status.stdout.strip()
 
 
 def task_worktree_path(root: Path, task_id: str) -> Path:

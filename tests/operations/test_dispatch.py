@@ -928,6 +928,23 @@ def test_reap_integrates_when_sldb_is_gitignored(env: Env) -> None:
     assert not worktree.exists()
 
 
+def test_reap_integrates_when_runs_subagents_is_gitignored(env: Env) -> None:
+    # ftcourier 2026-11-30 (Chatbot_Infra): runs/subagents in .gitignore, so the RunDoc's run.md
+    # cannot be committed; the reap skips it and still brings the executor's commits.
+    (env.root / ".gitignore").write_text("runs/subagents/\n")
+    _git(env.root, "add", ".gitignore", ".sldb", "desk")
+    _git(env.root, "commit", "-q", "-m", "desk sin runs/subagents")
+    name = _start_executor(env)
+    worktree = env.root / ".worktrees" / name
+    sha = _commit_in(worktree, "mine.txt", "m")
+    _finished(env, name)
+    result = env.cli("dispatch", "reap", "--task", TASK)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _git(env.root, "rev-parse", "main") == sha
+    assert _git(env.root, "ls-files", "runs/subagents") == ""  # not force-versioned
+    assert not worktree.exists()
+
+
 def test_reap_names_the_files_when_local_changes_block_the_pick(env: Env) -> None:
     _git(env.root, "add", ".sldb", "desk")
     _git(env.root, "commit", "-q", "-m", "desk")
