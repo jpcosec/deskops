@@ -1,6 +1,9 @@
 ## Unreleased
 
 - `docs`: README, quickstart, faq, workflow-policy-reference y operator-manual reescritos como materializaciones de átomos (cada sección cita su átomo), página nueva `docs/capas.md` (núcleo, operación y mantenimiento, uso) y guarda `tests/arquitectura/test_docs_cite_atoms.py`.
+- `fix(message)`: `message send` a un checkout git con origin lo verifica antes de escribir —limpio de cambios versionados, en una rama, al día con su origin (tras `fetch`) y con identidad git—: si está sucio o atrás no escribe nada y el error nombra el checkout; si está al día, la nota y su track quedan commiteados en el destino (el recibo trae `commit`). Un destino sin repo git, o sin origin, conserva el comportamiento anterior. Tests: `tests/ops/test_message_send_git.py`.
+
+- `feat(mcp)`: el MCP cubre el uso diario del CLI (81 herramientas sobre `DeskopsOperations`, clasificación versionada en `deskops/surfaces/mcp_surface.py` con contrato CLI↔MCP en `tests/surfaces/test_mcp_cli_contract.py`) y `deskops mcp install [--client claude-code] [--scope project|user] [--dry-run]` registra el servidor por stdio; tabla en `docs/mcp.md`.
 
 - `feat(mcp)`: el MCP cubre el uso diario del CLI (81 herramientas sobre `DeskopsOperations`, clasificación versionada en `deskops/surfaces/mcp_surface.py` con contrato CLI↔MCP en `tests/surfaces/test_mcp_cli_contract.py`) y `deskops mcp install [--client claude-code] [--scope project|user] [--dry-run]` registra el servidor por stdio; tabla en `docs/mcp.md`.
 - `feat(skill)`: `deskops skill build` regenera `.claude/skills/deskops-workflow/references/deskops-cli.md` desde el parser del CLI + `MCP_SURFACE` (clasificado como administración); `tests/surfaces/test_skill_commands.py` impide que la skill nombre comandos/flags inexistentes o que la referencia commiteada diverja del generador.

@@ -35,6 +35,7 @@ from deskops.operations import (
     load_ecosystem_registry,
     resolve_registered_repo_by_root,
 )
+from deskops.surfaces.cli.commands.message_git import commitear_nota, verificar_checkout
 from deskops.surfaces.cli.render import render, render_error
 
 
@@ -93,6 +94,9 @@ class MessageCLI:
     def _deliver_note(self, args: Any) -> int:
         self._resolve_unowned(args)
         target_project, desk_root = self._resolve_target(args)
+        # Un destino git solo recibe la nota si está limpio y al día con su
+        # origin, y la nota queda commiteada allí; si no, no se escribe nada.
+        git_checkout = verificar_checkout(desk_root.parent)
         inbox_dir = desk_root / "inbox"
         inbox_dir.mkdir(parents=True, exist_ok=True)
 
@@ -157,6 +161,10 @@ class MessageCLI:
             "verified": tracked_name is not None,
         }
         self._wake_after_delivery(desk_root, path.stem)
+        if git_checkout is not None:
+            store_yaml = context[0] / "store.yaml" if context is not None else None
+            paths = [path] + ([store_yaml] if store_yaml is not None and store_yaml.is_file() else [])
+            result["commit"] = commitear_nota(git_checkout, paths, path.stem, target_project)
         return self._print_delivery_result(result, args.format)
 
     @staticmethod
@@ -465,6 +473,8 @@ class MessageCLI:
                 lines.append(f"Tracked '{data['tracked_name']}'")
             else:
                 lines.append("Not tracked in the target store (see the warning above).")
+            if data.get("commit"):
+                lines.append(f"Committed '{data['commit']}' in the target checkout.")
             return "\n".join(lines)
 
         return render(payload, fmt, text)
