@@ -8,9 +8,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from sldb.api import get_store_context, registered_model, transaction
+from sldb.api import extract_payload, get_store_context, registered_model, render_model_with_roundtrip, transaction
 from sldb.core.exceptions import SLDBStoreError
-from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
 from sldb.store.layout import project_root
 
 from deskops.core.models import RepositoryDoc
@@ -117,12 +116,12 @@ class RepoCLI:
             print(f"Error: Repository repo-{repo_id} is already registered in the store.")
             return 1
 
-        rendered = render_model_markdown(model_type, payload)
-        valid, details = validate_model_input_roundtrip(model_type, rendered)
-        if not valid:
+        report = render_model_with_roundtrip(model_type, payload, store_path=store_path)
+        rendered = report["markdown"]
+        if not report["ok"]:
             print("Error: Repository registration failed validation.")
-            for issue in details:
-                print(f"  - {issue}")
+            for field, change in report["differences"].items():
+                print(f"  - {field}: expected {change['expected']!r}, got {change['actual']!r}")
             return 1
 
         # All prerequisites verified: the file and its tracking in one transaction.
@@ -243,7 +242,7 @@ class OwnerCLI:
         target = args.target
         owners: dict[str, dict[str, Any]] = {}
         for entry in entries.values():
-            payload = extract_model_data(RepositoryDoc, entry.source_path.read_text(encoding="utf-8"))
+            payload = extract_payload(RepositoryDoc, entry.source_path.read_text(encoding="utf-8"))
             owners[entry.id] = payload
 
         matches: list[str] = []

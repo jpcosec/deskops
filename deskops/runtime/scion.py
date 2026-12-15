@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from sldb.runtime.validation import extract_model_data
+from sldb.api import extract_payload
 from sldb.store.graph.language.contract_hash import contract_hash
 from sldb.store.hashing import hash_fields_with_map
 
@@ -303,7 +303,7 @@ def scion_child_identity(task_path: str | Path, role: str, attempt: int = 1) -> 
     path = Path(task_path)
     try:
         markdown = path.read_text(encoding="utf-8")
-        task_id = str(extract_model_data(TaskDoc, markdown)["id"])
+        task_id = str(extract_payload(TaskDoc, markdown)["id"])
     except Exception as exc:  # noqa: BLE001 - one diagnostic for an unreadable task
         raise ValueError(f"cannot read task {path}: {exc}") from exc
     contract_sha256 = task_contract_sha256(markdown)

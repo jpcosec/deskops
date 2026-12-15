@@ -15,9 +15,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from sldb.api import catalog_store, get_store_context, store_links
+from sldb.api import catalog_store, extract_payload, get_store_context, store_links
 from sldb.core.exceptions import SLDBStoreError
-from sldb.runtime.validation import extract_model_data
 from sldb.store.layout import project_root, store_exists
 
 from deskops.core.config import DeskConfig
@@ -86,7 +85,7 @@ def load_repository_registry(registry_desk_root: Path, ecosystem_root: Path) -> 
 
     entries: list[RegisteredRepository] = []
     for path in sorted(registry_dir.glob("repo-*.md")):
-        payload = extract_model_data(RepositoryDoc, path.read_text(encoding="utf-8"))
+        payload = extract_payload(RepositoryDoc, path.read_text(encoding="utf-8"))
         repo_id = str(payload.get("id") or path.stem.removeprefix("repo-"))
         repo_path = payload.get("path")
         resolved_root = resolve_registered_root(ecosystem_root, repo_path)

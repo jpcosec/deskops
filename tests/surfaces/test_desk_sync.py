@@ -260,56 +260,19 @@ def _make_faq_model_legacy(root: Path) -> None:
     save_documents_index(root / legacy_model_index.documents_index, documents_index)
 
 
-def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys) -> None:
-    from sldb.api import describe_model
-
+def test_desk_update_reports_the_legacy_faq_model_without_migrating_it(tmp_path: Path, capsys) -> None:
+    """The legacy FAQ migration is gone (sldb does not expose the old-layout loaders):
+    `desk update` only reports it and names the rebuild command."""
     from deskops.surfaces.cli.main import main
 
     assert main(["init", str(tmp_path)]) == 0
-    assert (
-        main(
-            [
-                "add",
-                "faq-doc",
-                "--root",
-                str(tmp_path),
-                "--title",
-                "Legacy FAQ",
-                "--body",
-                "Question?\n\nAnswer.",
-            ]
-        )
-        == 0
-    )
-    faq_path = tmp_path / "desk" / "faq" / "faq-legacy-faq.md"
-    original = faq_path.read_bytes()
-    capsys.readouterr()
-
-    assert main(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
     capsys.readouterr()
     _make_faq_model_legacy(tmp_path)
 
     assert main(["desk", "update", "--root", str(tmp_path)]) == 1
-    assert "Legacy FAQ model" in capsys.readouterr().out
-
-    assert main(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
-    capsys.readouterr()
-
-    from sldb.store.io import load_store_index
-
-    names = {model.name for model in load_store_index(tmp_path / ".sldb").models}
-    assert "DeskFAQDoc" in names
-    assert "FAQDoc" not in names
-
-    documents = describe_model(
-        tmp_path / ".sldb",
-        "DeskFAQDoc",
-        pythonpath=str(Path(__file__).resolve().parents[2]),
-    ).documents
-    assert [document.name for document in documents] == ["faq-legacy-faq"]
-    assert faq_path.read_bytes() == original
-
-    assert main(["desk", "update", "--root", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "Legacy FAQ model" in out
+    assert "sldb stores build --store .sldb" in out
 
 
 def test_desk_update_does_not_call_directly_registered_models_copies(tmp_path: Path, capsys) -> None:

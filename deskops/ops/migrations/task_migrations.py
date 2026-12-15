@@ -166,13 +166,13 @@ def _task_files(root: Path) -> list[Path]:
 def _model_errors(text: str) -> list[str]:
     """Why ``TaskDoc`` rejects the document; ``[]`` when it reads it."""
     from pydantic import ValidationError
-    from sldb.runtime.validation import extract_model_data
+    from sldb.api import extract_payload
 
     from deskops.core.models import TaskDoc
     from deskops.core.models.validation import validation_messages
 
     try:
-        extract_model_data(TaskDoc, text)
+        extract_payload(TaskDoc, text)
     except ValidationError as exc:
         return validation_messages(exc)
     except Exception as exc:  # noqa: BLE001 - any reason the model cannot read it is the finding

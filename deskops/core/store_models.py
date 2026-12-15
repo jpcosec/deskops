@@ -13,10 +13,9 @@ from typing import Any
 
 def registered_model_entries(store_path: Path) -> dict[str, Any]:
     """The models registered in the store at ``store_path``, keyed by model name."""
-    from sldb.store.io import load_store_index
+    from sldb.api import registered_models
 
     try:
-        idx = load_store_index(store_path)
-        return {m.name: m for m in idx.models}
+        return {m.name: m for m in registered_models(store_path)}
     except Exception as exc:
         raise RuntimeError(str(exc)) from exc

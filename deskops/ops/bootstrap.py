@@ -175,19 +175,17 @@ class SLDBBootstrap:
             raise RuntimeError(str(exc)) from exc
 
     def _registered_model_entries(self, store_path: Path) -> dict[str, Any]:
-        from sldb.store.io import load_store_index
+        from sldb.api import registered_models
 
         try:
-            idx = load_store_index(store_path)
-            return {m.name: m for m in idx.models}
+            return {m.name: m for m in registered_models(store_path)}
         except Exception as exc:
             raise RuntimeError(str(exc)) from exc
 
     def _registered_model_names(self, store_path: Path) -> set[str]:
-        from sldb.store.io import load_store_index
+        from sldb.api import registered_models
 
         try:
-            idx = load_store_index(store_path)
-            return {m.name for m in idx.models}
+            return {m.name for m in registered_models(store_path)}
         except Exception as exc:
             raise RuntimeError(str(exc)) from exc

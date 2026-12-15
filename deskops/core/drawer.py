@@ -13,7 +13,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from sldb.runtime.validation import extract_model_data, render_model_markdown
+from sldb.api import extract_payload
+from sldb.runtime.validation import render_model_markdown
 
 from deskops.core import doc_access
 from deskops.core.models import TaskDoc
@@ -328,7 +329,7 @@ class DrawerService:
         owners: list[str] = []
         for path in sorted(tasks_dir.glob("task-*.md")):
             try:
-                payload = extract_model_data(TaskDoc, path.read_text(encoding="utf-8"))
+                payload = extract_payload(TaskDoc, path.read_text(encoding="utf-8"))
             except Exception:  # noqa: BLE001 - one unreadable task must not block the check
                 continue
             if payload.get("from_drawer") == relative:

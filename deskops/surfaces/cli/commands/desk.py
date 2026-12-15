@@ -15,9 +15,6 @@ from sldb.api import (
 from deskops.core.errors import DeskopsEnvironmentError
 from deskops.core.paths import package_pythonpath
 from deskops.operations import (
-    FAQ_MODEL,
-    LEGACY_FAQ_MODEL,
-    LEGACY_FAQ_MODEL_REF,
     LEGACY_TAG_REGISTRY,
     MODEL_REFS,
     SLDBBootstrap,
@@ -28,12 +25,10 @@ from deskops.operations import (
     ensure_target_directory,
     inspect_desk,
     invalid_document_findings,
-    legacy_faq_model_pending,
     legacy_frontmatter_keys,
     legacy_tag_registry_pending,
     legacy_task_states,
     migrate_desk,
-    migrate_legacy_faq_model,
     migrate_legacy_frontmatter_keys,
     migrate_legacy_task_states,
     missing_tracked_document_names,
@@ -234,17 +229,13 @@ class DeskCLI:
             except Exception:
                 pass
 
-        legacy_faq_pending = legacy_faq_model_pending(registered_entries)
-        if legacy_faq_pending and apply:
-            print(f"Migrating the deskops FAQ model from {LEGACY_FAQ_MODEL} to {FAQ_MODEL}...")
-            try:
-                for change in migrate_legacy_faq_model(root):
-                    print(f"- {change}")
-                registered_entries = bootstrap._registered_model_entries(store_dir)
-            except Exception as exc:
-                print(f"Error: {exc}")
-                return 1
-            legacy_faq_pending = False
+        # The old deskops FAQ model name (`FAQDoc` from `deskops.models`) is no longer
+        # migrated here: sldb does not expose the loaders that migration needed, so an
+        # old store is rebuilt with `sldb stores build` (see MIGRATE.md).
+        _legacy_faq_entry = registered_entries.get("FAQDoc")
+        legacy_faq_pending = _legacy_faq_entry is not None and getattr(_legacy_faq_entry, "model_ref", None) == (
+            "deskops.models:FAQDoc"
+        )
 
         # A tracked document whose file is gone (e.g. inbox notes removed in git) must stop
         # being tracked before any contract re-extraction below: reindexing its model reads
@@ -351,7 +342,10 @@ class DeskCLI:
         if missing_store:
             print("- Missing store: .sldb")
         if legacy_faq_pending:
-            print(f"- Legacy FAQ model: {LEGACY_FAQ_MODEL} ({LEGACY_FAQ_MODEL_REF}) should be {FAQ_MODEL}.")
+            print(
+                "- Legacy FAQ model: FAQDoc (deskops.models:FAQDoc) should be DeskFAQDoc. "
+                "Run `sldb stores build --store .sldb` to rebuild the store."
+            )
         if moved_contracts:
             print(f"- Moved model contracts: {', '.join(moved_contracts)}")
         if lifecycle_rewrites:

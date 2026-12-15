@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Any
 from sldb.api import (
     ConflictError,
     Transaction,
+    extract_payload,
     indexed_entries,
     indexed_model_bases,
     indexed_payload,
@@ -45,7 +46,7 @@ from sldb.api import (
 from sldb.api.documents.frontmatter_keys import undeclared_frontmatter_keys
 from sldb.api.documents.structural_noise import find_structural_noise
 from sldb.core.ast import AST_Handler
-from sldb.runtime.validation import extract_model_data, render_model_markdown
+from sldb.runtime.validation import render_model_markdown
 from sldb.store.io import index_db
 from sldb.store.layout import store_exists
 
@@ -560,7 +561,7 @@ def read_doc(path: Path, model: type[Any]) -> dict[str, Any]:
     hit = _DOC_PAYLOADS.get(key)
     if hit is not None and hit[0] == raw_text:
         return copy.deepcopy(hit[1])
-    payload = extract_model_data(model, raw_text)
+    payload = extract_payload(model, raw_text)
     if "id" not in payload:
         payload["id"] = path.stem
     _DOC_PAYLOADS[key] = (raw_text, copy.deepcopy(payload))
@@ -588,7 +589,7 @@ def write_doc(root: Path, path: Path, model: type[Any], payload: dict[str, Any])
         # extraction; refuse when the rewrite would erase one. A heading counts only
         # if re-rendering the file's own payload loses it, so replacing a field that
         # carries a heading (atoms merge) is not refused.
-        kept = set((render_model_markdown(model, extract_model_data(model, existing)) + "\n").splitlines())
+        kept = set((render_model_markdown(model, extract_payload(model, existing)) + "\n").splitlines())
         erased = [line for line in find_structural_noise(model, existing, path.name).undeclared if line not in kept]
         erased += [f"frontmatter key '{key}'" for key in undeclared_frontmatter_keys(model, existing)]
         if erased:

@@ -21,7 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from sldb.runtime.validation import extract_model_data, render_model_markdown
+from sldb.api import extract_payload
+from sldb.runtime.validation import render_model_markdown
 
 from deskops.core import doc_access
 from deskops.core.atom_tags import declared_namespaces, refuse_unanchored_domains, tag_findings, tag_store
@@ -44,7 +45,7 @@ def read_crossroads(atoms_dir: Path) -> dict[str, dict[str, Any]]:
     found: dict[str, dict[str, Any]] = {}
     for file in sorted(atoms_dir.rglob(f"{CROSSROAD_PREFIX}*.md")):
         try:
-            payload = extract_model_data(CrossroadDoc, file.read_text(encoding="utf-8"))
+            payload = extract_payload(CrossroadDoc, file.read_text(encoding="utf-8"))
             CrossroadDoc(**payload)
         except Exception:
             continue
@@ -290,13 +291,12 @@ class DomainTree:
         return matches[0]
 
     def _resolve_model(self, name: str) -> type[Any]:
-        from sldb.api import resolve_model_ref
-        from sldb.store.io import load_store_index
+        from sldb.api import registered_models, resolve_model_ref
         from sldb.store.layout import store_exists
 
         store = self.root / ".sldb"
         if store_exists(store):
-            entry = next((model for model in load_store_index(store).models if model.name == name), None)
+            entry = next((model for model in registered_models(store) if model.name == name), None)
             if entry is None:
                 raise ValueError(f"Model '{name}' is not registered in {store}; register it before typing into it.")
             return resolve_model_ref(entry.model_ref, str(self.root))

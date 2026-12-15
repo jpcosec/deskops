@@ -40,14 +40,13 @@ def view_seeds() -> list[Any]:
     The payload is the one sldb's own extraction reads from the file (title from its heading,
     description from its body), so the seeded copy renders back to the packaged file.
     """
-    from sldb.api import Seed
+    from sldb.api import Seed, extract_payload
     from sldb.models.notation.view_doc import ViewDoc
-    from sldb.runtime.validation import extract_model_data
 
     seeds = []
     for path in sorted(data_path("data", "views").glob("*.md")):
         text = path.read_text(encoding="utf-8")
-        payload = ViewDoc.model_validate(extract_model_data(ViewDoc, text)).model_dump(mode="json")
+        payload = ViewDoc.model_validate(extract_payload(ViewDoc, text)).model_dump(mode="json")
         seeds.append(
             Seed(
                 path=f"{VIEWS_SEED_DIR}/{path.name}",

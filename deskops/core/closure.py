@@ -632,10 +632,11 @@ class ClosureService:
         # The drawer copy is a new document, so its deferred state never rewrites the
         # lifecycle of the tracked task (which the state machine would refuse): extract
         # the fields, reset the lifecycle fields, and let the model check the result.
-        from sldb.runtime.validation import extract_model_data, render_model_markdown
+        from sldb.api import extract_payload
+        from sldb.runtime.validation import render_model_markdown
 
         try:
-            payload = extract_model_data(TaskDoc, task_path.read_text(encoding="utf-8"))
+            payload = extract_payload(TaskDoc, task_path.read_text(encoding="utf-8"))
         except Exception as exc:  # noqa: BLE001 - an unreadable task cannot become a drawer task
             return ClosureOutcome(
                 1, [f"Task {task_id} cannot be deferred: its document does not extract as a task ({exc})."]

@@ -40,6 +40,17 @@ grep -rn "deskops\.models:\|path: deskops/models/" .sldb/store.yaml
 
 Si el grep no devuelve nada, no hay nada que migrar.
 
+## Modelo FAQ viejo (`FAQDoc`)
+
+`desk update` ya no migra el modelo FAQ viejo (`FAQDoc` registrado como
+`deskops.models:FAQDoc`; el nombre actual es `DeskFAQDoc`): sldb decidió no
+exponer los loaders del layout viejo que esa migración usaba. Si `desk update`
+detecta ese modelo, imprime el aviso y hay que reconstruir el store:
+
+```bash
+sldb stores build --store .sldb
+```
+
 ## Por qué `deskops.models` sigue existiendo (por ahora)
 
 El shim `deskops/models/__init__.py` se mantiene **solo** porque los

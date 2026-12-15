@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from sldb.runtime.validation import extract_model_data
+from sldb.api import extract_payload
 
 from deskops.core.models import RoleDoc
 
@@ -26,7 +26,7 @@ def iter_role_doc_paths(root: Path) -> list[Path]:
 
 
 def load_role_doc(path: Path) -> dict[str, Any]:
-    return extract_model_data(RoleDoc, path.read_text(encoding="utf-8"))
+    return extract_payload(RoleDoc, path.read_text(encoding="utf-8"))
 
 
 def output_path_for_role(root: Path, role_doc: dict[str, Any], out_dir: Path | None = None) -> Path:

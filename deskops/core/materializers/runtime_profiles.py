@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from sldb.runtime.validation import extract_model_data
+from sldb.api import extract_payload
 
 from deskops.core.models import RuntimeProfileDoc
 
@@ -62,7 +62,7 @@ def iter_runtime_profile_paths(root: Path) -> list[Path]:
 
 
 def load_runtime_profile(path: Path) -> dict[str, Any]:
-    return extract_model_data(RuntimeProfileDoc, path.read_text(encoding="utf-8"))
+    return extract_payload(RuntimeProfileDoc, path.read_text(encoding="utf-8"))
 
 
 def load_runtime_profiles(root: Path) -> dict[str, dict[str, Any]]:

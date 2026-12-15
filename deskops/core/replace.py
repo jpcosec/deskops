@@ -129,12 +129,12 @@ def _modeled_subject(relative: str, text: str) -> str | None:
 
 
 def _is_task_doc(text: str) -> bool:
-    from sldb.runtime.validation import extract_model_data
+    from sldb.api import extract_payload
 
     from deskops.core.models import TaskDoc
 
     try:
-        extract_model_data(TaskDoc, text)
+        extract_payload(TaskDoc, text)
     except Exception:
         return False
     return True

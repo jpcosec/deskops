@@ -31,8 +31,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from sldb.api import extract_payload
 from sldb.api.stores.doc_status import doc_status
-from sldb.runtime.validation import extract_model_data
 
 from deskops.core import doc_access
 from deskops.core.config import DeskConfig
@@ -198,7 +198,7 @@ class ReviewService:
         directory = self.desk_root / "runtimes"
         for path in sorted(directory.glob("*.md")) if directory.exists() else []:
             try:
-                data = extract_model_data(RuntimeProfileDoc, path.read_text(encoding="utf-8"))
+                data = extract_payload(RuntimeProfileDoc, path.read_text(encoding="utf-8"))
             except Exception:
                 continue
             if data.get("id") == engine_id or path.stem == engine_id:
@@ -308,7 +308,7 @@ class ReviewService:
         return status.model or "TaskDoc" if status.exists else "TaskDoc"
 
     def _task_payload(self, task_path: Path) -> dict[str, Any]:
-        return extract_model_data(TaskDoc, task_path.read_text(encoding="utf-8"))
+        return extract_payload(TaskDoc, task_path.read_text(encoding="utf-8"))
 
     # ------------------------------------------------------------------ bundle
     def _add_task(self, bundle: Bundle, task_path: Path, task_text: str | None) -> None:
@@ -371,7 +371,7 @@ class ReviewService:
         rituals: list[str] = []
         if board_path.is_file():
             try:
-                board = extract_model_data(BoardDoc, board_path.read_text(encoding="utf-8"))
+                board = extract_payload(BoardDoc, board_path.read_text(encoding="utf-8"))
                 rituals = [str(item) for item in (board.get("rituals") or [])]
             except Exception:
                 rituals = []
@@ -972,7 +972,7 @@ class ReviewService:
         matches: list[Path] = []
         for path in sorted(reviews_dir.rglob("*.md")):
             try:
-                payload = extract_model_data(ReviewDoc, path.read_text(encoding="utf-8"))
+                payload = extract_payload(ReviewDoc, path.read_text(encoding="utf-8"))
             except Exception:
                 continue
             if payload.get("id") == review_id:
@@ -992,7 +992,7 @@ class ReviewService:
             return records
         for path in sorted(reviews_dir.rglob("*.md")):
             try:
-                records.append(extract_model_data(ReviewDoc, path.read_text(encoding="utf-8")))
+                records.append(extract_payload(ReviewDoc, path.read_text(encoding="utf-8")))
             except Exception:
                 continue
         return records

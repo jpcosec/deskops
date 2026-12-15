@@ -8,9 +8,16 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from sldb.api import Transaction, get_store_context, registered_model, transaction
+from sldb.api import (
+    Transaction,
+    extract_payload,
+    get_store_context,
+    registered_model,
+    render_model_with_roundtrip,
+    transaction,
+)
 from sldb.core.exceptions import SLDBStoreError, SLDBValidationError
-from sldb.runtime.validation import extract_model_data, render_model_markdown, validate_model_input_roundtrip
+from sldb.runtime.validation import render_model_markdown, validate_model_input_roundtrip
 from sldb.store.layout import project_root
 
 from deskops.core.config import DeskConfig
@@ -104,12 +111,12 @@ class MessageCLI:
         conversation_ref = (getattr(args, "conversation_ref", None) or "").strip()
         if conversation_ref:
             payload["conversation_ref"] = conversation_ref
-        rendered = render_model_markdown(InboxNoteDoc, payload) + "\n"
         # Validate before writing: a note that cannot be read back should never
         # reach the target's inbox.
-        valid, details = validate_model_input_roundtrip(InboxNoteDoc, rendered)
-        if not valid:
-            raise SLDBValidationError("Message failed validation", details)
+        report = render_model_with_roundtrip(InboxNoteDoc, payload)
+        rendered = report["markdown"] + "\n"
+        if not report["ok"]:
+            raise SLDBValidationError("Message failed validation", report["differences"] or report)
 
         # The note and its tracking are written in the target store's transaction.
         # Tracking is a courtesy to the target's doctor: a foreign desk may keep its
@@ -215,7 +222,7 @@ class MessageCLI:
         # The index entry as it is before the note is read: its source hash guards the update.
         context = self._note_store_context(args, desk_root)
         entry = doc_access.index_entry(context[1], note) if context is not None else None
-        payload = extract_model_data(InboxNoteDoc, note.read_text(encoding="utf-8"))
+        payload = extract_payload(InboxNoteDoc, note.read_text(encoding="utf-8"))
         if payload.get("status") == "closed":
             raise ValueError(f"Message '{note.stem}' is already acknowledged.")
 
@@ -368,7 +375,7 @@ class MessageCLI:
         """The note read through its model (sldb extraction), never parsed by hand."""
         text = path.read_text(encoding="utf-8")
         try:
-            return extract_model_data(InboxNoteDoc, text), text
+            return extract_payload(InboxNoteDoc, text), text
         except Exception:
             # A note the model cannot read (written before the template, say)
             # still lists and reads, with the raw text as its body.

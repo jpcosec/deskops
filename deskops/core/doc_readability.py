@@ -54,10 +54,10 @@ def unread_section_fields(model: type[Any], existing_text: str, rendered_text: s
 
 def is_unreadable_by_model(model: type[Any], text: str) -> list[str]:
     """Fields the model extracts as empty although the document states them."""
-    from sldb.runtime.validation import extract_model_data
+    from sldb.api import extract_payload
 
     try:
-        payload = extract_model_data(model, text)
+        payload = extract_payload(model, text)
     except Exception:
         return []
     bodies = section_bodies(text)
