@@ -104,15 +104,21 @@ deskops show task task-try-deskops-quickstart
 
 ## Review The Contract
 
-A task leaves `ritual-execution` only with the review receipts its type asks for (`deskops show task` names them under "Lifecycle gates"). A `task.docs` task needs an accepted `preflight` receipt; a `task.code` task needs `preflight` and `bundle`. On a desk where the reviewer model runs, `deskops review preflight task-try-deskops-quickstart` writes it. Where no model is available, as in this walkthrough, you review the task's contract yourself and record a human receipt that names you as the operator, then dispose of it:
+A task leaves `ritual-execution` only with the review receipts its type asks for (`deskops show task` names them under "Lifecycle gates"). A `task.docs` task needs an accepted `preflight` receipt; a `task.code` task needs `preflight` and `bundle`. On a desk where the reviewer model runs, `deskops review preflight task-try-deskops-quickstart` writes it, and you dispose of it after reading it.
+
+The activation rules count only receipts written by an engine (`engine != "human"`). A preflight you record by hand with `deskops review record --operator` documents your review, but it never activates the task. Where no model is available, as in this walkthrough, declare a stub reviewer as a runtime profile and review with it. The stub prints the sections a reviewer answers:
 
 ```bash
-deskops review record task-try-deskops-quickstart --kind preflight --operator "Your Name" \
-  --evidence desk/tasks/task-try-deskops-quickstart.md --reason "Read the contract; nothing ambiguous"
-deskops review dispose review-task-try-deskops-quickstart-preflight-1 --verdict accepted --reason "Contract reviewed by the operator"
+mkdir -p .stub
+printf '#!/bin/sh\ncat >/dev/null\nprintf "REFORMULACION\\nPurpose: review.\\nAMBIGUEDADES: none.\\nDRY-RUN: read.\\nFUTURO: nothing.\\n"\n' > .stub/claude
+chmod +x .stub/claude
+printf 'title: stub reviewer\nkind: claude\nbinary: %s/.stub/claude\nmodel_flag: --model\nextra_args: [--print, --model, stub]\n' "$PWD" > .stub/profile.yaml
+deskops add runtime-profile --from-yaml .stub/profile.yaml
+deskops review preflight task-try-deskops-quickstart --engine runtime-stub-reviewer
+deskops review dispose review-task-try-deskops-quickstart-preflight-1 --verdict accepted --reason "Contract reviewed"
 ```
 
-The receipt keeps `engine: human` and says `no model available`, so nobody mistakes it for a model review.
+The receipt names the stub profile as its engine, so it is clear that no real model reviewed the task.
 
 ## Advance The Task
 

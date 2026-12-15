@@ -9,11 +9,16 @@ setup:
   - git init -q
   - mkdir -p tests && printf 'def test_ok():\n    assert True\n' > tests/test_ok.py
   - deskops init . >/dev/null
+  - |-
+    mkdir -p .stub && printf '#!/bin/sh\ncat >/dev/null\nprintf "REFORMULACION\\nProposito: revisar.\\nAMBIGUEDADES: ninguna.\\nDRY-RUN: leer.\\nFUTURO: nada.\\n"\n' > .stub/claude && chmod +x .stub/claude
+  - |-
+    printf 'title: stub reviewer\nkind: claude\nbinary: %s/.stub/claude\nmodel_flag: --model\nextra_args: [--print, --model, stub]\n' "$PWD" > .stub/profile.yaml
   - deskops add task --root . --title "Ship notes" --goal "Ship release notes" --scope "notes only" --task-type task.code >/dev/null
-  - deskops review record task-ship-notes --root . --kind preflight --operator "Scenario operator" --evidence desk/tasks/task-ship-notes.md --reason "no model in this scenario; contract read" >/dev/null
-  - deskops review dispose review-task-ship-notes-preflight-1 --root . --verdict accepted --reason "contract reviewed by the operator" >/dev/null
-  - deskops review record task-ship-notes --root . --kind bundle --operator "Scenario operator" --evidence desk/tasks/task-ship-notes.md --reason "no model in this scenario; contract read" >/dev/null
-  - deskops review dispose review-task-ship-notes-bundle-1 --root . --verdict accepted --reason "contract reviewed by the operator" >/dev/null
+  - deskops add runtime-profile --from-yaml .stub/profile.yaml --root . >/dev/null
+  - deskops review preflight task-ship-notes --engine runtime-stub-reviewer --root . >/dev/null
+  - deskops review dispose review-task-ship-notes-preflight-1 --root . --verdict accepted --reason "reviewed by the stub engine" >/dev/null
+  - deskops review bundle task-ship-notes --engine runtime-stub-reviewer --root . >/dev/null
+  - deskops review dispose review-task-ship-notes-bundle-1 --root . --verdict accepted --reason "reviewed by the stub engine" >/dev/null
   - deskops advance task task-ship-notes --root . >/dev/null
   - git add -A && git commit -qm "initial"
 reference:
