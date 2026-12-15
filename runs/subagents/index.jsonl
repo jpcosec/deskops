@@ -371,3 +371,4 @@
 {"task_id": "task-las-operaciones-de-deskops-se-definen-una-sola-vez-como-herramientas-mcp-en-una-extension-del-servid", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-doctor-deja-de-recetar-sldb-stores-migrate-layout-un-store-viejo-se-reconstruye-con-stores-build", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-deskops-sin-legacy-fuera-los-shims-de-la-raiz-graph-ui-migrado-y-la-suite-vieja-retirada", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-la-suite-vieja-se-retira-a-medida-que-cada-modulo-se-muda-a-su-capa", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
