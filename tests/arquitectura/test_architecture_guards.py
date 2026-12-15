@@ -45,7 +45,7 @@ EXCEPCIONES: dict[str, list[str]] = {
         # lo que queda abajo no lee: son editores/escritores de texto que preservan
         # el resto del archivo byte a byte (reescribir un campo sin tocar lo demás),
         # el render de un agente pi y el escaneo por líneas con número de línea.
-        "deskops/core/closure.py:_without_depends_on",
+        "deskops/core/closure.py:_kept_without_depends_on",
         "deskops/core/closure.py:_without_depends_on",
         "deskops/core/issues.py:<module>",
         "deskops/core/lifecycle.py:with_hooks",

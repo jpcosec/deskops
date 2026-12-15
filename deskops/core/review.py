@@ -356,53 +356,39 @@ class ReviewService:
             return matches[0]
         return None
 
-    def _bundle_input(  # noqa: C901  funcion legada compleja
-        self, task_path: Path, task_id: str, *, task_text: str | None = None
-    ) -> tuple[bytes, list[dict], list[dict]]:
-        bundle = Bundle()
-        payload = self._task_payload(task_path)
-
-        # 1. TaskDoc (for the review state, its contract digest in the same position)
-        self._add_task(bundle, task_path, task_text)
-
-        # 2. Rituals routed by the Board (desk/tasks/Board.md), in order.
+    def _board_rituals(self) -> list[str]:
         board_path = self.desk_root / "tasks" / "Board.md"
-        rituals: list[str] = []
-        if board_path.is_file():
-            try:
-                board = extract_payload(BoardDoc, board_path.read_text(encoding="utf-8"))
-                rituals = [str(item) for item in (board.get("rituals") or [])]
-            except Exception:
-                rituals = []
-        if rituals:
-            for ritual_ref in rituals:
-                ritual_path = Path(ritual_ref)
-                if not ritual_path.is_absolute():
-                    ritual_path = self.root / ritual_path
-                if ritual_path.is_file():
-                    bundle.add(ritual_path.relative_to(self.root).as_posix(), ritual_path.read_text(encoding="utf-8"))
-                else:
-                    bundle.omit(ritual_ref, "missing")
-        else:
+        if not board_path.is_file():
+            return []
+        try:
+            board = extract_payload(BoardDoc, board_path.read_text(encoding="utf-8"))
+        except Exception:
+            return []
+        return [str(item) for item in (board.get("rituals") or [])]
+
+    def _add_board_rituals(self, bundle: Bundle) -> None:
+        rituals = self._board_rituals()
+        if not rituals:
             bundle.omit("desk/tasks/Board.md rituals", "missing")
-
-        # 3. Bound pills (TaskDoc.pills), in order.
-        for pill_ref in _coerce_list(payload.get("pills")):
-            pill_path = self._resolve_pill(pill_ref)
-            if pill_path is not None:
-                bundle.add(pill_path.relative_to(self.root).as_posix(), pill_path.read_text(encoding="utf-8"))
+            return
+        for ritual_ref in rituals:
+            ritual_path = Path(ritual_ref)
+            if not ritual_path.is_absolute():
+                ritual_path = self.root / ritual_path
+            if ritual_path.is_file():
+                bundle.add(ritual_path.relative_to(self.root).as_posix(), ritual_path.read_text(encoding="utf-8"))
             else:
-                bundle.omit(pill_ref, "unresolved")
+                bundle.omit(ritual_ref, "missing")
 
-        # 4. Bound atoms (TaskDoc.atoms), in order.
-        for atom_ref in _coerce_list(payload.get("atoms")):
-            atom_path = self._resolve_atom(atom_ref)
-            if atom_path is not None:
-                bundle.add(atom_path.relative_to(self.root).as_posix(), atom_path.read_text(encoding="utf-8"))
+    def _add_resolved_refs(self, bundle: Bundle, refs: Any, resolver: Any) -> None:
+        for ref in _coerce_list(refs):
+            resolved = resolver(ref)
+            if resolved is not None:
+                bundle.add(resolved.relative_to(self.root).as_posix(), resolved.read_text(encoding="utf-8"))
             else:
-                bundle.omit(atom_ref, "unresolved")
+                bundle.omit(ref, "unresolved")
 
-        # 5. Files the TaskDoc names, under 60 KB, files only, present.
+    def _add_bundle_files(self, bundle: Bundle, payload: dict[str, Any]) -> None:
         for file_ref in _coerce_list(payload.get("files")):
             file_path = Path(file_ref)
             if not file_path.is_absolute():
@@ -419,7 +405,16 @@ class ReviewService:
                 continue
             bundle.add(file_ref, file_path.read_text(encoding="utf-8", errors="replace"))
 
-        # 6. The TaskDoc validation section as the instruction.
+    def _bundle_input(
+        self, task_path: Path, task_id: str, *, task_text: str | None = None
+    ) -> tuple[bytes, list[dict], list[dict]]:
+        bundle = Bundle()
+        payload = self._task_payload(task_path)
+        self._add_task(bundle, task_path, task_text)
+        self._add_board_rituals(bundle)
+        self._add_resolved_refs(bundle, payload.get("pills"), self._resolve_pill)
+        self._add_resolved_refs(bundle, payload.get("atoms"), self._resolve_atom)
+        self._add_bundle_files(bundle, payload)
         validation = _coerce_list(payload.get("validation"))
         validation_text = "\n".join(f"- {item}" for item in validation) if validation else "(sin validación declarada)"
         instruction = (
@@ -466,6 +461,40 @@ class ReviewService:
         return {key: node[key] for key in KEEP if key in node}
 
     @staticmethod
+    def _dag_list(container: dict, key: str) -> list:
+        return list(container.get(key) or [])
+
+    @staticmethod
+    def _package_neighbour_ids(node: dict, tasks: dict) -> list[str]:
+        ids = list(node.get("children") or [])
+        inside = set(ids)
+        for child in ids[:]:
+            ids += [x for x in (tasks.get(child) or {}).get("depends_on") or [] if x not in inside]
+        return ids
+
+    @staticmethod
+    def _task_neighbour_ids(dag: dict, node: dict, node_id: str) -> list[str]:
+        ids = list(node.get("depends_on") or [])
+        ids += [task["id"] for task in (dag.get("tasks") or []) if node_id in (task.get("depends_on") or [])]
+        ids += [node.get("parent_id") or ""]
+        return ids
+
+    @staticmethod
+    def _gate_ids(dag: dict, node: dict, node_id: str) -> list[str]:
+        gates = dag.get("gates") or {}
+        gates_ids = list(node.get("requires") or [])
+        gates_ids += [
+            gate for gate, value in gates.items() if isinstance(value, dict) and value.get("produced_by") == node_id
+        ]
+        contract_text = str(ReviewService._contract(node))
+        gates_ids += [gate for gate in gates if gate in contract_text]
+        return gates_ids
+
+    @staticmethod
+    def _unique_neighbour_ids(ids: list[str], node_id: str) -> list[str]:
+        return list(dict.fromkeys(item for item in ids if item and item != node_id))
+
+    @staticmethod
     def _neighbours(dag: dict, nodes: dict, node: dict) -> tuple[list[dict], dict]:
         tasks = {task["id"]: task for task in dag.get("tasks") or []}
         packages = {package["id"] for package in (dag.get("hierarchy") or {}).get("packages") or []}
@@ -473,27 +502,15 @@ class ReviewService:
         if node_id == "ROOT":
             ids = list(node.get("children") or [])
         elif node_id in packages:
-            ids = list(node.get("children") or [])
-            inside = set(ids)
-            for child in ids[:]:
-                ids += [x for x in (tasks.get(child) or {}).get("depends_on") or [] if x not in inside]
+            ids = ReviewService._package_neighbour_ids(node, tasks)
         else:
-            ids = list(node.get("depends_on") or [])
-            ids += [task["id"] for task in (dag.get("tasks") or []) if node_id in (task.get("depends_on") or [])]
-            ids += [node.get("parent_id") or ""]
-        ids = list(dict.fromkeys(item for item in ids if item and item != node_id))
-        gates_ids = list(node.get("requires") or [])
-        gates_ids += [
-            gate
-            for gate, value in (dag.get("gates") or {}).items()
-            if isinstance(value, dict) and value.get("produced_by") == node_id
-        ]
-        gates_ids += [gate for gate in (dag.get("gates") or {}) if gate in str(ReviewService._contract(node))]
-        return [nodes[item] for item in ids if item in nodes], {
-            gate: (dag.get("gates") or {})[gate]
-            for gate in dict.fromkeys(gates_ids)
-            if gate in (dag.get("gates") or {})
-        }
+            ids = ReviewService._task_neighbour_ids(dag, node, node_id)
+        ids = ReviewService._unique_neighbour_ids(ids, node_id)
+        gates = dag.get("gates") or {}
+        gates_ids = ReviewService._gate_ids(dag, node, node_id)
+        neighbours = [nodes[item] for item in ids if item in nodes]
+        gate_map = {gate: gates[gate] for gate in dict.fromkeys(gates_ids) if gate in gates}
+        return neighbours, gate_map
 
     def _node_input(self, plan_dir: Path, dag: dict, nodes: dict, node: dict) -> tuple[bytes, list[dict], list[dict]]:
         bundle = Bundle()
@@ -577,30 +594,37 @@ class ReviewService:
         except ValueError:
             return path.as_posix()
 
-    def _neighbour_docs(
-        self, store: Path, model: str, name: str, transclusions: list[str]
-    ) -> list[tuple[str, str, Path]]:
-        """One-hop neighbours of ``model:name``: graph-edge ends plus transclusion targets, resolved."""
-        from sldb.api import document_edges, indexed_documents, resolve_indexed_document
-        from sldb.api import store_project_root as project_root
+    def _edge_neighbour_ids(self, store: Path, model: str, name: str) -> set[tuple[str, str]]:
+        from sldb.api import document_edges
 
         root_id = f"{model}:{name}"
-        wanted: set[tuple[str, str]] = set()
         try:
             edges = document_edges(store, doc_id=root_id)
         except Exception as exc:
             raise DomainError(f"Could not read the neighbours of {root_id} from {store}: {exc}") from exc
+        wanted: set[tuple[str, str]] = set()
         for edge in edges:
             other = edge.target if edge.source == root_id else edge.source
             other_model, sep, other_name = other.partition(":")
             if sep and (other_model, other_name) != (model, name):
                 wanted.add((other_model, other_name))
-        indexed = indexed_documents(store)
+        return wanted
+
+    @staticmethod
+    def _transclusion_neighbour_ids(indexed: list, transclusions: list[str]) -> set[tuple[str, str]]:
+        wanted: set[tuple[str, str]] = set()
         for raw in transclusions:
             base = raw.split("#", 1)[0].strip()
             hits = [d for d in indexed if d["name"] == base] or [d for d in indexed if Path(d["path"]).stem == base]
             if len(hits) == 1:
                 wanted.add((hits[0]["model"], hits[0]["name"]))
+        return wanted
+
+    @staticmethod
+    def _resolve_neighbour_docs(store: Path, wanted: set[tuple[str, str]]) -> list[tuple[str, str, Path]]:
+        from sldb.api import resolve_indexed_document
+        from sldb.api import store_project_root as project_root
+
         found: list[tuple[str, str, Path]] = []
         for n_model, n_name in sorted(wanted):
             hit = resolve_indexed_document(store, n_model, n_name)
@@ -611,6 +635,16 @@ class ReviewService:
             if path.is_file():
                 found.append((hit["model"], hit["name"], path))
         return found
+
+    def _neighbour_docs(
+        self, store: Path, model: str, name: str, transclusions: list[str]
+    ) -> list[tuple[str, str, Path]]:
+        """One-hop neighbours of ``model:name``: graph-edge ends plus transclusion targets, resolved."""
+        from sldb.api import indexed_documents
+
+        wanted = self._edge_neighbour_ids(store, model, name)
+        wanted |= self._transclusion_neighbour_ids(indexed_documents(store), transclusions)
+        return self._resolve_neighbour_docs(store, wanted)
 
     def _doc_input(self, store: Path, model: str, name: str, doc_path: Path) -> tuple[bytes, list[dict], list[dict]]:
         """The composed document and its one-hop neighbours, nothing else (the ``doc`` bundle)."""
@@ -859,17 +893,8 @@ class ReviewService:
         return review_id, path
 
     # ------------------------------------------------------------------ record
-    def record_receipt(  # noqa: C901  funcion legada compleja
-        self, task_id: str, kind: str, evidence: list[str], reason: str, operator: str | None = None
-    ) -> dict[str, Any]:
-        """A receipt the desk operator records without a model call (reproduction, goldens, owner,
-        and preflight or bundle from operator evidence, always with ``engine: human``).
-
-        Every ``evidence`` path must be an existing file inside the root; otherwise nothing is
-        written. ``input_sha256`` hashes ``<path>\\n<content>\\n`` of each file, paths POSIX-relative
-        to the root, sorted, without repeats (b1); empty without evidence. The verdict stays
-        ``pending`` until ``deskops review dispose`` (r4).
-        """
+    @staticmethod
+    def _validate_record(kind: str, reason: str, operator: str | None) -> str:
         if kind not in RECORD_KINDS:
             raise UsageError(
                 f"--kind {kind} is not recorded by hand; use one of {', '.join(RECORD_KINDS)} "
@@ -883,6 +908,9 @@ class ReviewService:
                 f"--kind {kind} recorded by hand requires --operator <name>: the receipt names the "
                 f"human who reviewed instead of a model ({NO_MODEL_REASON})"
             )
+        return operator
+
+    def _resolve_evidence_paths(self, evidence: list[str]) -> list[str]:
         paths: list[str] = []
         for raw in evidence:
             candidate = Path(raw)
@@ -892,30 +920,53 @@ class ReviewService:
             if not resolved.is_relative_to(self.root) or not resolved.is_file():
                 raise DomainError(f"evidence not found: {raw}")
             paths.append(resolved.relative_to(self.root).as_posix())
-        paths = sorted(set(paths))
-        if not paths and kind != "owner":
-            raise UsageError(f"--kind {kind} requires at least one --evidence")
+        return sorted(set(paths))
 
+    def _record_subject(self, task_id: str, kind: str) -> tuple[str, str]:
         adr = self._adr_subject(task_id) if kind == "owner" else None
         if adr is not None:
-            # An atom.adr is accepted by its owner (rule-adr-owner-receipt): the receipt's subject is the ADR.
-            task_id, subject = adr
-        else:
-            task_path, task_id = self._resolve_task(task_id)
-            subject = f"doc:{self._task_model(task_path)}:{task_id}"
-        input_sha256 = ""
-        if paths:
-            data = b"".join(rel.encode() + b"\n" + (self.root / rel).read_bytes() + b"\n" for rel in paths)
-            input_sha256 = _sha(data)
-        actor = operator or self._identity()
+            return adr
+        task_path, resolved_id = self._resolve_task(task_id)
+        return resolved_id, f"doc:{self._task_model(task_path)}:{resolved_id}"
+
+    def _record_summary_title(
+        self, kind: str, task_id: str, operator: str, actor: str, paths: list[str]
+    ) -> tuple[str, str | None]:
         summary = f"{kind} receipt recorded by {actor}; evidence: {', '.join(paths) if paths else '(none)'}"
-        title = None
+        title: str | None = None
         if kind in HUMAN_REVIEW_KINDS:
             summary = (
                 f"{kind} receipt recorded by hand by operator {operator}, not by a model review "
                 f"(engine human; {NO_MODEL_REASON}); evidence: {', '.join(paths)}"
             )
             title = f"{kind.capitalize()} receipt of {task_id} by operator {operator} ({NO_MODEL_REASON})"
+        return summary, title
+
+    def _evidence_input_sha256(self, paths: list[str]) -> str:
+        if not paths:
+            return ""
+        data = b"".join(rel.encode() + b"\n" + (self.root / rel).read_bytes() + b"\n" for rel in paths)
+        return _sha(data)
+
+    def record_receipt(
+        self, task_id: str, kind: str, evidence: list[str], reason: str, operator: str | None = None
+    ) -> dict[str, Any]:
+        """A receipt the desk operator records without a model call (reproduction, goldens, owner,
+        and preflight or bundle from operator evidence, always with ``engine: human``).
+
+        Every ``evidence`` path must be an existing file inside the root; otherwise nothing is
+        written. ``input_sha256`` hashes ``<path>\n<content>\n`` of each file, paths POSIX-relative
+        to the root, sorted, without repeats (b1); empty without evidence. The verdict stays
+        ``pending`` until ``deskops review dispose`` (r4).
+        """
+        operator = self._validate_record(kind, reason, operator)
+        paths = self._resolve_evidence_paths(evidence)
+        if not paths and kind != "owner":
+            raise UsageError(f"--kind {kind} requires at least one --evidence")
+        task_id, subject = self._record_subject(task_id, kind)
+        input_sha256 = self._evidence_input_sha256(paths)
+        actor = operator or self._identity()
+        summary, title = self._record_summary_title(kind, task_id, operator, actor, paths)
         review_id, review_path = self._write_review(
             kind=kind,
             subject=subject,
@@ -1008,40 +1059,40 @@ class ReviewService:
         input_data, _, _ = builder(task_path, task_id, task_text=digest)
         return _sha(input_data)
 
+    @staticmethod
+    def _record_is_current(record: dict[str, Any], contract_sha: str, current_sha: str) -> bool:
+        recorded = str(record.get("contract_sha256") or "")
+        if recorded:
+            return bool(contract_sha) and recorded == contract_sha
+        return record.get("input_sha256") == current_sha
+
+    @staticmethod
+    def _current_records_state(current: list[dict[str, Any]]) -> str:
+        if not current:
+            return "stale"
+        verdicts = {record.get("verdict") for record in current}
+        for verdict, state in (("accepted", "accepted"), ("rejected", "rejected"), ("pending", "reviewed")):
+            if verdict in verdicts:
+                return state
+        has_technical = any(
+            record.get("verdict") == "incomplete" and str(record.get("reason") or "") == "technical"
+            for record in current
+        )
+        if "incomplete" in verdicts and not has_technical:
+            return "incomplete"
+        return "technical_failure"
+
     def _state_for_key(self, key: str, input_data: bytes, contract_sha: str = "") -> dict[str, Any]:
         """State of ``key`` over its receipts: a receipt with ``contract_sha256`` is current when
         that digest equals ``contract_sha``; an older receipt without it keeps the whole-input
         ``input_sha256`` comparison. The verdict priority among current receipts is unchanged."""
         current_sha = _sha(input_data)
         records = [record for record in self._review_records() if self._record_key(record) == key]
-
-        def is_current(record: dict[str, Any]) -> bool:
-            recorded = str(record.get("contract_sha256") or "")
-            if recorded:
-                return bool(contract_sha) and recorded == contract_sha
-            return record.get("input_sha256") == current_sha
-
         if not records:
             state = "missing"
         else:
-            current = [record for record in records if is_current(record)]
-            verdicts = {record.get("verdict") for record in current}
-            if not current:
-                state = "stale"
-            elif "accepted" in verdicts:
-                state = "accepted"
-            elif "rejected" in verdicts:
-                state = "rejected"
-            elif "pending" in verdicts:
-                state = "reviewed"
-            elif "incomplete" in verdicts and not any(
-                record.get("verdict") == "incomplete" and str(record.get("reason") or "") == "technical"
-                for record in current
-            ):
-                # A receipt disposed ``incomplete`` by a human (reason is not ``technical``).
-                state = "incomplete"
-            else:
-                state = "technical_failure"
+            current = [r for r in records if self._record_is_current(r, contract_sha, current_sha)]
+            state = self._current_records_state(current)
         return {"key": key, "state": state, "input_sha256": current_sha}
 
     def _record_key(self, record: dict[str, Any]) -> str:

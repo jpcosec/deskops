@@ -817,7 +817,41 @@ def _pick_indexed_match(root: Path, matches: list[Path], exact: list[Path], sele
     raise ValueError(f"Ambiguous {what} selector '{selector}': {relative_candidates(desk_root(root), chosen)}")
 
 
-def resolve_document(  # noqa: C901  funcion legada compleja
+def _entry_matches_model(entry: IndexEntry, model: str | None, bases: dict[str, list[str]]) -> bool:
+    return model is None or entry.model == model or model in bases.get(entry.model, ())
+
+
+def _collect_indexed_matches(
+    root: Path,
+    entries: dict[str, IndexEntry],
+    *,
+    base_prefix: str,
+    stem: str,
+    pattern: str,
+    recursive: bool,
+    model: str | None,
+    bases: dict[str, list[str]],
+) -> tuple[list[Path], list[Path], list[Path]]:
+    """(exact-by-name, by-name, by-file) indexed paths matching ``stem`` under the prefix."""
+    by_name_exact: list[Path] = []
+    by_name_matches: list[Path] = []
+    by_file_matches: list[Path] = []
+    for rel_path, entry in sorted(entries.items()):
+        filename = _in_directory(rel_path, base_prefix, recursive)
+        if filename is None:
+            continue
+        if fnmatch.fnmatch(filename, pattern) and _entry_matches_model(entry, model, bases):
+            if entry.name == stem:
+                by_name_exact.append(root / rel_path)
+                by_name_matches.append(root / rel_path)
+            elif entry.name.startswith(stem):
+                by_name_matches.append(root / rel_path)
+        if rel_path.endswith(".md") and filename[:-3].startswith(stem):
+            by_file_matches.append(root / rel_path)
+    return by_name_exact, by_name_matches, by_file_matches
+
+
+def resolve_document(
     root: Path,
     directory: Path,
     selector: str,
@@ -842,32 +876,22 @@ def resolve_document(  # noqa: C901  funcion legada compleja
         return resolve_selector(desk_root(root), [directory], selector, pattern, what, recursive=recursive)
     stem = selector_stem(desk_root(root), selector)
     base_prefix = relative_path(root, directory) + "/"
-    entries = index_entries(root)
     bases = model_bases(root) if model is not None else {}
-
-    by_name_matches: list[Path] = []
-    by_name_exact: list[Path] = []
-    by_file_matches: list[Path] = []
-    for rel_path, entry in sorted(entries.items()):
-        filename = _in_directory(rel_path, base_prefix, recursive)
-        if filename is None:
-            continue
-        if fnmatch.fnmatch(filename, pattern):
-            if model is None or entry.model == model or model in bases.get(entry.model, ()):
-                if entry.name == stem:
-                    by_name_exact.append(root / rel_path)
-                    by_name_matches.append(root / rel_path)
-                elif entry.name.startswith(stem):
-                    by_name_matches.append(root / rel_path)
-        if rel_path.endswith(".md") and filename[:-3].startswith(stem):
-            by_file_matches.append(root / rel_path)
-
+    by_name_exact, by_name_matches, by_file_matches = _collect_indexed_matches(
+        root,
+        index_entries(root),
+        base_prefix=base_prefix,
+        stem=stem,
+        pattern=pattern,
+        recursive=recursive,
+        model=model,
+        bases=bases,
+    )
     for matches, exact in ((by_name_matches, by_name_exact), (by_file_matches, [])):
         found = _pick_indexed_match(root, matches, exact, selector, what)
         if found is not None:
             return found
     raise FileNotFoundError(not_found_message(what, selector))
-
 
 def resolve_glob(root: Path, directory: Path, doc_id: str) -> Path:
     return resolve_document(root, directory, doc_id, "task", recursive=False)
@@ -967,6 +991,56 @@ def resolve_task_path(root: Path, task_id: str) -> Path:
     return resolve_glob(root, desk_root(root) / "tasks", task_id)
 
 
+_EFFECTIVE_LIST_FIELDS = (
+    ("effective_references", "references"),
+    ("effective_pills", "pills"),
+    ("effective_tags", "tags"),
+    ("effective_atoms", "atoms"),
+)
+
+
+def _raw_task_payload(
+    root: Path,
+    task_id: str,
+    *,
+    path: Path | None,
+    raw_payload: dict[str, Any] | None,
+    raw_by_id: dict[str, tuple[Path, dict[str, Any]]] | None,
+) -> dict[str, Any]:
+    if raw_payload is None and raw_by_id is not None and task_id in raw_by_id:
+        _path, raw_payload = raw_by_id[task_id]
+    if raw_payload is None:
+        resolved = Path(path) if path is not None else resolve_task_path(root, task_id)
+        raw_payload = read_doc(resolved, TaskDoc)
+    return raw_payload
+
+
+def _parent_done_when(inherited_payloads: list[dict[str, Any]]) -> str:
+    for parent in inherited_payloads:
+        value = str(parent.get("effective_done_when") or parent.get("done_when") or "")
+        if value:
+            return value
+    return ""
+
+
+def _apply_effective_fields(payload: dict[str, Any], inherited_payloads: list[dict[str, Any]]) -> dict[str, Any]:
+    for effective, plain in _EFFECTIVE_LIST_FIELDS:
+        payload[effective] = merge_unique(
+            *[parent.get(effective, parent.get(plain, [])) for parent in inherited_payloads],
+            payload.get(plain, []),
+        )
+    if payload.get("inherit_acceptance_context"):
+        payload["effective_validation"] = merge_unique(
+            *[parent.get("effective_validation", parent.get("validation", [])) for parent in inherited_payloads],
+            payload.get("validation", []),
+        )
+        payload["effective_done_when"] = str(payload.get("done_when") or _parent_done_when(inherited_payloads))
+    else:
+        payload["effective_validation"] = coerce_list(payload.get("validation") or [])
+        payload["effective_done_when"] = str(payload.get("done_when") or "")
+    return payload
+
+
 def resolve_task_payload(
     root: Path,
     task_id: str,
@@ -988,55 +1062,26 @@ def resolve_task_payload(
         raise ValueError(f"Task inheritance cycle detected: {chain}")
     if cache is not None and task_id in cache:
         return copy.deepcopy(cache[task_id])
-    if raw_payload is None and raw_by_id is not None and task_id in raw_by_id:
-        path, raw_payload = raw_by_id[task_id]
-    if raw_payload is None:
-        path = Path(path) if path is not None else resolve_task_path(root, task_id)
-        raw_payload = read_doc(path, TaskDoc)
-    payload = compile_task_spec(raw_payload, entry_node="").task_payload
+    raw = _raw_task_payload(root, task_id, path=path, raw_payload=raw_payload, raw_by_id=raw_by_id)
+    payload = compile_task_spec(raw, entry_node="").task_payload
     inherited_ids = coerce_list(payload.get("inherits_from") or [])
     inherited_payloads = [
         resolve_task_payload(root, parent_id, (*stack, task_id), cache=cache, raw_by_id=raw_by_id)
         for parent_id in inherited_ids
     ]
-
-    payload["effective_references"] = merge_unique(
-        *[parent.get("effective_references", parent.get("references", [])) for parent in inherited_payloads],
-        payload.get("references", []),
-    )
-    payload["effective_pills"] = merge_unique(
-        *[parent.get("effective_pills", parent.get("pills", [])) for parent in inherited_payloads],
-        payload.get("pills", []),
-    )
-    payload["effective_tags"] = merge_unique(
-        *[parent.get("effective_tags", parent.get("tags", [])) for parent in inherited_payloads],
-        payload.get("tags", []),
-    )
-    payload["effective_atoms"] = merge_unique(
-        *[parent.get("effective_atoms", parent.get("atoms", [])) for parent in inherited_payloads],
-        payload.get("atoms", []),
-    )
-
-    if payload.get("inherit_acceptance_context"):
-        payload["effective_validation"] = merge_unique(
-            *[parent.get("effective_validation", parent.get("validation", [])) for parent in inherited_payloads],
-            payload.get("validation", []),
-        )
-        parent_done_when = next(
-            (
-                str(parent.get("effective_done_when") or parent.get("done_when") or "")
-                for parent in inherited_payloads
-                if str(parent.get("effective_done_when") or parent.get("done_when") or "")
-            ),
-            "",
-        )
-        payload["effective_done_when"] = str(payload.get("done_when") or parent_done_when)
-    else:
-        payload["effective_validation"] = coerce_list(payload.get("validation") or [])
-        payload["effective_done_when"] = str(payload.get("done_when") or "")
+    payload = _apply_effective_fields(payload, inherited_payloads)
     if cache is not None:
         cache[task_id] = copy.deepcopy(payload)
     return payload
+
+
+def _payload_list(payload: dict[str, Any], *keys: str) -> list[Any]:
+    """First truthy value among ``keys`` as a list, else ``[]`` (``payload.get(a) or payload.get(b) or []``)."""
+    for key in keys:
+        value = payload.get(key)
+        if value:
+            return list(value)
+    return []
 
 
 def hydrate_task(payload: dict[str, Any]) -> Task:
@@ -1045,33 +1090,32 @@ def hydrate_task(payload: dict[str, Any]) -> Task:
         title=payload["title"],
         status=payload["status"],
         summary=payload["goal"],
-        tags=list(payload.get("tags") or []),
+        tags=_payload_list(payload, "tags"),
         current_node=payload.get("current_node", ""),
-        history=list(payload.get("history") or []),
+        history=_payload_list(payload, "history"),
         goal=payload.get("goal", ""),
         scope=payload.get("scope", ""),
-        references=list(payload.get("references") or []),
-        depends_on=list(payload.get("depends_on") or []),
-        pills=list(payload.get("pills") or []),
-        files=list(payload.get("files") or []),
+        references=_payload_list(payload, "references"),
+        depends_on=_payload_list(payload, "depends_on"),
+        pills=_payload_list(payload, "pills"),
+        files=_payload_list(payload, "files"),
         implementation_path=payload.get("implementation_path", ""),
-        validation=list(payload.get("validation") or []),
+        validation=_payload_list(payload, "validation"),
         done_when=payload.get("done_when", ""),
         task_type=payload.get("task_type", ""),
-        inherits_from=list(payload.get("inherits_from") or []),
-        inherit_acceptance_context=bool(payload.get("inherit_acceptance_context") or False),
-        atoms=list(payload.get("atoms") or []),
+        inherits_from=_payload_list(payload, "inherits_from"),
+        inherit_acceptance_context=bool(payload.get("inherit_acceptance_context")),
+        atoms=_payload_list(payload, "atoms"),
         from_drawer=payload.get("from_drawer") or "",
-        pointers=list(payload.get("pointers") or []),
-        closeout_evidence=list(payload.get("closeout_evidence") or []),
-        effective_references=list(payload.get("effective_references") or payload.get("references") or []),
-        effective_pills=list(payload.get("effective_pills") or payload.get("pills") or []),
-        effective_tags=list(payload.get("effective_tags") or payload.get("tags") or []),
-        effective_atoms=list(payload.get("effective_atoms") or payload.get("atoms") or []),
-        effective_validation=list(payload.get("effective_validation") or payload.get("validation") or []),
+        pointers=_payload_list(payload, "pointers"),
+        closeout_evidence=_payload_list(payload, "closeout_evidence"),
+        effective_references=_payload_list(payload, "effective_references", "references"),
+        effective_pills=_payload_list(payload, "effective_pills", "pills"),
+        effective_tags=_payload_list(payload, "effective_tags", "tags"),
+        effective_atoms=_payload_list(payload, "effective_atoms", "atoms"),
+        effective_validation=_payload_list(payload, "effective_validation", "validation"),
         effective_done_when=payload.get("effective_done_when", payload.get("done_when", "")),
     )
-
 
 def load_task(root: Path, task_id: str) -> Task:
     return hydrate_task(resolve_task_payload(root, task_id))

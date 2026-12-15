@@ -249,6 +249,46 @@ class CloseoutGateReport:
         }
 
 
+@dataclass
+class _CloseState:
+    """One ``_close`` run: the route arguments plus the snapshots taken on the way.
+
+    The phase helpers of ``ClosureService`` read and mutate this one object, so
+    the closing transaction stays in the original order without threading the
+    same dozen locals through every helper.
+    """
+
+    task_id: str
+    route: str
+    subject: str
+    trailers: list[str]
+    paths: list[str]
+    explicit_paths: bool
+    index_entry: dict[str, Any]
+    success_line: str
+    task_path_arg: Path | None = None
+    extra_stage_paths: list[str] | None = None
+    run_gates: bool = True
+    deferred_to: Path | None = None
+    deferred_payload: dict[str, Any] | None = None
+    skip_ci_if_desk_only: bool = False
+    closing_edge: str | None = None
+    task_path: Path = field(default_factory=lambda: Path("."))
+    task_rel: str = ""
+    board_path: Path = field(default_factory=lambda: Path("."))
+    routed: bool = False
+    sldb_before: dict[str, Any] = field(default_factory=dict)
+    commit_paths: list[str] = field(default_factory=list)
+    task_bytes: bytes | None = None
+    cited_refs: list[str] = field(default_factory=list)
+    cited_receipts: set[str] = field(default_factory=set)
+    dangling: list[Any] = field(default_factory=list)
+    defer_candidates: list[Path] = field(default_factory=list)
+    defer_backups: dict[Path, bytes] = field(default_factory=dict)
+    board_backups: dict[Path, bytes] = field(default_factory=dict)
+    paths_to_remove: list[Path] = field(default_factory=list)
+
+
 class ClosureService:
     """Build the closing commit and its run-index entry as one clean unit.
 
@@ -292,6 +332,34 @@ class ClosureService:
         self._deferred_cleaned: list[str] = []
 
     # ---------------------------------------------------------------- routes
+    @staticmethod
+    def _clean_reason(reason: str) -> str:
+        return " ".join((reason or "").split())
+
+    @staticmethod
+    def _cleaned_refs(refs: list[str] | None) -> list[str]:
+        return [str(ref).strip() for ref in refs or [] if str(ref).strip()]
+
+    def _existing_task_path(self, task_id: str) -> tuple[Path, ClosureOutcome | None]:
+        task_path = self._task_path(task_id)
+        if not task_path.is_file():
+            return task_path, ClosureOutcome(1, [f"Task not found: {task_id}"])
+        return task_path, None
+
+    def _close_restoring_task(
+        self, task_path: Path, original: bytes, warning: str | None = None, **kwargs: Any
+    ) -> ClosureOutcome:
+        try:
+            outcome = self._close(task_id=kwargs.pop("task_id"), **kwargs)
+        except Exception:
+            task_path.write_bytes(original)
+            raise
+        if outcome.exit_code != 0:
+            task_path.write_bytes(original)
+        elif warning:
+            outcome.messages.append(warning)
+        return outcome
+
     def close_manual(
         self,
         task_id: str,
@@ -342,14 +410,13 @@ class ClosureService:
         ancestor commit or an existing path) are the evidence instead, and the
         closing commit says ``Closeout-Mode: superseded``.
         """
-        reason = " ".join((reason or "").split())
+        reason = self._clean_reason(reason)
         if not reason:
             return ClosureOutcome(
                 1,
                 ["Supersede needs a non-empty --reason saying why the task's subject no longer exists."],
             )
-
-        cleaned_refs = [str(ref).strip() for ref in refs or [] if str(ref).strip()]
+        cleaned_refs = self._cleaned_refs(refs)
         if not cleaned_refs:
             return ClosureOutcome(
                 1,
@@ -361,103 +428,95 @@ class ClosureService:
                 1,
                 [f"Unresolvable --ref: {', '.join(unresolved)} (need an ancestor commit or an existing path)."],
             )
-
-        task_path = self._task_path(task_id)
-        if not task_path.is_file():
-            return ClosureOutcome(1, [f"Task not found: {task_id}"])
-
+        task_path, refusal = self._existing_task_path(task_id)
+        if refusal is not None:
+            return refusal
         original = task_path.read_bytes()
         payload, _ = self._read_closing_task(task_path)
         refusal, warning = self._closing_edge_check(SUPERSEDED_EDGE, payload, str(payload.get("current_node") or ""))
         if refusal:
             return refusal
+        return self._close_superseded_outcome(
+            task_path, original, warning, task_id, reason, cleaned_refs, paths, message
+        )
+
+    def _close_superseded_outcome(
+        self, task_path: Path, original: bytes, warning: str | None, task_id: str, reason: str,
+        cleaned_refs: list[str], paths: list[str] | None, message: str | None,
+    ) -> ClosureOutcome:
         trailers = [
             f"Task-Id: {task_id}",
             "Closeout-Mode: superseded",
             f"Closeout-Reason: {reason}",
             *[f"Closeout-Ref: {ref}" for ref in cleaned_refs],
         ]
-        try:
-            outcome = self._close(
-                task_id,
-                route="superseded",
-                subject=message or self._default_subject(task_id),
-                trailers=trailers,
-                paths=list(paths or []),
-                explicit_paths=True,
-                run_gates=False,
-                skip_ci_if_desk_only=True,
-                index_entry={
-                    "task_id": task_id,
-                    "run_id": None,
-                    "run_dir": None,
-                    "session_sha256": None,
-                    "mode": "superseded",
-                },
-                success_line=f"Closing commit {{commit}} made in superseded mode: {reason}",
-                closing_edge=SUPERSEDED_EDGE,
-            )
-        except Exception:
-            task_path.write_bytes(original)
-            raise
-        if outcome.exit_code != 0:
-            task_path.write_bytes(original)
-        elif warning:
-            outcome.messages.append(warning)
-        return outcome
+        return self._close_restoring_task(
+            task_path,
+            original,
+            warning,
+            task_id=task_id,
+            route="superseded",
+            subject=message or self._default_subject(task_id),
+            trailers=trailers,
+            paths=list(paths or []),
+            explicit_paths=True,
+            run_gates=False,
+            skip_ci_if_desk_only=True,
+            index_entry={
+                "task_id": task_id,
+                "run_id": None,
+                "run_dir": None,
+                "session_sha256": None,
+                "mode": "superseded",
+            },
+            success_line=f"Closing commit {{commit}} made in superseded mode: {reason}",
+            closing_edge=SUPERSEDED_EDGE,
+        )
 
-    def close_superseded_many(  # noqa: C901  funcion legada compleja
-        self,
-        task_ids: list[str],
-        *,
-        reason: str,
-        refs: list[str] | None,
-        paths: list[str] | None = None,
-        message: str | None = None,
-    ) -> ClosureOutcome:
-        """Close several superseded tasks in ONE commit, one trailer block per task.
+    @staticmethod
+    def _unique_task_ids(task_ids: list[str]) -> list[str]:
+        return list(dict.fromkeys(str(item).strip() for item in task_ids if str(item).strip()))
 
-        Same evidence as ``close_superseded`` (a shared reason and resolvable refs, no
-        gates), shared by every task in the batch. The single commit carries, per task,
-        ``Task-Id``/``Closeout-Mode: superseded``/``Closeout-Reason``/``Closeout-Ref``
-        trailers (and ``Reviews-Path`` when the task has receipts); every task leaves
-        the Board and the store, and the run index gains one entry per task, folded
-        into the same commit. A failure restores every task file and the Board.
-        """
-        unique_ids = list(dict.fromkeys(str(item).strip() for item in task_ids if str(item).strip()))
-        if len(unique_ids) <= 1:
-            return self.close_superseded(
-                unique_ids[0] if unique_ids else "",
-                reason=reason,
-                refs=refs,
-                paths=paths,
-                message=message,
-            )
-        reason = " ".join((reason or "").split())
+    @staticmethod
+    def _append_commit_path(commit_paths: list[str], value: str) -> None:
+        if value not in commit_paths:
+            commit_paths.append(value)
+
+    @classmethod
+    def _extend_commit_paths(cls, commit_paths: list[str], values: list[str]) -> None:
+        for value in values:
+            cls._append_commit_path(commit_paths, value)
+
+    def _superseded_many_precheck(
+        self, unique_ids: list[str], reason: str, refs: list[str] | None
+    ) -> tuple[str, list[str], list[Path], ClosureOutcome | None]:
+        reason = self._clean_reason(reason)
         if not reason:
-            return ClosureOutcome(
+            return reason, [], [], ClosureOutcome(
                 1, ["Supersede needs a non-empty --reason saying why the tasks' subjects no longer exist."]
             )
-        cleaned_refs = [str(ref).strip() for ref in refs or [] if str(ref).strip()]
+        cleaned_refs = self._cleaned_refs(refs)
         if not cleaned_refs:
-            return ClosureOutcome(
+            return reason, cleaned_refs, [], ClosureOutcome(
                 1, ["Supersede needs at least one --ref naming an ancestor commit or an existing path."]
             )
         unresolved = [ref for ref in cleaned_refs if not self._ref_resolves(ref)]
         if unresolved:
-            return ClosureOutcome(
+            return reason, cleaned_refs, [], ClosureOutcome(
                 1, [f"Unresolvable --ref: {', '.join(unresolved)} (need an ancestor commit or an existing path)."]
             )
         task_paths: list[Path] = []
         for task_id in unique_ids:
-            task_path = self._task_path(task_id)
-            if not task_path.is_file():
-                return ClosureOutcome(1, [f"Task not found: {task_id}"])
+            task_path, refusal = self._existing_task_path(task_id)
+            if refusal is not None:
+                return reason, cleaned_refs, task_paths, refusal
             if task_path not in task_paths:
                 task_paths.append(task_path)
-        stems = [path.stem for path in task_paths]
-        task_rels = [self._relative(path) for path in task_paths]
-        originals = {path: path.read_bytes() for path in task_paths}
+        return reason, cleaned_refs, task_paths, None
+
+    def _superseded_edge_warning(
+        self, task_paths: list[Path]
+    ) -> tuple[str | None, ClosureOutcome | None]:
         warning: str | None = None
         for path in task_paths:
             payload, _ = self._read_closing_task(path)
@@ -465,104 +524,104 @@ class ClosureService:
                 SUPERSEDED_EDGE, payload, str(payload.get("current_node") or "")
             )
             if refusal:
-                return refusal
+                return warning, refusal
             warning = warning or task_warning
-        board_path = self.desk_root / "tasks" / "Board.md"
-        sldb_before = self._sldb_snapshot()
-        for path in paths or []:
-            self._git_text("add", "-A", "--", path, check=False)
-        commit_paths: list[str] = list(paths or [])
+        return warning, None
 
-        def add_commit_path(value: str) -> None:
-            if value not in commit_paths:
-                commit_paths.append(value)
+    def _stage_sldb_changed(self, sldb_before: dict[str, Any]) -> list[str]:
+        added: list[str] = []
+        for sldb_rel, state in self._sldb_snapshot().items():
+            if sldb_before.get(sldb_rel) == state:
+                continue
+            self._git_text("add", "-A", "--", sldb_rel, check=False)
+            added.append(sldb_rel)
+        return added
 
-        dangling_by_rel = {
-            self._relative(task_path): dangling_referrers(self.root, task_path, excluded=(board_path,))
-            for task_path in task_paths
-        }
+    def _stage_unknown_run_docs(self) -> list[str]:
+        added: list[str] = []
+        for run_rel in self._unknown_registered_run_docs():
+            self._git_text("add", "--", run_rel, check=False)
+            added.append(run_rel)
+        return added
+
+    def _stage_review_dirs(self, stems: list[str]) -> list[str]:
+        added: list[str] = []
+        for stem in stems:
+            reviews_rel = self._relative(self.desk_root / "reviews" / stem)
+            if self._git_text("status", "--porcelain", "--", reviews_rel, check=False):
+                self._git_text("add", "-A", "--", reviews_rel, check=False)
+                added.append(reviews_rel)
+        return added
+
+    def _take_superseded_edges(self, task_paths: list[Path]) -> None:
+        for task_path in task_paths:
+            taken = self._take_closing_edge(task_path, SUPERSEDED_EDGE)
+            if taken is not None and not taken.progressed:
+                raise ClosureCommitError(taken.message)
+
+    def _remove_superseded_files(
+        self, task_paths: list[Path], task_rels: list[str]
+    ) -> tuple[list[Path], list[str]]:
         paths_to_remove: list[Path] = []
-        board_backups: dict[Path, bytes] = {}
-        try:
-            for task_path, task_rel in zip(task_paths, task_rels, strict=False):
-                self._record_uncommitted_task(task_path.stem, task_path, task_rel)
-            with doc_access.desk_transaction(self.root):
-                # A superseded task leaves the computed board when its file does; purge
-                # its route from the Board documents' legacy lists in this same commit.
-                board_backups = self._purge_closed_tasks_from_boards(task_paths)
-                for board_path in board_backups:
-                    board_rel = self._relative(board_path)
-                    self._git_text("add", "-A", "--", board_rel, check=False)
-                    add_commit_path(board_rel)
-                for task_path in task_paths:
-                    taken = self._take_closing_edge(task_path, SUPERSEDED_EDGE)
-                    if taken is not None and not taken.progressed:
-                        raise ClosureCommitError(taken.message)
-                stale_reviews = self._untrack_closed_reviews(set(stems))
-                for task_path in task_paths:
-                    doc_access.untrack_doc(self.root, task_path)
-                after = self._sldb_snapshot()
-                for sldb_rel, state in after.items():
-                    if sldb_before.get(sldb_rel) == state:
-                        continue
-                    self._git_text("add", "-A", "--", sldb_rel, check=False)
-                    add_commit_path(sldb_rel)
-                for run_rel in self._unknown_registered_run_docs():
-                    self._git_text("add", "--", run_rel, check=False)
-                    add_commit_path(run_rel)
-                for stem in stems:
-                    reviews_rel = self._relative(self.desk_root / "reviews" / stem)
-                    if self._git_text("status", "--porcelain", "--", reviews_rel, check=False):
-                        self._git_text("add", "-A", "--", reviews_rel, check=False)
-                        add_commit_path(reviews_rel)
-                self._remove_reviews(stale_reviews, add_commit_path)
-                for task_path, task_rel in zip(task_paths, task_rels, strict=False):
-                    if self._in_head(task_rel):
-                        removed = self._run_git(["git", "rm", "-f", "--", task_rel])
-                        if removed.returncode != 0:
-                            raise ClosureCommitError(
-                                removed.stderr.strip() or removed.stdout.strip() or f"git rm failed for {task_rel}"
-                            )
-                        add_commit_path(task_rel)
-                    else:
-                        paths_to_remove.append(task_path)
-                trailers: list[str] = []
-                for stem in stems:
-                    trailers.extend(
-                        [
-                            f"Task-Id: {stem}",
-                            "Closeout-Mode: superseded",
-                            f"Closeout-Reason: {reason}",
-                            *[f"Closeout-Ref: {ref}" for ref in cleaned_refs],
-                        ]
-                    )
-                    reviews_dir = self.desk_root / "reviews" / stem
-                    if reviews_dir.is_dir():
-                        trailers.append(f"Reviews-Path: {self._relative(reviews_dir)}")
-                subject = message or f"closeout: {'+'.join(stems)}"
-                pathspec = [path for path in dict.fromkeys(commit_paths) if self._git_knows(path)]
-                if not pathspec:
-                    raise ClosureCommitError("None of the paths match a file git knows; nothing to commit.")
-                if "[skip ci]" not in subject and all(path.startswith(("desk/", ".sldb/")) for path in pathspec):
-                    subject = f"{subject} [skip ci]"
-                commit_message = subject + "\n\n" + "\n".join(trailers) + "\n"
-                result = self._run_git(["git", "commit", "-m", commit_message, "--", *pathspec])
-                if result.returncode != 0:
-                    raise ClosureCommitError(result.stderr.strip() or result.stdout.strip())
-            for path in paths_to_remove:
-                if path.exists():
-                    path.unlink()
-        except Exception:
-            for path in commit_paths + task_rels:
-                self._git_text("restore", "--staged", "--", path, check=False)
-            for path, saved in originals.items():
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(saved)
-            for path, saved in board_backups.items():
-                path.write_bytes(saved)
-            raise
-        for task_rel in task_rels:
-            alert_dangling(task_rel, dangling_by_rel.get(task_rel, []))
+        added: list[str] = []
+        for task_path, task_rel in zip(task_paths, task_rels, strict=False):
+            if not self._in_head(task_rel):
+                paths_to_remove.append(task_path)
+                continue
+            removed = self._run_git(["git", "rm", "-f", "--", task_rel])
+            if removed.returncode != 0:
+                raise ClosureCommitError(
+                    removed.stderr.strip() or removed.stdout.strip() or f"git rm failed for {task_rel}"
+                )
+            added.append(task_rel)
+        return paths_to_remove, added
+
+    def _superseded_many_trailers(self, stems: list[str], reason: str, cleaned_refs: list[str]) -> list[str]:
+        trailers: list[str] = []
+        for stem in stems:
+            trailers.extend(
+                [
+                    f"Task-Id: {stem}",
+                    "Closeout-Mode: superseded",
+                    f"Closeout-Reason: {reason}",
+                    *[f"Closeout-Ref: {ref}" for ref in cleaned_refs],
+                ]
+            )
+            reviews_dir = self.desk_root / "reviews" / stem
+            if reviews_dir.is_dir():
+                trailers.append(f"Reviews-Path: {self._relative(reviews_dir)}")
+        return trailers
+
+    def _commit_superseded_many(
+        self, message: str | None, stems: list[str], commit_paths: list[str], trailers: list[str]
+    ) -> None:
+        subject = message or f"closeout: {'+'.join(stems)}"
+        pathspec = [path for path in dict.fromkeys(commit_paths) if self._git_knows(path)]
+        if not pathspec:
+            raise ClosureCommitError("None of the paths match a file git knows; nothing to commit.")
+        if "[skip ci]" not in subject and all(path.startswith(("desk/", ".sldb/")) for path in pathspec):
+            subject = f"{subject} [skip ci]"
+        commit_message = subject + "\n\n" + "\n".join(trailers) + "\n"
+        result = self._run_git(["git", "commit", "-m", commit_message, "--", *pathspec])
+        if result.returncode != 0:
+            raise ClosureCommitError(result.stderr.strip() or result.stdout.strip())
+
+    def _restore_superseded_many(
+        self,
+        commit_paths: list[str],
+        task_rels: list[str],
+        originals: dict[Path, bytes],
+        board_backups: dict[Path, bytes],
+    ) -> None:
+        for path in commit_paths + task_rels:
+            self._git_text("restore", "--staged", "--", path, check=False)
+        for path, saved in originals.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(saved)
+        for path, saved in board_backups.items():
+            path.write_bytes(saved)
+
+    def _append_superseded_many_index(self, stems: list[str]) -> Path:
         index_path = self.root / "runs" / "subagents" / "index.jsonl"
         index_rel = index_path.relative_to(self.root).as_posix()
         index_path.parent.mkdir(parents=True, exist_ok=True)
@@ -589,6 +648,113 @@ class ClosureService:
                 index_path.write_bytes(index_before)
             self._git_text("restore", "--staged", "--", index_rel, check=False)
             raise
+        return index_path
+
+    def _superseded_many_transaction(
+        self,
+        *,
+        task_paths: list[Path],
+        task_rels: list[str],
+        stems: list[str],
+        sldb_before: dict[str, Any],
+        commit_paths: list[str],
+        cleaned_refs: list[str],
+        reason: str,
+        message: str | None,
+        state: dict[str, Any],
+    ) -> None:
+        for task_path, task_rel in zip(task_paths, task_rels, strict=False):
+            self._record_uncommitted_task(task_path.stem, task_path, task_rel)
+        with doc_access.desk_transaction(self.root):
+            # A superseded task leaves the computed board when its file does; purge
+            # its route from the Board documents' legacy lists in this same commit.
+            board_backups = self._purge_closed_tasks_from_boards(task_paths)
+            state["board_backups"] = board_backups
+            for purged_board in board_backups:
+                board_rel = self._relative(purged_board)
+                self._git_text("add", "-A", "--", board_rel, check=False)
+                self._append_commit_path(commit_paths, board_rel)
+            self._take_superseded_edges(task_paths)
+            stale_reviews = self._untrack_closed_reviews(set(stems))
+            for task_path in task_paths:
+                doc_access.untrack_doc(self.root, task_path)
+            self._extend_commit_paths(commit_paths, self._stage_sldb_changed(sldb_before))
+            self._extend_commit_paths(commit_paths, self._stage_unknown_run_docs())
+            self._extend_commit_paths(commit_paths, self._stage_review_dirs(stems))
+            self._remove_reviews(stale_reviews, lambda rel: self._append_commit_path(commit_paths, rel))
+            paths_to_remove, added_paths = self._remove_superseded_files(task_paths, task_rels)
+            state["paths_to_remove"] = paths_to_remove
+            self._extend_commit_paths(commit_paths, added_paths)
+            trailers = self._superseded_many_trailers(stems, reason, cleaned_refs)
+            self._commit_superseded_many(message, stems, commit_paths, trailers)
+        for path in paths_to_remove:
+            if path.exists():
+                path.unlink()
+
+    def close_superseded_many(
+        self,
+        task_ids: list[str],
+        *,
+        reason: str,
+        refs: list[str] | None,
+        paths: list[str] | None = None,
+        message: str | None = None,
+    ) -> ClosureOutcome:
+        """Close several superseded tasks in ONE commit, one trailer block per task.
+
+        Same evidence as ``close_superseded`` (a shared reason and resolvable refs, no
+        gates), shared by every task in the batch. The single commit carries, per task,
+        ``Task-Id``/``Closeout-Mode: superseded``/``Closeout-Reason``/``Closeout-Ref``
+        trailers (and ``Reviews-Path`` when the task has receipts); every task leaves
+        the Board and the store, and the run index gains one entry per task, folded
+        into the same commit. A failure restores every task file and the Board.
+        """
+        unique_ids = self._unique_task_ids(task_ids)
+        if len(unique_ids) <= 1:
+            return self.close_superseded(
+                unique_ids[0] if unique_ids else "",
+                reason=reason,
+                refs=refs,
+                paths=paths,
+                message=message,
+            )
+        reason, cleaned_refs, task_paths, refusal = self._superseded_many_precheck(unique_ids, reason, refs)
+        if refusal is not None:
+            return refusal
+        stems = [path.stem for path in task_paths]
+        task_rels = [self._relative(path) for path in task_paths]
+        originals = {path: path.read_bytes() for path in task_paths}
+        warning, refusal = self._superseded_edge_warning(task_paths)
+        if refusal is not None:
+            return refusal
+        board_path = self.desk_root / "tasks" / "Board.md"
+        sldb_before = self._sldb_snapshot()
+        for path in paths or []:
+            self._git_text("add", "-A", "--", path, check=False)
+        commit_paths: list[str] = list(paths or [])
+        dangling_by_rel = {
+            self._relative(task_path): dangling_referrers(self.root, task_path, excluded=(board_path,))
+            for task_path in task_paths
+        }
+        state: dict[str, Any] = {"board_backups": {}, "paths_to_remove": []}
+        try:
+            self._superseded_many_transaction(
+                task_paths=task_paths,
+                task_rels=task_rels,
+                stems=stems,
+                sldb_before=sldb_before,
+                commit_paths=commit_paths,
+                cleaned_refs=cleaned_refs,
+                reason=reason,
+                message=message,
+                state=state,
+            )
+        except Exception:
+            self._restore_superseded_many(commit_paths, task_rels, originals, state["board_backups"])
+            raise
+        for task_rel in task_rels:
+            alert_dangling(task_rel, dangling_by_rel.get(task_rel, []))
+        index_path = self._append_superseded_many_index(stems)
         # Read HEAD after the index amend above: amending made a new commit, so a sha read
         # before it would name a commit that is no longer HEAD.
         commit = self._git_text("rev-parse", "HEAD")
@@ -599,6 +765,28 @@ class ClosureService:
         if warning:
             messages.append(warning)
         return ClosureOutcome(0, messages)
+
+    def _deferred_payload(self, task_path: Path, task_id: str) -> tuple[dict[str, Any] | None, ClosureOutcome | None]:
+        from sldb.api import extract_payload
+        from sldb.api import render_payload as render_model_markdown
+
+        try:
+            payload = extract_payload(TaskDoc, task_path.read_text(encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001 - an unreadable task cannot become a drawer task
+            return None, ClosureOutcome(
+                1, [f"Task {task_id} cannot be deferred: its document does not extract as a task ({exc})."]
+            )
+        payload["id"] = str(payload.get("id") or task_path.stem)
+        payload["status"] = "deferred"
+        payload["current_node"] = ""
+        payload["history"] = []
+        payload["from_drawer"] = ""
+        try:
+            TaskDoc(**payload)
+            render_model_markdown(TaskDoc, payload)
+        except Exception as exc:  # noqa: BLE001 - refuse before writing anything
+            return None, ClosureOutcome(1, [f"Task {task_id} cannot be deferred as a drawer task: {exc}"])
+        return payload, None
 
     def defer_task(
         self,
@@ -620,52 +808,28 @@ class ClosureService:
         ``Closeout-Mode: deferred`` with ``Closeout-Reason``, one ``Closeout-Ref`` per
         ref and ``[skip ci]`` in the subject.
         """
-        reason = " ".join((reason or "").split())
+        reason = self._clean_reason(reason)
         if not reason:
-            return ClosureOutcome(
-                1,
-                ["Defer needs a non-empty --reason saying why the task is deferred."],
-            )
-        cleaned_refs = [str(ref).strip() for ref in refs or [] if str(ref).strip()]
+            return ClosureOutcome(1, ["Defer needs a non-empty --reason saying why the task is deferred."])
+        cleaned_refs = self._cleaned_refs(refs)
         unresolved = [ref for ref in cleaned_refs if not self._ref_resolves(ref)]
         if unresolved:
             return ClosureOutcome(
                 1,
                 [f"Unresolvable --ref: {', '.join(unresolved)} (need an ancestor commit or an existing path)."],
             )
-
-        task_path = self._task_path(task_id)
-        if not task_path.is_file():
-            return ClosureOutcome(1, [f"Task not found: {task_id}"])
+        task_path, refusal = self._existing_task_path(task_id)
+        if refusal is not None:
+            return refusal
         drawer = DrawerService(self.root)
         task_id = task_path.stem
         target = drawer.drawer_task_path(task_id)
         if target.exists():
             return ClosureOutcome(1, [f"Drawer task already exists: {self._relative(target)}"])
-
-        # The drawer copy is a new document, so its deferred state never rewrites the
-        # lifecycle of the tracked task (which the state machine would refuse): extract
-        # the fields, reset the lifecycle fields, and let the model check the result.
-        from sldb.api import extract_payload
-        from sldb.api import render_payload as render_model_markdown
-
-        try:
-            payload = extract_payload(TaskDoc, task_path.read_text(encoding="utf-8"))
-        except Exception as exc:  # noqa: BLE001 - an unreadable task cannot become a drawer task
-            return ClosureOutcome(
-                1, [f"Task {task_id} cannot be deferred: its document does not extract as a task ({exc})."]
-            )
-        payload["id"] = str(payload.get("id") or task_path.stem)
-        payload["status"] = "deferred"
-        payload["current_node"] = ""
-        payload["history"] = []
-        payload["from_drawer"] = ""
-        try:
-            TaskDoc(**payload)
-            render_model_markdown(TaskDoc, payload)
-        except Exception as exc:  # noqa: BLE001 - refuse before writing anything
-            return ClosureOutcome(1, [f"Task {task_id} cannot be deferred as a drawer task: {exc}"])
-
+        payload, refusal = self._deferred_payload(task_path, task_id)
+        if refusal is not None:
+            return refusal
+        assert payload is not None
         target_rel = self._relative(target)
         trailers = [
             f"Task-Id: {task_id}",
@@ -674,34 +838,28 @@ class ClosureService:
             *[f"Closeout-Ref: {ref}" for ref in cleaned_refs],
             f"Drawer-Path: {target_rel}",
         ]
-        subject = message or f"desk(drawer): defer {task_path.stem} [skip ci]"
         original = task_path.read_bytes()
-        try:
-            outcome = self._close(
-                task_id,
-                route="deferred",
-                subject=subject,
-                trailers=trailers,
-                paths=list(paths or []),
-                explicit_paths=True,
-                run_gates=False,
-                deferred_to=target,
-                deferred_payload=payload,
-                index_entry={
-                    "task_id": task_id,
-                    "run_id": None,
-                    "run_dir": None,
-                    "session_sha256": None,
-                    "mode": "deferred",
-                },
-                success_line=f"Deferring commit {{commit}} made: {reason}; task deferred to {target_rel}",
-            )
-        except Exception:
-            task_path.write_bytes(original)
-            raise
-        if outcome.exit_code != 0:
-            task_path.write_bytes(original)
-        return outcome
+        return self._close_restoring_task(
+            task_path,
+            original,
+            task_id=task_id,
+            route="deferred",
+            subject=message or f"desk(drawer): defer {task_path.stem} [skip ci]",
+            trailers=trailers,
+            paths=list(paths or []),
+            explicit_paths=True,
+            run_gates=False,
+            deferred_to=target,
+            deferred_payload=payload,
+            index_entry={
+                "task_id": task_id,
+                "run_id": None,
+                "run_dir": None,
+                "session_sha256": None,
+                "mode": "deferred",
+            },
+            success_line=f"Deferring commit {{commit}} made: {reason}; task deferred to {target_rel}",
+        )
 
     def _resolved_by_declared_evidence(self, payload: dict[str, Any]) -> set[str]:
         """Declared closeout-evidence kinds of a task, for the resolved-by test rule.
@@ -733,7 +891,173 @@ class ClosureService:
         declared_evidence = self._resolved_by_declared_evidence(payload)
         return "tests" in declared_evidence or "document" in declared_evidence
 
-    def close_resolved_by(  # noqa: C901  funcion legada compleja
+    @staticmethod
+    def _resolved_authorizer(authorized_by: str | None) -> tuple[str | None, ClosureOutcome | None]:
+        if authorized_by is None:
+            return None, None
+        authorizer = " ".join(authorized_by.split())
+        if not authorizer:
+            return None, ClosureOutcome(
+                1,
+                [
+                    "--authorized-by needs the name of the human who explicitly authorized closing "
+                    "this task without its review cycle."
+                ],
+            )
+        return authorizer, None
+
+    @staticmethod
+    def _ref_is_commit(qualified: Any, gates: Any, ref: str) -> bool:
+        return qualified.points_to_commit(ref, gates)
+
+    @staticmethod
+    def _ref_is_url(qualified: Any, gates: Any, ref: str) -> bool:
+        return qualified.split(ref, ecosystem=True)[0] is None and gates.reference_points_to_url(ref)
+
+    def _resolved_refs_refusal(self, qualified: Any, gates: Any, cleaned_refs: list[str]) -> ClosureOutcome | None:
+        unresolved_refs = [
+            ref
+            for ref in cleaned_refs
+            if not self._ref_is_commit(qualified, gates, ref) and not self._ref_is_url(qualified, gates, ref)
+        ]
+        if unresolved_refs:
+            return ClosureOutcome(
+                1,
+                [
+                    f"Unresolvable --ref: {', '.join(unresolved_refs)} "
+                    "(need a commit that is HEAD or an ancestor, or an http(s) URL)."
+                ],
+            )
+        if not any(self._ref_is_commit(qualified, gates, ref) for ref in cleaned_refs):
+            return ClosureOutcome(
+                1,
+                ["Resolved-by needs at least one --ref naming a commit that is HEAD or an ancestor."],
+            )
+        return None
+
+    @staticmethod
+    def _test_is_accepted(qualified: Any, gates: Any, task_files: list, test: str) -> bool:
+        entry, value = qualified.split(test)
+        if entry is not None:
+            # The task's files widen where tests live in this repository only.
+            return qualified.gates(entry).reference_points_to_test(value)
+        return gates.reference_points_to_test(value, files=task_files)
+
+    @staticmethod
+    def _resolved_test_requirement(
+        authorizer: str | None,
+        tests_declared: bool,
+        validation_types: bool,
+        accepted_tests: list[str],
+        validation_tests: list[str],
+        cleaned_validations: list[str],
+    ) -> ClosureOutcome | None:
+        if authorizer is not None:
+            return None
+        if tests_declared:
+            if not accepted_tests:
+                return ClosureOutcome(
+                    1,
+                    ["Resolved-by needs at least one --test naming a test file the tests gate accepts."],
+                )
+            return None
+        if validation_types and not accepted_tests and not validation_tests and not cleaned_validations:
+            return ClosureOutcome(
+                1,
+                [
+                    "Resolved-by needs at least one --test naming a test file the tests gate "
+                    "accepts, or a --validation citing a command from the task's Validation section."
+                ],
+            )
+        return None
+
+    def _classify_resolved_tests(
+        self,
+        *,
+        qualified: Any,
+        gates: Any,
+        task_files: list,
+        cleaned_tests: list[str],
+        cleaned_validations: list[str],
+        declared_validations: set[str],
+        validation_types: bool,
+        tests_declared: bool,
+        authorizer: str | None,
+    ) -> tuple[list[str], list[str], ClosureOutcome | None]:
+        accepted_tests: list[str] = []
+        validation_tests: list[str] = []
+        unresolved_tests: list[str] = []
+        for test in cleaned_tests:
+            if self._test_is_accepted(qualified, gates, task_files, test):
+                accepted_tests.append(test)
+            elif validation_types and _normalize_validation_command(test) in declared_validations:
+                validation_tests.append(test)
+            else:
+                unresolved_tests.append(test)
+        if unresolved_tests:
+            suffix = "." if not validation_types else ", or a command from the task's Validation section."
+            return accepted_tests, validation_tests, ClosureOutcome(
+                1,
+                [
+                    f"Unresolvable --test: {', '.join(unresolved_tests)} "
+                    "(need an existing test file the tests gate accepts: under a tests/ directory, "
+                    "a Clojure *_test.clj[cs] under test/, a path matching the desk's declared "
+                    "closeout_test_patterns, or declared in the task's files)"
+                    + suffix
+                ],
+            )
+        unresolved_validations = [
+            v for v in cleaned_validations if _normalize_validation_command(v) not in declared_validations
+        ]
+        if unresolved_validations:
+            return accepted_tests, validation_tests, ClosureOutcome(
+                1,
+                [
+                    f"Unresolvable --validation: {', '.join(unresolved_validations)} "
+                    "(need a command from the task's Validation section)."
+                ],
+            )
+        refusal = self._resolved_test_requirement(
+            authorizer, tests_declared, validation_types, accepted_tests, validation_tests, cleaned_validations
+        )
+        return accepted_tests, validation_tests, refusal
+
+    @staticmethod
+    def _resolved_by_close_parts(
+        task_id: str,
+        reason: str,
+        cleaned_refs: list[str],
+        accepted_tests: list[str],
+        validation_tests: list[str],
+        cleaned_validations: list[str],
+        authorizer: str | None,
+    ) -> tuple[list[str], dict[str, Any], str]:
+        trailers = [
+            f"Task-Id: {task_id}",
+            "Closeout-Mode: resolved-by",
+            f"Closeout-Reason: {reason}",
+            *[f"Closeout-Ref: {ref}" for ref in cleaned_refs],
+            *[f"Closeout-Test: {test}" for test in accepted_tests],
+            *[f"Closeout-Validation: {v}" for v in [*validation_tests, *cleaned_validations]],
+        ]
+        index_entry: dict[str, Any] = {
+            "task_id": task_id,
+            "run_id": None,
+            "run_dir": None,
+            "session_sha256": None,
+            "mode": "resolved-by",
+        }
+        success_line = f"Closing commit {{commit}} made in resolved-by mode: {reason}"
+        if authorizer is not None:
+            trailers += [f"Closeout-Authorized-By: {authorizer}", f"Closeout-Review: {MANUAL_CLOSE_REVIEW}"]
+            index_entry["authorized_by"] = authorizer
+            success_line = (
+                f"Closing commit {{commit}} made in resolved-by mode, manually, authorized by "
+                f"{authorizer} (no review receipt): {reason}"
+            )
+        return trailers, index_entry, success_line
+
+    def close_resolved_by(
         self,
         task_id: str,
         *,
@@ -778,67 +1102,34 @@ class ClosureService:
         No review receipt is written. A blank name is refused.
         """
         gates = self._ops.closeout_gates
-        reason = " ".join((reason or "").split())
+        reason = self._clean_reason(reason)
         if not reason:
             return ClosureOutcome(
                 1,
                 ["Resolved-by needs a non-empty --reason saying where the task's work entered the history."],
             )
-        authorizer: str | None = None
-        if authorized_by is not None:
-            authorizer = " ".join(authorized_by.split())
-            if not authorizer:
-                return ClosureOutcome(
-                    1,
-                    [
-                        "--authorized-by needs the name of the human who explicitly authorized closing "
-                        "this task without its review cycle."
-                    ],
-                )
-
-        cleaned_refs = [str(ref).strip() for ref in refs or [] if str(ref).strip()]
-        cleaned_tests = [str(test).strip() for test in tests or [] if str(test).strip()]
-        cleaned_validations = [str(v).strip() for v in validations or [] if str(v).strip()]
+        authorizer, refusal = self._resolved_authorizer(authorized_by)
+        if refusal is not None:
+            return refusal
+        cleaned_refs = self._cleaned_refs(refs)
+        cleaned_tests = self._cleaned_refs(tests)
+        cleaned_validations = self._cleaned_refs(validations)
         try:
             qualified = self._repository_references([*cleaned_refs, *cleaned_tests])
         except SLDBStoreError as exc:
             return ClosureOutcome(1, [f"Could not read the repository registry: {exc}"])
         if refusal := self._missing_registered_root(qualified, cleaned_refs, ecosystem=True):
             return refusal
-
-        def ref_is_commit(ref: str) -> bool:
-            return qualified.points_to_commit(ref, gates)
-
-        def ref_is_url(ref: str) -> bool:
-            return qualified.split(ref, ecosystem=True)[0] is None and gates.reference_points_to_url(ref)
-
-        unresolved_refs = [ref for ref in cleaned_refs if not ref_is_commit(ref) and not ref_is_url(ref)]
-        if unresolved_refs:
-            return ClosureOutcome(
-                1,
-                [
-                    f"Unresolvable --ref: {', '.join(unresolved_refs)} "
-                    "(need a commit that is HEAD or an ancestor, or an http(s) URL)."
-                ],
-            )
-        if not any(ref_is_commit(ref) for ref in cleaned_refs):
-            return ClosureOutcome(
-                1,
-                ["Resolved-by needs at least one --ref naming a commit that is HEAD or an ancestor."],
-            )
-
-        task_path = self._task_path(task_id)
-        if not task_path.is_file():
-            return ClosureOutcome(1, [f"Task not found: {task_id}"])
-
+        if refusal := self._resolved_refs_refusal(qualified, gates, cleaned_refs):
+            return refusal
+        task_path, refusal = self._existing_task_path(task_id)
+        if refusal is not None:
+            return refusal
         original = task_path.read_bytes()
         # A task the model rejects is read from its frontmatter, as supersede does: the gates
         # below use its declared files all the same.
         payload, _ = self._read_closing_task(task_path)
         task_files = list(payload.get("files") or [])
-        # --test is required only when the type (plus what the task adds) declares
-        # tests evidence; a type with neither tests nor document evidence (e.g.
-        # task.aggregate, [commit]) closes on the ref alone.
         declared_evidence = self._resolved_by_declared_evidence(payload)
         tests_declared = "tests" in declared_evidence
         # A type with document evidence instead of tests (task.docs/task.decision,
@@ -848,110 +1139,40 @@ class ClosureService:
         declared_validations = {_normalize_validation_command(cmd) for cmd in _validation_commands(task_path, payload)}
         if refusal := self._missing_registered_root(qualified, cleaned_tests):
             return refusal
-
-        def test_is_accepted(test: str) -> bool:
-            entry, value = qualified.split(test)
-            if entry is not None:
-                # The task's files widen where tests live in this repository only.
-                return qualified.gates(entry).reference_points_to_test(value)
-            return gates.reference_points_to_test(value, files=task_files)
-
-        accepted_tests: list[str] = []
-        validation_tests: list[str] = []
-        unresolved_tests: list[str] = []
-        for test in cleaned_tests:
-            if test_is_accepted(test):
-                accepted_tests.append(test)
-            elif validation_types and _normalize_validation_command(test) in declared_validations:
-                validation_tests.append(test)
-            else:
-                unresolved_tests.append(test)
-        if unresolved_tests:
-            return ClosureOutcome(
-                1,
-                [
-                    f"Unresolvable --test: {', '.join(unresolved_tests)} "
-                    "(need an existing test file the tests gate accepts: under a tests/ directory, "
-                    "a Clojure *_test.clj[cs] under test/, a path matching the desk's declared "
-                    "closeout_test_patterns, or declared in the task's files)"
-                    + ("." if not validation_types else ", or a command from the task's Validation section.")
-                ],
-            )
-        unresolved_validations = [
-            v for v in cleaned_validations if _normalize_validation_command(v) not in declared_validations
-        ]
-        if unresolved_validations:
-            return ClosureOutcome(
-                1,
-                [
-                    f"Unresolvable --validation: {', '.join(unresolved_validations)} "
-                    "(need a command from the task's Validation section)."
-                ],
-            )
-        if authorizer is not None:
-            pass
-        elif tests_declared:
-            if not accepted_tests:
-                return ClosureOutcome(
-                    1,
-                    ["Resolved-by needs at least one --test naming a test file the tests gate accepts."],
-                )
-        elif validation_types and not accepted_tests and not validation_tests and not cleaned_validations:
-            return ClosureOutcome(
-                1,
-                [
-                    "Resolved-by needs at least one --test naming a test file the tests gate "
-                    "accepts, or a --validation citing a command from the task's Validation section."
-                ],
-            )
-
+        accepted_tests, validation_tests, refusal = self._classify_resolved_tests(
+            qualified=qualified,
+            gates=gates,
+            task_files=task_files,
+            cleaned_tests=cleaned_tests,
+            cleaned_validations=cleaned_validations,
+            declared_validations=declared_validations,
+            validation_types=validation_types,
+            tests_declared=tests_declared,
+            authorizer=authorizer,
+        )
+        if refusal is not None:
+            return refusal
         refusal, warning = self._closing_edge_check(RESOLVED_BY_EDGE, payload, str(payload.get("current_node") or ""))
         if refusal:
             return refusal
-        trailers = [
-            f"Task-Id: {task_id}",
-            "Closeout-Mode: resolved-by",
-            f"Closeout-Reason: {reason}",
-            *[f"Closeout-Ref: {ref}" for ref in cleaned_refs],
-            *[f"Closeout-Test: {test}" for test in accepted_tests],
-            *[f"Closeout-Validation: {v}" for v in [*validation_tests, *cleaned_validations]],
-        ]
-        index_entry: dict[str, Any] = {
-            "task_id": task_id,
-            "run_id": None,
-            "run_dir": None,
-            "session_sha256": None,
-            "mode": "resolved-by",
-        }
-        success_line = f"Closing commit {{commit}} made in resolved-by mode: {reason}"
-        if authorizer is not None:
-            trailers += [f"Closeout-Authorized-By: {authorizer}", f"Closeout-Review: {MANUAL_CLOSE_REVIEW}"]
-            index_entry["authorized_by"] = authorizer
-            success_line = (
-                f"Closing commit {{commit}} made in resolved-by mode, manually, authorized by "
-                f"{authorizer} (no review receipt): {reason}"
-            )
-        try:
-            outcome = self._close(
-                task_id,
-                route="resolved-by",
-                subject=message or self._default_subject(task_id),
-                trailers=trailers,
-                paths=list(paths or []),
-                explicit_paths=True,
-                run_gates=False,
-                index_entry=index_entry,
-                success_line=success_line,
-                closing_edge=RESOLVED_BY_EDGE,
-            )
-        except Exception:
-            task_path.write_bytes(original)
-            raise
-        if outcome.exit_code != 0:
-            task_path.write_bytes(original)
-        elif warning:
-            outcome.messages.append(warning)
-        return outcome
+        trailers, index_entry, success_line = self._resolved_by_close_parts(
+            task_id, reason, cleaned_refs, accepted_tests, validation_tests, cleaned_validations, authorizer
+        )
+        return self._close_restoring_task(
+            task_path,
+            original,
+            warning,
+            task_id=task_id,
+            route="resolved-by",
+            subject=message or self._default_subject(task_id),
+            trailers=trailers,
+            paths=list(paths or []),
+            explicit_paths=True,
+            run_gates=False,
+            index_entry=index_entry,
+            success_line=success_line,
+            closing_edge=RESOLVED_BY_EDGE,
+        )
 
     def _repository_references(self, references: list[str]) -> RepositoryReferences:
         """The splitter of ``<repo-id>:<value>`` references over the desk's own registry.
@@ -1011,14 +1232,13 @@ class ClosureService:
         commit are the evidence instead, and the closing commit says
         ``Closeout-Mode: legacy-resolved``.
         """
-        reason = " ".join((reason or "").split())
+        reason = self._clean_reason(reason)
         if not reason:
             return ClosureOutcome(
                 1,
                 ["Retire needs a non-empty --reason saying why the task is already resolved."],
             )
-
-        cleaned_refs = [str(ref).strip() for ref in refs or [] if str(ref).strip()]
+        cleaned_refs = self._cleaned_refs(refs)
         if not cleaned_refs:
             return ClosureOutcome(
                 1,
@@ -1030,11 +1250,9 @@ class ClosureService:
                 1,
                 [f"Unresolvable --ref: {', '.join(unresolved)} (need a commit that is HEAD or an ancestor)."],
             )
-
-        task_path = self._task_path(task_id)
-        if not task_path.is_file():
-            return ClosureOutcome(1, [f"Task not found: {task_id}"])
-
+        task_path, refusal = self._existing_task_path(task_id)
+        if refusal is not None:
+            return refusal
         # Read from the frontmatter, not the model: the model rejects exactly the pre-CC31
         # tasks retire is for (a terminal or drawer status with an empty history at a node).
         payload = _frontmatter(task_path.read_text(encoding="utf-8"))
@@ -1095,6 +1313,30 @@ class ClosureService:
             path = self.root / path
         return path.exists()
 
+    def _load_run_manifest(self, manifest_path: Path) -> dict[str, Any]:
+        if not manifest_path.exists():
+            return {}
+        # Legítimo: run.yaml es archivo de trabajo del run, no documento de un store.
+        return yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
+
+    @staticmethod
+    def _run_session(manifest: dict[str, Any], session: str | None) -> tuple[Any, str | None, Any]:
+        session = session or manifest.get("session")
+        session_sha256 = manifest.get("session_sha256")
+        session_path = Path(str(session)) if session else None
+        if session_path and session_path.is_file():
+            session_sha256 = hashlib.sha256(session_path.read_bytes()).hexdigest()
+        return session, session_sha256, session_path
+
+    @staticmethod
+    def _run_trailers(task_id: str, rel_run_dir: str, run_id: Any, session_sha256: Any) -> list[str]:
+        trailers = [f"Task-Id: {task_id}", f"Run-Dir: {rel_run_dir}"]
+        if run_id:
+            trailers.append(f"Run-Id: {run_id}")
+        if session_sha256:
+            trailers.append(f"Session-Sha256: {session_sha256}")
+        return trailers
+
     def close_with_run(
         self,
         task_id: str,
@@ -1107,29 +1349,17 @@ class ClosureService:
     ) -> ClosureOutcome:
         root = self.root
         resolved_run_dir = self._resolve_run_dir(run_dir)
-
         if not self._is_under(resolved_run_dir, root / "runs" / "subagents"):
             return ClosureOutcome(1, [f"Run dir must live under runs/subagents/: {resolved_run_dir}"])
         if not resolved_run_dir.is_dir():
             return ClosureOutcome(1, [f"Run dir not found: {resolved_run_dir}"])
-
         missing = self.missing_run_evidence(resolved_run_dir)
         if missing:
             return ClosureOutcome(1, [self.missing_run_evidence_message(resolved_run_dir, missing)])
-
         manifest_path = resolved_run_dir / "run.yaml"
-        manifest: dict[str, Any] = {}
-        # Legítimo: run.yaml es archivo de trabajo del run, no documento de un store.
-        if manifest_path.exists():
-            manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
-
+        manifest = self._load_run_manifest(manifest_path)
         run_id = run_id or manifest.get("run_id")
-        session = session or manifest.get("session")
-        session_sha256 = manifest.get("session_sha256")
-        session_path = Path(str(session)) if session else None
-        if session_path and session_path.is_file():
-            session_sha256 = hashlib.sha256(session_path.read_bytes()).hexdigest()
-
+        session, session_sha256, _session_path = self._run_session(manifest, session)
         rel_run_dir = resolved_run_dir.relative_to(root).as_posix()
         manifest.update(
             {
@@ -1141,14 +1371,8 @@ class ClosureService:
             }
         )
         manifest_path.write_text(yaml.safe_dump(manifest, sort_keys=True), encoding="utf-8")
-
         staged_paths = list(paths) if paths is not None else list(manifest.get("touched") or [])
-        trailers = [f"Task-Id: {task_id}", f"Run-Dir: {rel_run_dir}"]
-        if run_id:
-            trailers.append(f"Run-Id: {run_id}")
-        if session_sha256:
-            trailers.append(f"Session-Sha256: {session_sha256}")
-
+        trailers = self._run_trailers(task_id, rel_run_dir, run_id, session_sha256)
         previous = self._update_run_doc(rel_run_dir)
         try:
             outcome = self._close(
@@ -1227,7 +1451,293 @@ class ClosureService:
             return
 
     # ---------------------------------------------------------------- internals
-    def _close(  # noqa: C901  funcion legada compleja
+    def _prepare_close(self, st: _CloseState) -> None:
+        st.sldb_before = self._sldb_snapshot()
+        st.task_path = st.task_path_arg or self._task_path(st.task_id)
+        st.task_rel = self._relative(st.task_path)
+        st.board_path = self.desk_root / "tasks" / "Board.md"
+        st.routed = self._board_routes(st.board_path, st.task_id, st.task_path)
+
+    def _close_gate_refusal(self, st: _CloseState) -> ClosureOutcome | None:
+        # W4/N10: the gate is not board-routing's to skip -- it runs for every tracked
+        # task (and, as before, for a routed one, whose untracked state the gate names).
+        # Only a task no store tracks and no board routes keeps the pre-gate path.
+        if st.run_gates and st.task_path.exists() and (st.routed or self._ops.task_document(st.task_path) is not None):
+            gate_outcome = self._gate_outcome(st.task_id)
+            if gate_outcome is not None:
+                return gate_outcome
+        return None
+
+    def _stage_explicit_close_paths(self, st: _CloseState) -> None:
+        if not st.explicit_paths:
+            return
+        for path in st.paths:
+            self._git_text("add", "-A", "--", path, check=False)
+        for path in st.extra_stage_paths or []:
+            self._git_text("add", "-A", "--", path, check=False)
+        st.commit_paths.extend(st.paths)
+        st.commit_paths.extend(st.extra_stage_paths or [])
+
+    def _snapshot_close_task(self, st: _CloseState) -> None:
+        st.task_bytes = st.task_path.read_bytes() if st.task_path.exists() else None
+        # Read before the close deletes the task: the commits it cites as commit evidence.
+        if st.task_bytes is not None:
+            st.cited_refs, st.cited_receipts = self._cited_commit_evidence(st.task_id, st.task_path)
+            # The close deletes the task, which unroutes it from the computed Board; what else
+            # names it is left as it is and reported. The Board's own legacy `tasks` list is
+            # the exception: the closed task's route leaves it in this same commit, below.
+            st.dangling = dangling_referrers(
+                self.root, st.task_path, excluded=(st.board_path,) if st.routed else ()
+            )
+        # A deferral also takes the task out of every other task's depends_on (the macros
+        # citing it): snapshot those files now, so a failure restores them byte for byte.
+        if st.deferred_to is not None and st.task_bytes is not None:
+            st.defer_candidates = self._depends_on_referrers(st.task_id, st.task_path)
+            st.defer_backups = {path: path.read_bytes() for path in st.defer_candidates}
+
+    def _purge_and_stage_close_boards(self, st: _CloseState) -> None:
+        if st.task_bytes is None:
+            return
+        # The deleted task file unroutes it from the computed board; purge its
+        # route from the Board documents' legacy lists too, in this transaction
+        # and this commit, so no dead route survives the close.
+        st.board_backups = self._purge_closed_tasks_from_boards([st.task_path])
+        for board_doc in st.board_backups:
+            board_rel = self._relative(board_doc)
+            self._git_text("add", "-A", "--", board_rel, check=False)
+            self._append_commit_path(st.commit_paths, board_rel)
+
+    def _rewrite_deferred_dependents(self, st: _CloseState, tx: Any) -> None:
+        if st.deferred_to is None or st.task_bytes is None:
+            return
+        # Before untracking: drop the depends_on field references to the moved
+        # task. rewrite_referrers joins this transaction (and finds nothing on a
+        # store-less desk), so any candidate it did not clean is edited by hand.
+        cleaned = rewrite_referrers(
+            self.root, st.task_path, None, transaction=tx, excluded=(st.board_path,) if st.routed else ()
+        )
+        cleaned_paths = {location.split(" (", 1)[0] for location in cleaned}
+        for location in cleaned:
+            rel = location.split(" (", 1)[0]
+            self._git_text("add", "-A", "--", rel, check=False)
+            self._append_commit_path(st.commit_paths, rel)
+        for candidate in st.defer_candidates:
+            rel = self._relative(candidate)
+            if rel in cleaned_paths:
+                continue
+            text = candidate.read_text(encoding="utf-8")
+            updated = self._without_depends_on(text, st.task_id)
+            if updated == text:
+                continue
+            if tx is not None:
+                tx.record(rel)
+            candidate.write_text(updated, encoding="utf-8")
+            cleaned.append(f"{rel} (depends_on)")
+            cleaned_paths.add(rel)
+            self._git_text("add", "-A", "--", rel, check=False)
+            self._append_commit_path(st.commit_paths, rel)
+        self._deferred_cleaned = cleaned
+
+    def _take_close_edge(self, st: _CloseState) -> None:
+        # The closing edge is taken with sldb's primitive inside this same
+        # transaction: the state move it writes is the one the closing commit
+        # deletes, and a refusal or failure rolls the whole close back.
+        if st.closing_edge is None or st.task_bytes is None:
+            return
+        taken = self._take_closing_edge(st.task_path, st.closing_edge)
+        if taken is not None and not taken.progressed:
+            raise ClosureCommitError(taken.message)
+
+    def _create_deferred_copy(self, st: _CloseState) -> None:
+        if st.deferred_to is None or st.deferred_payload is None or st.task_bytes is None:
+            return
+        st.deferred_to.parent.mkdir(parents=True, exist_ok=True)
+        doc_access.create_doc(
+            self.root,
+            st.deferred_to,
+            TaskDoc,
+            st.deferred_payload,
+            DrawerService.drawer_task_name(st.task_id),
+        )
+        drawer_rel = self._relative(st.deferred_to)
+        self._git_text("add", "-A", "--", drawer_rel, check=False)
+        self._append_commit_path(st.commit_paths, drawer_rel)
+
+    def _stage_close_sldb(self, st: _CloseState) -> None:
+        # Only what this close wrote: never a .sldb file that was already untracked
+        # (or already modified and left alone) before it started.
+        self._extend_commit_paths(st.commit_paths, self._stage_sldb_changed(st.sldb_before))
+
+    def _stage_close_reviews(self, st: _CloseState, stale_reviews: list[Path]) -> None:
+        # The desk/reviews/<task> projection of the evidence receipts verify wrote
+        # (`.sldb/core` is ignored: the .md files are the truth) enters the same closing commit.
+        reviews_rel = self._relative(self.desk_root / "reviews" / st.task_id)
+        if self._git_text("status", "--porcelain", "--", reviews_rel, check=False):
+            self._git_text("add", "-A", "--", reviews_rel, check=False)
+            self._append_commit_path(st.commit_paths, reviews_rel)
+        self._remove_reviews(stale_reviews, lambda rel: self._append_commit_path(st.commit_paths, rel))
+
+    def _remove_close_task_file(self, st: _CloseState) -> None:
+        if st.task_bytes is None:
+            return
+        # Committed means present in HEAD, not merely staged: a directory in
+        # --paths can stage a task created in this cycle, and HEAD never had it.
+        in_head = self._in_head(st.task_rel)
+        if not in_head:
+            self._git_text("rm", "--cached", "-q", "--ignore-unmatch", "--", st.task_rel, check=False)
+            st.paths_to_remove.append(st.task_path)
+            return
+        removed = self._run_git(["git", "rm", "-f", "--", st.task_rel])
+        if removed.returncode != 0:
+            raise ClosureCommitError(
+                removed.stderr.strip() or removed.stdout.strip() or f"git rm failed for {st.task_rel}"
+            )
+        self._append_commit_path(st.commit_paths, st.task_rel)
+
+    def _ensure_close_staged(self, st: _CloseState) -> None:
+        if st.explicit_paths:
+            return
+        if st.commit_paths and self._git_text(
+            "diff", "--cached", "--name-only", "--", *st.commit_paths, check=False
+        ):
+            return
+        modified = self._git_text("status", "--porcelain", "--untracked-files=all", check=False)
+        hint = "Pass --paths" if st.route == "manual" else "Pass --paths or record 'touched' in run.yaml"
+        raise _NothingStaged(
+            f"Nothing staged and no paths given. {hint}."
+            + (f"\nModified paths (git status --porcelain):\n{modified}" if modified else "\nNo modified paths.")
+        )
+
+    def _close_reviews_trailer(self, st: _CloseState) -> None:
+        # Name the evidence receipts this close carries (desk/reviews/<task>),
+        # so they are not left orphaned without a pointer from the commit.
+        reviews_dir = self.desk_root / "reviews" / st.task_id
+        if reviews_dir.is_dir():
+            trailer = f"Reviews-Path: {self._relative(reviews_dir)}"
+            if trailer not in st.trailers:
+                st.trailers = [*st.trailers, trailer]
+
+    def _known_close_pathspec(self, st: _CloseState) -> list[str]:
+        pathspec = list(dict.fromkeys(st.commit_paths))
+        if not pathspec:
+            return pathspec
+        # A path git knows neither in the index nor in HEAD (a directory whose
+        # only file was the never-committed task) would fail the whole commit.
+        pathspec = [path for path in pathspec if self._git_knows(path)]
+        if not pathspec:
+            raise ClosureCommitError("None of the --paths match a file git knows; nothing to commit.")
+        return pathspec
+
+    def _desk_only_subject(self, st: _CloseState, pathspec: list[str]) -> tuple[str, str]:
+        subject = st.subject
+        message = subject + "\n\n" + "\n".join(st.trailers) + "\n"
+        # A closing commit that only touches desk/ and .sldb/ carries [skip ci]
+        # when its route asks for it (supersede/retire: no code changed).
+        if (
+            st.skip_ci_if_desk_only
+            and "[skip ci]" not in subject
+            and pathspec
+            and all(path.startswith(("desk/", ".sldb/")) for path in pathspec)
+        ):
+            subject = f"{subject} [skip ci]"
+            message = subject + "\n\n" + "\n".join(st.trailers) + "\n"
+        return subject, message
+
+    def _build_close_argv(self, st: _CloseState) -> list[str]:
+        head_task_id = self._git_text("log", "-1", "--format=%(trailers:key=Task-Id,valueonly)", check=False)
+        head_mode = self._git_text("log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)", check=False)
+        # Without --paths the commit is still limited to what the close itself staged:
+        # a change somebody else already staged must not ride along.
+        pathspec = self._known_close_pathspec(st)
+        _subject, message = self._desk_only_subject(st, pathspec)
+        if (
+            head_task_id == st.task_id
+            and head_mode != "record"
+            and not self._head_is_cited(st.cited_refs, st.cited_receipts)
+        ):
+            argv = ["commit", "--amend", "--no-edit"]
+        else:
+            argv = ["commit", "-m", message]
+        if pathspec:
+            argv.extend(["--", *pathspec])
+        return argv
+
+    def _run_close_transaction(self, st: _CloseState) -> None:
+        if st.task_bytes is not None:
+            # A task created and closed between two commits never reached HEAD.
+            # Record its body first so the closing commit does not erase it.
+            self._record_uncommitted_task(st.task_id, st.task_path, st.task_rel)
+        with doc_access.desk_transaction(self.root) as tx:
+            self._purge_and_stage_close_boards(st)
+            self._rewrite_deferred_dependents(st, tx)
+            self._take_close_edge(st)
+            stale_reviews = self._untrack_closed_reviews({st.task_id})
+            if st.task_bytes is not None:
+                doc_access.untrack_doc(self.root, st.task_path)
+            self._create_deferred_copy(st)
+            self._stage_close_sldb(st)
+            self._extend_commit_paths(st.commit_paths, self._stage_unknown_run_docs())
+            self._stage_close_reviews(st, stale_reviews)
+            self._remove_close_task_file(st)
+            self._ensure_close_staged(st)
+            self._close_reviews_trailer(st)
+            argv = self._build_close_argv(st)
+            result = self._run_git(["git", *argv])
+            if result.returncode != 0:
+                raise ClosureCommitError(result.stderr.strip() or result.stdout.strip())
+        # The commit exists; only now remove an untracked bundle from disk.
+        for path in st.paths_to_remove:
+            if path.exists():
+                path.unlink()
+
+    def _restore_failed_close(self, st: _CloseState) -> None:
+        self._restore_index(st.commit_paths, st.task_rel)
+        if st.task_bytes is not None:
+            st.task_path.parent.mkdir(parents=True, exist_ok=True)
+            st.task_path.write_bytes(st.task_bytes)
+        for board_doc, saved in st.board_backups.items():
+            board_doc.write_bytes(saved)
+        if st.deferred_to is not None:
+            if st.deferred_to.exists():
+                st.deferred_to.unlink()
+            for candidate, saved in st.defer_backups.items():
+                candidate.write_bytes(saved)
+
+    def _filter_deferred_dangling(self, st: _CloseState) -> None:
+        if st.deferred_to is None:
+            return
+        # The depends_on references this deferral removed are not dangling any more.
+        cleaned_paths = {location.split(" (", 1)[0] for location in self._deferred_cleaned}
+        st.dangling = [
+            item for item in st.dangling if not (item.referrer.field == "depends_on" and item.path in cleaned_paths)
+        ]
+
+    def _append_close_index_entry(self, st: _CloseState, commit: str) -> tuple[str, Path | None]:
+        if not st.index_entry:
+            return commit, None
+        index_path = self.root / "runs" / "subagents" / "index.jsonl"
+        index_rel = index_path.relative_to(self.root).as_posix()
+        index_path.parent.mkdir(parents=True, exist_ok=True)
+        index_before = index_path.read_bytes() if index_path.exists() else None
+        entry = {**st.index_entry, "commit": None}
+        with index_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry) + "\n")
+        try:
+            # A project that ignores the run index keeps it local: the entry is written,
+            # but neither staged nor folded into the closing commit (the trailer is enough).
+            if not self._git_ignores(index_rel):
+                self._git_text("add", "--", index_rel)
+                self._git_text("commit", "--amend", "--no-edit", "--", index_rel)
+        except Exception:
+            if index_before is None:
+                index_path.unlink(missing_ok=True)
+            else:
+                index_path.write_bytes(index_before)
+            self._git_text("restore", "--staged", "--", index_rel, check=False)
+            raise
+        return self._git_text("rev-parse", "HEAD"), index_path
+
+    def _close(
         self,
         task_id: str,
         *,
@@ -1246,285 +1756,64 @@ class ClosureService:
         skip_ci_if_desk_only: bool = False,
         closing_edge: str | None = None,
     ) -> ClosureOutcome:
+        st = _CloseState(
+            task_id=task_id,
+            route=route,
+            subject=subject,
+            trailers=list(trailers),
+            paths=list(paths),
+            explicit_paths=explicit_paths,
+            index_entry=index_entry,
+            success_line=success_line,
+            task_path_arg=task_path,
+            extra_stage_paths=extra_stage_paths,
+            run_gates=run_gates,
+            deferred_to=deferred_to,
+            deferred_payload=deferred_payload,
+            skip_ci_if_desk_only=skip_ci_if_desk_only,
+            closing_edge=closing_edge,
+        )
         self._gate_notes = []
         self._deferred_cleaned = []
-        sldb_before = self._sldb_snapshot()
-        task_path = task_path or self._task_path(task_id)
-        task_rel = self._relative(task_path)
-        board_path = self.desk_root / "tasks" / "Board.md"
-        routed = self._board_routes(board_path, task_id, task_path)
-
-        # W4/N10: the gate is not board-routing's to skip -- it runs for every tracked
-        # task (and, as before, for a routed one, whose untracked state the gate names).
-        # Only a task no store tracks and no board routes keeps the pre-gate path.
-        if run_gates and task_path.exists() and (routed or self._ops.task_document(task_path) is not None):
-            gate_outcome = self._gate_outcome(task_id)
-            if gate_outcome is not None:
-                return gate_outcome
-
-        if explicit_paths:
-            for path in paths:
-                self._git_text("add", "-A", "--", path, check=False)
-            for path in extra_stage_paths or []:
-                self._git_text("add", "-A", "--", path, check=False)
-
-        commit_paths: list[str] = []
-        if explicit_paths:
-            commit_paths.extend(paths)
-            commit_paths.extend(extra_stage_paths or [])
-
-        def add_commit_path(path: str) -> None:
-            if path not in commit_paths:
-                commit_paths.append(path)
-
-        task_bytes = task_path.read_bytes() if task_path.exists() else None
-        # Read before the close deletes the task: the commits it cites as commit evidence.
-        cited_refs, cited_receipts = (
-            self._cited_commit_evidence(task_id, task_path) if task_bytes is not None else ([], set())
-        )
-        paths_to_remove: list[Path] = []
-        board_backups: dict[Path, bytes] = {}
-        # The close deletes the task, which unroutes it from the computed Board; what else
-        # names it is left as it is and reported. The Board's own legacy `tasks` list is
-        # the exception: the closed task's route leaves it in this same commit, below.
-        dangling = (
-            dangling_referrers(self.root, task_path, excluded=(board_path,) if routed else ())
-            if task_bytes is not None
-            else []
-        )
-        # A deferral also takes the task out of every other task's depends_on (the macros
-        # citing it): snapshot those files now, so a failure restores them byte for byte.
-        defer_candidates: list[Path] = (
-            self._depends_on_referrers(task_id, task_path) if deferred_to is not None and task_bytes is not None else []
-        )
-        defer_backups = {path: path.read_bytes() for path in defer_candidates}
-
+        self._prepare_close(st)
+        if refusal := self._close_gate_refusal(st):
+            return refusal
+        self._stage_explicit_close_paths(st)
+        self._snapshot_close_task(st)
         try:
-            if task_bytes is not None:
-                # A task created and closed between two commits never reached HEAD.
-                # Record its body first so the closing commit does not erase it.
-                self._record_uncommitted_task(task_id, task_path, task_rel)
-
-            with doc_access.desk_transaction(self.root) as tx:
-                # The deleted task file unroutes it from the computed board; purge its
-                # route from the Board documents' legacy lists too, in this transaction
-                # and this commit, so no dead route survives the close.
-                if task_bytes is not None:
-                    board_backups = self._purge_closed_tasks_from_boards([task_path])
-                    for board_path in board_backups:
-                        board_rel = self._relative(board_path)
-                        self._git_text("add", "-A", "--", board_rel, check=False)
-                        add_commit_path(board_rel)
-
-                if deferred_to is not None and task_bytes is not None:
-                    # Before untracking: drop the depends_on field references to the moved
-                    # task. rewrite_referrers joins this transaction (and finds nothing on a
-                    # store-less desk), so any candidate it did not clean is edited by hand.
-                    cleaned = rewrite_referrers(
-                        self.root, task_path, None, transaction=tx, excluded=(board_path,) if routed else ()
-                    )
-                    cleaned_paths = {location.split(" (", 1)[0] for location in cleaned}
-                    for location in cleaned:
-                        rel = location.split(" (", 1)[0]
-                        self._git_text("add", "-A", "--", rel, check=False)
-                        add_commit_path(rel)
-                    for candidate in defer_candidates:
-                        rel = self._relative(candidate)
-                        if rel in cleaned_paths:
-                            continue
-                        text = candidate.read_text(encoding="utf-8")
-                        updated = self._without_depends_on(text, task_id)
-                        if updated == text:
-                            continue
-                        if tx is not None:
-                            tx.record(rel)
-                        candidate.write_text(updated, encoding="utf-8")
-                        cleaned.append(f"{rel} (depends_on)")
-                        cleaned_paths.add(rel)
-                        self._git_text("add", "-A", "--", rel, check=False)
-                        add_commit_path(rel)
-                    self._deferred_cleaned = cleaned
-
-                # The closing edge is taken with sldb's primitive inside this same
-                # transaction: the state move it writes is the one the closing commit
-                # deletes, and a refusal or failure rolls the whole close back.
-                if closing_edge is not None and task_bytes is not None:
-                    taken = self._take_closing_edge(task_path, closing_edge)
-                    if taken is not None and not taken.progressed:
-                        raise ClosureCommitError(taken.message)
-                stale_reviews = self._untrack_closed_reviews({task_id})
-                if task_bytes is not None:
-                    doc_access.untrack_doc(self.root, task_path)
-
-                if deferred_to is not None and deferred_payload is not None and task_bytes is not None:
-                    deferred_to.parent.mkdir(parents=True, exist_ok=True)
-                    doc_access.create_doc(
-                        self.root,
-                        deferred_to,
-                        TaskDoc,
-                        deferred_payload,
-                        DrawerService.drawer_task_name(task_id),
-                    )
-                    drawer_rel = self._relative(deferred_to)
-                    self._git_text("add", "-A", "--", drawer_rel, check=False)
-                    add_commit_path(drawer_rel)
-
-                # Only what this close wrote: never a .sldb file that was already untracked
-                # (or already modified and left alone) before it started.
-                after = self._sldb_snapshot()
-                for sldb_rel, state in after.items():
-                    if sldb_before.get(sldb_rel) == state:
-                        continue
-                    self._git_text("add", "-A", "--", sldb_rel, check=False)
-                    add_commit_path(sldb_rel)
-
-                # The store this commit publishes may register RunDocs of other runs whose
-                # run.md git has never seen; a clean clone could not build that store.
-                for run_rel in self._unknown_registered_run_docs():
-                    self._git_text("add", "--", run_rel, check=False)
-                    add_commit_path(run_rel)
-
-                # The desk/reviews/<task> projection of the evidence receipts verify wrote
-                # (`.sldb/core` is ignored: the .md files are the truth) enters the same closing commit.
-                reviews_rel = self._relative(self.desk_root / "reviews" / task_id)
-                if self._git_text("status", "--porcelain", "--", reviews_rel, check=False):
-                    self._git_text("add", "-A", "--", reviews_rel, check=False)
-                    add_commit_path(reviews_rel)
-                self._remove_reviews(stale_reviews, add_commit_path)
-
-                if task_bytes is not None:
-                    # Committed means present in HEAD, not merely staged: a directory in
-                    # --paths can stage a task created in this cycle, and HEAD never had it.
-                    in_head = self._in_head(task_rel)
-                    if not in_head:
-                        self._git_text("rm", "--cached", "-q", "--ignore-unmatch", "--", task_rel, check=False)
-                    if in_head:
-                        removed = self._run_git(["git", "rm", "-f", "--", task_rel])
-                        if removed.returncode != 0:
-                            raise ClosureCommitError(
-                                removed.stderr.strip() or removed.stdout.strip() or f"git rm failed for {task_rel}"
-                            )
-                        add_commit_path(task_rel)
-                    else:
-                        paths_to_remove.append(task_path)
-
-                if not explicit_paths and not (
-                    commit_paths and self._git_text("diff", "--cached", "--name-only", "--", *commit_paths, check=False)
-                ):
-                    modified = self._git_text("status", "--porcelain", "--untracked-files=all", check=False)
-                    hint = "Pass --paths" if route == "manual" else "Pass --paths or record 'touched' in run.yaml"
-                    raise _NothingStaged(
-                        f"Nothing staged and no paths given. {hint}."
-                        + (
-                            f"\nModified paths (git status --porcelain):\n{modified}"
-                            if modified
-                            else "\nNo modified paths."
-                        )
-                    )
-
-                # Name the evidence receipts this close carries (desk/reviews/<task>),
-                # so they are not left orphaned without a pointer from the commit.
-                reviews_dir = self.desk_root / "reviews" / task_id
-                if reviews_dir.is_dir():
-                    trailer = f"Reviews-Path: {self._relative(reviews_dir)}"
-                    if trailer not in trailers:
-                        trailers = [*trailers, trailer]
-                message = subject + "\n\n" + "\n".join(trailers) + "\n"
-
-                head_task_id = self._git_text("log", "-1", "--format=%(trailers:key=Task-Id,valueonly)", check=False)
-                head_mode = self._git_text("log", "-1", "--format=%(trailers:key=Closeout-Mode,valueonly)", check=False)
-                # Without --paths the commit is still limited to what the close itself staged:
-                # a change somebody else already staged must not ride along.
-                pathspec = list(dict.fromkeys(commit_paths))
-                if pathspec:
-                    # A path git knows neither in the index nor in HEAD (a directory whose
-                    # only file was the never-committed task) would fail the whole commit.
-                    pathspec = [path for path in pathspec if self._git_knows(path)]
-                    if not pathspec:
-                        raise ClosureCommitError("None of the --paths match a file git knows; nothing to commit.")
-                # A closing commit that only touches desk/ and .sldb/ carries [skip ci]
-                # when its route asks for it (supersede/retire: no code changed).
-                if (
-                    skip_ci_if_desk_only
-                    and "[skip ci]" not in subject
-                    and pathspec
-                    and all(path.startswith(("desk/", ".sldb/")) for path in pathspec)
-                ):
-                    subject = f"{subject} [skip ci]"
-                    message = subject + "\n\n" + "\n".join(trailers) + "\n"
-                if (
-                    head_task_id == task_id
-                    and head_mode != "record"
-                    and not self._head_is_cited(cited_refs, cited_receipts)
-                ):
-                    argv = ["commit", "--amend", "--no-edit"]
-                else:
-                    argv = ["commit", "-m", message]
-                if pathspec:
-                    argv.extend(["--", *pathspec])
-
-                result = self._run_git(["git", *argv])
-                if result.returncode != 0:
-                    raise ClosureCommitError(result.stderr.strip() or result.stdout.strip())
-
-            # The commit exists; only now remove an untracked bundle from disk.
-            for path in paths_to_remove:
-                if path.exists():
-                    path.unlink()
+            self._run_close_transaction(st)
         except Exception:
-            self._restore_index(commit_paths, task_rel)
-            if task_bytes is not None:
-                task_path.parent.mkdir(parents=True, exist_ok=True)
-                task_path.write_bytes(task_bytes)
-            for board_path, saved in board_backups.items():
-                board_path.write_bytes(saved)
-            if deferred_to is not None:
-                if deferred_to.exists():
-                    deferred_to.unlink()
-                for candidate, saved in defer_backups.items():
-                    candidate.write_bytes(saved)
+            self._restore_failed_close(st)
             if isinstance(sys.exc_info()[1], _NothingStaged):
                 return ClosureOutcome(1, [str(sys.exc_info()[1])])
             raise
-
-        if deferred_to is not None:
-            # The depends_on references this deferral removed are not dangling any more.
-            cleaned_paths = {location.split(" (", 1)[0] for location in self._deferred_cleaned}
-            dangling = [
-                item for item in dangling if not (item.referrer.field == "depends_on" and item.path in cleaned_paths)
-            ]
-        alert_dangling(task_rel, dangling)
+        self._filter_deferred_dangling(st)
+        alert_dangling(st.task_rel, st.dangling)
         commit = self._git_text("rev-parse", "HEAD")
-        messages: list[str] = []
-        if index_entry:
-            index_path = self.root / "runs" / "subagents" / "index.jsonl"
-            index_rel = index_path.relative_to(self.root).as_posix()
-            index_path.parent.mkdir(parents=True, exist_ok=True)
-            index_before = index_path.read_bytes() if index_path.exists() else None
-            entry = {**index_entry, "commit": None}
-            with index_path.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps(entry) + "\n")
-            try:
-                # A project that ignores the run index keeps it local: the entry is written,
-                # but neither staged nor folded into the closing commit (the trailer is enough).
-                if not self._git_ignores(index_rel):
-                    self._git_text("add", "--", index_rel)
-                    self._git_text("commit", "--amend", "--no-edit", "--", index_rel)
-            except Exception:
-                if index_before is None:
-                    index_path.unlink(missing_ok=True)
-                else:
-                    index_path.write_bytes(index_before)
-                self._git_text("restore", "--staged", "--", index_rel, check=False)
-                raise
-            commit = self._git_text("rev-parse", "HEAD")
-            messages.append(f"Index: {index_path}")
-        messages = [*self._gate_notes, *messages] if run_gates else messages
-        if success_line:
+        commit, index_path = self._append_close_index_entry(st, commit)
+        messages = [f"Index: {index_path}"] if index_path is not None else []
+        messages = [*self._gate_notes, *messages] if st.run_gates else messages
+        if st.success_line:
             # Not str.format: the line already carries the operator's --reason, whose braces
             # are text. Only its leading {commit} placeholder is filled.
-            messages.insert(0, success_line.replace("{commit}", commit[:12], 1))
+            messages.insert(0, st.success_line.replace("{commit}", commit[:12], 1))
         return ClosureOutcome(0, messages)
+
+    @staticmethod
+    def _gate_notes_for(report: dict[str, Any]) -> list[str]:
+        notes = [f"Closeout gate: {report.get('summary', '')}"]
+        for alert in report.get("alerts") or []:
+            notes.append(f"ALERTA {alert.get('code', 'alert')}: {alert.get('message', '')}")
+        return notes
+
+    @staticmethod
+    def _failed_test_messages(report: dict[str, Any]) -> list[str]:
+        tests_gate = (report.get("gates") or {}).get("tests") or {}
+        return [
+            str(f.get("message") or f.get("code"))
+            for f in tests_gate.get("findings") or []
+            if f.get("code") == "tests_failed"
+        ]
 
     def _gate_outcome(self, task_id: str) -> ClosureOutcome | None:
         """Evaluate the task type's closeout rule (``rule-closeout-<type>``, CC33b) on the
@@ -1541,9 +1830,7 @@ class ClosureService:
             report = self.verify_task_closeout(task_id, execute_tests=True)
         except Exception as exc:  # noqa: BLE001 - a gate that cannot run blocks closure
             return ClosureOutcome(1, [blocked, f"- {exc}"])
-        notes = [f"Closeout gate: {report.get('summary', '')}"]
-        for alert in report.get("alerts") or []:
-            notes.append(f"ALERTA {alert.get('code', 'alert')}: {alert.get('message', '')}")
+        notes = self._gate_notes_for(report)
         self._gate_notes = notes
         try:
             findings = self.closeout_rule_findings(task_id)
@@ -1552,12 +1839,7 @@ class ClosureService:
         errors = [finding for finding in findings if finding.get("level") == "error"]
         # A cited Python test that fails now blocks even under an accepted receipt
         # written when it passed (N3): the receipt anchors the task, not the test file.
-        tests_gate = (report.get("gates") or {}).get("tests") or {}
-        failed_tests = [
-            str(f.get("message") or f.get("code"))
-            for f in tests_gate.get("findings") or []
-            if f.get("code") == "tests_failed"
-        ]
+        failed_tests = self._failed_test_messages(report)
         if failed_tests:
             return ClosureOutcome(1, [blocked, *notes, *(f"- {message}" for message in failed_tests)])
         if not errors:
@@ -1664,6 +1946,53 @@ class ClosureService:
             return None
         return lifecycle.take(self.root, document, node, status, relation=relation_type)
 
+    def _graph_edge_condition(
+        self, relation_type: str, expected: Any, effective_node: str
+    ) -> tuple[str, str | None, ClosureOutcome | None]:
+        """``(condition, warning, refusal)`` from the desk's graph edge, or the packaged edge.
+
+        A desk whose graph declares the edge must match the packaged declaration;
+        a graph without it proceeds under the packaged condition with a warning.
+        """
+        condition = expected.condition
+        if not (self.root / ".sldb" / "store.yaml").is_file():
+            return condition, None, None
+        try:
+            manual = lifecycle.transitions_from(self.root, effective_node, manual=True)
+        except Exception:  # noqa: BLE001 - an unreadable graph is judged by the packaged edge below
+            manual = []
+        edge = next((t for t in manual if t.relation_type == relation_type), None)
+        if edge is not None:
+            return self._declared_graph_condition(relation_type, expected, edge)
+        if manual or _leaves_any_edge(self.root, effective_node):
+            warning = (
+                f"Warning: closeout edge '{relation_type}' is not declared in this desk's lifecycle "
+                f"graph from '{effective_node}'; the close proceeded under the packaged declaration. "
+                "Seed the lifecycle graph with: "
+                f"deskops desk update --apply --only lifecycle --root {self.root}"
+            )
+            return condition, warning, None
+        return condition, None, None
+
+    @staticmethod
+    def _declared_graph_condition(
+        relation_type: str, expected: Any, edge: Any
+    ) -> tuple[str, str | None, ClosureOutcome | None]:
+        landed = lifecycle.COMPLETE if edge.terminal else edge.target
+        seen_status = str(edge.sets.get("status") or "")
+        if not edge.terminal or landed != expected.target or seen_status != expected.status:
+            refusal = ClosureOutcome(
+                1,
+                [
+                    f"Closeout edge '{relation_type}' in the desk's graph does not match the declared "
+                    f"edge (sets status '{seen_status or '-'}', leads to '{landed}'); run "
+                    "'deskops desk update --apply --only lifecycle' to restore the managed lifecycle "
+                    "seeds, then retry."
+                ],
+            )
+            return expected.condition, None, refusal
+        return edge.condition, None, None
+
     def _closing_edge_check(
         self, relation_type: str, payload: dict[str, Any], node: str
     ) -> tuple[ClosureOutcome | None, str | None]:
@@ -1690,38 +2019,9 @@ class ClosureService:
         if expected is None:  # pragma: no cover - the packaged seeds declare every closing edge
             return ClosureOutcome(1, [f"Closeout edge '{relation_type}' is not declared in the deskops package."]), None
         effective_node = node or lifecycle.entry_node()
-        condition = expected.condition
-        warning: str | None = None
-        if (self.root / ".sldb" / "store.yaml").is_file():
-            try:
-                manual = lifecycle.transitions_from(self.root, effective_node, manual=True)
-            except Exception:  # noqa: BLE001 - an unreadable graph is judged by the packaged edge below
-                manual = []
-            edge = next((t for t in manual if t.relation_type == relation_type), None)
-            if edge is not None:
-                condition = edge.condition
-                landed = lifecycle.COMPLETE if edge.terminal else edge.target
-                seen_status = str(edge.sets.get("status") or "")
-                if not edge.terminal or landed != expected.target or seen_status != expected.status:
-                    return ClosureOutcome(
-                        1,
-                        [
-                            f"Closeout edge '{relation_type}' in the desk's graph does not match the declared "
-                            f"edge (sets status '{seen_status or '-'}', leads to '{landed}'); run "
-                            "'deskops desk update --apply --only lifecycle' to restore the managed lifecycle "
-                            "seeds, then retry."
-                        ],
-                    ), None
-            elif manual or _leaves_any_edge(self.root, effective_node):
-                # The desk has a lifecycle graph but does not declare this edge yet: a seed
-                # older than the alternative closes. Close under the packaged declaration
-                # (as before the edge was declared) and warn how to seed the graph.
-                warning = (
-                    f"Warning: closeout edge '{relation_type}' is not declared in this desk's lifecycle "
-                    f"graph from '{effective_node}'; the close proceeded under the packaged declaration. "
-                    "Seed the lifecycle graph with: "
-                    f"deskops desk update --apply --only lifecycle --root {self.root}"
-                )
+        condition, warning, refusal = self._graph_edge_condition(relation_type, expected, effective_node)
+        if refusal is not None:
+            return refusal, None
         if condition and not lifecycle.condition_holds(condition, payload):
             return ClosureOutcome(
                 1,
@@ -1759,7 +2059,209 @@ class ClosureService:
         return {"level": "error", "code": COMPLETES_EDGE_CODE, "subject": document, "what": what}
 
     # ---------------------------------------------------------------- closeout verify
-    def verify_task_closeout(  # noqa: C901  funcion legada compleja
+    @staticmethod
+    def _unknown_evidence_alerts(unknown: list[str]) -> list[dict[str, str]]:
+        vocabulary = ", ".join(closeout_gates_module.CLOSEOUT_EVIDENCE_VOCABULARY)
+        return [
+            {
+                "code": "unknown_closeout_evidence",
+                "message": f"Declared closeout evidence '{kind}' is not in the vocabulary: "
+                + vocabulary
+                + "; it is not verified and does not block closeout.",
+            }
+            for kind in unknown
+        ]
+
+    @staticmethod
+    def _python_changes_alert(changed_files: list[str], declared: list[str]) -> dict[str, str] | None:
+        python_changes = [path for path in changed_files if str(path).endswith(".py")]
+        if python_changes and "tests" not in declared:
+            return {
+                "code": "python_changes_without_declared_tests",
+                "message": "The task changes Python files ("
+                + ", ".join(python_changes)
+                + ") but did not declare tests as closeout evidence; this does not block closeout.",
+            }
+        return None
+
+    @staticmethod
+    def _simple_evidence_gate(evidence: list[str], code: str, message: str) -> CloseoutGateReport:
+        return CloseoutGateReport(
+            ok=bool(evidence),
+            evidence=evidence,
+            findings=[] if evidence else [{"code": code, "message": message}],
+        )
+
+    def _tests_gate_report(
+        self,
+        reference_evidence: dict[str, list[str]],
+        type_facts: list[str],
+        write_receipts: bool,
+        execute_tests: bool,
+    ) -> tuple[CloseoutGateReport, str | None]:
+        tests = reference_evidence["tests"]
+        failed_findings: list[dict[str, str]] = []
+        if tests and "tests" in type_facts and (write_receipts or execute_tests):
+            failed_refs, failed_findings = self._failed_test_evidence(tests)
+            if failed_refs:
+                tests = [ref for ref in tests if ref not in failed_refs]
+        report = CloseoutGateReport(
+            ok=bool(tests) and not failed_findings,
+            evidence=tests,
+            findings=list(failed_findings),
+        )
+        if not tests and not failed_findings:
+            report.findings = [
+                {"code": "missing_tests_evidence", "message": "No resolvable test evidence reference found."}
+            ]
+        label = "tests" if tests and not failed_findings else None
+        return report, label
+
+    def _link_gate_report(
+        self, payload: dict[str, Any], changed_files: list[str], reference_evidence: dict[str, list[str]]
+    ) -> tuple[CloseoutGateReport, str | None]:
+        link_gate = self._closeout_link_gate(payload, changed_files, reference_evidence)
+        real_links = [item for item in link_gate.evidence if not item.startswith("knowledge-coverage-exempt")]
+        label: str | None = None
+        if link_gate.ok and real_links:
+            label = "atom|materialization"
+        elif link_gate.ok:
+            label = "atom|materialization (exento: sin atoms locales)"
+        return link_gate, label
+
+    def _commit_gate_report(
+        self, payload: dict[str, Any], reference_evidence: dict[str, list[str]]
+    ) -> CloseoutGateReport:
+        commits = reference_evidence["commit"]
+        # A <repo-id>:<sha> whose registered root is not on this machine is not found;
+        # the gate names why instead of only "no commit".
+        references = [str(ref).strip() for ref in doc_access.coerce_list(payload.get("references") or [])]
+        missing_roots = [
+            {"code": "registered_repository_missing", "message": message}
+            for message in self._verify_repository_references(references).missing_commit_roots(references)
+        ]
+        report = self._simple_evidence_gate(commits, "missing_commit_evidence", "No resolvable commit reference found.")
+        report.findings.extend(missing_roots)
+        return report
+
+    def _run_dir_finding(self, run_dir: str | Path) -> dict[str, str] | None:
+        resolved_run_dir = self._resolve_run_dir(run_dir)
+        missing_evidence = self.missing_run_evidence(resolved_run_dir)
+        if missing_evidence:
+            return {
+                "code": "missing_run_evidence",
+                "message": self.missing_run_evidence_message(resolved_run_dir, missing_evidence),
+            }
+        return None
+
+    @staticmethod
+    def _record_verify_gate(
+        state: dict[str, Any], name: str, gate: CloseoutGateReport, found_label: str | None
+    ) -> None:
+        """Record one gate: a gate of the type's evidence blocks; one the task adds only alerts (DA5, c5)."""
+        state["gate_dict"][name] = gate.to_dict()
+        if found_label:
+            state["found"].append(found_label)
+        type_facts = state["type_facts"]
+        if name == "atom_or_materialization_link":
+            in_type = "atom" in type_facts or "materialization" in type_facts
+        else:
+            in_type = name in type_facts
+        if in_type:
+            state["findings"].extend(gate.findings)
+            state["ok"] = state["ok"] and gate.ok
+        elif not gate.ok:
+            messages = "; ".join(str(f.get("message") or f.get("code") or "") for f in gate.findings)
+            state["alerts"].append(
+                {
+                    "code": "added_closeout_evidence_not_verified",
+                    "message": f"Closeout evidence '{name}' the task adds to its type was not verified "
+                    f"({messages}); this does not block closeout.",
+                }
+            )
+
+    def _run_verify_gates(
+        self,
+        *,
+        declared: list[str],
+        type_facts: list[str],
+        reference_evidence: dict[str, list[str]],
+        payload: dict[str, Any],
+        changed_files: list[str],
+        alerts: list[dict[str, str]],
+        findings: list[dict[str, str]],
+        write_receipts: bool,
+        execute_tests: bool,
+        run_dir: str | Path | None,
+    ) -> tuple[dict[str, Any], list[str], bool]:
+        state: dict[str, Any] = {
+            "gate_dict": {},
+            "found": [],
+            "ok": True,
+            "findings": findings,
+            "alerts": alerts,
+            "type_facts": type_facts,
+        }
+        builders = self._verify_gate_builders(
+            reference_evidence, type_facts, payload, changed_files, write_receipts, execute_tests
+        )
+        prerequisites = {
+            "tests": ("tests",),
+            "atom_or_materialization_link": ("atom", "materialization"),
+            "commit": ("commit",),
+            "document": ("document",),
+            "external": ("external",),
+        }
+        for kind in ("tests", "atom_or_materialization_link", "commit", "document", "external"):
+            if any(required in declared for required in prerequisites[kind]):
+                name, gate, label = builders[kind]()
+                self._record_verify_gate(state, name, gate, label)
+        if run_dir is not None:
+            finding = self._run_dir_finding(run_dir)
+            if finding is not None:
+                state["ok"] = False
+                findings.append(finding)
+        return state["gate_dict"], state["found"], state["ok"]
+
+    def _verify_gate_builders(
+        self,
+        reference_evidence: dict[str, list[str]],
+        type_facts: list[str],
+        payload: dict[str, Any],
+        changed_files: list[str],
+        write_receipts: bool,
+        execute_tests: bool,
+    ) -> dict[str, Any]:
+        document_gate = self._simple_evidence_gate(
+            reference_evidence["document"],
+            "missing_document_evidence",
+            "No existing document (a .md/.rst/.txt/.adoc/.yaml file outside tests/ and "
+            "desk/tasks/) found in references or files.",
+        )
+        external_gate = self._simple_evidence_gate(
+            reference_evidence["external"],
+            "missing_external_evidence",
+            "No http(s) URL found in references.",
+        )
+        return {
+            "tests": lambda: (
+                "tests",
+                *self._tests_gate_report(reference_evidence, type_facts, write_receipts, execute_tests),
+            ),
+            "atom_or_materialization_link": lambda: (
+                "atom_or_materialization_link",
+                *self._link_gate_report(payload, changed_files, reference_evidence),
+            ),
+            "commit": lambda: (
+                "commit",
+                self._commit_gate_report(payload, reference_evidence),
+                "commit" if reference_evidence["commit"] else None,
+            ),
+            "document": lambda: ("document", document_gate, "document" if document_gate.evidence else None),
+            "external": lambda: ("external", external_gate, "external" if external_gate.evidence else None),
+        }
+
+    def verify_task_closeout(
         self,
         task_selector: str,
         *,
@@ -1782,171 +2284,34 @@ class ClosureService:
         pytest reports failures for stops counting as tests evidence. Read-only views
         keep the existence-only check and never spawn the test run.
         """
-        task_path = (
-            Path(task_path).resolve()
-            if task_path is not None
-            else doc_access.resolve_artifact_selector(
+        if task_path is not None:
+            resolved_path = Path(task_path).resolve()
+        else:
+            resolved_path = doc_access.resolve_artifact_selector(
                 self.root, "artifact.task", self.desk_root / "tasks", task_selector
             )
-        )
-        task_path, _, payload = self._ops.task_record(task_selector, path=task_path)
+        task_path, _, payload = self._ops.task_record(task_selector, path=resolved_path)
         reference_evidence = self._closeout_reference_evidence(payload)
         changed_files = doc_access.coerce_list(payload.get("files") or [])
         type_facts, extra_facts, unknown, implicit = self.declared_closeout_facts(payload)
         declared = closeout_gates_module.order_evidence_kinds([*type_facts, *extra_facts])
-
         findings: list[dict[str, str]] = []
-        alerts: list[dict[str, str]] = []
-        for kind in unknown:
-            alerts.append(
-                {
-                    "code": "unknown_closeout_evidence",
-                    "message": f"Declared closeout evidence '{kind}' is not in the vocabulary: "
-                    + ", ".join(closeout_gates_module.CLOSEOUT_EVIDENCE_VOCABULARY)
-                    + "; it is not verified and does not block closeout.",
-                }
-            )
-        python_changes = [path for path in changed_files if str(path).endswith(".py")]
-        if python_changes and "tests" not in declared:
-            alerts.append(
-                {
-                    "code": "python_changes_without_declared_tests",
-                    "message": "The task changes Python files ("
-                    + ", ".join(python_changes)
-                    + ") but did not declare tests as closeout evidence; this does not block closeout.",
-                }
-            )
-
-        gate_dict: dict[str, Any] = {}
-        found: list[str] = []
-        ok = True
-        link_in_type = "atom" in type_facts or "materialization" in type_facts
-
-        def add_gate(name: str, gate: CloseoutGateReport, found_label: str | None) -> None:
-            """A gate of the type's evidence blocks; one the task adds only alerts (DA5, c5)."""
-            nonlocal ok
-            gate_dict[name] = gate.to_dict()
-            if found_label:
-                found.append(found_label)
-            in_type = link_in_type if name == "atom_or_materialization_link" else name in type_facts
-            if in_type:
-                findings.extend(gate.findings)
-                ok = ok and gate.ok
-            elif not gate.ok:
-                messages = "; ".join(str(f.get("message") or f.get("code") or "") for f in gate.findings)
-                alerts.append(
-                    {
-                        "code": "added_closeout_evidence_not_verified",
-                        "message": f"Closeout evidence '{name}' the task adds to its type was not verified "
-                        f"({messages}); "
-                        "this does not block closeout.",
-                    }
-                )
-
-        if "tests" in declared:
-            tests = reference_evidence["tests"]
-            failed_findings: list[dict[str, str]] = []
-            if tests and "tests" in type_facts and (write_receipts or execute_tests):
-                failed_refs, failed_findings = self._failed_test_evidence(tests)
-                if failed_refs:
-                    tests = [ref for ref in tests if ref not in failed_refs]
-            add_gate(
-                "tests",
-                CloseoutGateReport(
-                    ok=bool(tests) and not failed_findings,
-                    evidence=tests,
-                    findings=failed_findings
-                    if failed_findings
-                    else (
-                        []
-                        if tests
-                        else [
-                            {
-                                "code": "missing_tests_evidence",
-                                "message": "No resolvable test evidence reference found.",
-                            }
-                        ]
-                    ),
-                ),
-                "tests" if tests and not failed_findings else None,
-            )
-        if "atom" in declared or "materialization" in declared:
-            link_gate = self._closeout_link_gate(payload, changed_files, reference_evidence)
-            real_links = [item for item in link_gate.evidence if not item.startswith("knowledge-coverage-exempt")]
-            label = None
-            if link_gate.ok and real_links:
-                label = "atom|materialization"
-            elif link_gate.ok:
-                label = "atom|materialization (exento: sin atoms locales)"
-            add_gate("atom_or_materialization_link", link_gate, label)
-        if "commit" in declared:
-            commits = reference_evidence["commit"]
-            # A <repo-id>:<sha> whose registered root is not on this machine is not found;
-            # the gate names why instead of only "no commit".
-            references = [str(ref).strip() for ref in doc_access.coerce_list(payload.get("references") or [])]
-            missing_roots = [
-                {"code": "registered_repository_missing", "message": message}
-                for message in self._verify_repository_references(references).missing_commit_roots(references)
-            ]
-            add_gate(
-                "commit",
-                CloseoutGateReport(
-                    ok=bool(commits),
-                    evidence=commits,
-                    findings=[]
-                    if commits
-                    else [
-                        {"code": "missing_commit_evidence", "message": "No resolvable commit reference found."},
-                        *missing_roots,
-                    ],
-                ),
-                "commit" if commits else None,
-            )
-        if "document" in declared:
-            documents = reference_evidence["document"]
-            add_gate(
-                "document",
-                CloseoutGateReport(
-                    ok=bool(documents),
-                    evidence=documents,
-                    findings=[]
-                    if documents
-                    else [
-                        {
-                            "code": "missing_document_evidence",
-                            "message": "No existing document (a .md/.rst/.txt/.adoc/.yaml file outside tests/ and "
-                            "desk/tasks/) found in references or files.",
-                        }
-                    ],
-                ),
-                "document" if documents else None,
-            )
-        if "external" in declared:
-            urls = reference_evidence["external"]
-            add_gate(
-                "external",
-                CloseoutGateReport(
-                    ok=bool(urls),
-                    evidence=urls,
-                    findings=[]
-                    if urls
-                    else [{"code": "missing_external_evidence", "message": "No http(s) URL found in references."}],
-                ),
-                "external" if urls else None,
-            )
-
-        if run_dir is not None:
-            resolved_run_dir = self._resolve_run_dir(run_dir)
-            missing_evidence = self.missing_run_evidence(resolved_run_dir)
-            if missing_evidence:
-                ok = False
-                findings.append(
-                    {
-                        "code": "missing_run_evidence",
-                        "message": self.missing_run_evidence_message(resolved_run_dir, missing_evidence),
-                    }
-                )
-
+        alerts: list[dict[str, str]] = self._unknown_evidence_alerts(unknown)
+        python_alert = self._python_changes_alert(changed_files, declared)
+        if python_alert is not None:
+            alerts.append(python_alert)
+        gate_dict, found, ok = self._run_verify_gates(
+            declared=declared,
+            type_facts=type_facts,
+            reference_evidence=reference_evidence,
+            payload=payload,
+            changed_files=changed_files,
+            alerts=alerts,
+            findings=findings,
+            write_receipts=write_receipts,
+            execute_tests=execute_tests,
+            run_dir=run_dir,
+        )
         report = {
             "task_id": str(payload.get("id") or task_path.stem),
             "ok": ok,
@@ -1963,6 +2328,53 @@ class ClosureService:
         return report
 
     # ---------------------------------------------------------------- evidence receipts
+    def _evidence_receipt_row(
+        self, review_dir: Path, task_id: str, fact: str, verdict: str, items: list[str], reason: str,
+        subject: str, actor: str, now: str,
+    ) -> tuple[str, Path, dict[str, Any]]:
+        value = "\n".join(items)
+        input_sha256 = self._evidence_input_sha256(fact, items)
+        n = len(list(review_dir.glob(f"evidence-{fact}-*.md"))) + 1 if review_dir.exists() else 1
+        review_id = f"review-{task_id}-evidence-{fact}-{n}"
+        payload = {
+            "id": review_id,
+            "title": f"Closeout evidence {fact} of {task_id}",
+            "kind": "evidence",
+            "fact": fact,
+            "value": value,
+            "subject": subject,
+            "subject_ref": "",
+            "engine": EVIDENCE_ENGINE,
+            "actor": actor,
+            "run_dir": "",
+            "input_sha256": input_sha256,
+            "output_sha256": "",
+            "verdict": verdict,
+            "reason": reason,
+            "created_at": now,
+            "disposed_at": now,
+            "disposed_by": actor,
+            "summary": f"closeout verify checked {fact}: " + (", ".join(items) if items else "(nothing found)"),
+            "disposition": f"Verdict {verdict}: {reason}",
+            "tags": [],
+        }
+        return review_id, review_dir / f"evidence-{fact}-{n}.md", payload
+
+    def _has_intact_evidence_receipt(
+        self, review_dir: Path, fact_type: str, verdict: str, items: list[str], not_intact_cache: list[set[str] | None]
+    ) -> bool:
+        input_sha256 = self._evidence_input_sha256(fact_type, items)
+        same_input = [
+            review_id
+            for review_id, payload in self._evidence_receipts(review_dir, fact_type)
+            if payload.get("input_sha256") == input_sha256 and payload.get("verdict") == verdict
+        ]
+        if not same_input:
+            return False
+        if not_intact_cache[0] is None:
+            not_intact_cache[0] = self._not_intact_documents()
+        return any(review_id not in not_intact_cache[0] for review_id in same_input)
+
     def _write_evidence_receipts(
         self, task_path: Path, task_id: str, declared: list[str], gates: dict[str, Any]
     ) -> list[str]:
@@ -1984,51 +2396,13 @@ class ClosureService:
         subject = f"doc:{self._task_model(task_path)}:{task_id}"
         actor = self._closeout_identity()
         now = datetime.now(UTC).isoformat()
-        not_intact: set[str] | None = None
+        not_intact_cache: list[set[str] | None] = [None]
         pending: list[tuple[str, Path, dict[str, Any]]] = []
         for fact, verdict, items, reason in facts:
-            value = "\n".join(items)
-            input_sha256 = self._evidence_input_sha256(fact, items)
-            same_input = [
-                review_id
-                for review_id, payload in self._evidence_receipts(review_dir, fact)
-                if payload.get("input_sha256") == input_sha256 and payload.get("verdict") == verdict
-            ]
-            if same_input:
-                if not_intact is None:
-                    not_intact = self._not_intact_documents()
-                if any(review_id not in not_intact for review_id in same_input):
-                    continue
-            n = len(list(review_dir.glob(f"evidence-{fact}-*.md"))) + 1 if review_dir.exists() else 1
-            review_id = f"review-{task_id}-evidence-{fact}-{n}"
+            if self._has_intact_evidence_receipt(review_dir, fact, verdict, items, not_intact_cache):
+                continue
             pending.append(
-                (
-                    review_id,
-                    review_dir / f"evidence-{fact}-{n}.md",
-                    {
-                        "id": review_id,
-                        "title": f"Closeout evidence {fact} of {task_id}",
-                        "kind": "evidence",
-                        "fact": fact,
-                        "value": value,
-                        "subject": subject,
-                        "subject_ref": "",
-                        "engine": EVIDENCE_ENGINE,
-                        "actor": actor,
-                        "run_dir": "",
-                        "input_sha256": input_sha256,
-                        "output_sha256": "",
-                        "verdict": verdict,
-                        "reason": reason,
-                        "created_at": now,
-                        "disposed_at": now,
-                        "disposed_by": actor,
-                        "summary": f"closeout verify checked {fact}: "
-                        + (", ".join(items) if items else "(nothing found)"),
-                        "disposition": f"Verdict {verdict}: {reason}",
-                        "tags": [],
-                    },
-                )
+                self._evidence_receipt_row(review_dir, task_id, fact, verdict, items, reason, subject, actor, now)
             )
         if not pending:
             return []
@@ -2039,7 +2413,65 @@ class ClosureService:
                 tx.create("ReviewDoc", review_id, payload, doc_access.relative_path(self.root, path))
         return [review_id for review_id, _, _ in pending]
 
-    def _evidence_facts(self, declared: list[str], gates: dict[str, Any]) -> list[tuple[str, str, list[str], str]]:  # noqa: C901
+    @staticmethod
+    def _make_evidence_fact(
+        fact: str, ok: bool, items: list[str], findings: list[dict[str, str]]
+    ) -> tuple[str, str, list[str], str]:
+        items = sorted(set(items))
+        if ok and items:
+            return (fact, "accepted", items, f"verified: {fact} " + "\n".join(items))
+        messages = [str(item.get("message") or item.get("code") or "") for item in findings]
+        reason = "; ".join(m for m in messages if m) or f"no {fact} evidence found"
+        return (fact, "rejected", items, reason)
+
+    def _fact_evidence_items(self, fact: str, evidence: list[str]) -> list[str]:
+        if fact == "commit":
+            qualified = self._verify_repository_references(evidence)
+            local = self._ops.closeout_gates
+            return [sha for sha in (qualified.full_commit_sha(ref, local) for ref in evidence) if sha]
+        if fact == "external":
+            return [item.strip() for item in evidence]
+        return [self._normalized_reference(item) for item in evidence]
+
+    def _accepted_link_facts(
+        self,
+        declared: list[str],
+        by_fact: dict[str, list[str]],
+        findings: list[dict[str, str]],
+        evidence_items: list[str],
+    ) -> list[tuple[str, str, list[str], str]]:
+        facts: list[tuple[str, str, list[str], str]] = []
+        for fact, ids in by_fact.items():
+            if ids and fact in declared:
+                facts.append(self._make_evidence_fact(fact, True, ids, findings))
+        atoms = by_fact["atom"]
+        materializations = by_fact["materialization"]
+        if not atoms and not materializations and ("atom" in declared or "materialization" in declared):
+            reasons = evidence_items or ["no changed file needs a link"]
+            facts.append(self._make_evidence_fact("atom", True, ["exempt: " + "; ".join(reasons)], findings))
+        return facts
+
+    def _rejected_link_facts(
+        self, declared: list[str], by_fact: dict[str, list[str]], findings: list[dict[str, str]]
+    ) -> list[tuple[str, str, list[str], str]]:
+        rejected = [fact for fact, ids in by_fact.items() if ids]
+        rejected = [fact for fact in rejected if fact in declared]
+        if not rejected:
+            rejected = [next(fact for fact in ("atom", "materialization") if fact in declared)]
+        return [self._make_evidence_fact(fact, False, by_fact[fact], findings) for fact in rejected]
+
+    def _link_evidence_facts(
+        self, declared: list[str], link: dict[str, Any]
+    ) -> list[tuple[str, str, list[str], str]]:
+        evidence_items = [str(item) for item in (link.get("evidence") or [])]
+        atoms, materializations = self._link_documents(evidence_items)
+        by_fact = {"atom": atoms, "materialization": materializations}
+        findings = link.get("findings") or []
+        if bool(link.get("ok")):
+            return self._accepted_link_facts(declared, by_fact, findings, evidence_items)
+        return self._rejected_link_facts(declared, by_fact, findings)
+
+    def _evidence_facts(self, declared: list[str], gates: dict[str, Any]) -> list[tuple[str, str, list[str], str]]:
         """``(fact, verdict, value items, reason)`` per declared kind, from the gates verify ran.
 
         Accepted when the kind's producer found evidence, rejected with the gate's finding
@@ -2048,52 +2480,16 @@ class ClosureService:
         ``materialization`` receipt for materialization links (r4).
         """
         facts: list[tuple[str, str, list[str], str]] = []
-
-        def add(fact: str, ok: bool, items: list[str], findings: list[dict[str, str]]) -> None:
-            items = sorted(set(items))
-            if ok and items:
-                facts.append((fact, "accepted", items, f"verified: {fact} " + "\n".join(items)))
-                return
-            messages = [str(item.get("message") or item.get("code") or "") for item in findings]
-            facts.append((fact, "rejected", items, "; ".join(m for m in messages if m) or f"no {fact} evidence found"))
-
         for fact in ("tests", "commit", "document", "external"):
             gate = gates.get(fact)
             if fact not in declared or gate is None:
                 continue
             evidence = [str(item) for item in gate.get("evidence") or []]
-            if fact == "commit":
-                qualified = self._verify_repository_references(evidence)
-                local = self._ops.closeout_gates
-                items = [sha for sha in (qualified.full_commit_sha(ref, local) for ref in evidence) if sha]
-            elif fact == "external":
-                items = [item.strip() for item in evidence]
-            else:
-                items = [self._normalized_reference(item) for item in evidence]
-            add(fact, bool(gate.get("ok")), items, gate.get("findings") or [])
-
+            items = self._fact_evidence_items(fact, evidence)
+            facts.append(self._make_evidence_fact(fact, bool(gate.get("ok")), items, gate.get("findings") or []))
         link = gates.get("atom_or_materialization_link")
         if link is not None:
-            atoms, materializations = self._link_documents([str(item) for item in link.get("evidence") or []])
-            ok = bool(link.get("ok"))
-            findings = link.get("findings") or []
-            if ok:
-                for fact, ids in (("atom", atoms), ("materialization", materializations)):
-                    if ids and fact in declared:
-                        add(fact, True, ids, findings)
-                if not atoms and not materializations and ("atom" in declared or "materialization" in declared):
-                    # Exempt or follow-up-only coverage names no linking document: the gate
-                    # passed, so an accepted atom receipt records why (b3) and the rule's
-                    # atom|materialization clause needs no special case.
-                    reasons = [str(item) for item in link.get("evidence") or []] or ["no changed file needs a link"]
-                    add("atom", True, ["exempt: " + "; ".join(reasons)], findings)
-            else:
-                rejected = [fact for fact, ids in (("atom", atoms), ("materialization", materializations)) if ids]
-                rejected = [fact for fact in rejected if fact in declared] or [
-                    next(fact for fact in ("atom", "materialization") if fact in declared)
-                ]
-                for fact in rejected:
-                    add(fact, False, atoms if fact == "atom" else materializations, findings)
+            facts.extend(self._link_evidence_facts(declared, link))
         order = list(closeout_gates_module.CLOSEOUT_EVIDENCE_VOCABULARY)
         return sorted(facts, key=lambda item: order.index(item[0]))
 
@@ -2361,7 +2757,71 @@ class ClosureService:
                     )
         return failed_refs, findings
 
-    def _closeout_link_gate(  # noqa: C901  funcion legada compleja
+    def _has_local_atoms(self) -> bool:
+        atoms_dir = self.desk_root / "atoms"
+        pattern = doc_access.artifact_glob_pattern("artifact.atom")
+        return any(path.is_file() for path in atoms_dir.rglob(pattern))
+
+    def _add_link_gate_file(
+        self,
+        raw_path: str,
+        graph_context: CloseoutGraph,
+        declared_atoms: dict[str, str],
+        reference_evidence: dict[str, list[str]],
+        has_local_atoms: bool,
+        evidence: list[str],
+        findings: list[dict[str, str]],
+    ) -> None:
+        relative_path = self._normalize_repo_relative_path(raw_path)
+        if relative_path is None:
+            findings.append(
+                {
+                    "code": "changed_file_missing",
+                    "path": str(raw_path),
+                    "message": "Changed file path does not resolve inside the repository.",
+                }
+            )
+            return
+        source_finding = self._generated_artifact_source_finding(relative_path)
+        if source_finding is not None:
+            findings.append(source_finding)
+        file_evidence = self._changed_file_link_evidence(relative_path, graph_context)
+        file_evidence.extend(self._skill_guard_test_evidence(relative_path, graph_context))
+        if not file_evidence:
+            file_evidence = self._declared_atom_citation_evidence(relative_path, declared_atoms)
+        if file_evidence:
+            evidence.extend(file_evidence)
+            return
+        if reference_evidence["follow_up"]:
+            for follow_up in reference_evidence["follow_up"]:
+                evidence.append(f"follow-up:{follow_up} -> {relative_path}")
+            return
+        if not has_local_atoms:
+            return
+        findings.append(
+            {
+                "code": "missing_changed_file_link",
+                "path": relative_path,
+                "message": "Changed file has no atom/materialization link and no routed follow-up reference. "
+                "Accepted links: an atom declared in the task's atoms or references whose provenance or text "
+                "cites this path (or a directory containing it), a graph edge from the file to an atom, or a "
+                "materialization whose target_identity is the file; a routed follow-up is a task:<id>, "
+                "issue:<id> or desk/tasks|desk/drawer .md path in references.",
+            }
+        )
+
+    @staticmethod
+    def _missing_link_finding(
+        changed_files: list[str], reference_evidence: dict[str, list[str]]
+    ) -> dict[str, str] | None:
+        if not changed_files and not reference_evidence["atom"]:
+            return {
+                "code": "missing_atom_or_materialization_link",
+                "message": "No atom reference or changed-file materialization coverage found.",
+            }
+        return None
+
+    def _closeout_link_gate(
         self,
         payload: dict[str, Any],
         changed_files: list[str],
@@ -2369,67 +2829,19 @@ class ClosureService:
     ) -> CloseoutGateReport:
         evidence = list(reference_evidence["atom"])
         findings: list[dict[str, str]] = []
-        has_local_atoms = any(
-            path.is_file()
-            for path in (self.desk_root / "atoms").rglob(doc_access.artifact_glob_pattern("artifact.atom"))
-        )
+        has_local_atoms = self._has_local_atoms()
         if not has_local_atoms:
             evidence.append("knowledge-coverage-exempt: no local atom documents")
         graph_context = self.build_closeout_graph_context()
         declared_atoms = self._declared_atom_texts(reference_evidence["atom"])
-
         for raw_path in changed_files:
-            relative_path = self._normalize_repo_relative_path(raw_path)
-            if relative_path is None:
-                findings.append(
-                    {
-                        "code": "changed_file_missing",
-                        "path": str(raw_path),
-                        "message": "Changed file path does not resolve inside the repository.",
-                    }
-                )
-                continue
-
-            source_finding = self._generated_artifact_source_finding(relative_path)
-            if source_finding is not None:
-                findings.append(source_finding)
-
-            file_evidence = self._changed_file_link_evidence(relative_path, graph_context)
-            file_evidence.extend(self._skill_guard_test_evidence(relative_path, graph_context))
-            if not file_evidence:
-                file_evidence = self._declared_atom_citation_evidence(relative_path, declared_atoms)
-            if file_evidence:
-                evidence.extend(file_evidence)
-                continue
-
-            if reference_evidence["follow_up"]:
-                for follow_up in reference_evidence["follow_up"]:
-                    evidence.append(f"follow-up:{follow_up} -> {relative_path}")
-                continue
-
-            if not has_local_atoms:
-                continue
-
-            findings.append(
-                {
-                    "code": "missing_changed_file_link",
-                    "path": relative_path,
-                    "message": "Changed file has no atom/materialization link and no routed follow-up reference. "
-                    "Accepted links: an atom declared in the task's atoms or references whose provenance or text "
-                    "cites this path (or a directory containing it), a graph edge from the file to an atom, or a "
-                    "materialization whose target_identity is the file; a routed follow-up is a task:<id>, "
-                    "issue:<id> or desk/tasks|desk/drawer .md path in references.",
-                }
+            self._add_link_gate_file(
+                raw_path, graph_context, declared_atoms, reference_evidence, has_local_atoms, evidence, findings
             )
-
-        if has_local_atoms and not changed_files and not reference_evidence["atom"]:
-            findings.append(
-                {
-                    "code": "missing_atom_or_materialization_link",
-                    "message": "No atom reference or changed-file materialization coverage found.",
-                }
-            )
-
+        if has_local_atoms:
+            missing = self._missing_link_finding(changed_files, reference_evidence)
+            if missing is not None:
+                findings.append(missing)
         return CloseoutGateReport(ok=not findings, evidence=self._dedupe_preserve_order(evidence), findings=findings)
 
     def _declared_atom_texts(self, atom_refs: list[str]) -> dict[str, str]:
@@ -2534,6 +2946,43 @@ class ClosureService:
                 evidence.append(f"materialization:{materialization_id}->{relative_path}")
         return self._dedupe_preserve_order(evidence)
 
+    def _invalid_directory_targets(self, graph_context: CloseoutGraph) -> list[tuple[str, str]]:
+        targets: list[tuple[str, str]] = []
+        graph = getattr(graph_context, "graph", None)
+        for materialization_id in sorted(getattr(graph_context, "invalid_materializations", ()) or ()):
+            missing = list(graph.missing_from(materialization_id)) if graph is not None else []
+            self._append_directory_target(targets, materialization_id, missing)
+        return targets
+
+    def _append_directory_target(
+        self, targets: list[tuple[str, str]], materialization_id: str, missing: list
+    ) -> None:
+        if not missing:
+            return
+        declared = self._materialization_target_identity(missing[0].provenance_path)
+        if declared and all(_missing_target_path(entry.target_id) == declared for entry in missing):
+            targets.append((materialization_id, declared))
+
+    def _declared_directory_targets(
+        self, graph_context: CloseoutGraph, invalid: set, seen: set[str]
+    ) -> list[tuple[str, str]]:
+        targets: list[tuple[str, str]] = []
+        for into in (getattr(graph_context, "_materialization_edges_to", None) or {}).values():
+            self._append_declared_directory_targets(targets, into, invalid, seen)
+        return targets
+
+    def _append_declared_directory_targets(
+        self, targets: list[tuple[str, str]], edges: Any, invalid: set, seen: set[str]
+    ) -> None:
+        for edge in edges:
+            source = edge.source_id
+            if source in seen or source in invalid:
+                continue
+            declared = self._materialization_target_identity(getattr(edge, "provenance_path", None))
+            if declared and (self.root / declared).is_dir():
+                seen.add(source)
+                targets.append((source, declared))
+
     def _directory_materialization_targets(self, graph_context: CloseoutGraph) -> list[tuple[str, str]]:
         """Materializations whose declared ``target_identity`` is not a graph node, with that target.
 
@@ -2547,31 +2996,13 @@ class ClosureService:
         cached = getattr(self, "_directory_targets_cache", None)
         if cached is not None and cached[0] is graph_context:
             return cached[1]
-        targets: list[tuple[str, str]] = []
+        targets = self._invalid_directory_targets(graph_context)
         invalid = set(getattr(graph_context, "invalid_materializations", ()) or ())
-        graph = getattr(graph_context, "graph", None)
-        for materialization_id in sorted(getattr(graph_context, "invalid_materializations", ()) or ()):
-            missing = list(graph.missing_from(materialization_id)) if graph is not None else []
-            if not missing:
-                continue
-            declared = self._materialization_target_identity(missing[0].provenance_path)
-            if not declared:
-                continue
-            if all(_missing_target_path(entry.target_id) == declared for entry in missing):
-                targets.append((materialization_id, declared))
+        seen = {materialization_id for materialization_id, _ in targets}
         # With a sldb that makes an existing directory a graph node the materialization is
         # valid, so it is not in ``invalid_materializations``; its declared target is still a
         # directory that covers the files under it.
-        seen = {materialization_id for materialization_id, _ in targets}
-        for into in (getattr(graph_context, "_materialization_edges_to", None) or {}).values():
-            for edge in into:
-                source = edge.source_id
-                if source in seen or source in invalid:
-                    continue
-                declared = self._materialization_target_identity(getattr(edge, "provenance_path", None))
-                if declared and (self.root / declared).is_dir():
-                    seen.add(source)
-                    targets.append((source, declared))
+        targets.extend(self._declared_directory_targets(graph_context, invalid, seen))
         targets.sort()
         self._directory_targets_cache = (graph_context, targets)
         return targets
@@ -2721,18 +3152,15 @@ class ClosureService:
         return found
 
     @staticmethod
-    def _without_depends_on(text: str, task_id: str) -> str:  # noqa: C901  funcion legada compleja
-        """``text`` without ``task_id`` in the frontmatter ``depends_on`` block list.
+    def _depends_on_entry(line: str, task_id: str) -> bool:
+        value = line.strip().lstrip("-").strip().strip("'\"")
+        return value == task_id and line.lstrip().startswith("-")
 
-        Only the block form (``- <id>`` lines under the key) is edited; an inline list is
-        left to ``rewrite_referrers``, which handles the store-backed desks.
-        """
-        lines = text.splitlines(keepends=True)
-        if not lines or lines[0].strip() != "---":
-            return text
+    @staticmethod
+    def _kept_without_depends_on(lines: list[str], task_id: str) -> tuple[list[str], bool]:
+        kept: list[str] = [lines[0]]
         in_depends = False
         changed = False
-        kept: list[str] = [lines[0]]
         for line in lines[1:]:
             if line.strip() == "---":
                 in_depends = False
@@ -2744,26 +3172,44 @@ class ClosureService:
                 continue
             if in_depends and line[:1] not in ("-", " ", "\t") and line.strip():
                 in_depends = False
-            if (
-                in_depends
-                and line.strip().lstrip("-").strip().strip("'\"") == task_id
-                and line.lstrip().startswith("-")
-            ):
+            if in_depends and ClosureService._depends_on_entry(line, task_id):
                 changed = True
                 continue
             kept.append(line)
+        return kept, changed
+
+    @staticmethod
+    def _empty_empty_depends_on(kept: list[str]) -> list[str]:
+        result: list[str] = []
+        for index, line in enumerate(kept):
+            if ClosureService._is_empty_depends_on_at(kept, index, line):
+                result.append("depends_on: []\n")
+                continue
+            result.append(line)
+        return result
+
+    @staticmethod
+    def _is_empty_depends_on_at(kept: list[str], index: int, line: str) -> bool:
+        if not (line.startswith("depends_on:") and line.rstrip("\n").rstrip() == "depends_on:"):
+            return False
+        following = kept[index + 1].strip() if index + 1 < len(kept) else ""
+        return not (following.startswith("- ") or following == "-")
+
+    @staticmethod
+    def _without_depends_on(text: str, task_id: str) -> str:
+        """``text`` without ``task_id`` in the frontmatter ``depends_on`` block list.
+
+        Only the block form (``- <id>`` lines under the key) is edited; an inline list is
+        left to ``rewrite_referrers``, which handles the store-backed desks.
+        """
+        lines = text.splitlines(keepends=True)
+        if not lines or lines[0].strip() != "---":
+            return text
+        kept, changed = ClosureService._kept_without_depends_on(lines, task_id)
         if not changed:
             return text
         # A block list with no entries left becomes an explicit empty list.
-        result: list[str] = []
-        for index, line in enumerate(kept):
-            if line.startswith("depends_on:") and line.rstrip("\n").rstrip() == "depends_on:":
-                following = kept[index + 1].strip() if index + 1 < len(kept) else ""
-                if not (following.startswith("- ") or following == "-"):
-                    result.append("depends_on: []\n")
-                    continue
-            result.append(line)
-        return "".join(result)
+        return "".join(ClosureService._empty_empty_depends_on(kept))
 
     def _task_path(self, task_id: str) -> Path:
         try:
@@ -2817,6 +3263,46 @@ class ClosureService:
                 return True
         return False
 
+    def _without_closed_refs(self, refs: Any, closed: set[tuple[str, str, str]]) -> list:
+        return [ref for ref in refs or [] if not self._names_closed_task(ref, closed)]
+
+    def _purged_board_payload(self, payload: dict[str, Any], closed: set[tuple[str, str, str]]) -> bool:
+        kept_tasks = self._without_closed_refs(payload.get("tasks"), closed)
+        phases = payload.get("phases") or []
+        kept_phases = [
+            {**phase, "tasks": self._without_closed_refs(phase.get("tasks"), closed)} for phase in phases
+        ]
+        if kept_tasks == list(payload.get("tasks") or []) and kept_phases == phases:
+            return False
+        payload["tasks"] = kept_tasks
+        payload["phases"] = kept_phases
+        return True
+
+    def _purge_one_board(
+        self, board_path: Path, closed: set[tuple[str, str, str]], backups: dict[Path, bytes]
+    ) -> None:
+        try:
+            payload = doc_access.read_doc(board_path, BoardDoc)
+        except Exception as exc:  # noqa: BLE001 - a board the model cannot read is reported, not edited
+            print(
+                f"Warning: {board_path.name} still lists the closed task: could not read it as BoardDoc ({exc}).",
+                file=sys.stderr,
+            )
+            return
+        original = board_path.read_bytes()
+        if payload is None or not self._purged_board_payload(payload, closed):
+            return
+        try:
+            doc_access.write_doc(self.root, board_path, BoardDoc, payload)
+            backups[board_path] = original
+        except Exception as exc:  # noqa: BLE001 - a board the model cannot rewrite is reported, not edited
+            board_path.write_bytes(original)
+            print(
+                f"Warning: {board_path.name} still lists the closed task: "
+                f"could not rewrite it as BoardDoc ({exc}).",
+                file=sys.stderr,
+            )
+
     def _purge_closed_tasks_from_boards(self, task_paths: list[Path]) -> dict[Path, bytes]:
         """Drop the closed tasks' routes from every Board document, in this transaction.
 
@@ -2829,40 +3315,7 @@ class ClosureService:
         closed = {(self._relative(path), path.name, path.stem) for path in task_paths}
         backups: dict[Path, bytes] = {}
         for board_path in self._board_document_paths():
-            try:
-                payload = doc_access.read_doc(board_path, BoardDoc)
-            except Exception as exc:  # noqa: BLE001 - a board the model cannot read is reported, not edited
-                print(
-                    f"Warning: {board_path.name} still lists the closed task: could not read it as BoardDoc ({exc}).",
-                    file=sys.stderr,
-                )
-                continue
-            original = board_path.read_bytes()
-            if payload is not None:
-                kept_tasks = [ref for ref in payload.get("tasks") or [] if not self._names_closed_task(ref, closed)]
-                phases = payload.get("phases") or []
-                kept_phases = [
-                    {
-                        **phase,
-                        "tasks": [ref for ref in phase.get("tasks") or [] if not self._names_closed_task(ref, closed)],
-                    }
-                    for phase in phases
-                ]
-                if kept_tasks == list(payload.get("tasks") or []) and kept_phases == phases:
-                    continue
-                payload["tasks"] = kept_tasks
-                payload["phases"] = kept_phases
-                try:
-                    doc_access.write_doc(self.root, board_path, BoardDoc, payload)
-                    backups[board_path] = original
-                    continue
-                except Exception as exc:  # noqa: BLE001 - a board the model cannot rewrite is reported, not edited
-                    board_path.write_bytes(original)
-                    print(
-                        f"Warning: {board_path.name} still lists the closed task: "
-                        f"could not rewrite it as BoardDoc ({exc}).",
-                        file=sys.stderr,
-                    )
+            self._purge_one_board(board_path, closed, backups)
         return backups
 
     def _sldb_snapshot(self) -> dict[str, tuple[str, str | None]]:
@@ -2939,6 +3392,26 @@ class ClosureService:
         result = self._run_git(["git", "check-ignore", "-q", "--", path])
         return result.returncode == 0
 
+    def _run_doc_candidate(self, entry: Any) -> str | None:
+        rel = entry.get("path") if isinstance(entry, dict) else entry
+        if not isinstance(rel, str) or not rel:
+            return None
+        path = self.root / rel
+        if path.is_file() and self._is_under(path.resolve(), self.root):
+            return rel
+        return None
+
+    def _run_doc_candidates(self, includes: Any) -> list[str]:
+        candidates: list[str] = []
+        for item in includes or []:
+            if not isinstance(item, dict) or item.get("model") != "RunDoc":
+                continue
+            for entry in item.get("paths") or []:
+                rel = self._run_doc_candidate(entry)
+                if rel is not None and rel not in candidates:
+                    candidates.append(rel)
+        return candidates
+
     def _unknown_registered_run_docs(self) -> list[str]:
         """run.md paths .sldb/store.yaml registers as RunDocs that exist on disk but
         git knows neither in the index nor in HEAD. A registered path without a file
@@ -2952,17 +3425,7 @@ class ClosureService:
             includes = DeclaredStore.at(self.root / ".sldb").load_declaration().include
         except Exception:  # noqa: BLE001 - sin declaración legible no hay candidatos que preguntar a git
             return []
-        candidates: list[str] = []
-        for item in includes or []:
-            if not isinstance(item, dict) or item.get("model") != "RunDoc":
-                continue
-            for entry in item.get("paths") or []:
-                rel = entry.get("path") if isinstance(entry, dict) else entry
-                if not isinstance(rel, str) or not rel or rel in candidates:
-                    continue
-                path = self.root / rel
-                if path.is_file() and self._is_under(path.resolve(), self.root):
-                    candidates.append(rel)
+        candidates = self._run_doc_candidates(includes)
         if not candidates:
             return []
         known = set(self._git_text("ls-files", "-z", check=False).split("\0"))
