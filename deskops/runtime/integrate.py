@@ -122,28 +122,35 @@ def load_closed_task(root: Path, task_id: str) -> tuple[str, str]:
     task_rel = f"desk/tasks/{task_id}.md"
     tip = find_tip(root, task_id)
     live = _show(root, "HEAD", task_rel)
-    if live is not None:
-        data = frontmatter(live)
-        history = [str(item) for item in data.get("history") or []]
-        status, last = str(data.get("status")), (history[-1] if history else "")
-        if (status, last) != ("closed", CLOSEOUT_STATES["closed"][0]):
-            raise UsageError(
-                f"la tarea {task_id} no esta cerrada (status '{status}', ultima entrada de history '{last}')"
-            )
-        references = list(data.get("references") or [])
-    else:
-        if tip is None:
-            raise UsageError(f"la tarea {task_id} no esta cerrada: no hay commit 'closeout: {task_id}' en HEAD")
-        before = _run(["git", "log", "-1", "--format=%H", f"{tip}^", "--", task_rel], root)
-        revision = before.stdout.strip() if before.returncode == 0 else ""
-        recorded = _show(root, revision, task_rel) if revision else None
-        references = list(frontmatter(recorded).get("references") or []) if recorded else []
+    references = (
+        _live_closed_references(task_id, live)
+        if live is not None
+        else _recorded_closed_references(root, tip, task_id, task_rel)
+    )
     if tip is None:
         raise UsageError(f"falta el commit de cierre 'closeout: {task_id}' en HEAD")
     code = code_commit(references) or (_receipt_commit(root, tip, task_id) if live is None else None)
     if code is None:
         raise UsageError("falta el commit de codigo en references")
     return tip, code
+
+
+def _live_closed_references(task_id: str, live: str) -> list[Any]:
+    data = frontmatter(live)
+    history = [str(item) for item in data.get("history") or []]
+    status, last = str(data.get("status")), (history[-1] if history else "")
+    if (status, last) != ("closed", CLOSEOUT_STATES["closed"][0]):
+        raise UsageError(f"la tarea {task_id} no esta cerrada (status '{status}', ultima entrada de history '{last}')")
+    return list(data.get("references") or [])
+
+
+def _recorded_closed_references(root: Path, tip: str | None, task_id: str, task_rel: str) -> list[Any]:
+    if tip is None:
+        raise UsageError(f"la tarea {task_id} no esta cerrada: no hay commit 'closeout: {task_id}' en HEAD")
+    before = _run(["git", "log", "-1", "--format=%H", f"{tip}^", "--", task_rel], root)
+    revision = before.stdout.strip() if before.returncode == 0 else ""
+    recorded = _show(root, revision, task_rel) if revision else None
+    return list(frontmatter(recorded).get("references") or []) if recorded else []
 
 
 def _task_ref_id(ref: Any) -> str:
@@ -204,14 +211,7 @@ def _remember_closed(root: Path, sha: str, subject: str, phase_id: str, remember
             remember(task_id)
 
 
-def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str, list[str], str | None]:  # noqa: C901
-    """(tasks, code commits, tip, validation, closing commit) of a Board phase.
-
-    The phase comes from ``phases`` in ``desk/tasks/Board.md`` at HEAD (the working file when the
-    Board is not committed yet). Every task of the phase must be closed (``load_closed_task``);
-    the tip is the one closing commit that contains all the others, and every code commit must be
-    contained in it, so the whole phase travels in a single push of that tip.
-    """
+def _board_phase_entry(root: Path, phase_id: str) -> dict[str, Any]:
     board_rel = "desk/tasks/Board.md"
     text = _show(root, "HEAD", board_rel)
     if text is None:
@@ -225,20 +225,31 @@ def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str,
         raise UsageError(f"la fase {phase_id} no esta declarada en el Board ({board_rel})")
     if len(matches) > 1:
         raise UsageError(f"la fase {phase_id} esta declarada mas de una vez en el Board ({board_rel})")
-    phase = matches[0]
+    return matches[0]
+
+
+def _phase_task_ids(root: Path, phase: dict[str, Any], phase_id: str) -> list[str]:
+    board_rel = "desk/tasks/Board.md"
     task_ids = [_task_ref_id(item) for item in phase.get("tasks") or []]
     task_ids = [task_id for task_id in task_ids if task_id]
     if not task_ids:
-        # A task names its phase in its own `phase` field; the Board only defines the phase.
         task_ids = _phase_tasks_from_task_fields(root, phase_id)
     if not task_ids:
         raise UsageError(f"la fase {phase_id} no declara tareas en el Board ({board_rel})")
+    return task_ids
+
+
+def _closed_phase_tasks(root: Path, phase_id: str, task_ids: list[str]) -> list[tuple[str, str, str]]:
     closed = []
     for task_id in task_ids:
         try:
             closed.append((task_id, *load_closed_task(root, task_id)))
         except UsageError as exc:
             raise UsageError(f"la fase {phase_id} no esta lista: {exc}") from exc
+    return closed
+
+
+def _phase_tip(root: Path, phase_id: str, closed: list[tuple[str, str, str]]) -> str:
     tip = next(
         (
             candidate
@@ -252,6 +263,10 @@ def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str,
             f"la fase {phase_id}: ningun commit de cierre contiene a los demas "
             f"({', '.join(t[:SHORT] for _, t, _ in closed)})"
         )
+    return tip
+
+
+def _phase_codes(root: Path, phase_id: str, closed: list[tuple[str, str, str]], tip: str) -> list[str]:
     codes = []
     for task_id, _, code in closed:
         if not _is_ancestor(root, code, tip):
@@ -260,10 +275,31 @@ def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str,
                 f"({tip[:SHORT]})"
             )
         codes.append(code)
+    return codes
+
+
+def _phase_validation(phase: dict[str, Any]) -> tuple[list[str], str | None]:
     integration = phase.get("integration") if isinstance(phase.get("integration"), dict) else {}
     validation = [str(command) for command in integration.get("validation") or []]
     closing = integration.get("closing_commit")
-    return task_ids, codes, tip, validation, (str(closing) if closing else None)
+    return validation, (str(closing) if closing else None)
+
+
+def resolve_phase(root: Path, phase_id: str) -> tuple[list[str], list[str], str, list[str], str | None]:
+    """(tasks, code commits, tip, validation, closing commit) of a Board phase.
+
+    The phase comes from ``phases`` in ``desk/tasks/Board.md`` at HEAD (the working file when the
+    Board is not committed yet). Every task of the phase must be closed (``load_closed_task``);
+    the tip is the one closing commit that contains all the others, and every code commit must be
+    contained in it, so the whole phase travels in a single push of that tip.
+    """
+    phase = _board_phase_entry(root, phase_id)
+    task_ids = _phase_task_ids(root, phase, phase_id)
+    closed = _closed_phase_tasks(root, phase_id, task_ids)
+    tip = _phase_tip(root, phase_id, closed)
+    codes = _phase_codes(root, phase_id, closed, tip)
+    validation, closing = _phase_validation(phase)
+    return task_ids, codes, tip, validation, closing
 
 
 def _collect_paths(node: Any) -> Iterator[str]:
@@ -411,13 +447,7 @@ def extend_tip(root: Path, tip: str, remote: str | None = None, branch: str | No
     return head_sha
 
 
-def integrate(  # noqa: C901  legada
-    root: Path,
-    task_id: str,
-    dry_run: bool,
-    phase_id: str | None = None,
-    find_missing: GraphMissingChecker | None = None,
-) -> int:
+def _integrate_config(root: Path) -> tuple[DeskConfig, IntegrateConfig]:
     config = DeskConfig.load(root / "desk")
     cfg = config.integrate
     if cfg is None:
@@ -427,61 +457,110 @@ def integrate(  # noqa: C901  legada
             "falta integrate.suite (es de máquina: deskops config set integrate.suite '[...]' en "
             "desk/config.local.json)"
         )
-    repo = root
-    validation: list[str] = []
-    closing_commit: str | None = None
+    return config, cfg
+
+
+def _resolve_integrate_target(
+    root: Path, cfg: IntegrateConfig, task_id: str, phase_id: str | None
+) -> tuple[Path, str, list[str], str, list[str], list[str], str | None]:
     if phase_id:
         if cfg.mode == "pr":
             raise UsageError("--phase no aplica con integrate en modo pr: la fase se integra con un push directo")
-        label = phase_id
         task_ids, codes, tip, validation, closing_commit = resolve_phase(root, phase_id)
         print(f"fase {phase_id}: {', '.join(task_ids)}")
-    else:
-        label = task_id
-        task_ids = [task_id]
-        if cfg.mode == "pr":
-            from deskops.runtime.dispatch import pr_task_root
+        return root, phase_id, task_ids, tip, codes, validation, closing_commit
+    repo = root
+    if cfg.mode == "pr":
+        from deskops.runtime.dispatch import pr_task_root
 
-            repo = pr_task_root(root, task_id)  # task/<id> lives in its own worktree, not in the main checkout
-            if repo != root:
-                print(f"modo pr: rama task/{task_id} en el worktree {repo}")
-        tip, code = load_closed_task(repo, task_id)
-        codes = [code]
+        repo = pr_task_root(root, task_id)  # task/<id> lives in its own worktree, not in the main checkout
+        if repo != root:
+            print(f"modo pr: rama task/{task_id} en el worktree {repo}")
+    tip, code = load_closed_task(repo, task_id)
+    return repo, task_id, [task_id], tip, [code], [], None
+
+
+def _execute_integration_steps(
+    root: Path,
+    config: DeskConfig,
+    cfg: IntegrateConfig,
+    label: str,
+    task_ids: list[str],
+    tip: str,
+    codes: list[str],
+    dry_run: bool,
+    temps: list[Path],
+    validation: list[str],
+    closing_commit: str | None,
+    phase_id: str | None,
+    find_missing: GraphMissingChecker | None,
+    repo: Path,
+) -> tuple[int | None, str, str]:
+    """Run _steps mapping its terminal exceptions to (exit code, event result, tip)."""
+    try:
+        new_tip = _steps(
+            repo,
+            config,
+            cfg,
+            label,
+            task_ids,
+            tip,
+            codes,
+            dry_run,
+            temps,
+            log_root=root,
+            validation=validation,
+            closing_commit=closing_commit,
+            phase_id=phase_id,
+            find_missing=find_missing,
+        )
+        return None, "ok", new_tip
+    except AlreadyIntegrated:
+        print(f"ya integrado: {tip[:SHORT]}")
+        if not dry_run:
+            _resolve_failed(root, cfg, label)
+        return 0, "ya-integrado", tip
+    except StepFailed as exc:
+        print(f"fallo: {exc.step}: {exc.detail}")
+        return 1, f"fallo:{exc.step}", tip
+
+
+def integrate(
+    root: Path,
+    task_id: str,
+    dry_run: bool,
+    phase_id: str | None = None,
+    find_missing: GraphMissingChecker | None = None,
+) -> int:
+    config, cfg = _integrate_config(root)
+    repo, label, task_ids, tip, codes, validation, closing_commit = _resolve_integrate_target(
+        root, cfg, task_id, phase_id
+    )
     extended = extend_tip(repo, tip, cfg.remote_url, cfg.branch)
     if extended != tip:
         tip = extended
         print(f"tip extendido a {tip[:SHORT]}: solo commits de desk")
-
     temps: list[Path] = []
     result = "ok"
     try:
-        try:
-            tip = _steps(
-                repo,
-                config,
-                cfg,
-                label,
-                task_ids,
-                tip,
-                codes,
-                dry_run,
-                temps,
-                log_root=root,
-                validation=validation,
-                closing_commit=closing_commit,
-                phase_id=phase_id,
-                find_missing=find_missing,
-            )
-        except AlreadyIntegrated:
-            result = "ya-integrado"
-            print(f"ya integrado: {tip[:SHORT]}")
-            if not dry_run:
-                _resolve_failed(root, cfg, label)
-            return 0
-        except StepFailed as exc:
-            result = f"fallo:{exc.step}"
-            print(f"fallo: {exc.step}: {exc.detail}")
-            return 1
+        exit_code, result, tip = _execute_integration_steps(
+            root,
+            config,
+            cfg,
+            label,
+            task_ids,
+            tip,
+            codes,
+            dry_run,
+            temps,
+            validation,
+            closing_commit,
+            phase_id,
+            find_missing,
+            repo,
+        )
+        if exit_code is not None:
+            return exit_code
     finally:
         for temp in temps:
             shutil.rmtree(temp, ignore_errors=True)
@@ -528,7 +607,134 @@ def _resolve_failed(root: Path, cfg: IntegrateConfig, current: str) -> None:
             continue
 
 
-def _steps(  # noqa: C901  funcion legada compleja
+def _make_integration_copy(root: Path, cfg: IntegrateConfig, tip: str, temps: list[Path]) -> tuple[Path, Path]:
+    work = Path(tempfile.mkdtemp(prefix="deskops-integrate-"))
+    temps.append(work)
+    (work / "owner.pid").write_text(f"{os.getpid()}\n", encoding="utf-8")
+    copy = work / "copia"
+    _git_step(root, "clone", "-q", "--no-hardlinks", str(root), str(copy), step="copia")
+    _git_step(copy, "checkout", "-q", "--detach", tip, step="copia")
+    _git_step(copy, "remote", "set-url", "origin", cfg.remote_url, step="copia")
+    _git_step(copy, "fetch", "-q", "origin", cfg.branch, step="copia")
+    return work, copy
+
+
+def _check_fast_forward(copy: Path, remote_ref: str, tip: str) -> None:
+    if _run(["git", "merge-base", "--is-ancestor", "HEAD", remote_ref], copy).returncode == 0:
+        raise AlreadyIntegrated()
+    if _run(["git", "merge-base", "--is-ancestor", remote_ref, "HEAD"], copy).returncode != 0:
+        raise StepFailed("fast-forward", f"{remote_ref} no es ancestro de {tip[:SHORT]}")
+
+
+def _run_integration_suites(
+    copy: Path, cfg: IntegrateConfig, label: str, validation: list[str] | None, logs: Path, remote_ref: str
+) -> None:
+    changed = _git_step(copy, "diff", "--name-only", remote_ref, "HEAD", step="suite").splitlines()
+    if any(not path.startswith(DESK_ONLY_PREFIXES) for path in changed if path):
+        _run_suite(cfg, copy, logs / f"integrate-{label}.log")
+    for index, command in enumerate(validation or []):
+        try:
+            _run_suite(
+                cfg.model_copy(update={"suite": ["sh", "-c", command]}),
+                copy,
+                logs / f"integrate-{label}-fase-{index}.log",
+            )
+        except StepFailed as exc:
+            raise StepFailed("validacion", f"{command}: {exc.detail}") from exc
+
+
+def _check_committed_store(copy: Path, work: Path) -> None:
+    store_text = _show(copy, "HEAD", ".sldb/store.yaml")
+    if store_text is None:
+        raise StepFailed("store", ".sldb/store.yaml ausente en el commit")
+    committed_store = work / "committed-store"
+    committed_store.mkdir()
+    (committed_store / "store.yaml").write_text(store_text, encoding="utf-8")
+    from sldb.api import DeclaredStore
+
+    try:
+        store = DeclaredStore.at(committed_store).load_declaration()
+    except Exception as exc:  # noqa: BLE001 - una declaración ilegible es un fallo del gate «store»
+        raise StepFailed("store", f".sldb/store.yaml no se lee: {exc}") from exc
+    for path in _collect_paths(store.model_dump()):
+        if path.startswith("../"):
+            continue
+        if _run(["git", "cat-file", "-e", f"HEAD:{path.rstrip('/') or '.'}"], copy).returncode != 0:
+            raise StepFailed("store", f"ruta ausente en el commit: {path}")
+
+
+def _check_graph_gate(copy: Path, work: Path, remote_ref: str, find_missing: GraphMissingChecker | None) -> None:
+    base = work / "base"
+    _git_step(copy, "worktree", "add", "-q", "--detach", str(base), remote_ref, step="graph")
+    try:
+        if find_missing is None:
+            raise StepFailed(
+                "graph",
+                "integrate needs a find_missing checker (ops.graph.checks, injected by "
+                "deskops.operations) to run the graph gate.",
+            )
+        tip_missing = _missing_count(copy, find_missing)
+        base_missing = _missing_count(base, find_missing)
+    except StepFailed:
+        raise
+    except Exception as exc:  # noqa: BLE001 - a graph that cannot be read is a failed gate
+        raise StepFailed("graph", f"{type(exc).__name__}: {exc}") from exc
+    if tip_missing > base_missing:
+        raise StepFailed("graph", f"faltantes {tip_missing} en el tip > {base_missing} en {remote_ref}")
+
+
+def _phase_closing_commit(
+    root: Path, copy: Path, tip: str, phase_id: str | None, task_ids: list[str], closing_commit: str
+) -> str:
+    name = (
+        _run(["git", "config", "--get", "user.name"], root).stdout.strip()
+        or _run(["git", "log", "-1", "--format=%an", tip], root).stdout.strip()
+    )
+    email = (
+        _run(["git", "config", "--get", "user.email"], root).stdout.strip()
+        or _run(["git", "log", "-1", "--format=%ae", tip], root).stdout.strip()
+    )
+    body = "\n".join([f"Fase: {phase_id}", *[f"Task-Id: {task_id}" for task_id in task_ids]])
+    _git_step(
+        copy,
+        "-c",
+        f"user.name={name}",
+        "-c",
+        f"user.email={email}",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        closing_commit,
+        "-m",
+        body,
+        step="commit-fase",
+    )
+    pushed_tip = _git_step(copy, "rev-parse", "HEAD", step="commit-fase")
+    print(f"commit de cierre de fase: {pushed_tip[:SHORT]}")
+    return pushed_tip
+
+
+def _integration_pushes(
+    copy: Path, remote_ref: str, pushed_tip: str, codes: list[str], phase_id: str | None, branch: str
+) -> list[str]:
+    pushes: list[str] = []
+    if phase_id is None:
+        code = codes[0]
+        code_in_origin = _run(["git", "merge-base", "--is-ancestor", code, remote_ref], copy).returncode == 0
+        if code_in_origin:
+            print(f"código ya en origin: {code[:SHORT]}")
+        code_ff = (
+            not code_in_origin and _run(["git", "merge-base", "--is-ancestor", remote_ref, code], copy).returncode == 0
+        )
+        if not code_in_origin and not code_ff:
+            print(f"código va con el tip: {code[:SHORT]}")
+        pushes = [f"git push origin {code}:{branch}"] if code_ff else []
+    pushes.append(f"git push origin {pushed_tip}:{branch}")
+    return pushes
+
+
+def _steps(
     root: Path,
     config: DeskConfig,
     cfg: IntegrateConfig,
@@ -550,133 +756,28 @@ def _steps(  # noqa: C901  funcion legada compleja
     declares one. ``label`` names the suite log and the event (a task id, or a phase id)."""
     branch = cfg.branch
     remote_ref = f"origin/{branch}"
-
     reason = wait_reason(config)
     if reason:
         raise StepFailed("memoria", reason)
-
-    work = Path(tempfile.mkdtemp(prefix="deskops-integrate-"))
-    temps.append(work)
-    (work / "owner.pid").write_text(f"{os.getpid()}\n", encoding="utf-8")
-    copy = work / "copia"
-    _git_step(root, "clone", "-q", "--no-hardlinks", str(root), str(copy), step="copia")
-    _git_step(copy, "checkout", "-q", "--detach", tip, step="copia")
-    _git_step(copy, "remote", "set-url", "origin", cfg.remote_url, step="copia")
-    _git_step(copy, "fetch", "-q", "origin", branch, step="copia")
-
-    if _run(["git", "merge-base", "--is-ancestor", "HEAD", remote_ref], copy).returncode == 0:
-        raise AlreadyIntegrated()
-
-    if _run(["git", "merge-base", "--is-ancestor", remote_ref, "HEAD"], copy).returncode != 0:
-        raise StepFailed("fast-forward", f"{remote_ref} no es ancestro de {tip[:SHORT]}")
-
-    changed = _git_step(copy, "diff", "--name-only", remote_ref, "HEAD", step="suite").splitlines()
+    work, copy = _make_integration_copy(root, cfg, tip, temps)
+    _check_fast_forward(copy, remote_ref, tip)
     logs = (log_root or root) / "runs" / "queue" / "logs"
-    if any(not path.startswith(DESK_ONLY_PREFIXES) for path in changed if path):
-        _run_suite(cfg, copy, logs / f"integrate-{label}.log")
-    for index, command in enumerate(validation or []):
-        try:
-            _run_suite(
-                cfg.model_copy(update={"suite": ["sh", "-c", command]}),
-                copy,
-                logs / f"integrate-{label}-fase-{index}.log",
-            )
-        except StepFailed as exc:
-            raise StepFailed("validacion", f"{command}: {exc.detail}") from exc
-
-    store_text = _show(copy, "HEAD", ".sldb/store.yaml")
-    if store_text is None:
-        raise StepFailed("store", ".sldb/store.yaml ausente en el commit")
-    # La declaración se lee de los bytes del commit (HEAD), no del árbol que ya corrió la suite.
-    committed_store = work / "committed-store"
-    committed_store.mkdir()
-    (committed_store / "store.yaml").write_text(store_text, encoding="utf-8")
-    from sldb.api import DeclaredStore
-
-    try:
-        store = DeclaredStore.at(committed_store).load_declaration()
-    except Exception as exc:  # noqa: BLE001 - una declaración ilegible es un fallo del gate «store»
-        raise StepFailed("store", f".sldb/store.yaml no se lee: {exc}") from exc
-    for path in _collect_paths(store.model_dump()):
-        if path.startswith("../"):
-            continue
-        if _run(["git", "cat-file", "-e", f"HEAD:{path.rstrip('/') or '.'}"], copy).returncode != 0:
-            raise StepFailed("store", f"ruta ausente en el commit: {path}")
-
-    base = work / "base"
-    _git_step(copy, "worktree", "add", "-q", "--detach", str(base), remote_ref, step="graph")
-    try:
-        if find_missing is None:
-            raise StepFailed(
-                "graph",
-                "integrate needs a find_missing checker (ops.graph.checks, injected by "
-                "deskops.operations) to run the graph gate.",
-            )
-        tip_missing = _missing_count(copy, find_missing)
-        base_missing = _missing_count(base, find_missing)
-    except StepFailed:
-        raise
-    except Exception as exc:  # noqa: BLE001 - a graph that cannot be read is a failed gate
-        raise StepFailed("graph", f"{type(exc).__name__}: {exc}") from exc
-    if tip_missing > base_missing:
-        raise StepFailed("graph", f"faltantes {tip_missing} en el tip > {base_missing} en {remote_ref}")
-
-    pushed_tip = tip
-    if closing_commit:
-        name = (
-            _run(["git", "config", "--get", "user.name"], root).stdout.strip()
-            or _run(["git", "log", "-1", "--format=%an", tip], root).stdout.strip()
-        )
-        email = (
-            _run(["git", "config", "--get", "user.email"], root).stdout.strip()
-            or _run(["git", "log", "-1", "--format=%ae", tip], root).stdout.strip()
-        )
-        body = "\n".join([f"Fase: {phase_id}", *[f"Task-Id: {task_id}" for task_id in task_ids]])
-        _git_step(
-            copy,
-            "-c",
-            f"user.name={name}",
-            "-c",
-            f"user.email={email}",
-            "commit",
-            "-q",
-            "--allow-empty",
-            "-m",
-            closing_commit,
-            "-m",
-            body,
-            step="commit-fase",
-        )
-        pushed_tip = _git_step(copy, "rev-parse", "HEAD", step="commit-fase")
-        print(f"commit de cierre de fase: {pushed_tip[:SHORT]}")
-
+    _run_integration_suites(copy, cfg, label, validation, logs, remote_ref)
+    _check_committed_store(copy, work)
+    _check_graph_gate(copy, work, remote_ref, find_missing)
+    pushed_tip = _phase_closing_commit(root, copy, tip, phase_id, task_ids, closing_commit) if closing_commit else tip
     env = dict(os.environ)
     env.update(cfg.push_env)
     if cfg.mode == "pr":
         _open_pr(root, copy, cfg, task_ids[0], tip, codes[0], env, dry_run)
         return tip
-    if phase_id is None:
-        code = codes[0]
-        code_in_origin = _run(["git", "merge-base", "--is-ancestor", code, remote_ref], copy).returncode == 0
-        if code_in_origin:
-            print(f"código ya en origin: {code[:SHORT]}")
-        code_ff = (
-            not code_in_origin and _run(["git", "merge-base", "--is-ancestor", remote_ref, code], copy).returncode == 0
-        )
-        if not code_in_origin and not code_ff:
-            print(f"código va con el tip: {code[:SHORT]}")
-        pushes = [f"git push origin {code}:{branch}"] if code_ff else []
-    else:
-        # A phase travels in one push: every code commit is already contained in its tip.
-        pushes = []
-    pushes.append(f"git push origin {pushed_tip}:{branch}")
+    pushes = _integration_pushes(copy, remote_ref, pushed_tip, codes, phase_id, branch)
     if dry_run:
         for line in pushes:
             print(f"dry-run: {line}")
     else:
         for line in pushes:
             _git_step(copy, *line.split()[1:], step="push", env=env)
-
     if cfg.tools_checkout and not dry_run:
         tools = Path(cfg.tools_checkout)
         _git_step(tools, "fetch", "origin", step="herramientas")

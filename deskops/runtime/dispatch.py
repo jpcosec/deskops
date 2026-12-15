@@ -310,7 +310,62 @@ def _task_base(root: Path, task_id: str) -> str:
     return _base_branch(root)
 
 
-def _integrate_branch(root: Path, name: str, task_id: str = "") -> tuple[int, str]:  # noqa: C901  legada
+def _check_branch_integrable(root: Path, name: str, branch: str) -> tuple[int, str] | None:
+    if _git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}").returncode != 0:
+        return 0, ""
+    waiting = _dirty_worktree_message(root, name)
+    if waiting:
+        return EXIT_BUSY, waiting
+    return None
+
+
+def _agent_integrate_target(root: Path, task_id: str, base: str) -> tuple[Path, str, tuple[int, str] | None]:
+    if not _pr_mode(root):
+        return root, base, None
+    target_root, problem = ensure_task_worktree(root, task_id, base)
+    target_branch = task_branch(task_id)
+    if problem:
+        return target_root, target_branch, (EXIT_WORKTREE, f"no se pudo preparar {target_branch}: {problem}")
+    return target_root, target_branch, None
+
+
+def _pending_agent_commits(root: Path, base: str, branch: str) -> tuple[list[str], tuple[int, str] | None]:
+    pending = _git(root, "rev-list", "--reverse", "--no-merges", f"{base}..{branch}")
+    if pending.returncode != 0:
+        return [], (EXIT_WORKTREE, f"git rev-list {base}..{branch}: {_git_error(pending)}")
+    commits = pending.stdout.split()
+    if not commits:
+        # never drop a branch whose tip is not in base, whatever the count said
+        tip = _git(root, "rev-parse", branch)
+        if tip.returncode != 0:
+            return [], (EXIT_WORKTREE, f"git rev-parse {branch}: {_git_error(tip)}")
+        if _git(root, "merge-base", "--is-ancestor", branch, base).returncode != 0:
+            message = (
+                f"no se borra {branch}: su punta {tip.stdout.strip()} no esta en {base} y no se conto ningun commit"
+            )
+            return [], (EXIT_WORKTREE, message)
+    return commits, None
+
+
+def _merge_agent_branch(
+    root: Path, target_root: Path, name: str, base: str, branch: str, commits: list[str]
+) -> tuple[int, str] | None:
+    failure = _commit_run_store(root, [name])
+    if failure:
+        return EXIT_WORKTREE, f"no se pudo commitear el RunDoc de {name}: {failure}"
+    if _git(root, "merge-base", "--is-ancestor", base, branch).returncode == 0:
+        picked = _git(target_root, "merge", "--ff-only", "-q", branch)  # keeps the executor's shas
+    else:
+        picked = _git(target_root, "cherry-pick", "--keep-redundant-commits", *commits)
+        if picked.returncode != 0:
+            _git(target_root, "cherry-pick", "--abort")
+    if picked.returncode != 0:
+        hint = _dirty_overwrite_hint(target_root, base, branch, _git_error(picked))
+        return EXIT_WORKTREE, f"conflicto al traer {branch} a {base}: {hint}"
+    return None
+
+
+def _integrate_branch(root: Path, name: str, task_id: str = "") -> tuple[int, str]:
     """Bring the commits of ``deskops/<name>`` onto the local base branch, then drop worktree and branch.
 
     In pr mode the target is the local branch ``task/<task id>``, created from the base and checked
@@ -321,48 +376,23 @@ def _integrate_branch(root: Path, name: str, task_id: str = "") -> tuple[int, st
     leaving worktree and branch in place.
     """
     branch = _agent_branch(name)
-    if _git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}").returncode != 0:
-        return 0, ""
-    waiting = _dirty_worktree_message(root, name)
-    if waiting:
-        return EXIT_BUSY, waiting
+    checked = _check_branch_integrable(root, name, branch)
+    if checked is not None:
+        return checked
     base = _base_branch(root)
     problem = _check_on_base(root, base)
     if problem:
         return EXIT_WORKTREE, f"{problem}: no se integra {branch}"
-    target_root = root
-    if _pr_mode(root):
-        target_root, problem = ensure_task_worktree(root, task_id, base)
-        base = task_branch(task_id)
-        if problem:
-            return EXIT_WORKTREE, f"no se pudo preparar {base}: {problem}"
-    pending = _git(root, "rev-list", "--reverse", "--no-merges", f"{base}..{branch}")
-    if pending.returncode != 0:
-        return EXIT_WORKTREE, f"git rev-list {base}..{branch}: {_git_error(pending)}"
-    commits = pending.stdout.split()
-    if not commits:
-        # never drop a branch whose tip is not in base, whatever the count said
-        tip = _git(root, "rev-parse", branch)
-        if tip.returncode != 0:
-            return EXIT_WORKTREE, f"git rev-parse {branch}: {_git_error(tip)}"
-        if _git(root, "merge-base", "--is-ancestor", branch, base).returncode != 0:
-            return (
-                EXIT_WORKTREE,
-                f"no se borra {branch}: su punta {tip.stdout.strip()} no esta en {base} y no se conto ningun commit",
-            )
+    target_root, base, failure = _agent_integrate_target(root, task_id, base)
+    if failure is not None:
+        return failure
+    commits, failure = _pending_agent_commits(root, base, branch)
+    if failure is not None:
+        return failure
     if commits:
-        failure = _commit_run_store(root, [name])
-        if failure:
-            return EXIT_WORKTREE, f"no se pudo commitear el RunDoc de {name}: {failure}"
-        if _git(root, "merge-base", "--is-ancestor", base, branch).returncode == 0:
-            picked = _git(target_root, "merge", "--ff-only", "-q", branch)  # keeps the executor's shas
-        else:
-            picked = _git(target_root, "cherry-pick", "--keep-redundant-commits", *commits)
-            if picked.returncode != 0:
-                _git(target_root, "cherry-pick", "--abort")
-        if picked.returncode != 0:
-            hint = _dirty_overwrite_hint(target_root, base, branch, _git_error(picked))
-            return EXIT_WORKTREE, f"conflicto al traer {branch} a {base}: {hint}"
+        failure = _merge_agent_branch(root, target_root, name, base, branch, commits)
+        if failure is not None:
+            return failure
     failed = _remove_worktree(root, name)
     if failed is not None:
         return EXIT_WORKTREE, f"no se pudo borrar el worktree de {name}: {_git_error(failed)}"
@@ -459,97 +489,142 @@ def _unintegrated_executor_branch(root: Path, task_path: Path) -> str | None:
 PromptFactory = Callable[..., str]
 
 
-def start(  # noqa: C901  funcion legada compleja
-    root: Path, role: str, task_id: str, *, only_prompt: bool = False, prompt_factory: PromptFactory | None = None
-) -> int:
-    from deskops.runtime.scion import (
-        find_role_doc,
-        load_scion_context,
-        materialize_scion_template,
-        record_scion_run,
-        scion_child_identity,
-        scion_start_argv,
-    )
-
-    cfg = _dispatch_config(root)
-    role_cfg = getattr(cfg.roles, role)
-    task_path = _task_path(root, task_id)
-
-    def _prompt(**kwargs: Any) -> str:
-        if prompt_factory is None:
-            raise RuntimeError(
-                "dispatch.start needs a prompt_factory (operations.DeskopsOperations.task_prompt, "
-                "injected by the facade) to build the task prompt."
-            )
-        return prompt_factory(role, task_id, **kwargs)
-
-    if only_prompt:
-        # Solo escribe prompt.md (la vista del núcleo) sin lanzar nada: ni agente,
-        # ni RunDoc, ni worktree; sirve para despachar por fuera de dispatch.
-        from deskops.runtime.scion import find_role_doc as _find_role_doc
-
-        identity = scion_child_identity(task_path, role, 1)
-        only_run_dir = _run_dir_for(identity["name"], role)
-        role_body = ""
-        if cfg.runtime == "paseo":
-            role_path_only, _role_doc_only = _find_role_doc(_roles_root(root, cfg), role_cfg.role)
-            role_body = _role_body(role_path_only)
-        prompt_path = (root / only_run_dir / "prompt.md").resolve()
-        prompt_path.parent.mkdir(parents=True, exist_ok=True)
-        prompt_path.write_text(
-            _prompt(
-                name=identity["name"],
-                run_dir=only_run_dir,
-                runtime=cfg.runtime,
-                quick_gates=cfg.quick_gates,
-                role_body=role_body,
-            ),
-            encoding="utf-8",
+def _build_prompt(prompt_factory: PromptFactory | None, role: str, task_id: str, **kwargs: Any) -> str:
+    if prompt_factory is None:
+        raise RuntimeError(
+            "dispatch.start needs a prompt_factory (operations.DeskopsOperations.task_prompt, "
+            "injected by the facade) to build the task prompt."
         )
-        print(f"prompt {prompt_path}")
-        return 0
+    return prompt_factory(role, task_id, **kwargs)
 
+
+def _technical_failure(
+    root: Path,
+    name: str,
+    run_dir: str,
+    run_commit: str,
+    clean_store: list[str],
+    identity: dict[str, Any],
+    task_id: str,
+    role: str,
+    message: str,
+    code: int,
+) -> int:
+    """Undo the attempt (run_dir, RunDoc, worktree): a launch that never ran spends nothing."""
+    undone = _undo_start(root, name, run_dir, run_commit, clean_store)
+    print(f"fallo tecnico: {message}")
+    print(f"no se gasto el intento {identity['attempt']} de {task_id} {role}: reintentable{undone}")
+    return code
+
+
+def _write_only_prompt(
+    root: Path,
+    cfg: DispatchConfig,
+    role_cfg: Any,
+    role: str,
+    task_id: str,
+    task_path: Path,
+    prompt_factory: PromptFactory | None,
+) -> int:
+    # Solo escribe prompt.md (la vista del núcleo) sin lanzar nada: ni agente,
+    # ni RunDoc, ni worktree; sirve para despachar por fuera de dispatch.
+    from deskops.runtime.scion import find_role_doc as _find_role_doc
+    from deskops.runtime.scion import scion_child_identity
+
+    identity = scion_child_identity(task_path, role, 1)
+    only_run_dir = _run_dir_for(identity["name"], role)
+    role_body = ""
+    if cfg.runtime == "paseo":
+        role_path_only, _role_doc_only = _find_role_doc(_roles_root(root, cfg), role_cfg.role)
+        role_body = _role_body(role_path_only)
+    prompt_path = (root / only_run_dir / "prompt.md").resolve()
+    prompt_path.parent.mkdir(parents=True, exist_ok=True)
+    prompt_path.write_text(
+        _build_prompt(
+            prompt_factory,
+            role,
+            task_id,
+            name=identity["name"],
+            run_dir=only_run_dir,
+            runtime=cfg.runtime,
+            quick_gates=cfg.quick_gates,
+            role_body=role_body,
+        ),
+        encoding="utf-8",
+    )
+    print(f"prompt {prompt_path}")
+    return 0
+
+
+def _check_start_conflicts(
+    root: Path,
+    cfg: DispatchConfig,
+    role: str,
+    task_id: str,
+    task_path: Path,
+    identity_name: str,
+) -> int | None:
     from deskops.runtime.queue import wait_reason
 
     reason = wait_reason(DeskConfig.load(root / "desk"))
     if reason:
         print(f"ocupado: {reason}")
         return EXIT_BUSY
-
-    identity = scion_child_identity(task_path, role, 1)
     for agent in _list_agents(cfg):
-        if agent.get("phase") == "running" and str(agent.get("name", "")).startswith(identity["name"]):
+        if agent.get("phase") == "running" and str(agent.get("name", "")).startswith(identity_name):
             print(f"ocupado: la tarea ya tiene agente {agent.get('name')}")
             return EXIT_BUSY
-
     if role == "tester":
         pending = _unintegrated_executor_branch(root, task_path)
         if pending:
             print(f"en espera: la rama {pending} de la tarea no está integrada")
             return EXIT_BUSY
+    return None
 
+
+def _select_attempt_identity(
+    root: Path,
+    task_id: str,
+    role: str,
+    task_path: Path,
+    first_identity: dict[str, Any],
+) -> tuple[dict[str, Any] | None, str | None, int | None]:
+    from deskops.runtime.scion import scion_child_identity
+
+    identity = first_identity
     run_dir = _run_dir_for(identity["name"], role)
     if (root / run_dir).exists():
         if (root / run_dir / "result-summary.md").exists():
-            return _delivered(root, task_id, role, identity["name"])
+            return None, None, _delivered(root, task_id, role, identity["name"])
         identity = scion_child_identity(task_path, role, 2)
         run_dir = _run_dir_for(identity["name"], role)
         if (root / run_dir).exists():
             if (root / run_dir / "result-summary.md").exists():
-                return _delivered(root, task_id, role, identity["name"])
+                return None, None, _delivered(root, task_id, role, identity["name"])
             print(f"sin intentos: {task_id} {role}")
-            return EXIT_NO_ATTEMPTS
-    name = identity["name"]
+            return None, None, EXIT_NO_ATTEMPTS
+    return identity, run_dir, None
 
-    worktree: Path | None = None
-    if role == "executor":
-        base = _base_branch(root)
-        problem = _check_on_base(root, base)
-        if problem:
-            print(f"worktree: {problem}; no se lanza")
-            return EXIT_WORKTREE
-        base = _task_base(root, task_id)  # pr mode: a second attempt builds on task/<id>
-        worktree = _worktree_path(root, name)
+
+def _prepare_executor_worktree(root: Path, role: str, name: str, task_id: str) -> tuple[Path | None, str, int | None]:
+    if role != "executor":
+        return None, "", None
+    base = _base_branch(root)
+    problem = _check_on_base(root, base)
+    if problem:
+        print(f"worktree: {problem}; no se lanza")
+        return None, base, EXIT_WORKTREE
+    base = _task_base(root, task_id)  # pr mode: a second attempt builds on task/<id>
+    return _worktree_path(root, name), base, None
+
+
+def _materialize_start_template(
+    root: Path,
+    cfg: DispatchConfig,
+    role_cfg: Any,
+    role: str,
+) -> tuple[Path, Path, dict[str, Any], str, bool]:
+    from deskops.runtime.scion import find_role_doc, load_scion_context, materialize_scion_template
 
     roles_root = _roles_root(root, cfg)
     role_path, role_doc = find_role_doc(roles_root, role_cfg.role)
@@ -570,10 +645,23 @@ def start(  # noqa: C901  funcion legada compleja
             context=context,
             harness_auth=role_cfg.harness_auth,
         )
+    return target, role_path, role_doc, role_name, paseo_mode
+
+
+def _record_start_run(
+    root: Path,
+    task_id: str,
+    role_doc: dict[str, Any],
+    role_cfg: Any,
+    paseo_mode: bool,
+    name: str,
+    run_dir: str,
+    identity: dict[str, Any],
+) -> tuple[str, list[str]]:
     # A RunDoc left tracked by another session whose run_dir is gone is stale: untrack it
     # so the new run can track the same identity (a RunDoc with its run_dir counts as an attempt).
     from deskops.core import doc_access
-    from deskops.runtime.scion import _slug
+    from deskops.runtime.scion import _slug, record_scion_run
 
     doc_access.untrack_doc(root, f"run-{_slug(name)}")
     # Store files with no local change before the run: an undone launch puts them back as they were.
@@ -603,82 +691,177 @@ def start(  # noqa: C901  funcion legada compleja
         print(f"aviso: no se pudo commitear el RunDoc de {name}: {failure}")
     head_after = _git(root, "rev-parse", "HEAD").stdout.strip()
     run_commit = head_after if head_after and head_after != head_before else ""
+    return run_commit, clean_store
 
-    def technical_failure(message: str, code: int) -> int:
-        """Undo the attempt (run_dir, RunDoc, worktree): a launch that never ran spends nothing."""
-        undone = _undo_start(root, name, run_dir, run_commit, clean_store)
-        print(f"fallo tecnico: {message}")
-        print(f"no se gasto el intento {identity['attempt']} de {task_id} {role}: reintentable{undone}")
-        return code
 
-    try:
-        if not paseo_mode:
-            sync = _scion(["scion", "templates", "sync", str(target.resolve()), "--project", cfg.project])
-            if sync.returncode != 0:
-                return technical_failure(
-                    f"scion templates sync fallo ({sync.returncode}): {sync.stderr.strip()}", sync.returncode
-                )
+def _write_start_prompt(
+    root: Path,
+    cfg: DispatchConfig,
+    role: str,
+    task_id: str,
+    name: str,
+    run_dir: str,
+    prompt_factory: PromptFactory | None,
+    role_path: Path,
+    paseo_mode: bool,
+    worktree: Path | None,
+) -> Path:
+    prompt_path = (root / run_dir / "prompt.md").resolve()
+    prompt_path.parent.mkdir(parents=True, exist_ok=True)
+    prompt_path.write_text(
+        _build_prompt(
+            prompt_factory,
+            role,
+            task_id,
+            name=name,
+            run_dir=run_dir,
+            runtime=cfg.runtime,
+            quick_gates=cfg.quick_gates,
+            worktree=worktree,
+            role_body=_role_body(role_path) if paseo_mode else "",
+        ),
+        encoding="utf-8",
+    )
+    return prompt_path
 
-        prompt_path = (root / run_dir / "prompt.md").resolve()
-        prompt_path.parent.mkdir(parents=True, exist_ok=True)
-        prompt_path.write_text(
-            _prompt(
-                name=name,
-                run_dir=run_dir,
-                runtime=cfg.runtime,
-                quick_gates=cfg.quick_gates,
-                worktree=worktree,
-                role_body=_role_body(role_path) if paseo_mode else "",
-            ),
-            encoding="utf-8",
+
+def _launch_runtime_agent(
+    cfg: DispatchConfig,
+    role_cfg: Any,
+    role: str,
+    identity: dict[str, Any],
+    name: str,
+    prompt_path: Path,
+    worktree: Path | None,
+    root: Path,
+    role_name: str,
+    target: Path,
+) -> subprocess.CompletedProcess[str]:
+    from deskops.runtime.scion import scion_start_argv
+
+    prompt = (
+        f"Tu encargo esta en el archivo {prompt_path}. "
+        "Lee el archivo completo antes de empezar y luego cumple el encargo que describe."
+    )
+    if cfg.runtime == "paseo":
+        from deskops.runtime import paseo
+
+        argv = paseo.run_argv(
+            name,
+            prompt,
+            cwd=str(worktree or root),
+            provider=str(role_cfg.provider),
+            labels=dict(identity["labels"]),
+            model=role_cfg.model,
+            mode=role_cfg.mode,
         )
+        return _paseo(argv)
+    argv = scion_start_argv(
+        identity,
+        prompt=prompt,
+        project=cfg.project,
+        workspace=cfg.workspace,
+        template=role_name,
+        harness_auth=role_cfg.harness_auth,
+        config=str(target / "scion-env.yaml") if (target / "scion-env.yaml").is_file() else role_cfg.env_config,
+    )
+    return _scion(argv)
 
+
+def _launch_and_confirm(params: dict[str, Any]) -> int:
+    root, cfg = params["root"], params["cfg"]
+    name, run_dir = params["name"], params["run_dir"]
+    identity, task_id, role = params["identity"], params["task_id"], params["role"]
+    run_commit, clean_store = params["run_commit"], params["clean_store"]
+    try:
+        if not params["paseo_mode"]:
+            sync = _scion(["scion", "templates", "sync", str(params["target"].resolve()), "--project", cfg.project])
+            if sync.returncode != 0:
+                return _technical_failure(
+                    root,
+                    name,
+                    run_dir,
+                    run_commit,
+                    clean_store,
+                    identity,
+                    task_id,
+                    role,
+                    f"scion templates sync fallo ({sync.returncode}): {sync.stderr.strip()}",
+                    sync.returncode,
+                )
+        prompt_path = _write_start_prompt(
+            root,
+            cfg,
+            role,
+            task_id,
+            name,
+            run_dir,
+            params["prompt_factory"],
+            params["role_path"],
+            params["paseo_mode"],
+            params["worktree"],
+        )
+        worktree = params["worktree"]
         if worktree is not None:
             _ignore_worktrees(root)
-            created = _git(root, "worktree", "add", "-q", "-b", _agent_branch(name), str(worktree), base)
+            created = _git(root, "worktree", "add", "-q", "-b", _agent_branch(name), str(worktree), params["base"])
             if created.returncode != 0:
-                return technical_failure(f"worktree: git worktree add fallo: {_git_error(created)}", EXIT_WORKTREE)
-
-        prompt = (
-            f"Tu encargo esta en el archivo {prompt_path}. "
-            "Lee el archivo completo antes de empezar y luego cumple el encargo que describe."
+                return _technical_failure(
+                    root,
+                    name,
+                    run_dir,
+                    run_commit,
+                    clean_store,
+                    identity,
+                    task_id,
+                    role,
+                    f"worktree: git worktree add fallo: {_git_error(created)}",
+                    EXIT_WORKTREE,
+                )
+        started = _launch_runtime_agent(
+            cfg,
+            params["role_cfg"],
+            role,
+            identity,
+            name,
+            prompt_path,
+            worktree,
+            root,
+            params["role_name"],
+            params["target"],
         )
-        if paseo_mode:
-            from deskops.runtime import paseo
-
-            argv = paseo.run_argv(
-                name,
-                prompt,
-                cwd=str(worktree or root),
-                provider=str(role_cfg.provider),
-                labels=dict(identity["labels"]),
-                model=role_cfg.model,
-                mode=role_cfg.mode,
-            )
-            started = _paseo(argv)
-        else:
-            argv = scion_start_argv(
-                identity,
-                prompt=prompt,
-                project=cfg.project,
-                workspace=cfg.workspace,
-                template=role_name,
-                harness_auth=role_cfg.harness_auth,
-                config=str(target / "scion-env.yaml") if (target / "scion-env.yaml").is_file() else role_cfg.env_config,
-            )
-            started = _scion(argv)
     except BaseException:
         _undo_start(root, name, run_dir, run_commit, clean_store)
         raise
     if started.returncode != 0:
         _delete_failed_agent(cfg, name)
         detail = started.stderr.strip() or started.stdout.strip() or f"codigo {started.returncode}"
-        return technical_failure(f"{cfg.runtime} start fallo ({started.returncode}): {detail}", started.returncode)
+        return _technical_failure(
+            root,
+            name,
+            run_dir,
+            run_commit,
+            clean_store,
+            identity,
+            task_id,
+            role,
+            f"{cfg.runtime} start fallo ({started.returncode}): {detail}",
+            started.returncode,
+        )
     agent = next((item for item in _list_agents(cfg) if str(item.get("name")) == name), None)
     if agent is not None and str(agent.get("phase", "")) in FAILED_PHASES:
         _delete_failed_agent(cfg, name)
-        return technical_failure(
-            f"el agente {name} quedo en fase {agent.get('phase')} tras {cfg.runtime} start", EXIT_SCION_ERROR
+        return _technical_failure(
+            root,
+            name,
+            run_dir,
+            run_commit,
+            clean_store,
+            identity,
+            task_id,
+            role,
+            f"el agente {name} quedo en fase {agent.get('phase')} tras {cfg.runtime} start",
+            EXIT_SCION_ERROR,
         )
     if agent is not None:
         from deskops.runtime.scion import confirm_scion_dispatch
@@ -689,6 +872,53 @@ def start(  # noqa: C901  funcion legada compleja
             print(f"aviso: no se pudo confirmar el despacho de {name}: {exc}")
     print(f"agente {name} run_dir {run_dir}")
     return 0
+
+
+def start(
+    root: Path, role: str, task_id: str, *, only_prompt: bool = False, prompt_factory: PromptFactory | None = None
+) -> int:
+    from deskops.runtime.scion import scion_child_identity
+
+    cfg = _dispatch_config(root)
+    role_cfg = getattr(cfg.roles, role)
+    task_path = _task_path(root, task_id)
+    if only_prompt:
+        return _write_only_prompt(root, cfg, role_cfg, role, task_id, task_path, prompt_factory)
+    identity = scion_child_identity(task_path, role, 1)
+    conflict = _check_start_conflicts(root, cfg, role, task_id, task_path, identity["name"])
+    if conflict is not None:
+        return conflict
+    identity, run_dir, no_attempts = _select_attempt_identity(root, task_id, role, task_path, identity)
+    if no_attempts is not None:
+        return no_attempts
+    assert identity is not None and run_dir is not None
+    name = identity["name"]
+    worktree, base, worktree_error = _prepare_executor_worktree(root, role, name, task_id)
+    if worktree_error is not None:
+        return worktree_error
+    target, role_path, role_doc, role_name, paseo_mode = _materialize_start_template(root, cfg, role_cfg, role)
+    run_commit, clean_store = _record_start_run(root, task_id, role_doc, role_cfg, paseo_mode, name, run_dir, identity)
+    return _launch_and_confirm(
+        {
+            "root": root,
+            "cfg": cfg,
+            "role_cfg": role_cfg,
+            "task_id": task_id,
+            "role": role,
+            "identity": identity,
+            "name": name,
+            "run_dir": run_dir,
+            "run_commit": run_commit,
+            "clean_store": clean_store,
+            "prompt_factory": prompt_factory,
+            "role_path": role_path,
+            "paseo_mode": paseo_mode,
+            "target": target,
+            "role_name": role_name,
+            "worktree": worktree,
+            "base": base,
+        }
+    )
 
 
 def _delete_failed_agent(cfg: DispatchConfig, name: str) -> None:
@@ -863,7 +1093,115 @@ def _record_requested_stop(root: Path, name: str, role: str, requested: bool) ->
         print(f"aviso: no se pudo guardar la parada pedida de {name}: {exc}")
 
 
-def reap(root: Path, task_id: str) -> int:  # noqa: C901  funcion legada compleja
+def _agent_done_reason(root: Path, name: str, role: str, phase: str, activity: str) -> str:
+    if phase != "running":
+        return f"phase:{phase}"
+    if activity in DONE_ACTIVITIES:
+        return f"activity:{activity}"
+    if (root / _run_dir_for(name, role) / "result-summary.md").exists():
+        return "result-summary"
+    return ""
+
+
+def _executor_wait_message(root: Path, name: str, role: str, reason: str, phase: str, activity: str) -> str | None:
+    """Why an executor with a done reason must still wait, or None when it may be reaped."""
+    if role != "executor":
+        return None
+    if reason == "result-summary" and phase == "running" and activity not in ("completed", "stopped", "exited"):
+        return f"en espera: {name} sigue vivo"
+    return _dirty_worktree_message(root, name)
+
+
+def _integrate_reaped_executor(root: Path, name: str, task_id: str) -> set[str]:
+    code, message = _integrate_branch(root, name, task_id)
+    if message:
+        print(f"{name} {message}")
+    if code == EXIT_BUSY:
+        return {"busy"}
+    if code:
+        return {"conflict"}
+    return {"integrated"}
+
+
+def _reap_finished_agent(
+    root: Path, cfg: DispatchConfig, task_id: str, agent: dict[str, Any], role: str, reason: str
+) -> set[str]:
+    """Stop/delete one finished agent and integrate its branch; the outcome flags for reap."""
+    name = str(agent.get("name"))
+    limits_reason = _scion_limits_reason(cfg, name) if reason == "activity:limits_exceeded" else ""
+    step, code = _stop_and_delete(cfg, agent)
+    if step:
+        print(f"{name} {role} error:{code}")
+        return {"failed", "alive-name"}
+    _record_limits_reason(root, name, role, limits_reason)
+    _record_requested_stop(root, name, role, _requested_stop(agent))
+    if cfg.runtime == "paseo":
+        shutil.rmtree(f"/tmp/pytest-{name}", ignore_errors=True)
+    print(f"{name} {role} {reason}:{limits_reason}" if limits_reason else f"{name} {role} {reason}")
+    if role == "executor":
+        return _integrate_reaped_executor(root, name, task_id) | {"reaped"}
+    return {"reaped"}
+
+
+def _orphan_executor_names(root: Path, task_id: str) -> list[str]:
+    """Executor identities of the task (attempts 1 and 2); empty when they cannot be derived."""
+    try:
+        from deskops.runtime.scion import scion_child_identity
+
+        task_path = _task_path(root, task_id)
+        return [scion_child_identity(task_path, "executor", attempt)["name"] for attempt in (1, 2)]
+    except Exception:  # noqa: BLE001 - derivar la identidad no debe bloquear el reap
+        return []
+
+
+def _orphan_outcome_flags(code: int, message: str) -> set[str]:
+    if code == EXIT_BUSY:
+        return {"busy"}
+    if code:
+        return {"conflict"}
+    if "integrado" in message:
+        return {"integrated"}
+    return set()
+
+
+def _reap_orphan_branches(root: Path, task_id: str, reaped: set[str], alive_names: set[str]) -> set[str]:
+    # Huérfanas: un reap anterior pudo borrar al agente y fallar (p. ej. index.lock)
+    # antes de integrar, dejando la rama deskops/<ejecutor> con commits fuera de la
+    # base y ningún agente que scion liste. Sin TaskDoc legible no hay identidad que
+    # derivar y la rama no se puede atribuir a esta tarea: se salta.
+    flags: set[str] = set()
+    for name in _orphan_executor_names(root, task_id):
+        if name in reaped or name in alive_names or not _branch_exists(root, _agent_branch(name)):
+            continue
+        code, message = _integrate_branch(root, name, task_id)
+        if message:
+            print(f"{name} {message}")
+        flags |= _orphan_outcome_flags(code, message)
+    return flags
+
+
+def _enqueue_tester_after_reap(root: Path, task_id: str, flags: set[str], tester_alive: bool) -> None:
+    if "integrated" not in flags or tester_alive:
+        return
+    if "dispatch-tester" not in DeskConfig.load(root / "desk").queue_jobs or _tester_queued(root, task_id):
+        return
+    from deskops.runtime import queue
+
+    queue.enqueue(root, "dispatch-tester", task_id, "reap")
+    print("encolado: dispatch-tester")
+
+
+def _reap_exit_code(alive: int, flags: set[str]) -> int:
+    if alive:
+        return EXIT_ALIVE
+    if "conflict" in flags:
+        return EXIT_WORKTREE
+    if "busy" in flags:
+        return EXIT_BUSY
+    return EXIT_SCION_ERROR if "failed" in flags else 0
+
+
+def reap(root: Path, task_id: str) -> int:
     from deskops.runtime.scion import _scion_task_label
 
     cfg = _dispatch_config(root)
@@ -871,10 +1209,7 @@ def reap(root: Path, task_id: str) -> int:  # noqa: C901  funcion legada complej
     alive = 0
     reaped: set[str] = set()
     alive_names: set[str] = set()  # listados y no cosechados: nunca se integran como huérfanos
-    failed = False
-    conflict = False
-    busy = False
-    integrated = False
+    flags: set[str] = set()
     tester_alive = False
     for agent in _list_agents(cfg):
         labels = agent.get("labels") or {}
@@ -884,101 +1219,30 @@ def reap(root: Path, task_id: str) -> int:  # noqa: C901  funcion legada complej
         role = str(labels.get("deskops.role", ""))
         phase = str(agent.get("phase", ""))
         activity = str(agent.get("activity", ""))
-        reason = ""
-        if phase != "running":
-            reason = f"phase:{phase}"
-        elif activity in DONE_ACTIVITIES:
-            reason = f"activity:{activity}"
-        elif (root / _run_dir_for(name, role) / "result-summary.md").exists():
-            reason = "result-summary"
+        reason = _agent_done_reason(root, name, role, phase, activity)
         if not reason:
             print(f"{name} {role} vivo")
             alive_names.add(name)
             alive += 1
-            if role == "tester":
-                tester_alive = True
+            tester_alive = tester_alive or role == "tester"
             continue
-        if role == "executor":
-            if reason == "result-summary" and phase == "running" and activity not in ("completed", "stopped", "exited"):
-                print(f"en espera: {name} sigue vivo")
-                alive_names.add(name)
-                busy = True
-                continue
-            waiting = _dirty_worktree_message(root, name)
-            if waiting:
-                print(waiting)
-                alive_names.add(name)
-                busy = True
-                continue
-        # Read the cause before deleting the agent: its log goes away with it.
-        limits_reason = _scion_limits_reason(cfg, name) if reason == "activity:limits_exceeded" else ""
-        step, code = _stop_and_delete(cfg, agent)
-        if step:
-            print(f"{name} {role} error:{code}")
+        waiting = _executor_wait_message(root, name, role, reason, phase, activity)
+        if waiting:
+            print(waiting)
             alive_names.add(name)
-            failed = True
+            flags.add("busy")
             continue
-        _record_limits_reason(root, name, role, limits_reason)
-        _record_requested_stop(root, name, role, _requested_stop(agent))
-        if cfg.runtime == "paseo":
-            shutil.rmtree(f"/tmp/pytest-{name}", ignore_errors=True)
-        print(f"{name} {role} {reason}:{limits_reason}" if limits_reason else f"{name} {role} {reason}")
-        reaped.add(name)
-        if role == "executor":
-            code, message = _integrate_branch(root, name, task_id)
-            if message:
-                print(f"{name} {message}")
-            if code == EXIT_BUSY:
-                busy = True
-            elif code:
-                conflict = True
-            else:
-                integrated = True
-    # Huérfanas: un reap anterior pudo borrar al agente y fallar (p. ej. index.lock)
-    # antes de integrar, dejando la rama deskops/<ejecutor> con commits fuera de la
-    # base y ningún agente que scion liste. Sin TaskDoc legible no hay identidad que
-    # derivar y la rama no se puede atribuir a esta tarea: se salta.
-    orphan_names: list[str] = []
-    try:
-        from deskops.runtime.scion import scion_child_identity
-
-        task_path = _task_path(root, task_id)
-        orphan_names = [scion_child_identity(task_path, "executor", attempt)["name"] for attempt in (1, 2)]
-    except Exception:  # noqa: BLE001 - derivar la identidad no debe bloquear el reap
-        orphan_names = []
-    for name in orphan_names:
-        if name in reaped or name in alive_names:
-            continue
-        if not _branch_exists(root, _agent_branch(name)):
-            continue
-        code, message = _integrate_branch(root, name, task_id)
-        if message:
-            print(f"{name} {message}")
-        if code == EXIT_BUSY:
-            busy = True
-        elif code:
-            conflict = True
-        elif "integrado" in message:
-            integrated = True
-    if (
-        integrated
-        and not tester_alive
-        and "dispatch-tester" in DeskConfig.load(root / "desk").queue_jobs
-        and not _tester_queued(root, task_id)
-    ):
-        from deskops.runtime import queue
-
-        queue.enqueue(root, "dispatch-tester", task_id, "reap")
-        print("encolado: dispatch-tester")
+        outcome = _reap_finished_agent(root, cfg, task_id, agent, role, reason)
+        if "alive-name" in outcome:
+            alive_names.add(name)
+        if "reaped" in outcome:
+            reaped.add(name)
+        flags |= outcome
+    flags |= _reap_orphan_branches(root, task_id, reaped, alive_names)
+    _enqueue_tester_after_reap(root, task_id, flags, tester_alive)
     if _clean_scion_pytest_tmp(cfg, reaped):
         print(f"limpieza: {_scion_pytest_tmp()}")
-    if alive:
-        return EXIT_ALIVE
-    if conflict:
-        return EXIT_WORKTREE
-    if busy:
-        return EXIT_BUSY
-    return EXIT_SCION_ERROR if failed else 0
+    return _reap_exit_code(alive, flags)
 
 
 def _role_body(role_path: Path) -> str:

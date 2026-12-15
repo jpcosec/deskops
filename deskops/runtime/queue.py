@@ -73,6 +73,25 @@ def _phase_task_id(ref: Any) -> str:
     return text.rsplit("/", 1)[-1]
 
 
+def _declared_phases(root: Path) -> list[dict[str, Any]]:
+    phases = _payload(root / "desk" / "tasks" / "Board.md", BoardDoc).get("phases") or []
+    return [phase for phase in phases if isinstance(phase, dict)] if isinstance(phases, list) else []
+
+
+def _legacy_phase_tasks(phase: dict[str, Any]) -> list[str]:
+    return [tid for tid in (_phase_task_id(ref) for ref in phase.get("tasks") or []) if tid]
+
+
+def _phase_members_from_disk(root: Path, phase_id: str, legacy: list[str]) -> list[str]:
+    members = list(legacy)
+    tasks_dir = root / "desk" / "tasks"
+    if tasks_dir.is_dir():
+        for path in sorted(tasks_dir.glob("task-*.md")):
+            if str(_payload(path, TaskDoc).get("phase") or "") == phase_id and path.stem not in members:
+                members.append(path.stem)
+    return members
+
+
 def _board_phase(root: Path, task_id: str) -> tuple[str, list[str]] | None:
     """(phase id, task ids) of the phase containing ``task_id``, or None when it belongs to none.
 
@@ -80,23 +99,13 @@ def _board_phase(root: Path, task_id: str) -> tuple[str, list[str]] | None:
     naming it plus the legacy `Phase.tasks` declaration. Falls back to the legacy declaration
     alone when the task file is already gone (it closed) and names no phase.
     """
-    phases = _payload(root / "desk" / "tasks" / "Board.md", BoardDoc).get("phases") or []
-    declared = phases if isinstance(phases, list) else []
     own_phase = str(_payload(root / "desk" / "tasks" / f"{task_id}.md", TaskDoc).get("phase") or "")
-    for phase in declared:
-        if not isinstance(phase, dict):
-            continue
+    for phase in _declared_phases(root):
         phase_id = str(phase.get("id") or "")
-        legacy = [tid for tid in (_phase_task_id(ref) for ref in phase.get("tasks") or []) if tid]
+        legacy = _legacy_phase_tasks(phase)
         if not phase_id or (own_phase != phase_id and task_id not in legacy):
             continue
-        members = list(legacy)
-        tasks_dir = root / "desk" / "tasks"
-        if tasks_dir.is_dir():
-            for path in sorted(tasks_dir.glob("task-*.md")):
-                if str(_payload(path, TaskDoc).get("phase") or "") == phase_id and path.stem not in members:
-                    members.append(path.stem)
-        return phase_id, members
+        return phase_id, _phase_members_from_disk(root, phase_id, legacy)
     return None
 
 
@@ -358,17 +367,7 @@ def run_queue(root: Path, run_all: bool, notify_failure: NotifyFailure | None = 
                 return 0
 
 
-def set_job_field(root: Path, job: str, field: str, raw_value: str) -> str:  # noqa: C901  funcion legada compleja
-    """Set one field of a queue_jobs entry in ``desk/config.json``; nothing else in the file changes.
-
-    ``raw_value`` is parsed as JSON (``[3]``, ``600``, ``["sh", "-c", "x"]``) and falls back to a plain string.
-    An undeclared kind is created: the resulting entry must validate as a QueueJob (so a new kind
-    starts with ``run``), otherwise the file is left untouched.
-    """
-    from pydantic import ValidationError
-
-    from deskops.core.config import QueueJob
-
+def _load_config_data(root: Path) -> tuple[Path, dict[str, Any]]:
     config_path = root / "desk" / "config.json"
     if not config_path.is_file():
         raise UsageError(f"No desk/config.json under {root}")
@@ -378,11 +377,30 @@ def set_job_field(root: Path, job: str, field: str, raw_value: str) -> str:  # n
         raise UsageError(f"desk/config.json is not valid JSON: {exc.msg}") from exc
     if not isinstance(data, dict):
         raise UsageError("desk/config.json is not a JSON object")
+    return config_path, data
+
+
+def _queue_jobs_of(data: dict[str, Any]) -> dict[str, Any]:
     jobs = data.get("queue_jobs")
     if jobs is None:
-        jobs = {}
-    elif not isinstance(jobs, dict):
+        return {}
+    if not isinstance(jobs, dict):
         raise UsageError("queue_jobs in desk/config.json is not an object")
+    return jobs
+
+
+def _parse_raw_value(raw_value: str) -> Any:
+    try:
+        return json.loads(raw_value)
+    except json.JSONDecodeError:
+        return raw_value
+
+
+def _updated_queue_job(jobs: dict[str, Any], job: str, field: str, raw_value: str) -> tuple[dict[str, Any], Any]:
+    from pydantic import ValidationError
+
+    from deskops.core.config import QueueJob
+
     fields = sorted(QueueJob.model_fields)
     if field not in fields:
         raise UsageError(f"Unknown queue job field '{field}'. Valid fields: {', '.join(fields)}")
@@ -393,10 +411,7 @@ def set_job_field(root: Path, job: str, field: str, raw_value: str) -> str:  # n
         updated = dict(existing)
     else:
         raise UsageError(f"Queue job '{job}' in desk/config.json is not an object")
-    try:
-        value = json.loads(raw_value)
-    except json.JSONDecodeError:
-        value = raw_value
+    value = _parse_raw_value(raw_value)
     updated[field] = value
     try:
         QueueJob.model_validate(updated)
@@ -404,6 +419,19 @@ def set_job_field(root: Path, job: str, field: str, raw_value: str) -> str:  # n
         first = exc.errors()[0]
         loc = ".".join(str(part) for part in first["loc"]) or field
         raise UsageError(f"Invalid value for {job}.{loc}: {first['msg']}") from exc
+    return updated, value
+
+
+def set_job_field(root: Path, job: str, field: str, raw_value: str) -> str:
+    """Set one field of a queue_jobs entry in ``desk/config.json``; nothing else in the file changes.
+
+    ``raw_value`` is parsed as JSON (``[3]``, ``600``, ``["sh", "-c", "x"]``) and falls back to a plain string.
+    An undeclared kind is created: the resulting entry must validate as a QueueJob (so a new kind
+    starts with ``run``), otherwise the file is left untouched.
+    """
+    config_path, data = _load_config_data(root)
+    jobs = _queue_jobs_of(data)
+    updated, value = _updated_queue_job(jobs, job, field, raw_value)
     jobs[job] = updated
     data["queue_jobs"] = jobs
     config_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

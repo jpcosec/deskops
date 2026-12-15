@@ -154,69 +154,75 @@ def _context_absolute_path(key: str, value: object) -> Path:
     return path.resolve()
 
 
-def _validate_container_keys(context: dict[str, Any], workspace_root: Path) -> dict[str, Any]:  # noqa: C901  legada
+def _validated_memory_limit(value: Any) -> str:
+    if not isinstance(value, str) or _MEMORY_RE.fullmatch(value.strip()) is None:
+        raise ValueError(f"context memory_limit must be a size such as '6Gi' or '6G', got {value!r}")
+    return value.strip()
+
+
+def _validated_cpu_limit(value: Any) -> str:
+    if not isinstance(value, str) or _CPU_RE.fullmatch(value.strip()) is None or float(value) <= 0:
+        raise ValueError(f"context cpu_limit must be a positive number of cores as a string, got {value!r}")
+    return value.strip()
+
+
+def _validated_shared_paths(value: Any, workspace_root: Path) -> list[str]:
+    if not isinstance(value, list):
+        raise ValueError("context shared_paths must be a list of absolute host paths")
+    paths: list[str] = []
+    for item in value:
+        path = _context_absolute_path("shared_paths", item)
+        if not path.exists():
+            raise ValueError(f"context shared_paths entry does not exist on this host: {path}")
+        if path == workspace_root:
+            raise ValueError(f"context shared_paths must not repeat workspace_root: {path}")
+        if str(path) not in paths:
+            paths.append(str(path))
+    return paths
+
+
+def _validated_context_env(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict):
+        raise ValueError("context env must be an object of NAME: value strings")
+    env: dict[str, str] = {}
+    for name, item in value.items():
+        if not isinstance(name, str) or _ENV_NAME_RE.fullmatch(name) is None:
+            raise ValueError(f"context env name is not a valid variable name: {name!r}")
+        if name in _DERIVED_ENV:
+            raise ValueError(f"context env must not redefine {name}; the context derives it")
+        if not isinstance(item, str):
+            raise ValueError(f"context env {name} must be a string")
+        env[name] = item
+    return env
+
+
+def _validated_nonempty_string(key: str, value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"context {key} must be a non-empty string, got {value!r}")
+    return value.strip()
+
+
+def _validated_context_object(key: str, value: Any) -> Any:
+    if not isinstance(value, dict):
+        raise ValueError(f"context {key} must be an object")
+    return value
+
+
+def _validate_container_keys(context: dict[str, Any], workspace_root: Path) -> dict[str, Any]:
     """The optional container keys, validated; absent keys are left out."""
-    resolved: dict[str, Any] = {}
-    if "memory_limit" in context:
-        value = context["memory_limit"]
-        if not isinstance(value, str) or _MEMORY_RE.fullmatch(value.strip()) is None:
-            raise ValueError(f"context memory_limit must be a size such as '6Gi' or '6G', got {value!r}")
-        resolved["memory_limit"] = value.strip()
-    if "cpu_limit" in context:
-        value = context["cpu_limit"]
-        if not isinstance(value, str) or _CPU_RE.fullmatch(value.strip()) is None or float(value) <= 0:
-            raise ValueError(f"context cpu_limit must be a positive number of cores as a string, got {value!r}")
-        resolved["cpu_limit"] = value.strip()
-    if "shared_paths" in context:
-        value = context["shared_paths"]
-        if not isinstance(value, list):
-            raise ValueError("context shared_paths must be a list of absolute host paths")
-        paths: list[str] = []
-        for item in value:
-            path = _context_absolute_path("shared_paths", item)
-            if not path.exists():
-                raise ValueError(f"context shared_paths entry does not exist on this host: {path}")
-            if path == workspace_root:
-                raise ValueError(f"context shared_paths must not repeat workspace_root: {path}")
-            if str(path) not in paths:
-                paths.append(str(path))
-        resolved["shared_paths"] = paths
-    if "env" in context:
-        value = context["env"]
-        if not isinstance(value, dict):
-            raise ValueError("context env must be an object of NAME: value strings")
-        env: dict[str, str] = {}
-        for name, item in value.items():
-            if not isinstance(name, str) or _ENV_NAME_RE.fullmatch(name) is None:
-                raise ValueError(f"context env name is not a valid variable name: {name!r}")
-            if name in _DERIVED_ENV:
-                raise ValueError(f"context env must not redefine {name}; the context derives it")
-            if not isinstance(item, str):
-                raise ValueError(f"context env {name} must be a string")
-            env[name] = item
-        resolved["env"] = env
-    if "image" in context:
-        value = context["image"]
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError(f"context image must be a non-empty string, got {value!r}")
-        resolved["image"] = value.strip()
-    for key in ("kubernetes", "telemetry"):
-        if key in context:
-            if not isinstance(context[key], dict):
-                raise ValueError(f"context {key} must be an object")
-            resolved[key] = context[key]
-    return resolved
+    validators: dict[str, Any] = {
+        "memory_limit": _validated_memory_limit,
+        "cpu_limit": _validated_cpu_limit,
+        "shared_paths": lambda value: _validated_shared_paths(value, workspace_root),
+        "env": _validated_context_env,
+        "image": lambda value: _validated_nonempty_string("image", value),
+        "kubernetes": lambda value: _validated_context_object("kubernetes", value),
+        "telemetry": lambda value: _validated_context_object("telemetry", value),
+    }
+    return {key: validate(context[key]) for key, validate in validators.items() if key in context}
 
 
-def validate_scion_context(context: dict[str, Any]) -> dict[str, Any]:  # noqa: C901  funcion legada compleja
-    """Validate the five-key runtime context before any template output is written.
-
-    ``project`` is a non-empty Scion slug or UUID. Every other value is an
-    absolute directory: ``workspace_root`` contains the rest, ``desk_root``
-    contains ``desk/``, ``source_root`` contains the ``deskops`` package and
-    ``sldb_root`` is sldb's ``src`` directory. Missing, unknown, relative,
-    outside-workspace or invalid paths are refused with no partial defaults.
-    """
+def _check_context_keys(context: dict[str, Any]) -> None:
     if not isinstance(context, dict):
         raise ValueError("Scion context must be a JSON object")
     missing = [key for key in SCION_CONTEXT_KEYS if key not in context]
@@ -228,35 +234,55 @@ def validate_scion_context(context: dict[str, Any]) -> dict[str, Any]:  # noqa: 
     if unknown:
         raise ValueError(f"Scion context has unknown key(s): {', '.join(unknown)}")
 
-    project = context["project"]
-    if not isinstance(project, str) or not project.strip():
+
+def _validated_project(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
         raise ValueError("context project must be a non-empty Scion slug or UUID")
-    project = project.strip()
+    project = value.strip()
     if "/" in project or "\\" in project or project in {".", ".."} or _PROJECT_RE.fullmatch(project) is None:
         raise ValueError(f"context project must be a Scion slug or UUID, not a filesystem path: '{project}'")
+    return project
 
+
+def _context_path_inside(key: str, value: Any, workspace_root: Path) -> str:
+    path = _context_absolute_path(key, value)
+    try:
+        path.relative_to(workspace_root)
+    except ValueError as exc:
+        raise ValueError(f"context {key} must be inside workspace_root ({workspace_root}): {path}") from exc
+    return str(path)
+
+
+def _check_context_roots(resolved: dict[str, Any]) -> None:
+    required_children = (("desk_root", "desk"), ("source_root", "deskops"), ("sldb_root", "sldb"))
+    descriptions = {
+        "desk_root": "must be the repository root containing desk/",
+        "source_root": "must be the repository root containing the deskops package",
+        "sldb_root": "must be the sldb src directory containing the sldb package",
+    }
+    for key, child in required_children:
+        if not (Path(resolved[key]) / child).is_dir():
+            raise ValueError(f"context {key} {descriptions[key]}: {resolved[key]}")
+
+
+def validate_scion_context(context: dict[str, Any]) -> dict[str, Any]:
+    """Validate the five-key runtime context before any template output is written.
+
+    ``project`` is a non-empty Scion slug or UUID. Every other value is an
+    absolute directory: ``workspace_root`` contains the rest, ``desk_root``
+    contains ``desk/``, ``source_root`` contains the ``deskops`` package and
+    ``sldb_root`` is sldb's ``src`` directory. Missing, unknown, relative,
+    outside-workspace or invalid paths are refused with no partial defaults.
+    """
+    _check_context_keys(context)
+    project = _validated_project(context["project"])
     workspace_root = _context_absolute_path("workspace_root", context["workspace_root"])
     if not workspace_root.is_dir():
         raise ValueError(f"context workspace_root is not a directory: {workspace_root}")
     resolved: dict[str, Any] = {"project": project, "workspace_root": str(workspace_root)}
     for key in SCION_CONTEXT_KEYS[2:]:
-        path = _context_absolute_path(key, context[key])
-        try:
-            path.relative_to(workspace_root)
-        except ValueError as exc:
-            raise ValueError(f"context {key} must be inside workspace_root ({workspace_root}): {path}") from exc
-        resolved[key] = str(path)
-
-    if not (Path(resolved["desk_root"]) / "desk").is_dir():
-        raise ValueError(f"context desk_root must be the repository root containing desk/: {resolved['desk_root']}")
-    if not (Path(resolved["source_root"]) / "deskops").is_dir():
-        raise ValueError(
-            f"context source_root must be the repository root containing the deskops package: {resolved['source_root']}"
-        )
-    if not (Path(resolved["sldb_root"]) / "sldb").is_dir():
-        raise ValueError(
-            f"context sldb_root must be the sldb src directory containing the sldb package: {resolved['sldb_root']}"
-        )
+        resolved[key] = _context_path_inside(key, context[key], workspace_root)
+    _check_context_roots(resolved)
     resolved.update(_validate_container_keys(context, workspace_root))
     return resolved
 
@@ -418,7 +444,164 @@ def _command_args(role_doc: dict[str, Any], profile: dict[str, Any], harness: st
     return [f"{flag}={value}" for flag, value in zip(args[::2], args[1::2], strict=True)]
 
 
-def scion_template_files(  # noqa: C901  funcion legada compleja
+def _resolve_model_alias(role_doc: dict[str, Any], model_alias: str | None) -> tuple[str, str | None]:
+    alias_note: str | None = None
+    if model_alias is None:
+        model_alias = model_alias_for(role_doc.get("model"))
+        if model_alias is None:
+            model_alias = DEFAULT_MODEL_ALIAS
+            if role_doc.get("model"):
+                alias_note = f"# model alias {DEFAULT_MODEL_ALIAS}: no mapping for RoleDoc.model {role_doc['model']}"
+    if model_alias not in MODEL_SIZE_ALIASES:
+        raise ValueError(f"model alias must be one of {MODEL_SIZE_ALIASES}, got '{model_alias}'")
+    return model_alias, alias_note
+
+
+def _check_template_mode_auth(mode: str | None, harness_auth: str | None) -> None:
+    if mode not in (None, "executor", "coordinator", "tester", "specialist"):
+        raise ValueError(f"mode must be executor, coordinator, tester or specialist, got '{mode}'")
+    if harness_auth is not None and harness_auth not in HARNESS_AUTH_TYPES:
+        raise ValueError(f"harness auth must be one of {HARNESS_AUTH_TYPES}, got '{harness_auth}'")
+
+
+def _check_template_harness(harness: str) -> None:
+    if harness not in HARNESS_BY_KIND.values():
+        raise ValueError(
+            f"unknown Scion harness-config '{harness}' (known: {', '.join(sorted(set(HARNESS_BY_KIND.values())))})"
+        )
+
+
+def _resolved_template_mode(mode: str | None, role_name: str, role_id: str) -> str:
+    if mode:
+        return mode
+    if role_name.endswith("-tester") or role_id.endswith("-tester"):
+        return "tester"
+    if role_name.endswith("-specialist") or role_id.endswith("-specialist"):
+        return "specialist"
+    if "supervisor" in role_name or "coordinator" in role_name or "supervisor" in role_id or "coordinator" in role_id:
+        return "coordinator"
+    return "executor"
+
+
+def _template_header_lines(params: dict[str, Any]) -> list[str]:
+    role_doc, harness = params["role_doc"], params["harness"]
+    role_name = params["role_name"]
+    lines = [f"# Generated by `deskops runtime template {role_doc.get('id') or role_name} --harness {harness}`."]
+    if params["source"]:
+        lines.append(f"# Source: {params['source']}")
+    lines.append("# Edit the RoleDoc / RuntimeProfileDoc and regenerate; do not edit this file by hand.")
+    lines.append('schema_version: "1"')
+    lines.append(f"description: {_yaml_scalar(params['description'] or role_name)}")
+    lines.append("agent_instructions: agents.md")
+    lines.append("system_prompt: system-prompt.md")
+    lines.append(f"default_harness_config: {harness}")
+    concrete_model = role_doc.get("model")
+    if concrete_model:
+        lines.append(
+            f"# RoleDoc.model is {_yaml_scalar(concrete_model)}. A template carries a portable size alias; "
+            f"the harness-config '{harness}' resolves it to a concrete model (Scion local/templates.md)."
+        )
+    if params["alias_note"]:
+        lines.append(params["alias_note"])
+    lines.append(f"model: {params['model_alias']}")
+    if params["auth_type"]:
+        lines.append(f"auth_selectedType: {params['auth_type']}")
+    coordinator = params["coordinator"]
+    lines.append(f"max_turns: {COORDINATOR_MAX_TURNS if coordinator else DEFAULT_MAX_TURNS}")
+    lines.append(f"max_duration: {COORDINATOR_MAX_DURATION if coordinator else DEFAULT_MAX_DURATION}")
+    if params["command_args"]:
+        lines.append("# RoleDoc.tools, folded through the runtime profile's tools flag:")
+        lines.append(f"command_args: {_yaml_scalar(params['command_args'])}")
+    return lines
+
+
+def _runtime_context_yaml_lines(runtime_context: dict[str, Any]) -> list[str]:
+    derived = (
+        ("DESKOPS_DESK_ROOT", runtime_context["desk_root"]),
+        ("DESKOPS_SOURCE_ROOT", runtime_context["source_root"]),
+        ("DESKOPS_SLDB_SOURCE_ROOT", runtime_context["sldb_root"]),
+        ("DESKOPS_WORKSPACE_ROOT", runtime_context["workspace_root"]),
+        ("DESKOPS_SCION_PROJECT", runtime_context["project"]),
+        ("PYTHONPATH", runtime_context["source_root"] + os.pathsep + runtime_context["sldb_root"]),
+    )
+    lines = [f"  {key}: {_yaml_scalar(value)}" for key, value in derived]
+    lines.extend(f"  {key}: {_yaml_scalar(value)}" for key, value in (runtime_context.get("env") or {}).items())
+    return lines
+
+
+def _env_config_lines(runtime_context: dict[str, Any]) -> list[str]:
+    env_lines: list[str] = []
+    if "image" in runtime_context:
+        env_lines.append(f"image: {_yaml_scalar(runtime_context['image'])}")
+    env_lines.append("volumes:")
+    for path in (runtime_context["workspace_root"], *(runtime_context.get("shared_paths") or [])):
+        env_lines.append(f"  - source: {_yaml_scalar(path)}")
+        env_lines.append(f"    target: {_yaml_scalar(path)}")
+    limits = [(k, runtime_context[f"{k}_limit"]) for k in ("cpu", "memory") if runtime_context.get(f"{k}_limit")]
+    if limits:
+        env_lines.append("resources:")
+        env_lines.append("  limits:")
+        env_lines.extend(f"    {key}: {_yaml_scalar(value)}" for key, value in limits)
+    for key in ("kubernetes", "telemetry"):
+        if key in runtime_context:
+            env_lines.extend(
+                yaml.safe_dump({key: runtime_context[key]}, sort_keys=False, default_flow_style=False).splitlines()
+            )
+    return env_lines
+
+
+def _omitted_reason(field: str, profile: dict[str, Any], unsupported: set[str]) -> str:
+    if field in unsupported:
+        return f"RuntimeProfileDoc '{profile.get('id') or profile.get('kind')}' lists it in unsupported_role_fields"
+    if field == "tools":
+        return f"RuntimeProfileDoc '{profile.get('id') or profile.get('kind')}' declares no tools_flag"
+    return "a Scion template has no field for it"
+
+
+def _omitted_template_lines(role_doc: dict[str, Any], profile: dict[str, Any], command_args: list[str]) -> list[str]:
+    omitted: list[str] = []
+    unsupported = set(profile.get("unsupported_role_fields") or [])
+    fallback_models = role_doc.get("fallback_models") or []
+    if fallback_models:
+        reason = _omitted_reason("fallback_models", profile, unsupported)
+        omitted.append(f"fallback_models: {_yaml_scalar(list(fallback_models))}  ({reason})")
+    tools = role_doc.get("tools") or []
+    if tools and not command_args:
+        reason = _omitted_reason("tools", profile, unsupported)
+        omitted.append(f"tools: {_yaml_scalar(list(tools))}  ({reason})")
+    for key in ("system_prompt_mode", "inherit_project_context", "inherit_skills", "default_context"):
+        if key in role_doc and role_doc.get(key) not in (None, ""):
+            omitted.append(
+                f"{key}: {_yaml_scalar(role_doc[key])}  (pi agent setting; Scion templates have no equivalent)"
+            )
+    return omitted
+
+
+def _agents_md_for_mode(mode: str, params: dict[str, Any]) -> str:
+    renderers = {
+        "coordinator": lambda: render_coordinator_agents_md(
+            params["role_name"],
+            params["harness"],
+            params["task_repo"],
+            params["runtime_context"],
+            child_auth=params["auth_type"] or DEFAULT_HARNESS_AUTH,
+            executor_role=params["executor_role"],
+            tester_role=params["tester_role"],
+        ),
+        "tester": lambda: render_tester_agents_md(
+            params["role_name"], params["harness"], params["task_repo"], params["runtime_context"]
+        ),
+        "specialist": lambda: _render_specialist_agents_md(
+            params["role_name"], params["harness"], params["task_repo"], params["runtime_context"]
+        ),
+        "executor": lambda: _render_agents_md(
+            params["role_name"], params["harness"], params["task_repo"], params["runtime_context"]
+        ),
+    }
+    return renderers[mode]()
+
+
+def scion_template_files(
     role_doc: dict[str, Any],
     profile: dict[str, Any],
     *,
@@ -450,155 +633,49 @@ def scion_template_files(  # noqa: C901  funcion legada compleja
     corrected intentionally rather than kept byte-identical. Supplied, it adds
     the DESKOPS_* environment, a workspace volume and concrete command paths.
     """
-    if mode not in (None, "executor", "coordinator", "tester", "specialist"):
-        raise ValueError(f"mode must be executor, coordinator, tester or specialist, got '{mode}'")
-    if harness_auth is not None and harness_auth not in HARNESS_AUTH_TYPES:
-        raise ValueError(f"harness auth must be one of {HARNESS_AUTH_TYPES}, got '{harness_auth}'")
-    alias_note: str | None = None
-    if model_alias is None:
-        model_alias = model_alias_for(role_doc.get("model"))
-        if model_alias is None:
-            model_alias = DEFAULT_MODEL_ALIAS
-            if role_doc.get("model"):
-                alias_note = f"# model alias {DEFAULT_MODEL_ALIAS}: no mapping for RoleDoc.model {role_doc['model']}"
-    if model_alias not in MODEL_SIZE_ALIASES:
-        raise ValueError(f"model alias must be one of {MODEL_SIZE_ALIASES}, got '{model_alias}'")
-    if harness not in HARNESS_BY_KIND.values():
-        raise ValueError(
-            f"unknown Scion harness-config '{harness}' (known: {', '.join(sorted(set(HARNESS_BY_KIND.values())))})"
-        )
-
+    _check_template_mode_auth(mode, harness_auth)
+    model_alias, alias_note = _resolve_model_alias(role_doc, model_alias)
+    _check_template_harness(harness)
     runtime_context = validate_scion_context(context) if context is not None else None
     _child_type(executor_role)
     _child_type(tester_role)
-
     role_name = str(role_doc.get("name") or role_doc.get("id") or "role")
     role_id = str(role_doc.get("id") or "")
-    if mode:
-        resolved_mode = mode
-    elif role_name.endswith("-tester") or role_id.endswith("-tester"):
-        resolved_mode = "tester"
-    elif role_name.endswith("-specialist") or role_id.endswith("-specialist"):
-        resolved_mode = "specialist"
-    elif "supervisor" in role_name or "coordinator" in role_name or "supervisor" in role_id or "coordinator" in role_id:
-        resolved_mode = "coordinator"
-    else:
-        resolved_mode = "executor"
+    resolved_mode = _resolved_template_mode(mode, role_name, role_id)
     description = str(role_doc.get("description") or "").strip()
     body = str(role_doc.get("body") or "").strip()
-    unsupported = set(profile.get("unsupported_role_fields") or [])
-
-    lines: list[str] = []
-    lines.append(f"# Generated by `deskops runtime template {role_doc.get('id') or role_name} --harness {harness}`.")
-    if source:
-        lines.append(f"# Source: {source}")
-    lines.append("# Edit the RoleDoc / RuntimeProfileDoc and regenerate; do not edit this file by hand.")
-    lines.append('schema_version: "1"')
-    lines.append(f"description: {_yaml_scalar(description or role_name)}")
-    lines.append("agent_instructions: agents.md")
-    lines.append("system_prompt: system-prompt.md")
-    lines.append(f"default_harness_config: {harness}")
-
-    concrete_model = role_doc.get("model")
-    if concrete_model:
-        lines.append(
-            f"# RoleDoc.model is {_yaml_scalar(concrete_model)}. A template carries a portable size alias; "
-            f"the harness-config '{harness}' resolves it to a concrete model (Scion local/templates.md)."
-        )
-    if alias_note:
-        lines.append(alias_note)
-    lines.append(f"model: {model_alias}")
     auth_type = harness_auth or HARNESS_AUTH.get(harness)
-    if auth_type:
-        lines.append(f"auth_selectedType: {auth_type}")
-    coordinator = resolved_mode == "coordinator"
-    lines.append(f"max_turns: {COORDINATOR_MAX_TURNS if coordinator else DEFAULT_MAX_TURNS}")
-    lines.append(f"max_duration: {COORDINATOR_MAX_DURATION if coordinator else DEFAULT_MAX_DURATION}")
-
     command_args = _command_args(role_doc, profile, harness)
-    if command_args:
-        lines.append("# RoleDoc.tools, folded through the runtime profile's tools flag:")
-        lines.append(f"command_args: {_yaml_scalar(command_args)}")
-
+    params: dict[str, Any] = {
+        "role_doc": role_doc,
+        "harness": harness,
+        "role_name": role_name,
+        "source": source,
+        "description": description,
+        "alias_note": alias_note,
+        "model_alias": model_alias,
+        "auth_type": auth_type,
+        "coordinator": resolved_mode == "coordinator",
+        "command_args": command_args,
+        "runtime_context": runtime_context,
+        "task_repo": task_repo,
+        "executor_role": executor_role,
+        "tester_role": tester_role,
+    }
+    lines = _template_header_lines(params)
     env_lines: list[str] = []
     if runtime_context is not None:
         lines.append("# Runtime context from --context-file (absolute paths, no secrets):")
         lines.append("env:")
-        for key, value in (
-            ("DESKOPS_DESK_ROOT", runtime_context["desk_root"]),
-            ("DESKOPS_SOURCE_ROOT", runtime_context["source_root"]),
-            ("DESKOPS_SLDB_SOURCE_ROOT", runtime_context["sldb_root"]),
-            ("DESKOPS_WORKSPACE_ROOT", runtime_context["workspace_root"]),
-            ("DESKOPS_SCION_PROJECT", runtime_context["project"]),
-            ("PYTHONPATH", runtime_context["source_root"] + os.pathsep + runtime_context["sldb_root"]),
-        ):
-            lines.append(f"  {key}: {_yaml_scalar(value)}")
-        for key, value in (runtime_context.get("env") or {}).items():
-            lines.append(f"  {key}: {_yaml_scalar(value)}")
-        if "image" in runtime_context:
-            env_lines.append(f"image: {_yaml_scalar(runtime_context['image'])}")
-        env_lines.append("volumes:")
-        for path in (runtime_context["workspace_root"], *(runtime_context.get("shared_paths") or [])):
-            env_lines.append(f"  - source: {_yaml_scalar(path)}")
-            env_lines.append(f"    target: {_yaml_scalar(path)}")
-        limits = [
-            (key, runtime_context[f"{key}_limit"]) for key in ("cpu", "memory") if runtime_context.get(f"{key}_limit")
-        ]
-        if limits:
-            env_lines.append("resources:")
-            env_lines.append("  limits:")
-            env_lines.extend(f"    {key}: {_yaml_scalar(value)}" for key, value in limits)
-        for key in ("kubernetes", "telemetry"):
-            if key in runtime_context:
-                # Pendiente de sldb: es la plantilla externa de Scion (scion-agent.yaml), sin modelo en sldb.api.
-                env_lines.extend(
-                    yaml.safe_dump({key: runtime_context[key]}, sort_keys=False, default_flow_style=False).splitlines()
-                )
-
-    omitted: list[str] = []
-    fallback_models = role_doc.get("fallback_models") or []
-    if fallback_models:
-        reason = (
-            f"RuntimeProfileDoc '{profile.get('id') or profile.get('kind')}' lists it in unsupported_role_fields"
-            if "fallback_models" in unsupported
-            else "a Scion template has no field for it"
-        )
-        omitted.append(f"fallback_models: {_yaml_scalar(list(fallback_models))}  ({reason})")
-    tools = role_doc.get("tools") or []
-    if tools and not command_args:
-        reason = (
-            f"RuntimeProfileDoc '{profile.get('id') or profile.get('kind')}' lists it in unsupported_role_fields"
-            if "tools" in unsupported
-            else f"RuntimeProfileDoc '{profile.get('id') or profile.get('kind')}' declares no tools_flag"
-        )
-        omitted.append(f"tools: {_yaml_scalar(list(tools))}  ({reason})")
-    for key in ("system_prompt_mode", "inherit_project_context", "inherit_skills", "default_context"):
-        if key in role_doc and role_doc.get(key) not in (None, ""):
-            omitted.append(
-                f"{key}: {_yaml_scalar(role_doc[key])}  (pi agent setting; Scion templates have no equivalent)"
-            )
+        lines.extend(_runtime_context_yaml_lines(runtime_context))
+        env_lines = _env_config_lines(runtime_context)
+    omitted = _omitted_template_lines(role_doc, profile, command_args)
     if omitted:
         lines.append("# Omitted on purpose (nothing is dropped silently):")
         lines.extend(f"#   {item}" for item in omitted)
-
     agent_yaml = "\n".join(lines) + "\n"
     system_prompt = (body or f"# {role_name}") + "\n"
-    if resolved_mode == "coordinator":
-        agents_md = render_coordinator_agents_md(
-            role_name,
-            harness,
-            task_repo,
-            runtime_context,
-            child_auth=auth_type or DEFAULT_HARNESS_AUTH,
-            executor_role=executor_role,
-            tester_role=tester_role,
-        )
-    elif resolved_mode == "tester":
-        agents_md = render_tester_agents_md(role_name, harness, task_repo, runtime_context)
-    elif resolved_mode == "specialist":
-        agents_md = _render_specialist_agents_md(role_name, harness, task_repo, runtime_context)
-    else:
-        agents_md = _render_agents_md(role_name, harness, task_repo, runtime_context)
+    agents_md = _agents_md_for_mode(resolved_mode, params)
     files = {"scion-agent.yaml": agent_yaml, "system-prompt.md": system_prompt, "agents.md": agents_md}
     if env_lines:
         header = (
