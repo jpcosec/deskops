@@ -1639,7 +1639,6 @@ include:
 - model: TaskRefactorDoc
   paths:
   - desk/tasks/task-la-suite-vieja-se-retira-a-medida-que-cada-modulo-se-muda-a-su-capa.md
-  - desk/tasks/task-deskops-sin-legacy-fuera-los-shims-de-la-raiz-graph-ui-migrado-y-la-suite-vieja-retirada.md
   - desk/tasks/task-deskops-va-solo-por-sldb-api-sin-imports-internos-de-sldb-sin-yaml-propio-y-sin-sldb-cache.md
   - desk/tasks/task-calidad-de-deskops-ninguna-funcion-sobre-ccn-15-suite-en-verde-y-en-la-mitad-del-tiempo.md
 - model: TaskAggregateDoc
