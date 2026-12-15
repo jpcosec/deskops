@@ -3,8 +3,7 @@
 from typing import Literal
 
 from pydantic import Field, field_validator
-
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 
 class InboxNoteDoc(StructuredNLDoc):

@@ -12,7 +12,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from sldb.api.edges.project_graph.frontmatter_mapping import is_record_text
+from sldb.api import is_record_text
 
 from deskops.core import doc_access
 from deskops.core.effects import GitRefChecker

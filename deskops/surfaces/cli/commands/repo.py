@@ -17,7 +17,7 @@ from sldb.api import (
     tracked_documents,
     transaction,
 )
-from sldb.store.layout import project_root
+from sldb.api import store_project_root as project_root
 
 from deskops.core.models import RepositoryDoc
 from deskops.operations import (

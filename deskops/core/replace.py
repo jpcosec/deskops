@@ -95,8 +95,8 @@ def replace_text(  # noqa: C901  funcion legada compleja
 
 
 def _sldb_replace(root: Path, relative: str, old: str, new: str, count: int, transaction: object) -> None:
+    from sldb.api import SLDBError
     from sldb.api import replace_text as sldb_replace_text
-    from sldb.core.exceptions import SLDBError
 
     from deskops.core.paths import package_pythonpath
 

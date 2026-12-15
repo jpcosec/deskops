@@ -24,27 +24,25 @@ def legacy_tag_registry_pending(root: Path) -> bool:
 
 def moved_model_contracts(root: Path, entries: dict[str, Any]) -> list[str]:
     """Registered deskops models whose store contract no longer matches this checkout."""
-    from sldb.store.hashing import hash_model_contract
-    from sldb.store.io import load_models_index
+    from sldb.api import model_contract_changed
 
     import deskops.core.models as models
 
+    store = Path(root) / ".sldb"
     moved: list[str] = []
     for name, entry in sorted(entries.items()):
         model_ref = getattr(entry, "model_ref", "") or ""
-        model_type = getattr(models, name, None)
-        models_index = getattr(entry, "models_index", None)
         if (
             not model_ref.startswith(("deskops.core.models:", "deskops.models:"))
-            or model_type is None
-            or not models_index
+            or getattr(models, name, None) is None
+            or not getattr(entry, "models_index", None)
         ):
             continue
         try:
-            stored = load_models_index(root / models_index).contract_hash
+            changed = model_contract_changed(store, name)
         except Exception:
             continue
-        if stored != hash_model_contract(model_type):
+        if changed:
             moved.append(name)
     return moved
 

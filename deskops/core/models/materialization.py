@@ -1,8 +1,7 @@
 """``MaterializationContractDoc``: declare how source atoms materialize into a target document."""
 
 from pydantic import Field
-
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 from .atom import AtomTag
 

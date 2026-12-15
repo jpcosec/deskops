@@ -14,7 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from sldb.api.edges.project_graph.project_graph import ProjectGraph
+from sldb.api import ProjectGraph
 
 from deskops.core.project_graph import desk_graph_config
 from deskops.ops.graph.checks import find_missing_graph_references

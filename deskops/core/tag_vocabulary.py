@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from sldb.store.semantic_tags import flatten_model_semantics
+from sldb.api import model_semantic_tags
 
 _CLASS_NAME = re.compile(r"^[A-Z][A-Za-z0-9]*Doc$")
 
@@ -51,7 +51,7 @@ def restates_model_tag(tag: str, model_tags: Iterable[str]) -> bool:
 
 def canonical_tags(tags: Iterable[str], model: type | None) -> list[str]:
     """``tags`` without repeats, class names or restatements of the model's own tags, in order."""
-    model_tags = flatten_model_semantics(model) if model is not None else []
+    model_tags = model_semantic_tags(model) if model is not None else []
     kept: list[str] = []
     for tag in tags:
         if not isinstance(tag, str):

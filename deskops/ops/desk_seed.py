@@ -109,7 +109,7 @@ def _seed_text(seed: Any, name: str) -> str:
 
 def _render_document(model_name: str, payload: dict[str, Any]) -> str:
     """A document seed rendered by its model, as ``deskops init`` rendered the Board."""
-    from sldb.runtime.validation import render_model_markdown
+    from sldb.api import render_payload as render_model_markdown
 
     import deskops.core.models as models
 
@@ -306,8 +306,7 @@ def pending_desk_includes(root: Path) -> list[tuple[str, str]]:
     """``(model, path)`` of each desk document the declared includes name and the store does not
     track yet, plus each untracked ``desk/tasks/task-*.md`` under the model its ``task_type``
     selects: what ``apply_desk_includes`` would track (every declared file when there is no store)."""
-    from sldb.api import DeclaredStore
-    from sldb.api.stores.declared_files import declared_files
+    from sldb.api import DeclaredStore, declared_files
 
     root = root.resolve()
     store_dir = root / ".sldb"

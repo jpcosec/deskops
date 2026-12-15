@@ -941,7 +941,7 @@ class ViewCLI:
     """Read-only views of a desk for the deskops UI (contract: docs/deskops-ui.md)."""
 
     def run(self, args: Any) -> int:
-        from sldb.core.exceptions import SLDBError
+        from sldb.api import SLDBError
 
         fmt = getattr(args, "format", "text")
         root = Path(args.root).resolve()

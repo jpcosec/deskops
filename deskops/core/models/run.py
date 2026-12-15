@@ -1,8 +1,7 @@
 """``RunDoc``: one supervised agent execution attempt and its outcome."""
 
 from pydantic import Field, field_validator
-
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 
 class RunDoc(StructuredNLDoc):

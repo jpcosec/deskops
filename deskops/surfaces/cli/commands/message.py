@@ -17,9 +17,10 @@ from sldb.api import (
     registered_model,
     render_model_with_roundtrip,
     transaction,
+    validate_document,
 )
-from sldb.runtime.validation import render_model_markdown, validate_model_input_roundtrip
-from sldb.store.layout import project_root
+from sldb.api import render_payload as render_model_markdown
+from sldb.api import store_project_root as project_root
 
 from deskops.core.config import DeskConfig
 from deskops.core.errors import UsageError
@@ -550,7 +551,7 @@ class MessageCLI:
         model_type, _entry, _idx = registered_model(store_path, "InboxNoteDoc", args.pythonpath)
 
         rendered = path.read_text(encoding="utf-8")
-        valid, details = validate_model_input_roundtrip(model_type, rendered)
+        valid, details = validate_document(model_type, rendered)
         if not valid:
             raise SLDBValidationError("Message failed validation", details)
 

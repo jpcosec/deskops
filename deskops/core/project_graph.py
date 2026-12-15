@@ -14,7 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from sldb.api.edges.project_graph import (
+from sldb.api import (
     DocumentNode,
     FileNode,
     ProjectGraph,
@@ -46,8 +46,7 @@ def desk_graph(root: Path) -> ProjectGraph:
     Either way sldb keeps it between reads until a file it read moves; reading never writes
     (``deskops init`` and ``deskops desk update --apply`` declare it, ``declare_desk_graph``).
     """
-    from sldb.api import SLDBStoreError, project_graph, store_exists
-    from sldb.api.edges.project_graph.project_graph_memo import memoized_project_graph
+    from sldb.api import SLDBStoreError, memoized_project_graph, project_graph, store_exists
 
     root = Path(root).resolve()
     store = root / ".sldb"

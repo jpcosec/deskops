@@ -34,21 +34,20 @@ from sldb.api import (
     ConflictError,
     Transaction,
     extract_payload,
+    find_structural_noise,
+    index_generation,
     indexed_entries,
     indexed_model_bases,
     indexed_payload,
     indexed_payloads,
-    open_store,
     parse_data_value,
+    split_markdown_nodes,
     stale_checked_once,
     store_exists,
     transaction,
+    undeclared_frontmatter_keys,
 )
-from sldb.api.documents.frontmatter_keys import undeclared_frontmatter_keys
-from sldb.api.documents.structural_noise import find_structural_noise
-from sldb.core.ast import AST_Handler
-from sldb.runtime.validation import render_model_markdown
-from sldb.store.io import index_db
+from sldb.api import render_payload as render_model_markdown
 
 from deskops.core.atom_tags import axis_folder, folder_axis_value, load_namespaces
 from deskops.core.config import DeskConfig
@@ -277,14 +276,13 @@ def desk_read_session(root: Path) -> Iterator[None]:
 
 
 def _ensure_index_db(store: Path) -> None:
-    if not index_db.is_built(store):
-        open_store(store, mode="readonly")
+    index_generation(store)
 
 
 def _index_signature(root: Path) -> str:
     """The SQLite index generation: moves on every committed write to this store."""
     try:
-        return str(index_db.generation(store_path(root)))
+        return str(index_generation(store_path(root)))
     except (OSError, ValueError):
         return ""
 
@@ -729,7 +727,7 @@ def strip_template_placeholders(model: type[Any], field_name: str, value: Any) -
         return value
     dropped = [
         node.map
-        for node in AST_Handler().split_nodes(value)
+        for node in split_markdown_nodes(value)
         if node.type == "paragraph" and node.map and _paragraph_text(node) == placeholder
     ]
     if not dropped:

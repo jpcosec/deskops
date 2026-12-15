@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from sldb.api.graph.snapshot import GraphSnapshot
+from sldb.api import GraphSnapshot
 
 from deskops.ops.graph.export import (
     DEFAULT_SNAPSHOT_PATH,

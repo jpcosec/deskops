@@ -11,9 +11,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from sldb.api import StructuredNLDoc
+
 from deskops.core import models as deskops_models
 from deskops.core.paths import data_path
-from sldb import StructuredNLDoc
 
 #: Base classes that are never registered as models in a store.
 BASE_MODEL_NAMES = frozenset({"PrimitiveDoc", "OperationalArtifactDoc"})

@@ -36,7 +36,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sldb.api.code import code_facts
+from sldb.api import code_facts
 
 from deskops.core.errors import UsageError
 from deskops.core.util import frontmatter

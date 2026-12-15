@@ -6,8 +6,7 @@ import re
 from typing import Annotated
 
 from pydantic import Field, field_validator, model_validator
-
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 DOMAIN_PATH_PATTERN = r"^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)*$"
 CROSSROAD_PREFIX = "crossroad-"

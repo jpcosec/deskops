@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from sldb.store.layout import project_root
+from sldb.api import store_project_root as project_root
 
 from deskops.core.errors import UsageError
 from deskops.operations import ARTIFACT_SUBJECTS, find_context_root, find_local_store

@@ -26,8 +26,7 @@ from deskops.core.paths import package_pythonpath
 from deskops.core.project_graph import desk_graph, desk_graph_config
 
 if TYPE_CHECKING:
-    from sldb.api import Referrer
-    from sldb.api.documents.transaction import Transaction
+    from sldb.api import Referrer, Transaction
 
 
 @dataclass(frozen=True)

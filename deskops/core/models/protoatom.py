@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from pydantic import Field, field_validator
-
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 from .atom import AtomTag, check_atom_tags, check_slug_id, domain_paths
 

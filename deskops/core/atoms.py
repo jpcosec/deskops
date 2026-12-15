@@ -844,8 +844,7 @@ class AtomsService:
     def _write_citations(self, report: AtomCitationReport, wanted: set[tuple[str, str]]) -> None:
         if not doc_access.has_store(self.root):
             raise ValueError("--write needs the desk's sldb store; run 'deskops init' first.")
-        from sldb.api import RelationDoc, edge_node, relation_type_node_id
-        from sldb.models.relation_type_doc import RelationTypeDoc
+        from sldb.api import RelationDoc, RelationTypeDoc, edge_node, relation_type_node_id
 
         directory = self.root / CITATIONS_DIR
         existing = {

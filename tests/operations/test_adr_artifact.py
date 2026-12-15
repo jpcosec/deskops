@@ -129,7 +129,7 @@ def test_add_atom_atom_type_creates_the_record_and_it_is_tracked_under_its_model
     assert code == 0, out
     path = lifecycle_desk / "desk" / "atoms" / "atom-pron-is-archived.md"
     assert path.is_file()
-    from sldb.api.stores.doc_status import doc_status
+    from sldb.api import doc_status
 
     assert doc_status(lifecycle_desk / ".sldb", "desk/atoms/atom-pron-is-archived.md").model == "AtomAdrDoc"
     code, out = _run(["show", "atom", "atom-pron-is-archived", "--root", str(lifecycle_desk), "--format", "json"])

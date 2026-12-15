@@ -12,8 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sldb.api import describe_model, select_documents
-from sldb.store.semantic_tags import flatten_model_semantics
+from sldb.api import describe_model, model_semantic_tags, select_documents
 
 from deskops.core import doc_access
 from deskops.core.tag_vocabulary import canonical_tags
@@ -93,7 +92,7 @@ def stale_semantic_documents(root: Path) -> dict[str, list[tuple[str, str]]]:
         model = getattr(models, name, None)
         if model is None:
             continue
-        wanted = set(flatten_model_semantics(model))
+        wanted = set(model_semantic_tags(model))
         behind = [
             (doc.name, doc.path)
             for doc in describe_model(store, name, doc_access.package_pythonpath()).documents

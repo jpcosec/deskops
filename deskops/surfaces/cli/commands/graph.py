@@ -42,10 +42,9 @@ class GraphCLI:
                 else write_graph_snapshot(root)
             )
 
-            from sldb.api.graph.snapshot import snapshot_load
-            from sldb.store.graph.graph_io import save_graph
+            from sldb.api import save_graph_snapshot, snapshot_load
 
-            save_graph(snapshot_load(output_path), networkx_path_for_snapshot(output_path))
+            save_graph_snapshot(snapshot_load(output_path), networkx_path_for_snapshot(output_path))
 
         except GraphSnapshotCapabilityError as exc:
             print(f"Error: {exc}")

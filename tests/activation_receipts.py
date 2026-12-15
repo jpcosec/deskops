@@ -35,7 +35,7 @@ RECEIPTS: dict[str, tuple[str, ...]] = {
 
 def tracked_task(root: Path, task_id: str) -> tuple[str, str]:
     """``(model, task_type)`` of a tracked task: the store's model and the file's ``task_type``."""
-    from sldb.api.stores.doc_status import doc_status
+    from sldb.api import doc_status
     from sldb.runtime.validation import extract_model_data
 
     from deskops.core.models import TaskDoc

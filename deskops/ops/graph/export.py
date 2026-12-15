@@ -1,7 +1,7 @@
 """``deskops graph build``: sldb's project graph of the desk written as a KGDB GraphSnapshot file.
 
 The graph is sldb's (``desk_graph``); this module only lays its nodes and edges out in the
-KGDB node-link shape (``sldb.api.graph.snapshot.GraphSnapshot`` validates it) at the ignored
+KGDB node-link shape (``sldb.api.GraphSnapshot`` validates it) at the ignored
 runtime path, for tools that read a graph file. The graph commands do not read it back.
 """
 
@@ -95,10 +95,10 @@ def write_graph_snapshot(root: Path, output_path: Path | None = None) -> Path:
     destination = output_path or root / DEFAULT_SNAPSHOT_PATH
     snapshot = build_graph_snapshot(root)
     try:
-        from sldb.api.graph.snapshot import GraphSnapshot
+        from sldb.api import GraphSnapshot
     except ImportError as exc:
         raise GraphSnapshotCapabilityError(
-            "sldb graph API unavailable (sldb.api.graph.snapshot); upgrade structuredLanguageDB before running "
+            "sldb graph API unavailable (sldb.api.GraphSnapshot); upgrade structuredLanguageDB before running "
             "`deskops graph build`."
         ) from exc
     GraphSnapshot.model_validate(snapshot)

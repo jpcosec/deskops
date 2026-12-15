@@ -5,8 +5,7 @@ from enum import StrEnum
 from typing import Annotated
 
 from pydantic import Field, field_validator
-
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 from .crossroad import check_domain_path
 from .pointers import check_pointers

@@ -31,8 +31,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from sldb.api import extract_payload
-from sldb.api.stores.doc_status import doc_status
+from sldb.api import doc_status, extract_payload
 
 from deskops.core import doc_access
 from deskops.core.config import DeskConfig
@@ -556,8 +555,7 @@ class ReviewService:
         if not sep or not model or not name:
             raise UsageError(f"review doc expects '<Modelo>:<nombre>' (e.g. TaskCodeDoc:task-x), got {selector!r}")
         store = self._store_for(store_arg)
-        from sldb.api.stores.ambiguous_document import AmbiguousDocument
-        from sldb.api.stores.resolve_indexed_document import resolve_indexed_document
+        from sldb.api import AmbiguousDocument, resolve_indexed_document
 
         try:
             hit = resolve_indexed_document(store, model, name)
@@ -565,7 +563,7 @@ class ReviewService:
             raise DomainError(f"Ambiguous document '{selector}' in store {store}: {exc}") from exc
         if hit is None:
             raise DomainError(f"Document '{selector}' not found in store {store}")
-        from sldb.store.layout import project_root
+        from sldb.api import store_project_root as project_root
 
         raw_path = Path(hit["path"])
         doc_path = raw_path if raw_path.is_absolute() else project_root(store) / raw_path
@@ -583,10 +581,8 @@ class ReviewService:
         self, store: Path, model: str, name: str, transclusions: list[str]
     ) -> list[tuple[str, str, Path]]:
         """One-hop neighbours of ``model:name``: graph-edge ends plus transclusion targets, resolved."""
-        from sldb.api.edges.document_edges import document_edges
-        from sldb.api.stores.indexed_documents import indexed_documents
-        from sldb.api.stores.resolve_indexed_document import resolve_indexed_document
-        from sldb.store.layout import project_root
+        from sldb.api import document_edges, indexed_documents, resolve_indexed_document
+        from sldb.api import store_project_root as project_root
 
         root_id = f"{model}:{name}"
         wanted: set[tuple[str, str]] = set()
@@ -618,7 +614,7 @@ class ReviewService:
 
     def _doc_input(self, store: Path, model: str, name: str, doc_path: Path) -> tuple[bytes, list[dict], list[dict]]:
         """The composed document and its one-hop neighbours, nothing else (the ``doc`` bundle)."""
-        from sldb.links import compose_document
+        from sldb.api import compose_document
 
         bundle = Bundle()
         composed = compose_document(doc_path, store)
@@ -1122,7 +1118,7 @@ class ReviewService:
 
     def _doc_input_for_key(self, doc_name: str) -> tuple[bytes, str] | None:
         """Current input of a ``doc`` receipt, rebuilt from the default store (a custom ``--store`` is not recorded)."""
-        from sldb.api.stores.indexed_documents import indexed_documents
+        from sldb.api import indexed_documents
 
         store = doc_access.store_path(self.root)
         if not store.exists():

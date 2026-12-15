@@ -27,9 +27,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from sldb.api import extract_payload
-from sldb.store.graph.language.contract_hash import contract_hash
-from sldb.store.hashing import hash_fields_with_map
+from sldb.api import document_contract_hash, extract_payload
 
 from deskops.core import doc_access
 from deskops.core.materializers.roles import iter_role_doc_paths, load_role_doc
@@ -299,8 +297,7 @@ def load_scion_context(path: Path) -> dict[str, Any]:
 def task_contract_sha256(markdown: str) -> str:
     """The SLDB ``__contract__`` digest of a task document (no local hash recipe)."""
     try:
-        _, field_hashes = hash_fields_with_map(TaskDoc, markdown)
-        return contract_hash(TaskDoc, field_hashes)
+        return document_contract_hash(TaskDoc, markdown)
     except Exception as exc:  # noqa: BLE001 - surface the model's own diagnostic
         raise ValueError(f"cannot read the task contract: {exc}") from exc
 

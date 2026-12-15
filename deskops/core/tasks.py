@@ -105,7 +105,7 @@ def registered_task_types(root: Path) -> dict[str, type[Any]]:
     store_dir = root / ".sldb"
     if store_dir.exists():
         try:
-            from sldb.api.model_registry.model_reference import resolve_model_ref
+            from sldb.api import resolve_model_ref
 
             from deskops.core.store_models import registered_model_entries
 

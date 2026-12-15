@@ -1,8 +1,7 @@
 """Base document models (``PrimitiveDoc``, ``OperationalArtifactDoc``) every deskops model inherits."""
 
 from pydantic import Field, field_validator
-
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 
 class PrimitiveDoc(StructuredNLDoc):

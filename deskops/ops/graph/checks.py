@@ -6,8 +6,8 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from sldb.api.edges.project_graph import MissingProjectTarget as MissingGraphTarget
-from sldb.api.edges.project_graph.frontmatter_mapping import frontmatter_mapping
+from sldb.api import MissingProjectTarget as MissingGraphTarget
+from sldb.api import frontmatter_mapping
 
 from deskops.core.atom_references import (
     ALLOWED_ROLES,

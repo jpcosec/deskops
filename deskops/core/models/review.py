@@ -21,8 +21,7 @@ import re
 from typing import Any, Literal
 
 from pydantic import Field, field_validator, model_validator
-
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 REVIEW_ID_PATTERN = (
     r"^review-.+-(preflight|bundle|reproduction|goldens|owner|node|doc"

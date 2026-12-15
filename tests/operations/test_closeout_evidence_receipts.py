@@ -24,7 +24,7 @@ def _verify(root: Path, task_id: str) -> tuple[int, dict]:
 
 
 def _not_intact(root: Path) -> dict[str, str]:
-    from sldb.api.anchors.check_doc_anchors import check_doc_anchors
+    from sldb.api import check_doc_anchors
 
     findings = check_doc_anchors(root / ".sldb", pythonpath=package_pythonpath())
     return {finding.subject.rsplit(":", 1)[-1]: finding.code for finding in findings}

@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 
 from sldb.api import (
+    GraphSnapshot,
     add_model,
     edges_from,
     init_store,
@@ -14,7 +15,6 @@ from sldb.api import (
     track_document_file,
     unresolved_references,
 )
-from sldb.api.graph.snapshot import GraphSnapshot
 
 from deskops.operations import DeskopsOperations
 from deskops.ops.graph.export import build_graph_snapshot

@@ -162,15 +162,15 @@ def test_graph_build_preserves_absolute_output_path(tmp_path: Path, capsys) -> N
 
 
 def test_graph_build_reports_missing_sldb_graph_capability(tmp_path: Path, monkeypatch, capsys) -> None:
-    import sys
+    import sldb.api
 
-    monkeypatch.setitem(sys.modules, "sldb.api.graph.snapshot", None)
+    monkeypatch.delattr(sldb.api, "GraphSnapshot")
 
     result = main(["graph", "build", "--root", str(tmp_path)])
 
     captured = capsys.readouterr()
     assert result == 1
-    assert "Error: sldb graph API unavailable (sldb.api.graph.snapshot)" in captured.out
+    assert "Error: sldb graph API unavailable (sldb.api.GraphSnapshot)" in captured.out
     assert not (tmp_path / DEFAULT_SNAPSHOT_PATH).exists()
 
 

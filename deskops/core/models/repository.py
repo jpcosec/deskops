@@ -1,8 +1,7 @@
 """``RepositoryDoc``: one registered repository of the ecosystem and what it owns."""
 
 from pydantic import Field, field_validator
-
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 
 class RepositoryDoc(StructuredNLDoc):

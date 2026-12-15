@@ -647,7 +647,7 @@ class ClosureService:
         # lifecycle of the tracked task (which the state machine would refuse): extract
         # the fields, reset the lifecycle fields, and let the model check the result.
         from sldb.api import extract_payload
-        from sldb.runtime.validation import render_model_markdown
+        from sldb.api import render_payload as render_model_markdown
 
         try:
             payload = extract_payload(TaskDoc, task_path.read_text(encoding="utf-8"))
@@ -2189,7 +2189,7 @@ class ClosureService:
 
     def _not_intact_documents(self) -> set[str]:
         """Ids of the store documents with an anchor that is not intact (r5: check_doc_anchors)."""
-        from sldb.api.anchors.check_doc_anchors import check_doc_anchors
+        from sldb.api import check_doc_anchors
 
         from deskops.core.paths import package_pythonpath
 
@@ -2198,7 +2198,7 @@ class ClosureService:
 
     def _task_model(self, task_path: Path) -> str:
         """The typed model the store tracks the task under (``TaskCodeDoc``, ...), as review does."""
-        from sldb.api.stores.doc_status import doc_status
+        from sldb.api import doc_status
 
         try:
             status = doc_status(doc_access.store_path(self.root), self._relative(task_path))

@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from pydantic import ValidationError
-from sldb.runtime.validation import extract_payload
+from sldb.api import extract_template_payload
 
 
 def validation_messages(error: ValidationError, *, invalid: str | None = None) -> list[str]:
@@ -57,5 +57,5 @@ def check_document(model: type[Any], text: str, *, invalid: str | None = None) -
     """The payload the model's template extracts from ``text`` and the lines the model rejects
     it with (``[]`` when it accepts it). The payload is raw, so a checker can still report what
     else is wrong with a document its model refuses."""
-    payload = extract_payload(model.__template__, text)
+    payload = extract_template_payload(model.__template__, text)
     return payload, model_errors(model, payload, invalid=invalid)

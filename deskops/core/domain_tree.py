@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from sldb.api import extract_payload
-from sldb.runtime.validation import render_model_markdown
+from sldb.api import render_payload as render_model_markdown
 
 from deskops.core import doc_access
 from deskops.core.atom_tags import declared_namespaces, refuse_unanchored_domains, tag_findings, tag_store

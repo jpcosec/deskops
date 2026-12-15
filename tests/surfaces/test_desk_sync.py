@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import yaml
-from sldb.api.documents.track_document_file import track_document_file
+from sldb.api import track_document_file
 
 from deskops.ops.desk_seed import seed_desk
 from deskops.surfaces.cli.main import CLI
@@ -73,7 +73,7 @@ def test_desk_update_untracks_a_document_whose_file_is_gone(tmp_path: Path) -> N
     `git rm` on a tracked document leaves the store describing something that is
     not there, and neither 'stores update' nor an index rebuild clears it.
     """
-    from sldb.api.model_registry.model_reference import resolve_model_ref
+    from sldb.api import resolve_model_ref
     from sldb.store.diagnostics import diagnose_store
 
     from deskops.surfaces.cli.main import main

@@ -6,8 +6,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from sldb.api import strip_frontmatter
-from sldb.api.edges.project_graph.frontmatter_mapping import frontmatter_mapping
+from sldb.api import frontmatter_mapping, strip_frontmatter
 
 from deskops.core.models import TaskDoc
 from deskops.operations import DrawerService, template_placeholders

@@ -468,10 +468,7 @@ def transition_findings(
         from sldb.api import transition_findings as sldb_transition_findings
 
         return [finding_dict(f) for f in sldb_transition_findings(_store(root), document, payload)]
-    from sldb.api import has_rules
-    from sldb.api.rules.rule_graph import rule_graph
-    from sldb.api.rules.rule_subjects import resolve_subject
-    from sldb.api.rules.rules_on_transition import payload_findings
+    from sldb.api import has_rules, payload_findings, resolve_subject, rule_graph
 
     if snapshot.has_rules is None:
         snapshot.has_rules = has_rules(_store(root))
@@ -757,7 +754,7 @@ def linked_rule_names(root: Path) -> set[str]:
     if not store_exists(_store(root)):
         return set()
     try:
-        from sldb.api.rules.linked_rules import linked_rules
+        from sldb.api import linked_rules
 
         return {
             str(rule["name"])

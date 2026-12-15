@@ -22,7 +22,11 @@ from deskops.core.errors import DeskopsError, UsageError  # noqa: E402  sys.path
 from deskops.operations import SLDBBootstrap, find_context_root  # noqa: E402  sys.path fijado arriba
 from deskops.surfaces.cli.parser import build_parser  # noqa: E402  sys.path fijado arriba
 from deskops.surfaces.cli.registry import command_for_path, resolve_context  # noqa: E402  sys.path fijado arriba
-from deskops.surfaces.cli.render import render_deprecation, render_error, requested_format  # noqa: E402  sys.path fijado arriba
+from deskops.surfaces.cli.render import (  # noqa: E402  sys.path fijado arriba
+    render_deprecation,
+    render_error,
+    requested_format,
+)
 
 _DEFAULT_PYTHONPATH_COMMANDS = frozenset({"message", "inbox", "repo"})
 
@@ -216,8 +220,7 @@ def _error_parts(exc: BaseException) -> tuple[int, str, str, str, Any]:
     """One (code, type, message, display text, stream) tuple for every failure."""
 
     from pydantic import ValidationError
-    from sldb.api import SLDBStoreError
-    from sldb.core.exceptions import SLDBRuleViolationError
+    from sldb.api import SLDBRuleViolationError, SLDBStoreError
 
     if isinstance(exc, DeskopsError):
         stream = sys.stdout if isinstance(exc, UsageError) else sys.stderr

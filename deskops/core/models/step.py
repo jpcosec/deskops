@@ -1,8 +1,7 @@
 """``StepDoc``: one named step with its action and expected outcome."""
 
 from pydantic import Field
-
-from sldb import StructuredNLDoc
+from sldb.api import StructuredNLDoc
 
 
 class StepDoc(StructuredNLDoc):
