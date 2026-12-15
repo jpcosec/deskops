@@ -154,9 +154,10 @@ def axis_folder(value: str) -> Path:
 #: from a domain). Tasks, pills and the rest carry namespaces the store does not declare.
 TAG_MODELS = ["AtomDoc", "ProtoAtomDoc", "TaskDoc"]
 #: Flat namespaces (no hierarchy) the store always declares: ``host`` marks the machine that runs a
-#: task, and ``workspace``, ``artifact`` and ``source`` are what tasks already carry now that
-#: ``TaskDoc`` is a tag model (``tag_models`` is global in sldb). Values are not restricted.
-FLAT_NAMESPACES = ("host", "workspace", "artifact", "source")
+#: task, ``owner`` the person or agent responsible for it, and ``workspace``, ``artifact`` and
+#: ``source`` are what tasks already carry now that ``TaskDoc`` is a tag model (``tag_models``
+#: is global in sldb). Values are not restricted.
+FLAT_NAMESPACES = ("host", "owner", "workspace", "artifact", "source")
 #: A ``domain:a.b`` tag is anchored by the CrossroadDoc whose ``path`` is ``a.b``.
 DOMAIN_ANCHOR = {"model": "CrossroadDoc", "field": "path", "value": "bare"}
 

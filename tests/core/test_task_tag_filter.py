@@ -115,3 +115,17 @@ def test_next_action_report_filters_by_tags(desk) -> None:
     report = operations.next_action_report(host="local")
     assert report["task"]["title"] == "Local task"
     assert report["task"]["owner"] == "ana"
+
+
+def test_an_existing_store_gets_the_owner_namespace_on_sync(tmp_path) -> None:
+    """A store that already declares its namespaces still gets ``owner`` (a flat namespace)."""
+    from sldb.api import TagNamespace
+
+    from deskops.core.atom_tags import FLAT_NAMESPACES, wanted_tag_declaration
+
+    current = [TagNamespace(name="host", hierarchical=False), TagNamespace(name="layer", hierarchical=True)]
+    namespaces, _ = wanted_tag_declaration(tmp_path, current)
+    owner = next(item for item in namespaces if item.name == "owner")
+    assert "owner" in FLAT_NAMESPACES
+    assert owner.hierarchical is False
+    assert owner.definition
