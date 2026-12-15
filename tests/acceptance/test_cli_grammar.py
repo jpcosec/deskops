@@ -38,6 +38,8 @@ TOP_LEVEL_GRAMMAR: dict[str, frozenset[str]] = {
     "admin": frozenset(
         {
             "about",
+            "mcp",
+            "skill",
             "doctor",
             "status",
             "faq",

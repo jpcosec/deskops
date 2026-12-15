@@ -126,6 +126,10 @@ MUTATING_COMMANDS: set[tuple[str, ...]] = {
     ("runtime", "init"),
     ("runtime", "stop"),
     ("runtime", "template"),
+    ("mcp",),
+    ("mcp", "install"),
+    ("skill",),
+    ("skill", "build"),
 }
 
 
