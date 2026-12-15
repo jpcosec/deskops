@@ -9,7 +9,7 @@ from deskops.ops.bootstrap import MODEL_REFS, SLDBBootstrap
 def test_package_pythonpath_is_the_directory_containing_deskops() -> None:
     package_parent = Path(paths.package_pythonpath())
 
-    assert (package_parent / "deskops" / "paths.py").is_file()
+    assert (package_parent / "deskops" / "core" / "paths.py").is_file()
     assert SLDBBootstrap().default_pythonpath() == paths.package_pythonpath()
 
 

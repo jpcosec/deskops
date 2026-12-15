@@ -232,3 +232,53 @@ def evidence_receipts(root: Path, task_id: str) -> dict[str, dict]:
     """The ``evidence-*`` ReviewDocs ``closeout verify`` wrote for ``task_id``."""
     directory = root / "desk" / "reviews" / task_id
     return {path.stem: doc_access.read_doc(path, ReviewDoc) for path in sorted(directory.glob("evidence-*.md"))}
+
+
+def write_lifecycle_task(root: Path, task_id: str = "task-x") -> None:
+    write(
+        root / "desk" / "tasks" / f"{task_id}.md",
+        f"""---
+id: {task_id}
+status: active
+summary: ''
+tags: []
+current_node: ritual-testing
+history:
+- task_hands_to_testing
+references: []
+depends_on: []
+pills: []
+files: []
+task_type: implementation
+inherits_from: []
+inherit_acceptance_context: false
+atoms: []
+---
+
+# Task X
+
+## Rationale
+
+The subject was removed.
+
+## Goal
+
+Close it honestly.
+
+## Scope
+
+Stay scoped.
+
+## Implementation Path
+
+Supersede it.
+
+## Validation
+
+- pytest
+
+## Done When
+
+Closed.
+""",
+    )

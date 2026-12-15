@@ -33,12 +33,12 @@ DESK_NAME_PLACEHOLDER = "{desk_name}"
 #: must not import this ops module. ``DESK_TEMPLATES_PATH`` stays derived here.
 DESK_TEMPLATES_PATH = DESK_DATA_PATH / "templates"
 
-#: The document seed whose ``system_prompt`` is code (``deskops.services.review.SYSTEM``), not
+#: The document seed whose ``system_prompt`` is code (``deskops.core.review.SYSTEM``), not
 #: declaration data (CC36, f3).
 _REVIEW_RUNTIME_SEED = "runtime-pi-deepseek-flash"
 
 #: Where ``deskops retire`` (and ``atoms delete``) records each removal; a seeded path
-#: recorded here is never seeded again (mirror of ``deskops.services.retire.RETIREMENTS_LOG``,
+#: recorded here is never seeded again (mirror of ``deskops.core.retire.RETIREMENTS_LOG``,
 #: kept here so the seeding does not import the retiring service).
 RETIREMENTS_LOG = Path("desk") / "retirements.jsonl"
 

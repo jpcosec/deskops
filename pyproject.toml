@@ -95,7 +95,6 @@ ignore_imports = [
     "deskops.surfaces.cli.commands.config -> deskops.core.errors",
     "deskops.surfaces.cli.commands.core -> deskops.core.project_identity",
     "deskops.surfaces.cli.commands.desk -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.desk -> deskops.core.models",
     "deskops.surfaces.cli.commands.desk -> deskops.core.paths",
     "deskops.surfaces.cli.commands.dispatch -> deskops.core.errors",
     "deskops.surfaces.cli.commands.doctor -> deskops.core.about",

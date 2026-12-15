@@ -1,6 +1,6 @@
 """The model registry table: every deskops model, by name and `model_ref`.
 
-Moved here from ``deskops.bootstrap`` (layer R3 in capas.md) so ``core`` consumers such as
+Moved here from ``deskops.ops.bootstrap`` (layer R3 in capas.md) so ``core`` consumers such as
 ``domain_tree`` do not import the ops-layer bootstrap. The ref strings are
 ``deskops.core.models:<Name>`` for new registrations. The root ``deskops.models``
 shim is kept only so stores still declaring the old ``deskops.models:<Name>``

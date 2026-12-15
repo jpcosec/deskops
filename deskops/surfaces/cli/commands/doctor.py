@@ -51,7 +51,7 @@ class DoctorCLI:
 
     Exit 1 only when an error is left; alerts alone exit 0 and are always printed. `--repair`
     acts on errors only: an alert is not damage, it is registered with `deskops desk update
-    --apply`. See `deskops.doctor_findings`.
+    --apply`. See `deskops.ops.doctor_findings`.
     """
 
     def run(self, args: argparse.Namespace) -> int:

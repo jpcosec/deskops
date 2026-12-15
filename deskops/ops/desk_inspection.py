@@ -355,7 +355,7 @@ def _inspect_surface_store_health(root: Path, surface_docs: list[Path]) -> tuple
                     continue
                 tracked.add(absolute)
                 # An edited, re-contracted or moved document is an alert, not a malformed
-                # surface: it does not make the desk legacy (see deskops.doctor_findings).
+                # surface: it does not make the desk legacy (see deskops.ops.doctor_findings).
                 note = doc.get("note")
                 if note not in _NOT_MALFORMED_NOTES:
                     invalid.append(f"{doc_path} ({note})")

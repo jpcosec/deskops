@@ -13,6 +13,7 @@ from closeout_desk import make_repo as _make_repo
 from closeout_desk import write as _write
 from closeout_desk import write_atom as _write_atom
 from closeout_desk import write_board as _write_board
+from closeout_desk import write_lifecycle_task as _write_lifecycle_task
 from closeout_desk import write_task as _write_task
 
 from deskops.surfaces.cli.commands.closeout import CloseoutCLI
@@ -600,56 +601,6 @@ def _advance_to_closeout(root: Path, task_id: str) -> None:
     accept_receipts(root, task_id)
     for _ in range(2):  # execution -> testing -> closeout (task_hands_to_closeout)
         assert main(["advance", "task", task_id, "--root", str(root)]) == 0
-
-
-def _write_lifecycle_task(root: Path, task_id: str = "task-x") -> None:
-    _write(
-        root / "desk" / "tasks" / f"{task_id}.md",
-        f"""---
-id: {task_id}
-status: active
-summary: ''
-tags: []
-current_node: ritual-testing
-history:
-- task_hands_to_testing
-references: []
-depends_on: []
-pills: []
-files: []
-task_type: implementation
-inherits_from: []
-inherit_acceptance_context: false
-atoms: []
----
-
-# Task X
-
-## Rationale
-
-The subject was removed.
-
-## Goal
-
-Close it honestly.
-
-## Scope
-
-Stay scoped.
-
-## Implementation Path
-
-Supersede it.
-
-## Validation
-
-- pytest
-
-## Done When
-
-Closed.
-""",
-    )
 
 
 def _assert_unrouted(root: Path, task_id: str) -> None:
