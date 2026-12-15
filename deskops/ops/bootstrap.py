@@ -137,7 +137,7 @@ class SLDBBootstrap:
         from deskops.core.models.registry import package_declaration
 
         print("Registering the models directly from the installed package.")
-        declaration = package_declaration()
+        declaration = keep_legacy_model_refs(package_declaration(), store_path)
         if not seed_views:
             declaration = declaration.model_copy(update={"seeds": []})
         try:
@@ -189,3 +189,37 @@ class SLDBBootstrap:
             return {m.name for m in registered_models(store_path)}
         except Exception as exc:
             raise RuntimeError(str(exc)) from exc
+
+
+#: The model module before the layered package (``deskops/models`` is kept as its alias, see
+#: MIGRATE.md); stores declared before the move still name their models through it.
+LEGACY_MODEL_MODULE = "deskops.models"
+
+
+def keep_legacy_model_refs(declaration: Any, store_path: Path) -> Any:
+    """The package declaration with each model the store already declares through the legacy
+    ``deskops.models:<Name>`` ref kept on that ref.
+
+    Both refs name the same class (the alias module re-exports ``deskops.core.models``), but sldb
+    compares refs as text and refuses a redeclaration; a store migrates its refs on its own
+    (MIGRATE.md), so until then ``init``/``bootstrap`` install on what it already declares.
+    """
+    from sldb.api import DeclaredStore
+
+    try:
+        current = DeclaredStore.at(store_path).load_declaration().models
+    except Exception:  # noqa: BLE001 - no readable declaration: nothing declared to keep
+        return declaration
+    legacy = {
+        entry.get("name"): entry.get("model_ref")
+        for entry in current
+        if isinstance(entry, dict) and str(entry.get("model_ref", "")).startswith(f"{LEGACY_MODEL_MODULE}:")
+    }
+    if not legacy:
+        return declaration
+    models = []
+    for model in declaration.models:
+        name = model.ref.rpartition(":")[2]
+        models.append(model.model_copy(update={"ref": legacy[name]}) if name in legacy else model)
+    return declaration.model_copy(update={"models": models})
+

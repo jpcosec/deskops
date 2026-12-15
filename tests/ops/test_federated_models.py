@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def _deskops_model_entries(store_path: Path) -> list:
     return [
-        entry for entry in load_store_index(store_path).models if (entry.model_ref or "").startswith("deskops.core.models:")
+        entry
+        for entry in load_store_index(store_path).models
+        if (entry.model_ref or "").startswith("deskops.core.models:")
     ]
 
 
@@ -131,3 +133,29 @@ def test_store_declared_with_legacy_deskops_models_ref_still_loads(tmp_path: Pat
     registered = load_registered_model(store, "TaskDoc", pythonpath=str(ROOT))
     assert registered.model_type is TaskDoc
     assert registered.entry.model_ref == "deskops.models:TaskDoc"
+
+
+def test_init_installs_on_a_store_that_declares_the_legacy_deskops_models_refs(tmp_path: Path) -> None:
+    """A store (the global registry, say) that still declares `deskops.models:<Doc>` does not
+    make `deskops init`/`bootstrap` fail: the package installs on the refs it already declares
+    and leaves them as they are (each store migrates on its own, MIGRATE.md)."""
+    from sldb.api import DeclaredStore
+
+    from deskops.ops.bootstrap import SLDBBootstrap
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    store = init_store(root).store_path
+    declared = DeclaredStore.at(store)
+    declaration = declared.load_declaration()
+    declared.save_declaration(
+        declaration.model_copy(
+            update={"models": [{"name": "TaskDoc", "model_ref": "deskops.models:TaskDoc", "origin": "deskops"}]}
+        )
+    )
+
+    assert SLDBBootstrap()._install_package(store, seed_views=False) == 0
+
+    refs = {entry["name"]: entry["model_ref"] for entry in DeclaredStore.at(store).load_declaration().models}
+    assert refs["TaskDoc"] == "deskops.models:TaskDoc"
+    assert refs["BoardDoc"] == "deskops.core.models:BoardDoc"
