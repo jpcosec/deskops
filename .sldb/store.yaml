@@ -1625,7 +1625,6 @@ include:
   - desk/tasks/task-message-send-entrega-la-nota-por-git-al-desk-destino-y-no-la-deja-sin-commitear-en-un-checkout-viejo.md
 - model: TaskDocsDoc
   paths:
-  - desk/tasks/task-la-skill-deskops-workflow-es-el-skill-md-generado-por-fastmcp-mas-una-parte-corta-del-workflow-desde.md
   - desk/tasks/task-los-docs-de-deskops-son-materializaciones-de-atomos-con-una-pagina-por-capa.md
 - model: AtomAdrDoc
   paths:
