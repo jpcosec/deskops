@@ -11,8 +11,9 @@ its pending sldb hypothesis (CC34 H1-H8):
   section) per declared fact; in the task view, `verify_task_closeout` without writing receipts;
 - H5 the lifecycle nodes' `phase`/`purpose` and `next`: the lifecycle spec and
   `next_action_report`;
-- H6 the effective (inherited) pills, atoms, validation, done_when and references:
-  `doc_access.resolve_task_payload`;
+- H6 the effective (inherited) pills, atoms, tags, validation, done_when and references:
+  `doc_access.resolve_task_payload` (the board instead reads `tags__effective` from its
+  ViewDoc row, as it does for pills/atoms/references, without reading any task in Python);
 - the board's `phases`: `phases` is a list of nested models, which the index projection
   behind a view row does not carry (scalars and lists of scalars only), so the projection reads
   them from the Board document and joins each phase task to its row of the tasks section;
@@ -399,8 +400,8 @@ class _Projection:
         """The board row as the payload a card reads: its fields, with the inherited lists that sldb
         composes (`<field>__effective`, TaskDoc's `__inherits__`) under the `effective_*` names."""
         fields = dict(row["fields"])
-        for name in ("pills", "atoms", "references"):
-            fields[f"effective_{name}"] = list(fields.pop(f"{name}__effective", None) or [])
+        for name in ("pills", "atoms", "references", "tags"):
+            fields[f"effective_{name}"] = list(fields.pop(f"{name}__effective", None) or fields.get(name) or [])
         return fields
 
     def _row_gates(
@@ -471,6 +472,34 @@ class _Projection:
             return self._closeout(stem, node, errors, row["path"])
         return self._closeout_receipts(row["export_id"], payload, node)
 
+    @staticmethod
+    def _card_tags(payload: dict[str, Any], fields: dict[str, Any]) -> list[str]:
+        """The effective tags (inherited included) the `--tag` filter matches, as strings.
+
+        Board cards read them from the ViewDoc row (`tags__effective`, composed by sldb via
+        TaskDoc's `__inherits__`, mapped to `effective_tags` in `_row_payload`); detail cards
+        from the H6 payload (`effective_tags`, falling back to the row's `tags__effective`
+        that the `task` ViewDoc's `*` already asks for). A task without tags gets `[]`."""
+        tags = (
+            payload.get("effective_tags")
+            or payload.get("tags")
+            or fields.get("tags__effective")
+            or fields.get("tags")
+            or []
+        )
+        return [str(tag) for tag in tags]
+
+    @staticmethod
+    def _namespace_value(tags: list[str], namespace: str) -> str | None:
+        """The first ``<namespace>:`` value among `tags` (sorted, like
+        `deskops.core.task_view.namespace_of`, which surfaces may not import), or None."""
+        prefix = f"{namespace}:"
+        values = set()
+        for tag in tags:
+            if tag.startswith(prefix) and tag.split(":", 1)[1].strip():
+                values.add(tag.split(":", 1)[1].strip())
+        return sorted(values)[0] if values else None
+
     def _card(
         self, row: dict[str, Any], errors: list[dict[str, str]], *, detail: bool = False
     ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -480,12 +509,16 @@ class _Projection:
         task_id = str(fields.get("id") or stem)
         node = str(fields.get("current_node") or "")
         gates = self._gates(stem, task_id, node, errors) if detail else self._row_gates(row, task_id, node, errors)
+        tags = self._card_tags(payload, fields)
         card = {
             "id": task_id,
             "title": str(fields.get("title") or ""),
             "status": str(fields.get("status") or ""),
             "current_node": node,
             "task_type": str(fields.get("task_type") or ""),
+            "tags": tags,
+            "owner": self._namespace_value(tags, "owner"),
+            "host": self._namespace_value(tags, "host"),
             "path": row["path"],
             "gates": gates,
             "gates_holding": sum(1 for gate in gates if gate.get("holds")),
@@ -858,9 +891,15 @@ def _render_board_text(view: dict[str, Any]) -> list[str]:
     for column in view["columns"]:
         lines.append(f"{column['node']} ({column['count']})")
         for card in column["tasks"]:
+            parts = (
+                f"owner:{card['owner']}" if card.get("owner") else "",
+                f"host:{card['host']}" if card.get("host") else "",
+            )
+            where = " ".join(part for part in parts if part)
             lines.append(
                 f"  {card['id']} [{card['status']}] gates {card['gates_holding']}/{card['gates_total']} - "
                 f"{card['title']}"
+                + (f" {where}" if where else "")
             )
     for phase in view.get("phases") or []:
         lines.append(f"phase {phase['id']} {'complete' if phase['complete'] else 'incomplete'}")
@@ -874,8 +913,10 @@ def _render_task_text(view: dict[str, Any]) -> list[str]:
     lines = [
         f"{task['id']} [{task['status']}] {task['current_node']}",
         task["title"],
-        f"revision {view['revision']}",
     ]
+    if task.get("owner") or task.get("host"):
+        lines.append(f"owner {task.get('owner') or '-'} host {task.get('host') or '-'}")
+    lines.append(f"revision {view['revision']}")
     for gate in task["gates"]:
         lines.append(
             f"  gate {gate['relation_type']} -> {gate['target']}: {'holds' if gate['holds'] else 'pending'} "

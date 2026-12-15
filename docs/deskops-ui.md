@@ -73,7 +73,8 @@ extra con `in_lifecycle: false` y además en `errors`.
 ```json
 {
   "id": "task-…", "title": "…", "status": "draft", "current_node": "ritual-execution",
-  "task_type": "code", "path": "desk/tasks/task-….md",
+  "task_type": "code", "tags": ["owner:jp", "host:local"], "owner": "jp", "host": "local",
+  "path": "desk/tasks/task-….md",
   "gates": [{"relation_type": "task_hands_to_testing", "target": "ritual-testing", "condition": "", "holds": true}],
   "gates_holding": 1, "gates_total": 1,
   "closeout": {
@@ -90,9 +91,17 @@ extra con `in_lifecycle: false` y además en `errors`.
   salen del nodo actual, con su condición sldb y si se cumple hoy). En el board los calcula
   sldb en la vista (`transitions` de la sección `tasks`: `holding`, `blocked`, `waiting`) y
   deskops solo los ordena como el ciclo de vida los declara; los `findings` de las reglas
-  `on_transition` van en los gates cuya condición se cumple (2026-12-10). Las pills y átomos
-  heredados (`inherits_from`) salen de `pills__effective` y `atoms__effective`, que sldb
-  compone por el `__inherits__` de TaskDoc: el board no lee ninguna tarea en Python.
+  `on_transition` van en los gates cuya condición se cumple (2026-12-10). Las pills, átomos
+  y tags heredados (`inherits_from`) salen de `pills__effective`, `atoms__effective` y
+  `tags__effective`, que sldb compone por el `__inherits__` de TaskDoc (la vista `task` los
+  pide con `*`): el board no lee ninguna tarea en Python.
+- `tags` son los tags efectivos de la tarea (heredados incluidos), los mismos que matchea el
+  filtro `--tag` de `list tasks`/`next`, para filtrar la UI por `owner:<nombre>` y
+  `host:<máquina>`; `owner`/`host` son el primer valor del namespace `owner:`/`host:`
+  (el criterio de `Task.owner`/`Task.host` de `deskops/core/task_view.py`) o `null` cuando
+  la tarea no lleva ningún tag de ese namespace (`tags: []`). En texto, el board los muestra
+  tras el título (`owner:<n> host:<m>`, solo los que haya) y la vista `task` en una línea
+  `owner <n> host <m>`.
 - `closeout` en el board son los recibos `evidence` de la tarea, los que lee la regla de
   cierre (`rule-closeout-*`): `declared` son los hechos que declara su tipo más los que
   agrega la tarea; `evidence` trae una entrada por compuerta (`tests`,
@@ -228,6 +237,7 @@ modelo de `ViewDoc` no lo expresa aún; cada uno se retira cuando sldb cierre su
 | `CARD.gates`, `gates_holding`, `gates_total` | board: `run_view`, `transitions` de la sección `tasks`; task: agregado CLI (`show_task`) |
 | `CARD.closeout` | board: `run_view`, sección `evidence` (recibos `ReviewDoc` kind `evidence`) y los hechos declarados del tipo; task: agregado CLI (`verify_task_closeout` sin recibos) |
 | `CARD.pills`, `CARD.atoms` (títulos y detalle) | `run_view`, secciones `pills` y `atoms`; los heredados, `pills__effective`/`atoms__effective` de la fila (board) |
+| `CARD.tags`, `CARD.owner`, `CARD.host` | `run_view`, `tags__effective` de la fila (board; `task` lo pide con `*` y la proyección cae al payload efectivo H6); `owner`/`host`, primer valor del namespace (mismo criterio que `Task.owner`/`Task.host`) o `null` |
 | lista efectiva de pills y atoms; `validation`, `done_when`, `references` | agregado CLI, pendiente de sldb H6 (`resolve_task_payload`) |
 | `counts` | suma del CLI sobre las tarjetas |
 | `task.on_board` | `run_view`, arista `tasks` del Board |
@@ -248,6 +258,7 @@ Copiado del alcance del plan deskops-ui (2026-11-04; plan retirado del drawer el
 | Columnas por etapa | `current_node` de cada tarea del Board; orden del spec | `board.columns` | — |
 | Checklist de gates de la tarjeta | `show_task` → gates, más los recibos `evidence` de la tarea | `CARD.gates`, `CARD.closeout.evidence` | — |
 | "n de m rituales" | conteo de los mismos gates | `CARD.gates_holding`/`gates_total` | — |
+| Tags de la tarjeta (filtro owner/host) | `tags__effective` | `CARD.tags`, `CARD.owner`, `CARD.host` | `[]`/`null` |
 | Pills de la tarjeta | `effective_pills` + pills del Board → `PillDoc` | `CARD.pills` (+ `what/when/how_not` en task) | id en `errors` |
 | Atoms | `atoms` y referencias `atom-*` → `AtomDoc` | `CARD.atoms` (+ `answer` en task) | id en `errors` |
 | "Promover a Atom" | no hay operación | — | botón deshabilitado: "requiere operación de graduación (no existe)" |

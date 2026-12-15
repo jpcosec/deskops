@@ -456,3 +456,33 @@ def test_a_card_shows_the_pills_and_atoms_its_task_inherits_as_sldb_composes_the
     assert [a["id"] for a in cards[child]["atoms"]] == [desk["atom"]]
     _, gates = desk["ops"].show_task(child)
     assert cards[child]["gates"] == gates
+
+
+def test_card_tags_owner_and_host_in_board_and_task(desk: dict, capsys: pytest.CaptureFixture[str]) -> None:
+    """`CARD.tags` are the effective tags (inherited included, the ones `--tag` matches),
+    `CARD.owner`/`CARD.host` their first `owner:`/`host:` value or null; the board reads
+    them from `tags__effective` without reading tasks in Python (see the pills/atoms test)."""
+    from tests.view_desk import _task
+
+    tagged = _task(desk["ops"], "Tagged card", tags=["owner:jp", "host:local"])
+    child = _task(desk["ops"], "Tagged child", inherits_from=[tagged])
+    expected_tags = ["owner:jp", "host:local"]
+
+    board = _cli_json(capsys, "view", "board", "--root", str(desk["root"]), "--format", "json")
+    cards = {card["id"]: card for column in board["columns"] for card in column["tasks"]}
+    for task_id in (tagged, child):
+        assert cards[task_id]["tags"] == expected_tags
+        assert cards[task_id]["owner"] == "jp" and cards[task_id]["host"] == "local"
+    untagged = cards[desk["execution"]]
+    assert untagged["tags"] == [] and untagged["owner"] is None and untagged["host"] is None
+
+    for task_id in (tagged, child):
+        task = _cli_json(capsys, "view", "task", task_id, "--root", str(desk["root"]), "--format", "json")["task"]
+        assert task["tags"] == expected_tags and task["owner"] == "jp" and task["host"] == "local"
+    task = task_view(desk["root"], desk["execution"])["task"]
+    assert task["tags"] == [] and task["owner"] is None and task["host"] is None
+
+    assert main(["view", "board", "--root", str(desk["root"])]) == 0
+    assert "owner:jp host:local" in capsys.readouterr().out
+    assert main(["view", "task", tagged, "--root", str(desk["root"])]) == 0
+    assert "owner jp host local" in capsys.readouterr().out

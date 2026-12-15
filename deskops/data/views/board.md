@@ -40,6 +40,7 @@ sections:
   - pills__effective
   - atoms__effective
   - references__effective
+  - tags__effective
   edges:
   - relation: pills
     direction: out
@@ -112,4 +113,4 @@ sections:
 
 ## Description
 
-Tareas del Board por nodo del ciclo de vida (contrato de docs/deskops-ui.md, vista board). deskops view board la proyecta al contrato. La evidencia de cierre de cada tarjeta son sus recibos `evidence` (los que lee la regla de cierre); la vista previa de `closeout verify` queda en la vista de tarea. Los gates de cada tarjeta son las transiciones que sldb evalúa en la sección (`holding`, `blocked`, `waiting`) y las pills y átomos heredados salen de `__effective` (`__inherits__` de TaskDoc): el board no lee ninguna tarea en Python.
+Tareas del Board por nodo del ciclo de vida (contrato de docs/deskops-ui.md, vista board). deskops view board la proyecta al contrato. La evidencia de cierre de cada tarjeta son sus recibos `evidence` (los que lee la regla de cierre); la vista previa de `closeout verify` queda en la vista de tarea. Los gates de cada tarjeta son las transiciones que sldb evalúa en la sección (`holding`, `blocked`, `waiting`) y las pills, átomos, referencias y tags heredados salen de `__effective` (`__inherits__` de TaskDoc): el board no lee ninguna tarea en Python.
