@@ -550,6 +550,7 @@ def scion_template_files(  # noqa: C901  funcion legada compleja
             env_lines.extend(f"    {key}: {_yaml_scalar(value)}" for key, value in limits)
         for key in ("kubernetes", "telemetry"):
             if key in runtime_context:
+                # Pendiente de sldb: es la plantilla externa de Scion (scion-agent.yaml), sin modelo en sldb.api.
                 env_lines.extend(
                     yaml.safe_dump({key: runtime_context[key]}, sort_keys=False, default_flow_style=False).splitlines()
                 )

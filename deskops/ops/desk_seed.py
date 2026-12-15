@@ -84,6 +84,7 @@ def _desk_declaration(name: str, _mtime_ns: int, _size: int) -> Any:
     them once instead of on every desk operation (``ensure_workspace``)."""
     from sldb.api import Seed, StoreDeclaration
 
+    # Legítimo: es la configuración empaquetada de deskops (deskops/data/), no la declaración de un store.
     declared = StoreDeclaration.model_validate(yaml.safe_load(DESK_DECLARATION_PATH.read_text(encoding="utf-8")))
     seeds = [Seed(path=seed.path, mode=seed.mode, text=_seed_text(seed, name)) for seed in declared.seeds]
     return StoreDeclaration(

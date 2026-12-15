@@ -436,6 +436,7 @@ class ReviewService:
         dag_path = plan_dir / "dag.yaml"
         if not dag_path.is_file():
             raise DomainError(f"No dag.yaml in plan directory {plan_dir}")
+        # Legítimo: dag.yaml es el archivo de trabajo del plan en el drawer, no un documento de un store.
         try:
             dag = yaml.safe_load(dag_path.read_text(encoding="utf-8"))
         except yaml.YAMLError as exc:
@@ -506,6 +507,7 @@ class ReviewService:
                 bundle.omit(f"{plan_rel}/{rel}", "missing")
 
         node_id = node["id"]
+        # Legítimo: serializa el contrato del nodo dentro del bundle frío, no escribe ningún documento.
         bundle.add(
             f"{plan_rel}/dag.yaml#node:{node_id}",
             yaml.safe_dump(self._contract(node), allow_unicode=True, sort_keys=False),
@@ -643,6 +645,7 @@ class ReviewService:
             return None
         for dag_path in sorted(plans_root.rglob("dag.yaml")):
             try:
+                # Legítimo: mismo dag.yaml de trabajo del drawer (ver _load_dag).
                 dag = yaml.safe_load(dag_path.read_text(encoding="utf-8"))
             except Exception:
                 continue
@@ -1059,6 +1062,7 @@ class ReviewService:
             if not plan_dir.is_absolute():
                 plan_dir = self.root / plan_dir
             try:
+                # Legítimo: mismo dag.yaml de trabajo del drawer (ver _load_dag).
                 dag = yaml.safe_load((plan_dir / "dag.yaml").read_text(encoding="utf-8"))
                 plan_id = dag["id"]
             except Exception:

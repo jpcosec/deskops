@@ -1105,6 +1105,7 @@ class ClosureService:
 
         manifest_path = resolved_run_dir / "run.yaml"
         manifest: dict[str, Any] = {}
+        # Legítimo: run.yaml es archivo de trabajo del run, no documento de un store.
         if manifest_path.exists():
             manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
 
@@ -2916,13 +2917,13 @@ class ClosureService:
 
         Git is asked three times in all, not per path: what the index and HEAD list, and
         which of the candidates the ignore rules exclude (``check-ignore --stdin``)."""
-        manifest_path = self.root / ".sldb" / "store.yaml"
+        from sldb.api import DeclaredStore
+
         try:
-            manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
-        except (OSError, yaml.YAMLError):
+            includes = DeclaredStore.at(self.root / ".sldb").load_declaration().include
+        except Exception:  # noqa: BLE001 - sin declaración legible no hay candidatos que preguntar a git
             return []
         candidates: list[str] = []
-        includes = manifest.get("include") if isinstance(manifest, dict) else None
         for item in includes or []:
             if not isinstance(item, dict) or item.get("model") != "RunDoc":
                 continue

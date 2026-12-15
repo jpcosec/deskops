@@ -147,12 +147,10 @@ def _declared_model_entries(store_dir: Path) -> dict[str, object]:
     `StoreDeclaration`; empty when there is no declaration or it cannot be read."""
     from types import SimpleNamespace
 
-    import yaml
-    from sldb.api import StoreDeclaration
+    from sldb.api import DeclaredStore
 
-    path = store_dir / "store.yaml"
     try:
-        declaration = StoreDeclaration.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        declaration = DeclaredStore.at(store_dir).load_declaration()
     except Exception:
         return {}
     return {

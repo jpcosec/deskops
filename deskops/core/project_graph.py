@@ -30,6 +30,7 @@ def declared_desk_graph() -> dict[str, Any]:
 
     from deskops.core.paths import DESK_DECLARATION_PATH
 
+    # Legítimo: es la configuración empaquetada de deskops (deskops/data/), no la declaración de un store.
     return yaml.safe_load(DESK_DECLARATION_PATH.read_text(encoding="utf-8"))["project_graph"]
 
 

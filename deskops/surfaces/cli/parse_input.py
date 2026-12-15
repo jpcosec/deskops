@@ -121,6 +121,7 @@ def parse_artifact_input(artifact_id: str, args: Any) -> dict[str, Any]:
 
 
 def _load_yaml_mapping(path: Path) -> dict[str, Any]:
+    # Legítimo: es la entrada YAML que el usuario pasa por CLI, no un documento de un store.
     try:
         payload = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as exc:

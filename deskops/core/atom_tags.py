@@ -26,6 +26,7 @@ def package_namespaces() -> list[Any]:
 
     from deskops.core.paths import DESK_DECLARATION_PATH
 
+    # Legítimo: lee la configuración empaquetada de deskops (deskops/data/), no un store.
     declared = yaml.safe_load(DESK_DECLARATION_PATH.read_text(encoding="utf-8"))
     return list(
         StoreDeclaration.model_validate({"tag_namespaces": declared.get("tag_namespaces") or []}).tag_namespaces
@@ -44,6 +45,7 @@ def _legacy_entries(root: Path) -> dict[str, dict[str, Any]]:
     path = Path(root) / LEGACY_REGISTRY
     if not path.is_file():
         return {}
+    # Legítimo: registro legacy que solo se lee para migrarlo a store.yaml (sync_tag_declaration lo borra).
     loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     namespaces = loaded.get("namespaces") or {}
     if not isinstance(namespaces, dict):

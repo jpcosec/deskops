@@ -23,8 +23,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from deskops.core.config import DeskConfig, IntegrateConfig
 from deskops.core.effects import GraphMissingChecker, GraphMissingCheckError
 from deskops.core.errors import UsageError
@@ -589,11 +587,17 @@ def _steps(  # noqa: C901  funcion legada compleja
     store_text = _show(copy, "HEAD", ".sldb/store.yaml")
     if store_text is None:
         raise StepFailed("store", ".sldb/store.yaml ausente en el commit")
+    # La declaración se lee de los bytes del commit (HEAD), no del árbol que ya corrió la suite.
+    committed_store = work / "committed-store"
+    committed_store.mkdir()
+    (committed_store / "store.yaml").write_text(store_text, encoding="utf-8")
+    from sldb.api import DeclaredStore
+
     try:
-        store = yaml.safe_load(store_text)
-    except yaml.YAMLError as exc:
+        store = DeclaredStore.at(committed_store).load_declaration()
+    except Exception as exc:  # noqa: BLE001 - una declaración ilegible es un fallo del gate «store»
         raise StepFailed("store", f".sldb/store.yaml no se lee: {exc}") from exc
-    for path in _collect_paths(store):
+    for path in _collect_paths(store.model_dump()):
         if path.startswith("../"):
             continue
         if _run(["git", "cat-file", "-e", f"HEAD:{path.rstrip('/') or '.'}"], copy).returncode != 0:

@@ -45,7 +45,7 @@ def serialize(data: Any, fmt: str) -> str | None:
         return json.dumps(normalize(data), indent=2, default=str)
     if fmt == "yaml":
         # ``print`` adds a newline; safe_dump already ends with one, exactly as
-        # the per-command yaml printers did before the renderer.
+        # the per-command yaml printers did before the renderer. Legítimo: es la salida YAML de la CLI.
         return yaml.safe_dump(normalize(data), sort_keys=False, allow_unicode=True)
     return None
 

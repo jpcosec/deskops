@@ -55,6 +55,7 @@ def _yaml_scalar(value: Any) -> str:
     """
     if isinstance(value, str):
         try:
+            # Legítimo: la prueba de si un escalar es YAML plano no lee ningún documento ni store.
             if "\n" not in value and yaml.safe_load(f"k: {value}") == {"k": value}:
                 return value
         except yaml.YAMLError:

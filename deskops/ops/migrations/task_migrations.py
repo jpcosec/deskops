@@ -378,6 +378,7 @@ def migrate_legacy_frontmatter_keys(root: Path) -> tuple[list[str], list[LegacyT
         text = path.read_text(encoding="utf-8")
         match = _FRONTMATTER_RE.match(text)
         keys = {item.key for item in items}
+        # Legítimo: migración de frontmatter viejo que el modelo ya no lee; se verifica la edición textual.
         before = (yaml.safe_load(match.group(1)) or {}) if match else None
         new_frontmatter = _without_top_level_keys(match.group(1), keys) if match else ""
         try:

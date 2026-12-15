@@ -71,6 +71,7 @@ def render_pi_agent_markdown(role_doc: dict[str, Any]) -> str:
             camel_key = "".join(word.capitalize() if i > 0 else word for i, word in enumerate(key.split("_")))
             frontmatter[camel_key] = value
 
+    # Pendiente de sldb: es el formato externo del agente pi (claves camelCase), sin modelo en sldb.api.
     frontmatter_text = yaml.safe_dump(dict(frontmatter), sort_keys=False, allow_unicode=True).strip()
     body = str(role_doc.get("body") or "").strip()
     return f"---\n{frontmatter_text}\n---\n\n{body}\n"

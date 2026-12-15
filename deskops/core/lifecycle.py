@@ -147,6 +147,7 @@ def with_hooks(text: str, hooks: Any, provenance: Any = None) -> str:
     if provenance is not None:
         front = {"sldb": provenance, **front}
     body = markdown_body(text)
+    # Pendiente: render_payload de sldb aún no conserva procedencia ni claves no declaradas.
     dumped = yaml.safe_dump(front, sort_keys=False, allow_unicode=True)
     return "---\n" + dumped + "---\n" + (f"\n{body}" if body else "")
 
