@@ -102,16 +102,24 @@ class DrawerService:
         plans_root = (self.desk_root / "drawer" / "plans").resolve()
         if not plans_root.is_dir():
             return None
+        was_dir, by_path = self._plan_dir_by_path(selector, plans_root)
+        if was_dir:
+            return by_path
+        if not by_name:
+            return None
+        return self._plan_dir_by_name(selector, plans_root)
+
+    def _plan_dir_by_path(self, selector: str, plans_root: Path) -> tuple[bool, Path | None]:
+        """(was a directory, the plan dir it names when its parent is the plans root)."""
         candidate = Path(selector)
         if not candidate.is_absolute():
             candidate = self.root / candidate
-        if candidate.is_dir():
-            resolved = candidate.resolve()
-            if resolved.parent == plans_root:
-                return resolved
-            return None
-        if not by_name:
-            return None
+        if not candidate.is_dir():
+            return False, None
+        resolved = candidate.resolve()
+        return True, (resolved if resolved.parent == plans_root else None)
+
+    def _plan_dir_by_name(self, selector: str, plans_root: Path) -> Path | None:
         plans = sorted(path for path in plans_root.iterdir() if path.is_dir())
         exact = [path for path in plans if path.name == selector]
         matches = exact or [path for path in plans if selector.lower() in path.name.lower()]
@@ -183,7 +191,7 @@ class DrawerService:
         messages.append(f"Path: {target}")
         return DrawerPromotion(0, messages)
 
-    def remove_entry(  # noqa: C901  funcion legada compleja
+    def remove_entry(
         self,
         selector: str,
         *,
@@ -200,12 +208,29 @@ class DrawerService:
         removal unless force is set, so deleting the source cannot silently
         leave active work pointing at a file someone still expects to exist.
         """
+        resolved = self._resolve_removable(selector, reason, refs)
+        if isinstance(resolved, DrawerRemoval):
+            return resolved
+        source = resolved
+        relative = source.relative_to(self.root).as_posix()
+        if not force:
+            refused = self._refuse_if_recorded(relative)
+            if refused is not None:
+                return refused
+        board = self.desk_root / "drawer" / "tasks" / "Board.md"
+        board_changed, removed_assets = self._remove_entry_in_transaction(source, board)
+        messages = [f"Removed drawer entry {relative}"]
+        messages.extend(self._removal_notes(board, board_changed, removed_assets))
+        messages.extend(self._registration(reason, refs))
+        return DrawerRemoval(0, messages)
+
+    def _resolve_removable(self, selector: str, reason, refs) -> Path | DrawerRemoval:
         try:
             plan = self.resolve_plan_dir(selector, by_name=False)
             if plan is not None:
                 return self._remove_plan(plan, reason=reason, refs=refs)
             try:
-                source = self.resolve_drawer_source(selector)
+                return self.resolve_drawer_source(selector)
             except FileNotFoundError:
                 plan = self.resolve_plan_dir(selector)
                 if plan is None:
@@ -214,46 +239,55 @@ class DrawerService:
         except (FileNotFoundError, ValueError) as exc:
             return DrawerRemoval(1, [f"Error: {exc}"])
 
-        relative = source.relative_to(self.root).as_posix()
-        if not force:
-            owners = self._tasks_recording(relative)
-            if owners:
-                listing = ", ".join(owners)
-                return DrawerRemoval(
-                    1,
-                    [
-                        f"Error: refusing to remove {relative}: "
-                        f"task records it in from_drawer ({listing}). Use --force to remove it anyway."
-                    ],
-                )
+    def _refuse_if_recorded(self, relative: str) -> DrawerRemoval | None:
+        owners = self._tasks_recording(relative)
+        if not owners:
+            return None
+        listing = ", ".join(owners)
+        return DrawerRemoval(
+            1,
+            [
+                f"Error: refusing to remove {relative}: "
+                f"task records it in from_drawer ({listing}). Use --force to remove it anyway."
+            ],
+        )
 
-        board = self.desk_root / "drawer" / "tasks" / "Board.md"
+    def _remove_entry_in_transaction(self, source: Path, board: Path) -> tuple[bool, str | None]:
         board_changed = False
+        removed_assets = None
         with doc_access.desk_transaction(self.root) as transaction:
             if board.exists():
-                original = board.read_text(encoding="utf-8")
-                updated = self._without_entry_bullets(original, source.stem)
-                if updated != original:
-                    if transaction is not None:
-                        transaction.record(board)
-                    board.write_text(updated, encoding="utf-8")
-                    board_changed = True
+                board_changed = self._strip_board_bullets(board, source.stem, transaction)
             # Read after the Board lost its bullets: what is left still names the entry once it is gone.
             dangling = dangling_referrers(self.root, source)
             doc_access.delete_doc(self.root, source)
-            assets = self._issue_assets_dir(source)
-            removed_assets = None
-            if assets is not None and not self._assets_referenced(assets, source):
-                removed_assets = self._delete_tree(assets, transaction)
-        alert_dangling(relative, dangling)
+            removed_assets = self._remove_issue_assets(source, transaction)
+        alert_dangling(source.relative_to(self.root).as_posix(), dangling)
+        return board_changed, removed_assets
 
-        messages = [f"Removed drawer entry {relative}"]
+    def _strip_board_bullets(self, board: Path, stem: str, transaction: Any) -> bool:
+        original = board.read_text(encoding="utf-8")
+        updated = self._without_entry_bullets(original, stem)
+        if updated == original:
+            return False
+        if transaction is not None:
+            transaction.record(board)
+        board.write_text(updated, encoding="utf-8")
+        return True
+
+    def _remove_issue_assets(self, source: Path, transaction: Any) -> str | None:
+        assets = self._issue_assets_dir(source)
+        if assets is None or self._assets_referenced(assets, source):
+            return None
+        return self._delete_tree(assets, transaction)
+
+    def _removal_notes(self, board: Path, board_changed: bool, removed_assets: str | None) -> list[str]:
+        messages: list[str] = []
         if board_changed:
             messages.append(f"Removed its bullets from {board.relative_to(self.root).as_posix()}")
         if removed_assets:
             messages.append(f"Removed its assets {removed_assets}")
-        messages.extend(self._registration(reason, refs))
-        return DrawerRemoval(0, messages)
+        return messages
 
     @staticmethod
     def _registration(reason: str | None, refs: list[str] | None) -> list[str]:

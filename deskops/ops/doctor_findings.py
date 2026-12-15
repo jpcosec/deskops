@@ -291,25 +291,34 @@ def invalid_document_findings(payload: dict[str, Any]) -> list[tuple[str, str]]:
     the path is the one the store tracks for ``<model>:<document>``, so a caller can leave out
     the documents its own frontmatter listing already reported (g3).
     """
-    paths = {
+    paths = _invalid_document_paths(payload)
+    found: dict[str, str] = {}
+    for entry in payload.get("errors") or []:
+        rel = _invalid_entry_path(entry, paths)
+        if rel:
+            found[rel] = str(entry.get("what") or "its model rejects it")
+    return sorted(found.items())
+
+
+def _invalid_document_paths(payload: dict[str, Any]) -> dict[tuple[str, str], str]:
+    return {
         (str(model.get("name") or ""), str(doc.get("name") or "")): str(doc["path"])
         for model in payload.get("models") or []
         for doc in model.get("documents") or []
         if doc.get("path") and doc.get("name")
     }
-    found: dict[str, str] = {}
-    for entry in payload.get("errors") or []:
-        if not isinstance(entry, dict) or entry.get("code") != INVALID_DOCUMENT_CODE:
-            continue
-        subject = str(entry.get("subject") or "")
-        model, _sep, name = subject.partition(":")
-        rel = paths.get((model, name or str(entry.get("document") or "")))
-        if rel is None:
-            match = re.search(r" rejects (.+?): \d+ validation error", str(entry.get("what") or ""))
-            rel = match.group(1) if match else ""
-        if rel:
-            found[rel] = str(entry.get("what") or "its model rejects it")
-    return sorted(found.items())
+
+
+def _invalid_entry_path(entry: Any, paths: dict[tuple[str, str], str]) -> str:
+    if not isinstance(entry, dict) or entry.get("code") != INVALID_DOCUMENT_CODE:
+        return ""
+    subject = str(entry.get("subject") or "")
+    model, _sep, name = subject.partition(":")
+    rel = paths.get((model, name or str(entry.get("document") or "")))
+    if rel is None:
+        match = re.search(r" rejects (.+?): \d+ validation error", str(entry.get("what") or ""))
+        rel = match.group(1) if match else ""
+    return rel or ""
 
 
 def invalid_task_paths(root: Path) -> set[str]:

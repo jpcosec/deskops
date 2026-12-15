@@ -171,26 +171,44 @@ _Record the verdict rationale and who disposed of the review._
         return canonical_tags(tags, cls)
 
     @model_validator(mode="after")
-    def _validate_review(self) -> ReviewDoc:  # noqa: C901  funcion legada compleja
-        subject = self.subject.strip()
-        subject_ref = self.subject_ref.strip()
-        if bool(subject) == bool(subject_ref):
-            raise ValueError("exactly one of subject or subject_ref must be non-empty")
-        if self.kind == "evidence" and not self.fact:
-            raise ValueError("kind 'evidence' requires fact")
-        if self.kind != "evidence" and (self.fact or self.value):
-            raise ValueError("fact and value are only for kind 'evidence'")
-        if self.verdict in {"accepted", "rejected"}:
-            if not self.reason.strip():
-                raise ValueError(f"verdict {self.verdict!r} requires a non-empty reason")
-            if not self.disposed_by.strip():
-                raise ValueError(f"verdict {self.verdict!r} requires disposed_by")
-        if self.verdict == "pending" and (self.disposed_at.strip() or self.disposed_by.strip()):
-            raise ValueError("disposed_at and disposed_by must be empty while verdict is pending")
-        for field_name in ("input_sha256", "contract_sha256", "output_sha256"):
-            value = getattr(self, field_name).strip()
-            if value and not SHA256_PATTERN.fullmatch(value):
-                raise ValueError(f"{field_name} must be 64 lowercase hex digits or empty")
-        if self.run_dir and self.run_dir != "runs" and not self.run_dir.startswith("runs/"):
-            raise ValueError("run_dir must be relative to the project root and under runs/")
+    def _validate_review(self) -> ReviewDoc:
+        _validate_subject(self)
+        _validate_kind_fields(self)
+        _validate_verdict_fields(self)
+        _validate_sha_fields(self)
+        _validate_run_dir(self)
         return self
+
+
+def _validate_subject(doc: Any) -> None:
+    if bool(doc.subject.strip()) == bool(doc.subject_ref.strip()):
+        raise ValueError("exactly one of subject or subject_ref must be non-empty")
+
+
+def _validate_kind_fields(doc: Any) -> None:
+    if doc.kind == "evidence" and not doc.fact:
+        raise ValueError("kind 'evidence' requires fact")
+    if doc.kind != "evidence" and (doc.fact or doc.value):
+        raise ValueError("fact and value are only for kind 'evidence'")
+
+
+def _validate_verdict_fields(doc: Any) -> None:
+    if doc.verdict in {"accepted", "rejected"}:
+        if not doc.reason.strip():
+            raise ValueError(f"verdict {doc.verdict!r} requires a non-empty reason")
+        if not doc.disposed_by.strip():
+            raise ValueError(f"verdict {doc.verdict!r} requires disposed_by")
+    if doc.verdict == "pending" and (doc.disposed_at.strip() or doc.disposed_by.strip()):
+        raise ValueError("disposed_at and disposed_by must be empty while verdict is pending")
+
+
+def _validate_sha_fields(doc: Any) -> None:
+    for field_name in ("input_sha256", "contract_sha256", "output_sha256"):
+        value = getattr(doc, field_name).strip()
+        if value and not SHA256_PATTERN.fullmatch(value):
+            raise ValueError(f"{field_name} must be 64 lowercase hex digits or empty")
+
+
+def _validate_run_dir(doc: Any) -> None:
+    if doc.run_dir and doc.run_dir != "runs" and not doc.run_dir.startswith("runs/"):
+        raise ValueError("run_dir must be relative to the project root and under runs/")

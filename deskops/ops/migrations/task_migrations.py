@@ -368,12 +368,9 @@ def migrate_legacy_frontmatter_keys(root: Path) -> tuple[list[str], list[LegacyT
     A file is written only when its frontmatter, read back, is the previous one without exactly
     those keys; otherwise it is left as it was and reported. Idempotent.
     """
-    by_path: dict[Path, list[LegacyFrontmatterKey]] = {}
-    for item in legacy_frontmatter_keys(root):
-        by_path.setdefault(item.path, []).append(item)
     lines: list[str] = []
     failed: list[LegacyTaskState] = []
-    for path, items in by_path.items():
+    for path, items in _legacy_items_by_path(root).items():
         rel = items[0].rel
         text = path.read_text(encoding="utf-8")
         match = _FRONTMATTER_RE.match(text)
@@ -385,14 +382,13 @@ def migrate_legacy_frontmatter_keys(root: Path) -> tuple[list[str], list[LegacyT
             after = yaml.safe_load(new_frontmatter) or {}
         except yaml.YAMLError:
             after = None
-        expected = {k: v for k, v in before.items() if k not in keys} if isinstance(before, dict) else None
+        expected = _expected_without_keys(before, keys)
         if expected is None or after != expected:
-            task_id = str(before.get("id") or path.stem) if isinstance(before, dict) else path.stem
             failed.append(
                 LegacyTaskState(
                     path,
                     rel,
-                    task_id,
+                    _legacy_task_id(before, path),
                     [
                         f"legacy frontmatter keys not removed ({', '.join(sorted(keys))}): the textual edit would "
                         f"change other fields"
@@ -403,3 +399,18 @@ def migrate_legacy_frontmatter_keys(root: Path) -> tuple[list[str], list[LegacyT
         path.write_text("---\n" + new_frontmatter + "\n---\n" + text[match.end() :], encoding="utf-8")
         lines.extend(item.removed_line() for item in items)
     return lines, failed
+
+
+def _legacy_items_by_path(root: Path) -> dict[Path, list[LegacyFrontmatterKey]]:
+    by_path: dict[Path, list[LegacyFrontmatterKey]] = {}
+    for item in legacy_frontmatter_keys(root):
+        by_path.setdefault(item.path, []).append(item)
+    return by_path
+
+
+def _expected_without_keys(before: Any, keys: set[str]) -> dict[str, Any] | None:
+    return {k: v for k, v in before.items() if k not in keys} if isinstance(before, dict) else None
+
+
+def _legacy_task_id(before: Any, path: Path) -> str:
+    return str(before.get("id") or path.stem) if isinstance(before, dict) else path.stem

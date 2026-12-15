@@ -175,6 +175,35 @@ def resolve_registered_repo_by_root(
     return matches[0]
 
 
+def _config_identity(repo_root: Path) -> str:
+    desk_root = repo_root / "desk"
+    if not desk_root.exists():
+        return UNKNOWN_PROJECT_IDENTITY
+    config = DeskConfig.load(desk_root)
+    return (config.project_identity or UNKNOWN_PROJECT_IDENTITY).strip() or UNKNOWN_PROJECT_IDENTITY
+
+
+def _identity_without_entries(repo_root, config_identity, require_registry_match, default_to_directory_name):
+    if require_registry_match and config_identity == UNKNOWN_PROJECT_IDENTITY:
+        if default_to_directory_name:
+            return repo_root.name
+        raise SLDBStoreError("Desk config project_identity is not established (found 'unknown-project').")
+    return config_identity if config_identity != UNKNOWN_PROJECT_IDENTITY else None
+
+
+def _identity_without_match_requirement(config_identity, entry_by_root, allow_unregistered):
+    if entry_by_root is None:
+        if allow_unregistered and config_identity != UNKNOWN_PROJECT_IDENTITY:
+            return config_identity
+        return None
+    if config_identity != UNKNOWN_PROJECT_IDENTITY and config_identity != entry_by_root.id:
+        raise SLDBStoreError(
+            f"Desk config project_identity '{config_identity}' disagrees with registry id "
+            f"'{entry_by_root.id}' for '{entry_by_root.repo_root}'."
+        )
+    return entry_by_root.id
+
+
 class EcosystemIdentity:
     """Canonical resolution path answering 'what repository am I in right now' and 'how do I find another'."""
 
@@ -184,7 +213,7 @@ class EcosystemIdentity:
         self.registry_dir = self.registry_desk_root / "registry"
         self.entries = load_repository_registry(self.registry_desk_root, self.ecosystem_root)
 
-    def what_repository_am_i_in(  # noqa: C901  funcion legada compleja
+    def what_repository_am_i_in(
         self,
         repo_root: Path,
         *,
@@ -204,54 +233,44 @@ class EcosystemIdentity:
         lets a message be delivered to a desk that never configured itself.
         """
         repo_root = repo_root.resolve()
-        desk_root = repo_root / "desk"
-        config_identity = UNKNOWN_PROJECT_IDENTITY
-        if desk_root.exists():
-            config = DeskConfig.load(desk_root)
-            config_identity = (config.project_identity or UNKNOWN_PROJECT_IDENTITY).strip() or UNKNOWN_PROJECT_IDENTITY
-
+        config_identity = _config_identity(repo_root)
         entry_by_root = resolve_registered_repo_by_root(self.entries, repo_root)
-
         if not self.entries:
-            if require_registry_match and config_identity == UNKNOWN_PROJECT_IDENTITY:
-                if default_to_directory_name:
-                    return repo_root.name
-                raise SLDBStoreError("Desk config project_identity is not established (found 'unknown-project').")
-            return config_identity if config_identity != UNKNOWN_PROJECT_IDENTITY else None
-
+            return _identity_without_entries(
+                repo_root, config_identity, require_registry_match, default_to_directory_name
+            )
         if require_registry_match:
-            if config_identity == UNKNOWN_PROJECT_IDENTITY:
-                if not default_to_directory_name:
-                    raise SLDBStoreError("Desk config project_identity is not established (found 'unknown-project').")
-                return entry_by_root.id if entry_by_root is not None else repo_root.name
-            matches = [entry for entry in self.entries if entry.id == config_identity]
-            if not matches and allow_unregistered:
-                if entry_by_root is not None:
-                    raise SLDBStoreError(
-                        f"Desk config project_identity '{config_identity}' disagrees with registry root match "
-                        f"'{entry_by_root.id}' for '{repo_root}'."
-                    )
-                return config_identity
-            repo_by_id = resolve_registered_repo(self.entries, config_identity, registry_dir=self.registry_dir)
-            if entry_by_root is None:
-                raise SLDBStoreError(_unregistered_current_repo_message(repo_root, registry_dir=self.registry_dir))
-            if repo_by_id.id != entry_by_root.id:
+            return self._identity_with_registry_match(
+                repo_root, config_identity, entry_by_root, allow_unregistered, default_to_directory_name
+            )
+        return _identity_without_match_requirement(
+            config_identity, entry_by_root, allow_unregistered
+        )
+
+    def _identity_with_registry_match(
+        self, repo_root, config_identity, entry_by_root, allow_unregistered, default_to_directory_name
+    ):
+        if config_identity == UNKNOWN_PROJECT_IDENTITY:
+            if not default_to_directory_name:
+                raise SLDBStoreError("Desk config project_identity is not established (found 'unknown-project').")
+            return entry_by_root.id if entry_by_root is not None else repo_root.name
+        matches = [entry for entry in self.entries if entry.id == config_identity]
+        if not matches and allow_unregistered:
+            if entry_by_root is not None:
                 raise SLDBStoreError(
                     f"Desk config project_identity '{config_identity}' disagrees with registry root match "
                     f"'{entry_by_root.id}' for '{repo_root}'."
                 )
             return config_identity
-        else:
-            if entry_by_root is None:
-                if allow_unregistered and config_identity != UNKNOWN_PROJECT_IDENTITY:
-                    return config_identity
-                return None
-            if config_identity != UNKNOWN_PROJECT_IDENTITY and config_identity != entry_by_root.id:
-                raise SLDBStoreError(
-                    f"Desk config project_identity '{config_identity}' disagrees with registry id "
-                    f"'{entry_by_root.id}' for '{entry_by_root.repo_root}'."
-                )
-            return entry_by_root.id
+        repo_by_id = resolve_registered_repo(self.entries, config_identity, registry_dir=self.registry_dir)
+        if entry_by_root is None:
+            raise SLDBStoreError(_unregistered_current_repo_message(repo_root, registry_dir=self.registry_dir))
+        if repo_by_id.id != entry_by_root.id:
+            raise SLDBStoreError(
+                f"Desk config project_identity '{config_identity}' disagrees with registry root match "
+                f"'{entry_by_root.id}' for '{repo_root}'."
+            )
+        return config_identity
 
     def _desk_here(self, repo_id: str, ecosystem_entry) -> Path | None:
         """The desk sldb or a live ecosystem entry finds on this machine, in that order, or None."""

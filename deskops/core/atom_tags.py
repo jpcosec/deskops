@@ -181,38 +181,45 @@ def wanted_tag_declaration(root: Path, current: list[Any] | None = None) -> tupl
     declared: the atom folder axis is ``desk/config.json``'s ``atom_folder_axis``, which
     ``config.local.json`` may override per machine.
     """
-    from sldb.api import TagNamespace
-
     from deskops.core.models.atom import DOMAIN_NAMESPACE
 
     current = list(current or [])
     legacy = _legacy_entries(root)
     package = {item.name: item for item in package_namespaces()}
     by_name = {item.name: item for item in current}
+    names = _wanted_namespace_names(by_name, legacy, package)
+    namespaces = [
+        _tag_namespace(name, by_name.get(name) or package.get(name), legacy, name == DOMAIN_NAMESPACE)
+        for name in sorted(names)
+    ]
+    return namespaces, list(TAG_MODELS)
+
+
+def _wanted_namespace_names(by_name: dict, legacy: dict, package: dict) -> list[str]:
     names = list(by_name) + [name for name in legacy if name not in by_name]
     if not names:
         names = list(package)
     names += [name for name in FLAT_NAMESPACES if name not in names]
-    namespaces = []
-    for name in sorted(names):
-        base = by_name.get(name) or package.get(name)
-        notes = {
-            k: v
-            for k, v in (
-                base.model_dump(include={"definition", "scope_note", "examples"}) if base is not None else {}
-            ).items()
-            if v
-        }
-        notes.update(_notes(legacy[name]) if name in legacy else {})
-        namespaces.append(
-            TagNamespace(
-                name=name,
-                hierarchical=name not in FLAT_NAMESPACES,
-                anchored_by=dict(DOMAIN_ANCHOR) if name == DOMAIN_NAMESPACE else None,
-                **notes,
-            )
-        )
-    return namespaces, list(TAG_MODELS)
+    return names
+
+
+def _tag_namespace(name: str, base: Any, legacy: dict, is_domain: bool) -> Any:
+    from sldb.api import TagNamespace
+
+    notes = {
+        k: v
+        for k, v in (
+            base.model_dump(include={"definition", "scope_note", "examples"}) if base is not None else {}
+        ).items()
+        if v
+    }
+    notes.update(_notes(legacy[name]) if name in legacy else {})
+    return TagNamespace(
+        name=name,
+        hierarchical=name not in FLAT_NAMESPACES,
+        anchored_by=dict(DOMAIN_ANCHOR) if is_domain else None,
+        **notes,
+    )
 
 
 def sync_tag_declaration(root: Path, *, apply: bool = True) -> bool:

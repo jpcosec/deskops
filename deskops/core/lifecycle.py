@@ -511,7 +511,7 @@ def lifecycle_transitions(root: Path) -> list[Transition]:
     return [t for node in lifecycle_nodes() for t in transitions_from(root, node)]
 
 
-def take(  # noqa: C901  funcion legada compleja
+def take(
     root: Path,
     document: str | None,
     node: str,
@@ -534,8 +534,6 @@ def take(  # noqa: C901  funcion legada compleja
     ``superseded`` belongs to ``closeout``, never to plain ``advance``). With ``dry_run``
     nothing is written: ``advance_task`` reads first whether the edge would close the task.
     """
-    from sldb.api import take_transition
-
     if node == COMPLETE:
         return TransitionResult(COMPLETE, status, False, False, "Task already complete.")
     if not store_exists(_store(root)):
@@ -545,8 +543,39 @@ def take(  # noqa: C901  funcion legada compleja
         )
     if document is None:
         raise LifecycleGraphMissing(f"The task is not tracked in {_store(root)}: run '{UPDATE_SEEDS}' to track it.")
-    relation_name = None
-    pool: list[Transition] = []
+    selected = _select_transition(root, node, status, back_reason, relation)
+    if isinstance(selected, TransitionResult):
+        return selected
+    relation_name, pool = selected
+    transitions = transitions_from(root, node)
+    if relation_name is None and not transitions:
+        raise LifecycleGraphMissing(
+            f"No lifecycle transition leaves '{node}' in the graph of {_store(root)}. "
+            "Run 'deskops desk update --apply' to write the lifecycle graph."
+        )
+    taken = _apply_transition(root, document, relation_name, back_reason, pool or transitions, dry_run)
+    if isinstance(taken, TransitionResult):
+        return taken
+    if not taken.taken:
+        return _held_back(node, status, pool if relation is not None else transitions, taken.findings)
+    declared = {t.relation_type: t.relation_doc for t in (pool or transitions)}
+    transition = _taken_transition(node, taken, declared.get(str(taken.relation), ""))
+    _ = transition.hooks  # a malformed hook entry fails here, on the dry run before the write
+    status = str(transition.sets.get("status") or status)
+    return _taken_result(status, transition, back_reason is not None)
+
+
+def _taken_result(status: str, transition: Transition, going_back: bool) -> TransitionResult:
+    if going_back:
+        message = f"Returned to {transition.target} via {transition.relation_type}."
+    else:
+        verb = "Completed" if transition.terminal else "Advanced to"
+        message = f"{verb} {transition.target} via {transition.relation_type}."
+    return TransitionResult(transition.target, status, True, False, message, transition)
+
+
+def _select_transition(root, node, status, back_reason, relation):
+    """(relation_name, pool) for a back/named take, or the early TransitionResult when there is none."""
     if back_reason is not None:
         manual = transitions_from(root, node, manual=True)
         # The return edge is the non-terminal manual one; the alternative closes are manual
@@ -555,24 +584,24 @@ def take(  # noqa: C901  funcion legada compleja
         back = next((t for t in manual if not t.terminal), None)
         if back is None:
             return TransitionResult(node, status, False, True, f"no hay transicion de vuelta desde {node}")
-        relation_name = back.relation_type
-        pool = manual
-    elif relation is not None:
+        return back.relation_type, manual
+    if relation is not None:
         normal = transitions_from(root, node)
         named = transitions_from(root, node, manual=True)
         pool = [*normal, *(t for t in named if t.relation_type not in {n.relation_type for n in normal})]
         if relation not in {t.relation_type for t in pool}:
             return TransitionResult(node, status, False, True, f"no transition '{relation}' leaves {node}")
-        relation_name = relation
-    transitions = transitions_from(root, node)
-    if relation_name is None and not transitions:
-        raise LifecycleGraphMissing(
-            f"No lifecycle transition leaves '{node}' in the graph of {_store(root)}. "
-            "Run 'deskops desk update --apply' to write the lifecycle graph."
-        )
+        return relation, pool
+    return None, []
+
+
+def _apply_transition(root, document, relation_name, back_reason, candidates, dry_run):
+    """``take_transition`` result, or the held-back result; on failure, checks each candidate edge."""
+    from sldb.api import take_transition
+
     try:
         # ``Model/name``: sldb reads ``A:b`` as a document of the linked store ``A``.
-        taken = take_transition(
+        return take_transition(
             _store(root),
             document.replace(":", "/", 1),
             relation_name,
@@ -582,35 +611,11 @@ def take(  # noqa: C901  funcion legada compleja
         )
     except Exception:
         # The new state did not validate: name the desk edge that differs from the package's (b6).
-        for candidate in pool or transitions:
+        for candidate in candidates:
             _check_against_package(
                 {"id": document.rsplit(":", 1)[-1]}, candidate, COMPLETE if candidate.terminal else candidate.target
             )
         raise
-    if not taken.taken:
-        return _held_back(node, status, pool if relation is not None else transitions, taken.findings)
-    declared = {t.relation_type: t.relation_doc for t in (pool or transitions)}
-    transition = _taken_transition(node, taken, declared.get(str(taken.relation), ""))
-    _ = transition.hooks  # a malformed hook entry fails here, on the dry run before the write
-    status = str(transition.sets.get("status") or status)
-    if back_reason is not None:
-        return TransitionResult(
-            transition.target,
-            status,
-            True,
-            False,
-            f"Returned to {transition.target} via {transition.relation_type}.",
-            transition,
-        )
-    verb = "Completed" if transition.terminal else "Advanced to"
-    return TransitionResult(
-        transition.target,
-        status,
-        True,
-        False,
-        f"{verb} {transition.target} via {transition.relation_type}.",
-        transition,
-    )
 
 
 def _held_back(

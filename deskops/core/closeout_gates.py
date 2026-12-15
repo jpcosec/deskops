@@ -125,6 +125,41 @@ def _normalize_test_pattern(pattern: Any) -> str | None:
     return text
 
 
+def _as_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def _append_atoms_evidence(payload: dict[str, Any], evidence: dict[str, list[str]]) -> None:
+    # The task's typed `atoms` field (AtomDoc ids) is atom evidence like an atom
+    # reference: every value counts, with no prefix filter.
+    for atom in _as_list(payload.get("atoms")):
+        atom_id = str(atom).strip()
+        if atom_id and atom_id not in evidence["atom"]:
+            evidence["atom"].append(atom_id)
+
+
+def _has_excluded_test_dir(directories: Any) -> bool:
+    return any(part.startswith(".") or part in {"site-packages", "node_modules"} for part in directories)
+
+
+def _is_test_location(service: Any, resolved: Path, directories: Any, files: Any) -> bool:
+    if "tests" in directories:
+        return True
+    if "test" in directories and resolved.name.endswith(CLOJURE_TEST_SUFFIXES):
+        return True
+    return _declared_in_files(service.root, resolved, files)
+
+
+def _declared_in_files(root: Path, resolved: Path, files: Any) -> bool:
+    for entry in files or []:
+        declared = str(entry).strip()
+        if declared and not Path(declared).is_absolute() and (root / declared).resolve() == resolved:
+            return True
+    return False
+
+
 class CloseoutGatesService:
     def __init__(self, root: Path, test_patterns: Any = None, git_refs: GitRefChecker | None = None) -> None:
         self.root = root.resolve()
@@ -157,7 +192,7 @@ class CloseoutGatesService:
             path_text = path_text[2:]
         return bool(path_text) and not Path(path_text).is_absolute() and self._matches_test_pattern(path_text)
 
-    def closeout_reference_evidence(  # noqa: C901  funcion legada compleja
+    def closeout_reference_evidence(
         self,
         payload: dict[str, Any],
         *,
@@ -172,40 +207,35 @@ class CloseoutGatesService:
         """
         points_to_commit = points_to_commit or self.reference_points_to_commit
         evidence = {"tests": [], "atom": [], "commit": [], "follow_up": [], "document": [], "external": []}
-        references = payload.get("references") or []
-        if not isinstance(references, list):
-            references = [references]
-        files = payload.get("files") or []
-        if not isinstance(files, list):
-            files = [files]
+        references = _as_list(payload.get("references"))
+        files = _as_list(payload.get("files"))
         for reference in references:
-            ref = str(reference).strip()
-            if not ref:
-                continue
-            if self.reference_points_to_test(ref, files=files):
-                evidence["tests"].append(ref)
-            if points_to_atom(ref):
-                evidence["atom"].append(ref)
-            if points_to_commit(ref):
-                evidence["commit"].append(ref)
-            if points_to_routed_follow_up(ref):
-                evidence["follow_up"].append(ref)
-            if self.reference_points_to_url(ref):
-                evidence["external"].append(ref)
-        # The task's typed `atoms` field (AtomDoc ids) is atom evidence like an atom
-        # reference: every value counts, with no prefix filter.
-        atoms = payload.get("atoms") or []
-        if not isinstance(atoms, list):
-            atoms = [atoms]
-        for atom in atoms:
-            atom_id = str(atom).strip()
-            if atom_id and atom_id not in evidence["atom"]:
-                evidence["atom"].append(atom_id)
+            self._classify_reference(
+                reference, files, evidence, points_to_atom, points_to_routed_follow_up, points_to_commit
+            )
+        _append_atoms_evidence(payload, evidence)
         for candidate in [*references, *files]:
             ref = str(candidate).strip()
             if ref and self.reference_points_to_document(ref) and ref not in evidence["document"]:
                 evidence["document"].append(ref)
         return evidence
+
+    def _classify_reference(
+        self, reference, files, evidence, points_to_atom, points_to_routed_follow_up, points_to_commit
+    ) -> None:
+        ref = str(reference).strip()
+        if not ref:
+            return
+        if self.reference_points_to_test(ref, files=files):
+            evidence["tests"].append(ref)
+        if points_to_atom(ref):
+            evidence["atom"].append(ref)
+        if points_to_commit(ref):
+            evidence["commit"].append(ref)
+        if points_to_routed_follow_up(ref):
+            evidence["follow_up"].append(ref)
+        if self.reference_points_to_url(ref):
+            evidence["external"].append(ref)
 
     @staticmethod
     def reference_points_to_url(reference: str) -> bool:
@@ -229,7 +259,7 @@ class CloseoutGatesService:
         excluded = ((self.root / "tests").resolve(), (self.root / "desk" / "tasks").resolve())
         return not any(resolved.is_relative_to(parent) for parent in excluded)
 
-    def reference_points_to_test(self, reference: str, files: list[Any] | None = None) -> bool:  # noqa: C901  legada
+    def reference_points_to_test(self, reference: str, files: list[Any] | None = None) -> bool:
         """True only for an existing test file inside the repository that is a test location.
 
         A test file is a ``.py`` file, a TypeScript test (``.test.ts``, ``.test.tsx``,
@@ -254,33 +284,28 @@ class CloseoutGatesService:
         not evidence, even for a declared pattern. Each reference is checked on its own;
         the disk is not walked.
         """
-        for candidate in self._test_path_candidates(reference):
-            path_text = candidate.split("::", 1)[0]
-            path = Path(path_text)
-            if not path_text or path.is_absolute():
-                continue
-            resolved = (self.root / path).resolve()
-            if not resolved.is_file():
-                continue
-            if not resolved.is_relative_to(self.root):
-                continue
-            relative = resolved.relative_to(self.root)
-            directories = relative.parts[:-1]
-            if any(part.startswith(".") or part in {"site-packages", "node_modules"} for part in directories):
-                continue
-            if self._matches_test_pattern(relative.as_posix()):
-                return True
-            if not self._is_test_suffix(resolved.name):
-                continue
-            if "tests" in directories:
-                return True
-            if "test" in directories and resolved.name.endswith(CLOJURE_TEST_SUFFIXES):
-                return True
-            for entry in files or []:
-                declared = str(entry).strip()
-                if declared and not Path(declared).is_absolute() and (self.root / declared).resolve() == resolved:
-                    return True
-        return False
+        return any(
+            self._test_candidate_matches(candidate, files) for candidate in self._test_path_candidates(reference)
+        )
+
+    def _test_candidate_matches(self, candidate: str, files: list[Any] | None) -> bool:
+        path_text = candidate.split("::", 1)[0]
+        path = Path(path_text)
+        if not path_text or path.is_absolute():
+            return False
+        resolved = (self.root / path).resolve()
+        if not resolved.is_file() or not resolved.is_relative_to(self.root):
+            return False
+        relative = resolved.relative_to(self.root)
+        directories = relative.parts[:-1]
+        if _has_excluded_test_dir(directories):
+            return False
+        if self._matches_test_pattern(relative.as_posix()):
+            return True
+        if not self._is_test_suffix(resolved.name):
+            return False
+        return _is_test_location(self, resolved, directories, files)
+
 
     def _checker(self) -> GitRefChecker:
         """The injected git adapter; core never runs git itself (layer R1)."""

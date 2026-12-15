@@ -44,6 +44,10 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "C901", "D100", "D104"]
 
+[tool.ruff.lint.mccabe]
+# El mismo umbral que mide lizard (`lizard -C 15 -w deskops`): ninguna función sobre CCN 15.
+max-complexity = 15
+
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]
 

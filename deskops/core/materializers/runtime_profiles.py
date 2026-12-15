@@ -97,35 +97,36 @@ def build_agent_spec_args(
     empty model must never surface as an explicit empty flag value.
     """
     args: list[str] = []
-
-    model = role_doc.get("model")
-    if profile.get("model_flag") and model:
-        args += [profile["model_flag"], model]
-
-    fallback_models = role_doc.get("fallback_models") or []
-    if profile.get("fallback_models_flag") and fallback_models:
-        args += _join_flag(
-            profile["fallback_models_flag"], fallback_models, profile.get("fallback_models_join", "comma")
-        )
-
+    args += _flagged_value(profile, "model_flag", role_doc.get("model"))
+    args += _flagged_joined(
+        profile, "fallback_models_flag", "fallback_models_join", role_doc.get("fallback_models") or []
+    )
     tools = translate_tools(role_doc.get("tools") or [], profile.get("kind"))
-    if profile.get("tools_flag") and tools:
-        args += _join_flag(profile["tools_flag"], tools, profile.get("tools_join", "comma"))
-
-    body = role_doc.get("body")
-    if profile.get("system_prompt_flag") and body:
-        delivery = profile.get("system_prompt_delivery", "inline")
-        if delivery == "file":
-            if system_prompt_path:
-                args += [profile["system_prompt_flag"], str(system_prompt_path)]
-        else:
-            args += [profile["system_prompt_flag"], body]
-
-    if profile.get("session_flag") and session_path:
-        args += [profile["session_flag"], str(session_path)]
-
+    args += _flagged_joined(profile, "tools_flag", "tools_join", tools)
+    args += _system_prompt_args(profile, role_doc.get("body"), system_prompt_path)
+    args += _flagged_value(profile, "session_flag", str(session_path) if session_path else None)
     args += list(profile.get("extra_args") or [])
     return tuple(args)
+
+
+def _flagged_value(profile: dict[str, Any], flag_key: str, value: Any) -> list[str]:
+    if profile.get(flag_key) and value:
+        return [profile[flag_key], value]
+    return []
+
+
+def _flagged_joined(profile: dict[str, Any], flag_key: str, join_key: str, values: list[str]) -> list[str]:
+    if profile.get(flag_key) and values:
+        return _join_flag(profile[flag_key], values, profile.get(join_key, "comma"))
+    return []
+
+
+def _system_prompt_args(profile: dict[str, Any], body: Any, system_prompt_path: str | Path | None) -> list[str]:
+    if not (profile.get("system_prompt_flag") and body):
+        return []
+    if profile.get("system_prompt_delivery", "inline") == "file":
+        return [profile["system_prompt_flag"], str(system_prompt_path)] if system_prompt_path else []
+    return [profile["system_prompt_flag"], body]
 
 
 def drift_check_runtime_bindings(root: Path) -> list[str]:

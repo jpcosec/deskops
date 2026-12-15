@@ -183,6 +183,13 @@ def render_task_view(task: Any, gates: list[dict[str, Any]]) -> str:
         f"Current node: {task.current_node}",
         f"Task type: {task.task_type}",
     ]
+    lines.extend(_context_lines(task))
+    lines.extend(_gate_lines(gates))
+    return "\n".join(lines)
+
+
+def _context_lines(task: Any) -> list[str]:
+    lines: list[str] = []
     for label, values in (
         ("Inherits from", task.inherits_from),
         ("Pointers", task.pointers),
@@ -195,17 +202,25 @@ def render_task_view(task: Any, gates: list[dict[str, Any]]) -> str:
         if values:
             lines.append(f"{label}:")
             lines.extend(f"- {item}" for item in values)
-    if gates:
-        lines.append("Lifecycle gates (lo que advance exige):")
-        for gate in gates:
-            state = "open" if gate["holds"] else "closed"
-            condition = gate["condition"] or "(none)"
-            lines.append(f"- {gate['relation_type']} -> {gate['target']}: {state} [{condition}]")
-            for hook in gate.get("hooks") or []:
-                lines.append(f"  post-hook {hook['name']}: {' '.join(hook['run'])}")
-            for finding in gate.get("findings") or []:
-                lines.append(f"  blocked by: {finding.get('message') or finding}")
-    return "\n".join(lines)
+    return lines
+
+
+def _gate_lines(gates: list[dict[str, Any]]) -> list[str]:
+    if not gates:
+        return []
+    lines = ["Lifecycle gates (lo que advance exige):"]
+    for gate in gates:
+        lines.extend(_gate_line(gate))
+    return lines
+
+
+def _gate_line(gate: dict[str, Any]) -> list[str]:
+    state = "open" if gate["holds"] else "closed"
+    condition = gate["condition"] or "(none)"
+    lines = [f"- {gate['relation_type']} -> {gate['target']}: {state} [{condition}]"]
+    lines.extend(f"  post-hook {hook['name']}: {' '.join(hook['run'])}" for hook in gate.get("hooks") or [])
+    lines.extend(f"  blocked by: {finding.get('message') or finding}" for finding in gate.get("findings") or [])
+    return lines
 
 
 def build_task_prompt(

@@ -187,65 +187,74 @@ class DomainTree:
         from sldb.api import indexed_payloads, tag_tree
 
         store = tag_store(self.root)
-        docs = (
-            {
-                f"{row['model']}:{row['name']}": row
-                for base in ("CrossroadDoc", "AtomDoc", "ProtoAtomDoc")
-                for row in indexed_payloads(store, base)
-            }
-            if store is not None
-            else self._documents_without_store()
-        )
+        docs = self._tree_documents(store, indexed_payloads)
         hanging = [ref for ref in docs if not ref.startswith("CrossroadDoc:")]
+        report = self._tree_report(store, tag_tree, docs, hanging)
+        return {
+            "roots": [self._tree_node(entry, docs, hanging) for entry in report["roots"]],
+            "orphans": self._orphan_items(report, docs, hanging),
+            "unplaced": self._unplaced_items(docs, hanging),
+        }
 
-        def item(ref: str, domain: str | None = None) -> dict[str, Any]:
-            row = docs[ref]
-            payload = row.get("payload") or {}
-            found = {
-                "id": payload.get("id") or row["name"],
-                "title": payload.get("title"),
-                "model": row["model"],
-                "typed_as": payload.get("typed_as"),
-            }
-            return {**found, "domain": domain} if domain is not None else found
+    def _tree_documents(self, store, indexed_payloads) -> dict[str, Any]:
+        if store is None:
+            return self._documents_without_store()
+        return {
+            f"{row['model']}:{row['name']}": row
+            for base in ("CrossroadDoc", "AtomDoc", "ProtoAtomDoc")
+            for row in indexed_payloads(store, base)
+        }
 
-        def node(entry: dict[str, Any]) -> dict[str, Any]:
-            path = entry["tag"].removeprefix(f"{DOMAIN}:")
-            anchor = (docs.get(entry["document"] or "") or {}).get("payload") or {}
-            return {
-                "path": path,
-                "id": anchor.get("id"),
-                "title": anchor.get("title"),
-                "children": [node(child) for child in entry["children"]],
-                "items": [item(ref, path) for ref in entry["used_by"] if ref in hanging],
-            }
-
+    def _tree_report(self, store, tag_tree, docs, hanging) -> dict[str, Any]:
         # Without a declared ``domain`` nothing anchors a tag: every domain tag is an orphan.
         declared = store is not None and DOMAIN in declared_namespaces(store)
-        report = (
-            tag_tree(store, DOMAIN)
-            if declared
-            else {
-                "roots": [],
-                "orphans": [
-                    {"tag": f"{DOMAIN}:{path}", "used_by": [ref]}
-                    for ref in hanging
-                    for path in domain_paths(list((docs[ref].get("payload") or {}).get("tags") or []))
-                ],
-            }
-        )
-        orphans = [
-            item(ref, orphan["tag"].removeprefix(f"{DOMAIN}:"))
+        if declared:
+            return tag_tree(store, DOMAIN)
+        return {
+            "roots": [],
+            "orphans": [
+                {"tag": f"{DOMAIN}:{path}", "used_by": [ref]}
+                for ref in hanging
+                for path in domain_paths(list((docs[ref].get("payload") or {}).get("tags") or []))
+            ],
+        }
+
+    def _tree_item(self, docs, ref: str, domain: str | None = None) -> dict[str, Any]:
+        row = docs[ref]
+        payload = row.get("payload") or {}
+        found = {
+            "id": payload.get("id") or row["name"],
+            "title": payload.get("title"),
+            "model": row["model"],
+            "typed_as": payload.get("typed_as"),
+        }
+        return {**found, "domain": domain} if domain is not None else found
+
+    def _tree_node(self, entry: dict[str, Any], docs, hanging) -> dict[str, Any]:
+        path = entry["tag"].removeprefix(f"{DOMAIN}:")
+        anchor = (docs.get(entry["document"] or "") or {}).get("payload") or {}
+        return {
+            "path": path,
+            "id": anchor.get("id"),
+            "title": anchor.get("title"),
+            "children": [self._tree_node(child, docs, hanging) for child in entry["children"]],
+            "items": [self._tree_item(docs, ref, path) for ref in entry["used_by"] if ref in hanging],
+        }
+
+    def _orphan_items(self, report, docs, hanging) -> list[dict[str, Any]]:
+        return [
+            self._tree_item(docs, ref, orphan["tag"].removeprefix(f"{DOMAIN}:"))
             for orphan in report["orphans"]
             for ref in orphan["used_by"]
             if ref in hanging
         ]
-        unplaced = [
-            item(ref)
+
+    def _unplaced_items(self, docs, hanging) -> list[dict[str, Any]]:
+        return [
+            self._tree_item(docs, ref)
             for ref in sorted(hanging, key=lambda ref: docs[ref]["path"])
             if not domain_paths(list((docs[ref].get("payload") or {}).get("tags") or []))
         ]
-        return {"roots": [node(entry) for entry in report["roots"]], "orphans": orphans, "unplaced": unplaced}
 
     def _documents_without_store(self) -> dict[str, dict[str, Any]]:
         """The atoms and protoatoms of a desk without a store, as ``indexed_payloads`` rows."""

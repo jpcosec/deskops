@@ -318,7 +318,7 @@ def _read_declared_desk_format(config_path: Path) -> str | None:
     return desk_format if isinstance(desk_format, str) else None
 
 
-def _inspect_surface_store_health(root: Path, surface_docs: list[Path]) -> tuple[set[Path], list[str], str | None]:  # noqa: C901
+def _inspect_surface_store_health(root: Path, surface_docs: list[Path]) -> tuple[set[Path], list[str], str | None]:
     store_path = root / ".sldb"
     if not store_path.exists():
         return set(), [], None

@@ -186,17 +186,25 @@ def _locate(near: Neighbours, value: str) -> tuple[Path | None, PurePosixPath, s
     path = Path(value)
     candidates = [near.root, *near.roots]
     if path.exists() or any(_under(path.resolve(), c) is not None for c in candidates):
-        resolved = path.resolve()
-        hits = [(c, rest) for c in candidates if (rest := _under(resolved, c)) is not None]
-        if not hits:
-            return (
-                None,
-                PurePosixPath("."),
-                "the path exists here but is under no repository of this desk's links or registry",
-            )
-        base, rest = max(hits, key=lambda hit: len(hit[0].parts))
-        return base, rest, ""
+        return _locate_existing(path, candidates)
     # Another machine: what follows the folder of the ecosystem names a neighbour.
+    return _locate_elsewhere(near, path, candidates)
+
+
+def _locate_existing(path: Path, candidates: list[Path]) -> tuple[Path | None, PurePosixPath, str]:
+    resolved = path.resolve()
+    hits = [(c, rest) for c in candidates if (rest := _under(resolved, c)) is not None]
+    if not hits:
+        return (
+            None,
+            PurePosixPath("."),
+            "the path exists here but is under no repository of this desk's links or registry",
+        )
+    base, rest = max(hits, key=lambda hit: len(hit[0].parts))
+    return base, rest, ""
+
+
+def _locate_elsewhere(near: Neighbours, path: Path, candidates: list[Path]) -> tuple[Path | None, PurePosixPath, str]:
     parts = path.parts[1:]
     marks = [i for i, part in enumerate(parts) if part == near.ecosystem]
     if not marks:
@@ -205,16 +213,7 @@ def _locate(near: Neighbours, value: str) -> tuple[Path | None, PurePosixPath, s
             PurePosixPath("."),
             f"the path does not exist here and has no '{near.ecosystem}' folder to place it by",
         )
-    found: dict[Path, PurePosixPath] = {}
-    for i in marks:
-        suffix = parts[i + 1 :]
-        best: tuple[Path, int] | None = None
-        for base in candidates:
-            rel = near.relative_parts(base)
-            if rel and tuple(suffix[: len(rel)]) == rel and (best is None or len(rel) > best[1]):
-                best = (base, len(rel))
-        if best is not None:
-            found[best[0]] = PurePosixPath(*suffix[best[1] :]) if suffix[best[1] :] else PurePosixPath(".")
+    found = _places_after_ecosystem(near, parts, marks, candidates)
     if not found:
         tail = "/".join(parts[marks[-1] + 1 :]) or "(nothing)"
         return (
@@ -231,6 +230,27 @@ def _locate(near: Neighbours, value: str) -> tuple[Path | None, PurePosixPath, s
         )
     ((base, rest),) = found.items()
     return base, rest, ""
+
+
+def _places_after_ecosystem(
+    near: Neighbours, parts: tuple[str, ...], marks: list[int], candidates: list[Path]
+) -> dict[Path, PurePosixPath]:
+    found: dict[Path, PurePosixPath] = {}
+    for i in marks:
+        suffix = parts[i + 1 :]
+        best = _best_place(near, suffix, candidates)
+        if best is not None:
+            found[best[0]] = PurePosixPath(*suffix[best[1] :]) if suffix[best[1] :] else PurePosixPath(".")
+    return found
+
+
+def _best_place(near: Neighbours, suffix: tuple[str, ...], candidates: list[Path]) -> tuple[Path, int] | None:
+    best: tuple[Path, int] | None = None
+    for base in candidates:
+        rel = near.relative_parts(base)
+        if rel and tuple(suffix[: len(rel)]) == rel and (best is None or len(rel) > best[1]):
+            best = (base, len(rel))
+    return best
 
 
 def resolve(near: Neighbours, ref: AbsoluteRef) -> Resolution:

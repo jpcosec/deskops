@@ -41,7 +41,7 @@ class ReplaceResult:
     replacements: int
 
 
-def replace_text(  # noqa: C901  funcion legada compleja
+def replace_text(
     root: Path,
     target: str,
     old: str,

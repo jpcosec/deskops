@@ -88,6 +88,33 @@ def _matches_tags(tags: Any, wanted: list[str]) -> bool:
     return True
 
 
+def _filter_tasks(tasks: list[Task], wanted: list[str]) -> list[Task]:
+    return [task for task in tasks if _matches_tags(task.effective_tags or task.tags, wanted)]
+
+
+def _selection_reason(explicit_selector: str | None, wanted: list[str]) -> str:
+    if explicit_selector:
+        return "task selected by explicit selector"
+    if wanted:
+        return f"task selected from the board tasks matching tags {', '.join(wanted)}"
+    return "task selected from the single board route"
+
+
+def _next_task_details(payload: dict[str, Any]) -> dict[str, Any]:
+    tags = payload.get("effective_tags") or payload.get("tags") or []
+    return {
+        "id": payload["id"],
+        "title": payload["title"],
+        "status": payload["status"],
+        "current_node": payload.get("current_node", ""),
+        "task_type": payload.get("task_type", ""),
+        "host": host_of(tags),
+        "owner": owner_of(tags),
+        "inherits_from": list(payload.get("inherits_from") or []),
+        "depends_on": [str(dep) for dep in payload.get("depends_on") or []],
+    }
+
+
 @dataclass(slots=True)
 class TaskBundle:
     task_id: str
@@ -202,36 +229,38 @@ class TasksService:
                 raise FileNotFoundError(f"Desk root not found at {self.desk_root}. Run 'deskops init' to initialize.")
             return []
         if doc_access.has_store(self.root):
-            pairs = doc_access.load_indexed_tasks(self.root)
-            raw_by_id: dict[str, tuple[Path, dict[str, Any]]] = {}
-            for path, raw in pairs:
-                doc_id = str(raw.get("id") or path.stem)
-                raw_by_id.setdefault(doc_id, (path, raw))
-                raw_by_id.setdefault(path.stem, (path, raw))
-            cache: dict[str, dict[str, Any]] = {}
-            tasks: list[Task] = []
-            for path, raw in pairs:
-                try:
-                    task_id = str(raw.get("id") or path.stem)
-                    payload = doc_access.resolve_task_payload(
-                        self.root,
-                        task_id,
-                        path=path,
-                        cache=cache,
-                        raw_payload=raw,
-                        raw_by_id=raw_by_id,
-                    )
-                    tasks.append(doc_access.hydrate_task(payload))
-                except Exception as e:
-                    print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
-            return [task for task in tasks if _matches_tags(task.effective_tags or task.tags, wanted)]
+            tasks = self._indexed_tasks(doc_access.load_indexed_tasks(self.root))
+        else:
+            tasks = self._disk_tasks(task_dir)
+        return _filter_tasks(tasks, wanted)
+
+    def _indexed_tasks(self, pairs: Any) -> list[Task]:
+        raw_by_id: dict[str, tuple[Path, dict[str, Any]]] = {}
+        for path, raw in pairs:
+            doc_id = str(raw.get("id") or path.stem)
+            raw_by_id.setdefault(doc_id, (path, raw))
+            raw_by_id.setdefault(path.stem, (path, raw))
+        cache: dict[str, dict[str, Any]] = {}
+        tasks: list[Task] = []
+        for path, raw in pairs:
+            try:
+                task_id = str(raw.get("id") or path.stem)
+                payload = doc_access.resolve_task_payload(
+                    self.root, task_id, path=path, cache=cache, raw_payload=raw, raw_by_id=raw_by_id,
+                )
+                tasks.append(doc_access.hydrate_task(payload))
+            except Exception as e:
+                print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
+        return tasks
+
+    def _disk_tasks(self, task_dir: Path) -> list[Task]:
         tasks = []
         for path in sorted(task_dir.glob("task-*.md")):
             try:
                 tasks.append(doc_access.load_task(self.root, path.stem))
             except Exception as e:
                 print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
-        return [task for task in tasks if _matches_tags(task.effective_tags or task.tags, wanted)]
+        return tasks
 
     def show_task(self, task_id: str) -> tuple[Task | None, list[dict[str, Any]]]:
         """The task and the lifecycle transitions leaving its current node, each with
@@ -324,49 +353,9 @@ class TasksService:
         board_path = self.desk_root / "tasks" / "Board.md"
         board_ref = str(board_path.relative_to(self.root))
         explicit_selector = task_selector
-        if not task_selector:
-            task_refs = doc_access.board_task_refs(self.root, board_path)
-            if wanted:
-                task_refs = [
-                    task_ref for task_ref in task_refs if _matches_tags(self._board_task_tags(task_ref), wanted)
-                ]
-            if not task_refs:
-                return {
-                    "kind": "no_board_task",
-                    "board": board_ref,
-                    "suggested_commands": [
-                        "deskops list tasks --root .",
-                        "deskops promote inbox-to-drawer-task <selector> --root .",
-                        'deskops add task --root . --title "..." ...',
-                    ],
-                }
-            if len(task_refs) > 1:
-                tasks = []
-                for task_ref in task_refs:
-                    path = self.root / str(task_ref)
-                    payload = doc_access.read_doc(path, TaskDoc)
-                    tasks.append(
-                        {
-                            "id": str(payload.get("id") or path.stem),
-                            "status": str(payload.get("status") or ""),
-                            "title": str(payload.get("title") or ""),
-                            "host": host_of(payload.get("effective_tags") or payload.get("tags") or []),
-                            "owner": owner_of(payload.get("effective_tags") or payload.get("tags") or []),
-                        }
-                    )
-                return {
-                    "kind": "multiple_board_tasks",
-                    "board": board_ref,
-                    "tasks": tasks,
-                    "suggested_commands": [
-                        "deskops next <task-id> --root .",
-                        "deskops list tasks --root .",
-                    ],
-                }
-            if wanted:
-                # The single route left by the tag filter is selected by its own ref; the
-                # board as a whole may route more tasks than that one.
-                task_selector = Path(str(task_refs[0])).stem
+        task_selector, early = self._board_selection(task_selector, board_path, board_ref, wanted)
+        if early is not None:
+            return early
         task_path = self._next_task_path(task_selector, board_path)
         payload = doc_access.resolve_task_payload(self.root, task_path.stem)
         state = lifecycle.ritual_state(self.root, str(payload.get("current_node") or ""))
@@ -377,20 +366,13 @@ class TasksService:
                 [*self._board_pills(board_path), *list(payload.get("effective_pills") or payload.get("pills") or [])]
             )
         )
-        open_dependencies = self._open_dependencies(payload)
         sources = {
             "task": str(task_path.relative_to(self.root)),
             "board": str(board_path.relative_to(self.root)),
             "workflow": state.get("ritual", ""),
         }
         why = [
-            "task selected by explicit selector"
-            if explicit_selector
-            else (
-                f"task selected from the board tasks matching tags {', '.join(wanted)}"
-                if wanted
-                else "task selected from the single board route"
-            ),
+            _selection_reason(explicit_selector, wanted),
             f"current_node {payload.get('current_node', '')} matched ritual {state['id']} in {sources['workflow']}",
             "pills merged from desk/tasks/Board.md and the task",
             f"source task: {sources['task']}",
@@ -398,18 +380,8 @@ class TasksService:
             f"source workflow: {sources['workflow']}",
         ]
         return {
-            "task": {
-                "id": payload["id"],
-                "title": payload["title"],
-                "status": payload["status"],
-                "current_node": payload.get("current_node", ""),
-                "task_type": payload.get("task_type", ""),
-                "host": host_of(payload.get("effective_tags") or payload.get("tags") or []),
-                "owner": owner_of(payload.get("effective_tags") or payload.get("tags") or []),
-                "inherits_from": list(payload.get("inherits_from") or []),
-                "depends_on": [str(dep) for dep in payload.get("depends_on") or []],
-            },
-            "open_dependencies": open_dependencies,
+            "task": _next_task_details(payload),
+            "open_dependencies": self._open_dependencies(payload),
             "phase": state["phase"],
             "ritual": state.get("ritual", ""),
             "pills": pills,
@@ -419,6 +391,52 @@ class TasksService:
             **({"hooks": hooks} if hooks else {}),
             "why": why,
             "sources": sources,
+        }
+
+    def _board_selection(
+        self, task_selector: str | None, board_path: Path, board_ref: str, wanted: list[str]
+    ) -> tuple[str | None, dict[str, Any] | None]:
+        """(selected selector, early report) picking a task from the board when none was given."""
+        if task_selector:
+            return task_selector, None
+        task_refs = doc_access.board_task_refs(self.root, board_path)
+        if wanted:
+            task_refs = [
+                task_ref for task_ref in task_refs if _matches_tags(self._board_task_tags(task_ref), wanted)
+            ]
+        if not task_refs:
+            return task_selector, {
+                "kind": "no_board_task",
+                "board": board_ref,
+                "suggested_commands": [
+                    "deskops list tasks --root .",
+                    "deskops promote inbox-to-drawer-task <selector> --root .",
+                    'deskops add task --root . --title "..." ...',
+                ],
+            }
+        if len(task_refs) > 1:
+            return task_selector, {
+                "kind": "multiple_board_tasks",
+                "board": board_ref,
+                "tasks": [self._board_task_summary(ref) for ref in task_refs],
+                "suggested_commands": ["deskops next <task-id> --root .", "deskops list tasks --root ."],
+            }
+        if wanted:
+            # The single route left by the tag filter is selected by its own ref; the
+            # board as a whole may route more tasks than that one.
+            return Path(str(task_refs[0])).stem, None
+        return task_selector, None
+
+    def _board_task_summary(self, task_ref: Any) -> dict[str, Any]:
+        path = self.root / str(task_ref)
+        payload = doc_access.read_doc(path, TaskDoc)
+        tags = payload.get("effective_tags") or payload.get("tags") or []
+        return {
+            "id": str(payload.get("id") or path.stem),
+            "status": str(payload.get("status") or ""),
+            "title": str(payload.get("title") or ""),
+            "host": host_of(tags),
+            "owner": owner_of(tags),
         }
 
     def _open_dependencies(self, payload: dict[str, Any]) -> list[dict[str, str]]:

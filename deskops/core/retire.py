@@ -46,7 +46,7 @@ class RetireResult:
     boards: tuple[str, ...] = ()
 
 
-def retire_document(  # noqa: C901  funcion legada compleja
+def retire_document(
     root: Path,
     target: str,
     reason: str,
@@ -63,6 +63,26 @@ def retire_document(  # noqa: C901  funcion legada compleja
     mention in prose is never rewritten: it refuses the retirement unless `force` is given.
     """
     root = root.resolve()
+    path, relative = _retire_target(root, target)
+    closed_issue = _is_retirable_drawer_issue(path, relative) or _is_orphan_issue_asset(root, relative)
+    _check_dedicated_verb(relative, closed_issue)
+    if relative in _REQUIRED_STRUCTURE:
+        raise DomainError(
+            f"{relative} is required desk structure: `deskops doctor` repairs it, so it cannot be retired."
+        )
+    if not path.is_file():
+        raise DomainError(f"{relative} is not a file under desk/")
+    reason, clean_refs = _validated_reason_refs(root, reason, refs, ref_resolves, git_refs)
+    drawer_board = root / "desk" / "drawer" / "tasks" / "Board.md"
+    unrouted_drawer = (
+        closed_issue and drawer_board.is_file() and _drawer_bullets_removed(drawer_board, path.stem) is not None
+    )
+    if not force:
+        _check_prose_referrers(root, path, relative, drawer_board if unrouted_drawer else None)
+    return _perform_retirement(root, path, relative, reason, clean_refs, drawer_board, unrouted_drawer)
+
+
+def _retire_target(root: Path, target: str) -> tuple[Path, str]:
     path = Path(target)
     path = (path if path.is_absolute() else root / path).resolve()
     try:
@@ -71,19 +91,18 @@ def retire_document(  # noqa: C901  funcion legada compleja
         raise DomainError(f"{target} is not inside {root}") from exc
     if not relative.startswith("desk/"):
         raise DomainError(f"{relative} is not a file under desk/")
-    closed_issue = _is_retirable_drawer_issue(path, relative) or _is_orphan_issue_asset(root, relative)
+    return path, relative
+
+
+def _check_dedicated_verb(relative: str, closed_issue: bool) -> None:
     for prefix, verb in _DEDICATED_VERBS:
         if relative.startswith(prefix) and not closed_issue:
             if relative.startswith("desk/drawer/issues/"):
                 verb = "deskops issue close (open issues), then deskops retire"
             raise DomainError(f"{relative} has its own retirement verb: use `{verb}`.")
-    if relative in _REQUIRED_STRUCTURE:
-        raise DomainError(
-            f"{relative} is required desk structure: `deskops doctor` repairs it, so it cannot be retired."
-        )
-    if not path.is_file():
-        raise DomainError(f"{relative} is not a file under desk/")
 
+
+def _validated_reason_refs(root, reason, refs, ref_resolves, git_refs) -> tuple[str, tuple[str, ...]]:
     reason = " ".join(reason.split())
     if not reason:
         raise DomainError("--reason must not be empty.")
@@ -93,21 +112,21 @@ def retire_document(  # noqa: C901  funcion legada compleja
     unresolved = [ref for ref in clean_refs if not _ref_resolves(root, ref, ref_resolves, git_refs)]
     if unresolved:
         raise DomainError(f"Unresolvable --ref: {', '.join(unresolved)} (use an ancestor commit or an existing path).")
+    return reason, clean_refs
 
-    drawer_board = root / "desk" / "drawer" / "tasks" / "Board.md"
-    unrouted_drawer = (
-        closed_issue and drawer_board.is_file() and _drawer_bullets_removed(drawer_board, path.stem) is not None
-    )
-    if not force:
-        # Declared fields (a Board's or a task's `pills`) are removed below; a mention in prose is never rewritten.
-        excluded = (drawer_board,) if unrouted_drawer else ()
-        kept = [item.path for item in referrers_of(root, path, excluded=excluded) if item.referrer.origin != "schema"]
-        if kept:
-            raise DomainError(
-                f"Refusing to retire {relative}: still referenced by {', '.join(dict.fromkeys(kept))}. "
-                "Update those first, or pass --force."
-            )
 
+def _check_prose_referrers(root: Path, path: Path, relative: str, drawer_board: Path | None) -> None:
+    # Declared fields (a Board's or a task's `pills`) are removed below; a mention in prose is never rewritten.
+    excluded = (drawer_board,) if drawer_board is not None else ()
+    kept = [item.path for item in referrers_of(root, path, excluded=excluded) if item.referrer.origin != "schema"]
+    if kept:
+        raise DomainError(
+            f"Refusing to retire {relative}: still referenced by {', '.join(dict.fromkeys(kept))}. "
+            "Update those first, or pass --force."
+        )
+
+
+def _perform_retirement(root, path, relative, reason, clean_refs, drawer_board, unrouted_drawer) -> RetireResult:
     with doc_access.desk_transaction(root) as transaction:
         unrouted = rewrite_referrers(root, path, None, transaction=transaction)
         record_retirement(root, relative, reason, clean_refs, transaction=transaction)

@@ -74,7 +74,16 @@ def resolve_selector(
     if not selector or not str(selector).strip():
         raise ValueError(f"Empty or whitespace-only selector provided for {what}")
     given, selector = selector, selector_stem(desk_root, selector)
+    candidates = _selector_candidates(directories, pattern, recursive, keep)
+    exact = [path for path in candidates if selector in {path.name, path.stem}]
+    if len(exact) == 1:
+        return exact[0]
+    if exact:
+        raise ValueError(f"Ambiguous {what} selector '{given}': {relative_candidates(desk_root, exact)}")
+    return _unique_prefix_match(desk_root, candidates, selector, given, what)
 
+
+def _selector_candidates(directories, pattern, recursive, keep) -> list[Path]:
     candidates: list[Path] = []
     for directory in directories:
         if not directory.exists():
@@ -84,13 +93,10 @@ def resolve_selector(
     candidates = sorted(dict.fromkeys(candidates))
     if keep is not None:
         candidates = [path for path in candidates if keep(path)]
+    return candidates
 
-    exact = [path for path in candidates if selector in {path.name, path.stem}]
-    if len(exact) == 1:
-        return exact[0]
-    if exact:
-        raise ValueError(f"Ambiguous {what} selector '{given}': {relative_candidates(desk_root, exact)}")
 
+def _unique_prefix_match(desk_root, candidates, selector, given, what) -> Path:
     prefix = [path for path in candidates if path.name.startswith(selector) or path.stem.startswith(selector)]
     if not prefix:
         raise FileNotFoundError(not_found_message(what, given))

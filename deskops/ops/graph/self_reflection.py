@@ -240,63 +240,81 @@ def _dangling_generated_artifact_findings(
         for edge in snapshot.edges
         if edge.role in {"references", "generated_from", "materializes", "renders", "source_for"}
     }
-
-    for finding in [*_snapshot_missing_targets(snapshot), *missing_findings]:
-        if not finding.source_id.startswith("diagram:"):
-            continue
-        if not finding.target_id.startswith("diagram:"):
-            continue
-        source_path = _path_from_node_id(finding.source_id)
-        target_path = _path_from_node_id(finding.target_id)
-        if not (
-            source_path.startswith("docs/diagrams/") and source_path.endswith(".md") and target_path.endswith(".mmd")
-        ):
-            continue
-        findings.append(
-            SelfReflectionFinding(
-                question_id="dangling-generated-artifacts",
-                kind="dangling_generated_artifact",
-                source_id=finding.source_id,
-                target_id=finding.target_id,
-                role=finding.role or "references",
-                provenance_path=finding.provenance_path or source_path,
-                provenance_locator=finding.provenance_locator or f"missing:{finding.source_id}:{finding.target_id}",
-                confidence="high",
-                reason="rendered diagram declares a source artifact that is missing from the graph snapshot",
-                later_action="issue_candidate",
-                dedupe_key=_dedupe_key(
-                    "dangling-generated-artifacts", finding.source_id, finding.target_id, finding.role or "references"
-                ),
-                promotion_targets=["task", "question"],
-            )
-        )
-
-    for node in nodes:
-        if node.kind != "diagram":
-            continue
-        path = _node_path(node)
-        if not (path.startswith("docs/diagrams/") and path.endswith(".md")):
-            continue
-        source_id = f"diagram:{path[:-3]}.mmd"
-        if source_id not in node_ids or (node.id, source_id) in linked_pairs:
-            continue
-        findings.append(
-            SelfReflectionFinding(
-                question_id="dangling-generated-artifacts",
-                kind="dangling_generated_artifact",
-                source_id=node.id,
-                target_id=source_id,
-                role="source_for",
-                provenance_path=path,
-                provenance_locator=f"sibling-source:{source_id}",
-                confidence="medium",
-                reason="rendered diagram has a sibling Mermaid source file but no declared graph edge linking them",
-                later_action="issue_candidate",
-                dedupe_key=_dedupe_key("dangling-generated-artifacts", node.id, source_id, "source_for"),
-                promotion_targets=["task", "question"],
-            )
-        )
+    findings.extend(_missing_diagram_findings(snapshot, missing_findings))
+    findings.extend(_unlinked_sibling_diagram_findings(nodes, node_ids, linked_pairs))
     return findings
+
+
+def _missing_diagram_findings(
+    snapshot: GraphView, missing_findings: list[GraphMissingFinding]
+) -> list[SelfReflectionFinding]:
+    findings: list[SelfReflectionFinding] = []
+    for finding in [*_snapshot_missing_targets(snapshot), *missing_findings]:
+        item = _missing_diagram_finding(finding)
+        if item is not None:
+            findings.append(item)
+    return findings
+
+
+def _missing_diagram_finding(finding: GraphMissingFinding) -> SelfReflectionFinding | None:
+    if not finding.source_id.startswith("diagram:"):
+        return None
+    if not finding.target_id.startswith("diagram:"):
+        return None
+    source_path = _path_from_node_id(finding.source_id)
+    target_path = _path_from_node_id(finding.target_id)
+    if not (source_path.startswith("docs/diagrams/") and source_path.endswith(".md") and target_path.endswith(".mmd")):
+        return None
+    return SelfReflectionFinding(
+        question_id="dangling-generated-artifacts",
+        kind="dangling_generated_artifact",
+        source_id=finding.source_id,
+        target_id=finding.target_id,
+        role=finding.role or "references",
+        provenance_path=finding.provenance_path or source_path,
+        provenance_locator=finding.provenance_locator or f"missing:{finding.source_id}:{finding.target_id}",
+        confidence="high",
+        reason="rendered diagram declares a source artifact that is missing from the graph snapshot",
+        later_action="issue_candidate",
+        dedupe_key=_dedupe_key(
+            "dangling-generated-artifacts", finding.source_id, finding.target_id, finding.role or "references"
+        ),
+        promotion_targets=["task", "question"],
+    )
+
+
+def _unlinked_sibling_diagram_findings(nodes, node_ids, linked_pairs) -> list[SelfReflectionFinding]:
+    findings: list[SelfReflectionFinding] = []
+    for node in nodes:
+        item = _unlinked_sibling_finding(node, node_ids, linked_pairs)
+        if item is not None:
+            findings.append(item)
+    return findings
+
+
+def _unlinked_sibling_finding(node, node_ids, linked_pairs) -> SelfReflectionFinding | None:
+    if node.kind != "diagram":
+        return None
+    path = _node_path(node)
+    if not (path.startswith("docs/diagrams/") and path.endswith(".md")):
+        return None
+    source_id = f"diagram:{path[:-3]}.mmd"
+    if source_id not in node_ids or (node.id, source_id) in linked_pairs:
+        return None
+    return SelfReflectionFinding(
+        question_id="dangling-generated-artifacts",
+        kind="dangling_generated_artifact",
+        source_id=node.id,
+        target_id=source_id,
+        role="source_for",
+        provenance_path=path,
+        provenance_locator=f"sibling-source:{source_id}",
+        confidence="medium",
+        reason="rendered diagram has a sibling Mermaid source file but no declared graph edge linking them",
+        later_action="issue_candidate",
+        dedupe_key=_dedupe_key("dangling-generated-artifacts", node.id, source_id, "source_for"),
+        promotion_targets=["task", "question"],
+    )
 
 
 def _unlinked_source_file_findings(snapshot: GraphView) -> list[SelfReflectionFinding]:
@@ -379,7 +397,7 @@ def _is_excluded_source_path(path: str) -> bool:
     return any(path.endswith(suffix) for suffix in EXCLUDED_SOURCE_SUFFIXES)
 
 
-def drift_check_knowledge_surfaces(root: Path) -> list[str]:  # noqa: C901  funcion legada compleja
+def drift_check_knowledge_surfaces(root: Path) -> list[str]:
     from deskops.ops.graph.checks import find_atom_reference_violations, find_missing_graph_references
     from deskops.ops.graph.view import project_graph_view
 
@@ -388,57 +406,60 @@ def drift_check_knowledge_surfaces(root: Path) -> list[str]:  # noqa: C901  func
         [*find_missing_graph_references(root), *find_missing_snapshot_targets(snapshot)],
         key=lambda finding: (finding.kind, finding.source_id, finding.target_id),
     )
-
     report: list[str] = []
-
-    # 1. an atom whose declared targets or materializations no longer resolve
-    for finding in missing:
-        if finding.source_id.startswith("atom:"):
-            loc = (
-                f"{finding.provenance_path}#{finding.provenance_locator}"
-                if finding.provenance_path
-                else finding.source_id
-            )
-            report.append(f"stale-atom: {loc} declares target {finding.target_id} which no longer resolves")
-
-    # 2a. a document that points at atoms with no inbound trace (dangling reference)
-    for finding in missing:
-        if finding.target_id.startswith("atom:") and not finding.source_id.startswith("atom:"):
-            loc = (
-                f"{finding.provenance_path}#{finding.provenance_locator}"
-                if finding.provenance_path
-                else finding.source_id
-            )
-            report.append(f"dangling-atom-reference: {loc} points at missing {finding.target_id}")
-
-    # 3. a graph finding that no atom and no issue covers
-    covering_sources = set()
-    for edge in snapshot.edges:
-        if edge.source.startswith("atom:") or edge.source.startswith("issue:"):
-            covering_sources.add(edge.target)
-
-    for finding in missing:
-        if finding.source_id.startswith("atom:") or finding.source_id.startswith("issue:"):
-            continue
-        if finding.source_id in covering_sources:
-            continue
-        loc = (
-            f"{finding.provenance_path}#{finding.provenance_locator}" if finding.provenance_path else finding.source_id
-        )
-        report.append(f"unrouted-finding: {loc} (missing {finding.target_id}) is not covered by any atom or issue")
-
-    # 4. atom reference metadata that does not follow the canonical convention
-    for violation in find_atom_reference_violations(root):
-        loc = f"{violation.path}#{violation.locator}"
-        report.append(f"atom-reference: {loc} {violation.reason}")
-
-    # 5. a task body that restates global workflow policy instead of referencing it
+    report.extend(_stale_atom_lines(missing))
+    report.extend(_dangling_atom_reference_lines(missing))
+    report.extend(_unrouted_finding_lines(snapshot, missing))
+    report.extend(_atom_reference_lines(root, find_atom_reference_violations))
     from deskops.core.task_policy import scan_task_policy_leaks
 
-    for leak in scan_task_policy_leaks(root):
-        report.append(
-            f"task-policy-leak: {leak.path}:{leak.line} repeats global policy phrase "
-            f"'{leak.phrase}'; reference desk/rituals/closeout.md or a pill instead"
-        )
-
+    report.extend(_task_policy_leak_lines(root, scan_task_policy_leaks))
     return report
+
+
+def _finding_loc(finding) -> str:
+    return (
+        f"{finding.provenance_path}#{finding.provenance_locator}" if finding.provenance_path else finding.source_id
+    )
+
+
+def _stale_atom_lines(missing) -> list[str]:
+    return [
+        f"stale-atom: {_finding_loc(finding)} declares target {finding.target_id} which no longer resolves"
+        for finding in missing
+        if finding.source_id.startswith("atom:")
+    ]
+
+
+def _dangling_atom_reference_lines(missing) -> list[str]:
+    return [
+        f"dangling-atom-reference: {_finding_loc(finding)} points at missing {finding.target_id}"
+        for finding in missing
+        if finding.target_id.startswith("atom:") and not finding.source_id.startswith("atom:")
+    ]
+
+
+def _unrouted_finding_lines(snapshot, missing) -> list[str]:
+    covering_sources = {
+        edge.target for edge in snapshot.edges if edge.source.startswith(("atom:", "issue:"))
+    }
+    return [
+        f"unrouted-finding: {_finding_loc(finding)} (missing {finding.target_id}) is not covered by any atom or issue"
+        for finding in missing
+        if not finding.source_id.startswith(("atom:", "issue:")) and finding.source_id not in covering_sources
+    ]
+
+
+def _atom_reference_lines(root, find_violations) -> list[str]:
+    return [
+        f"atom-reference: {violation.path}#{violation.locator} {violation.reason}"
+        for violation in find_violations(root)
+    ]
+
+
+def _task_policy_leak_lines(root, scan_leaks) -> list[str]:
+    return [
+        f"task-policy-leak: {leak.path}:{leak.line} repeats global policy phrase "
+        f"'{leak.phrase}'; reference desk/rituals/closeout.md or a pill instead"
+        for leak in scan_leaks(root)
+    ]

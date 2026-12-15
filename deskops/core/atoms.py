@@ -191,6 +191,52 @@ def _atom_stems(root: Path, atoms_dir: Path) -> frozenset[str]:
     return stems
 
 
+def _validate_atom_type(atom_type: str | None) -> str | None:
+    if atom_type is None:
+        return None
+    from deskops.core.models import ATOM_TYPE_MODELS
+
+    if atom_type not in ATOM_TYPE_MODELS:
+        raise ValueError(f"Unknown atom type '{atom_type}'. Known: {', '.join(sorted(ATOM_TYPE_MODELS))}.")
+    return atom_type
+
+
+def _atom_listed(payload, values, axis_value, conv, atom_type, include_all) -> bool:
+    if atom_type is not None:
+        if payload.get("atom_type") != atom_type:
+            return False
+        if not include_all and payload.get("status", "accepted") != "accepted":
+            return False
+    if axis_value is not None and axis_value not in values:
+        return False
+    if conv is not None:
+        thread = conv.strip()
+        ref = str(payload.get("conversation_ref") or "").strip()
+        if not ref or not (ref == thread or ref.startswith(thread + "/")):
+            return False
+    return True
+
+
+def _check_atom_referrers(root, path, atom_id, force) -> None:
+    inbound_references = [item.location for item in referrers_of(root, path)]
+    if inbound_references and not force:
+        refs = "; ".join(inbound_references)
+        raise ValueError(
+            f"Refusing to delete {atom_id}; inbound references found: {refs}. Re-run with --force to delete "
+            f"without rewriting references."
+        )
+
+
+def _record_atom_retirement(root, path, clean_reason, clean_refs) -> None:
+    from deskops.core.retire import record_retirement
+
+    try:
+        relative = path.relative_to(root).as_posix()
+    except ValueError:
+        relative = path.as_posix()
+    record_retirement(root, relative, clean_reason, clean_refs)
+
+
 class AtomsService:
     def __init__(self, root: Path, operations: OperationsContext) -> None:
         self._ops = operations
@@ -226,7 +272,7 @@ class AtomsService:
     def _resolve_artifact_selector_multi(self, artifact_id: str, directories: list[Path], selector: str) -> Path:
         return doc_access.resolve_artifact_selector_multi(self.root, artifact_id, directories, selector)
 
-    def list_atoms(  # noqa: C901  funcion legada compleja
+    def list_atoms(
         self,
         axis_value: str | None = None,
         conv: str | None = None,
@@ -242,32 +288,16 @@ class AtomsService:
         shows by default only those in force (``status`` accepted), ``include_all`` shows the rest.
         The general listing (no ``atom_type``) is unchanged.
         """
-        if atom_type is not None:
-            from deskops.core.models import ATOM_TYPE_MODELS
-
-            if atom_type not in ATOM_TYPE_MODELS:
-                raise ValueError(f"Unknown atom type '{atom_type}'. Known: {', '.join(sorted(ATOM_TYPE_MODELS))}.")
+        atom_type = _validate_atom_type(atom_type)
         axis = self.atom_folder_axis()
         if axis_value is not None and axis is None:
             raise ValueError("--axis-value requires 'atom_folder_axis' to be configured in desk/config.json.")
-        payloads = self.list_artifacts("artifact.atom")
         results: list[dict[str, Any]] = []
-        for payload in payloads:
+        for payload in self.list_artifacts("artifact.atom"):
             values = axis_values(list(payload.get("tags") or []), axis) if axis else []
             payload["axis_values"] = values
-            if atom_type is not None:
-                if payload.get("atom_type") != atom_type:
-                    continue
-                if not include_all and payload.get("status", "accepted") != "accepted":
-                    continue
-            if axis_value is not None and axis_value not in values:
-                continue
-            if conv is not None:
-                thread = conv.strip()
-                ref = str(payload.get("conversation_ref") or "").strip()
-                if not ref or not (ref == thread or ref.startswith(thread + "/")):
-                    continue
-            results.append(payload)
+            if _atom_listed(payload, values, axis_value, conv, atom_type, include_all):
+                results.append(payload)
         return axis, results
 
     def reorganize_atoms(self, *, dry_run: bool = False) -> dict[str, Any]:
@@ -360,43 +390,36 @@ class AtomsService:
         refs: list[str] | None = None,
     ) -> DocumentRecord:
         self.ensure_workspace()
-        clean_reason = " ".join((reason or "").split())
-        clean_refs = tuple(ref.strip() for ref in refs or [] if ref and ref.strip())
-        if clean_reason or clean_refs:
-            if not clean_reason:
-                raise ValueError("atoms delete --ref needs a --reason saying why the atom is deleted.")
-            if not clean_refs:
-                raise ValueError(
-                    "atoms delete --reason needs at least one --ref naming what replaces or resolves the atom."
-                )
-            from deskops.core.retire import ref_resolves
-
-            unresolved = [ref for ref in clean_refs if not ref_resolves(self.root, ref)]
-            if unresolved:
-                raise ValueError(
-                    f"Unresolvable --ref: {', '.join(unresolved)} (use an ancestor commit or an existing path)."
-                )
+        clean_reason, clean_refs = self._validated_delete_reason(reason, refs)
         path = self._resolve_artifact_selector("artifact.atom", self.desk_root / "atoms", selector)
         payload = self._read_doc(path, AtomDoc)
         atom_id = str(payload.get("id") or path.stem)
-        inbound_references = [item.location for item in referrers_of(self.root, path)]
-        if inbound_references and not force:
-            refs = "; ".join(inbound_references)
-            raise ValueError(
-                f"Refusing to delete {atom_id}; inbound references found: {refs}. Re-run with --force to delete "
-                f"without rewriting references."
-            )
+        _check_atom_referrers(self.root, path, atom_id, force)
         untracked = doc_access.index_entry(self.root, path) is not None
         doc_access.delete_doc(self.root, path)
         if clean_reason:
-            from deskops.core.retire import record_retirement
-
-            try:
-                relative = path.relative_to(self.root).as_posix()
-            except ValueError:
-                relative = path.as_posix()
-            record_retirement(self.root, relative, clean_reason, clean_refs)
+            _record_atom_retirement(self.root, path, clean_reason, clean_refs)
         return DocumentRecord(kind="atom-untracked" if untracked else "atom", doc_id=atom_id, path=path)
+
+    def _validated_delete_reason(self, reason, refs) -> tuple[str, tuple[str, ...]]:
+        clean_reason = " ".join((reason or "").split())
+        clean_refs = tuple(ref.strip() for ref in refs or [] if ref and ref.strip())
+        if not (clean_reason or clean_refs):
+            return clean_reason, clean_refs
+        if not clean_reason:
+            raise ValueError("atoms delete --ref needs a --reason saying why the atom is deleted.")
+        if not clean_refs:
+            raise ValueError(
+                "atoms delete --reason needs at least one --ref naming what replaces or resolves the atom."
+            )
+        from deskops.core.retire import ref_resolves
+
+        unresolved = [ref for ref in clean_refs if not ref_resolves(self.root, ref)]
+        if unresolved:
+            raise ValueError(
+                f"Unresolvable --ref: {', '.join(unresolved)} (use an ancestor commit or an existing path)."
+            )
+        return clean_reason, clean_refs
 
     def create_atom_from_source(
         self,

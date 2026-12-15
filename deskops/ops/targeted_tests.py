@@ -144,17 +144,24 @@ def _fact_imports(root: Path, tests: list[str], changed: list[str]) -> tuple[dic
     A file without an installed grammar comes back in ``skipped`` and simply
     contributes no imports.
     """
+    paths = _existing_fact_paths(root, tests, changed)
+    if not paths:
+        return {}, {}
+    return _imports_from_facts(root, paths, set(tests))
+
+
+def _existing_fact_paths(root: Path, tests: list[str], changed: list[str]) -> list[str]:
     candidates = [*tests, *(rel for rel in changed if rel.endswith(".py"))]
-    paths = sorted(
+    return sorted(
         {
             rel
             for rel in candidates
             if not Path(rel).is_absolute() and ".." not in Path(rel).parts and (root / rel).is_file()
         }
     )
-    if not paths:
-        return {}, {}
-    test_set = set(tests)
+
+
+def _imports_from_facts(root: Path, paths: list[str], test_set: set[str]) -> tuple[dict[str, set[str]], dict[str, str]]:
     imports: dict[str, set[str]] = {}
     module_of: dict[str, str] = {}
     for fact in code_facts(root, paths)["facts"]:
@@ -163,16 +170,19 @@ def _fact_imports(root: Path, tests: list[str], changed: list[str]) -> tuple[dic
         attrs = fact.get("attrs") or {}
         module = str(attrs.get("module") or "")
         module_of[fact["path"]] = module or _module_of(fact["path"])
-        if fact["path"] not in test_set:
-            continue
-        found: set[str] = set()
-        for entry in [*(attrs.get("imports") or []), *(attrs.get("nested_imports") or [])]:
-            for name in str(entry).split(","):
-                resolved = _resolve_import(module, name)
-                if resolved:
-                    found.add(resolved)
-        imports[fact["path"]] = found
+        if fact["path"] in test_set:
+            imports[fact["path"]] = _fact_test_imports(module, attrs)
     return imports, module_of
+
+
+def _fact_test_imports(module: str, attrs: dict) -> set[str]:
+    found: set[str] = set()
+    for entry in [*(attrs.get("imports") or []), *(attrs.get("nested_imports") or [])]:
+        for name in str(entry).split(","):
+            resolved = _resolve_import(module, name)
+            if resolved:
+                found.add(resolved)
+    return found
 
 
 def _module_of(rel_path: str) -> str:
@@ -226,7 +236,7 @@ def _task_declared_tests(root: Path, task_id: str, tests: set[str]) -> tuple[str
     return canonical_id, declared
 
 
-def select_tests(root: Path, changed: list[str], *, task_id: str | None = None) -> Selection:  # noqa: C901  legada
+def select_tests(root: Path, changed: list[str], *, task_id: str | None = None) -> Selection:
     """Map changed paths to the tests that cover them (see the module docstring)."""
     root = Path(root).resolve()
     selection = Selection(task_id=task_id)
@@ -240,52 +250,8 @@ def select_tests(root: Path, changed: list[str], *, task_id: str | None = None) 
     def add(test: str, reason: str) -> None:
         chosen.setdefault(test, set()).add(reason)
 
-    def covers(changed_rel: str) -> list[tuple[str, str]]:
-        """(test, reason) pairs that cover one changed path."""
-        found: list[tuple[str, str]] = []
-        path = Path(changed_rel)
-        if changed_rel in test_set and (root / changed_rel).is_file():
-            found.append((changed_rel, f"changed:{changed_rel}"))
-        if path.suffix == ".py":
-            module = fact_modules.get(changed_rel) or _module_of(changed_rel)
-            stem = path.stem
-            for rel in tests:
-                imported = imports[rel]
-                if any(
-                    name == module or name.startswith(module + ".") or module.startswith(name + ".")
-                    for name in imported
-                ):
-                    found.append((rel, f"imports:{module}"))
-                elif Path(rel).stem in (f"test_{stem}", f"{stem}_test"):
-                    found.append((rel, f"name:test_{stem}"))
-        for rel in tests:
-            if changed_rel in texts[rel] and all(rel != found_rel for found_rel, _ in found):
-                found.append((rel, f"mentions:{changed_rel}"))
-        return found
-
     for rel in changed:
-        path = Path(rel)
-        if path.name == "conftest.py" and path.parent.parts[:1] == ("tests",):
-            selection.full_selection = True
-            selection.mapping[rel] = list(tests)
-            for test in tests:
-                add(test, "full:conftest")
-            continue
-        if rel in FULL_SELECTION_FILES and len(path.parts) == 1:
-            selection.full_selection = True
-            selection.mapping[rel] = list(tests)
-            for test in tests:
-                add(test, f"full:{rel}")
-            continue
-        covered = covers(rel)
-        selection.mapping[rel] = sorted({test for test, _ in covered})
-        for test, reason in covered:
-            add(test, reason)
-        if not covered:
-            if path.suffix == ".py":
-                selection.unmapped_code.append(rel)
-            else:
-                selection.unmapped.append(rel)
+        _select_for_changed(root, rel, selection, tests, test_set, imports, texts, fact_modules, add)
 
     if task_id:
         canonical_id, declared = _task_declared_tests(root, task_id, test_set)
@@ -392,3 +358,68 @@ def run_targeted_tests(
     }
     (out_dir / RECEIPT_NAME).write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     return receipt
+
+
+def _full_selection_reason(rel: str) -> str | None:
+    path = Path(rel)
+    if path.name == "conftest.py" and path.parent.parts[:1] == ("tests",):
+        return "full:conftest"
+    if rel in FULL_SELECTION_FILES and len(path.parts) == 1:
+        return f"full:{rel}"
+    return None
+
+
+def _select_for_changed(root, rel, selection, tests, test_set, imports, texts, fact_modules, add) -> None:
+    reason = _full_selection_reason(rel)
+    if reason is not None:
+        selection.full_selection = True
+        selection.mapping[rel] = list(tests)
+        for test in tests:
+            add(test, reason)
+        return
+    covered = _covers_changed(root, rel, tests, test_set, imports, texts, fact_modules)
+    selection.mapping[rel] = sorted({test for test, _ in covered})
+    for test, why in covered:
+        add(test, why)
+    if not covered:
+        selection.unmapped_code.append(rel) if Path(rel).suffix == ".py" else selection.unmapped.append(rel)
+
+
+def _covers_changed(root, changed_rel, tests, test_set, imports, texts, fact_modules) -> list[tuple[str, str]]:
+    """(test, reason) pairs that cover one changed path."""
+    found: list[tuple[str, str]] = []
+    path = Path(changed_rel)
+    if changed_rel in test_set and (root / changed_rel).is_file():
+        found.append((changed_rel, f"changed:{changed_rel}"))
+    if path.suffix == ".py":
+        found.extend(_py_coverages(changed_rel, tests, imports, fact_modules))
+    found.extend(_mention_coverages(changed_rel, tests, texts, found))
+    return found
+
+
+def _py_coverages(changed_rel, tests, imports, fact_modules) -> list[tuple[str, str]]:
+    path = Path(changed_rel)
+    module = fact_modules.get(changed_rel) or _module_of(changed_rel)
+    stem = path.stem
+    found: list[tuple[str, str]] = []
+    for rel in tests:
+        if _imports_module(imports[rel], module):
+            found.append((rel, f"imports:{module}"))
+        elif Path(rel).stem in (f"test_{stem}", f"{stem}_test"):
+            found.append((rel, f"name:test_{stem}"))
+    return found
+
+
+def _imports_module(imported: set[str], module: str) -> bool:
+    return any(
+        name == module or name.startswith(module + ".") or module.startswith(name + ".") for name in imported
+    )
+
+
+def _mention_coverages(changed_rel, tests, texts, found) -> list[tuple[str, str]]:
+    found_rels = {rel for rel, _ in found}
+    return [
+        (rel, f"mentions:{changed_rel}")
+        for rel in tests
+        if changed_rel in texts[rel] and rel not in found_rels
+    ]

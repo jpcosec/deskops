@@ -65,35 +65,51 @@ def _own_identity(root: Path) -> str | None:
     return DeskConfig.load(root / "desk").project_identity
 
 
-def _repository_of(  # noqa: C901  funcion legada compleja
+def _repository_of(
     root: Path, registry: list[RegisteredRepository], own: str | None, entry: str
 ) -> RegisteredRepository | None:
     if ":" in entry and not entry.startswith(("/", "..")):
-        prefix, _sep, _rest = entry.partition(":")
-        if own is not None and prefix == own:
-            return None
-        match = next((r for r in registry if r.id == prefix), None)
-        if match is not None and not _is_root(match, root):
-            return match
+        return _repository_by_id(root, registry, own, entry)
+    target = _foreign_target(root, entry)
+    if target is None:
         return None
+    best = _best_containing_repo(registry, target)
+    if best is None or _is_root(best, root):
+        return None
+    # A path under this repository's own root, nested deeper than the other root, is local.
+    if _under(target, root) and len(root.parts) >= len(best.repo_root.parts):  # type: ignore[union-attr]
+        return None
+    return best
+
+
+def _repository_by_id(
+    root: Path, registry: list[RegisteredRepository], own: str | None, entry: str
+) -> RegisteredRepository | None:
+    prefix, _sep, _rest = entry.partition(":")
+    if own is not None and prefix == own:
+        return None
+    match = next((r for r in registry if r.id == prefix), None)
+    if match is not None and not _is_root(match, root):
+        return match
+    return None
+
+
+def _foreign_target(root: Path, entry: str) -> Path | None:
     path = Path(entry)
     if path.is_absolute():
-        target = path.resolve()
-    elif entry.startswith(".."):
-        target = (root / path).resolve()
-    else:
-        return None
+        return path.resolve()
+    if entry.startswith(".."):
+        return (root / path).resolve()
+    return None
+
+
+def _best_containing_repo(registry: list[RegisteredRepository], target: Path) -> RegisteredRepository | None:
     best: RegisteredRepository | None = None
     for repo in registry:
         if repo.repo_root is None or not _under(target, repo.repo_root):
             continue
         if best is None or len(repo.repo_root.parts) > len(best.repo_root.parts):  # type: ignore[union-attr]
             best = repo
-    if best is None or _is_root(best, root):
-        return None
-    # A path under this repository's own root, nested deeper than the other root, is local.
-    if _under(target, root) and len(root.parts) >= len(best.repo_root.parts):  # type: ignore[union-attr]
-        return None
     return best
 
 

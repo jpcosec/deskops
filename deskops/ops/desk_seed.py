@@ -146,12 +146,38 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
     """
     from sldb.api import Seed, scaffold_store
 
+    declaration = _seed_declaration(target_path, restore_managed, Seed)
+    report = scaffold_store(target_path, declaration=declaration, apply=apply)
+    if apply and report.rewritten:
+        _reindex_rewritten(target_path)
+    return DeskScaffoldResult(
+        created_paths=[target_path / relative for relative in report.created],
+        rewritten_paths=[target_path / relative for relative in report.rewritten],
+    )
+
+
+def _seed_declaration(target_path: Path, restore_managed: bool, seed_cls: Any) -> Any:
     declaration = desk_declaration(target_path.name)
     retired = retired_paths(target_path)
     if retired:
         declaration = declaration.model_copy(
             update={"seeds": [seed for seed in declaration.seeds if seed.path not in retired]}
         )
+    declaration = _without_linked_rule_seeds(target_path, declaration)
+    if restore_managed:
+        declaration = _keep_desk_hooks(target_path, declaration)
+    else:
+        declaration = declaration.model_copy(
+            update={
+                "seeds": [
+                    seed_cls(path=seed.path, mode="if_missing", text=seed.text) for seed in declaration.seeds
+                ]
+            }
+        )
+    return declaration
+
+
+def _without_linked_rule_seeds(target_path: Path, declaration: Any) -> Any:
     # A desk that inherits its models from the linked package store gets no local copies
     # of the activation/closeout rules that store applies: seeding its own would only
     # drift from the package's. A desk without that link keeps the seeds (and
@@ -159,36 +185,30 @@ def seed_desk(target_path: Path, *, apply: bool = True, restore_managed: bool = 
     from deskops.core import lifecycle as lifecycle_service
 
     linked_rules = lifecycle_service.linked_rule_names(Path(target_path))
-    if linked_rules:
-        declaration = declaration.model_copy(
-            update={
-                "seeds": [
-                    seed
-                    for seed in declaration.seeds
-                    if Path(seed.path).stem not in linked_rules
-                    or not Path(seed.path).name.startswith(("rule-activation-", "rule-closeout-"))
-                ]
-            }
-        )
-    if restore_managed:
-        declaration = _keep_desk_hooks(target_path, declaration)
-    if not restore_managed:
-        declaration = declaration.model_copy(
-            update={"seeds": [Seed(path=seed.path, mode="if_missing", text=seed.text) for seed in declaration.seeds]}
-        )
-    report = scaffold_store(target_path, declaration=declaration, apply=apply)
+    if not linked_rules:
+        return declaration
+    return declaration.model_copy(
+        update={
+            "seeds": [
+                seed
+                for seed in declaration.seeds
+                if Path(seed.path).stem not in linked_rules
+                or not Path(seed.path).name.startswith(("rule-activation-", "rule-closeout-"))
+            ]
+        }
+    )
+
+
+def _reindex_rewritten(target_path: Path) -> None:
     from sldb.api import store_exists
 
-    if apply and report.rewritten and store_exists(target_path / ".sldb"):
-        from sldb.api import update_store_indexes
+    if not store_exists(target_path / ".sldb"):
+        return
+    from sldb.api import update_store_indexes
 
-        from deskops.core.paths import package_pythonpath
+    from deskops.core.paths import package_pythonpath
 
-        update_store_indexes(target_path / ".sldb", package_pythonpath(), wait=False)
-    return DeskScaffoldResult(
-        created_paths=[target_path / relative for relative in report.created],
-        rewritten_paths=[target_path / relative for relative in report.rewritten],
-    )
+    update_store_indexes(target_path / ".sldb", package_pythonpath(), wait=False)
 
 
 def declare_desk_graph(root: Path, *, apply: bool = True) -> bool:
@@ -264,18 +284,32 @@ def _pending_copied_tasks(root: Path) -> list[tuple[str, str]]:
     tasks_dir = root / "desk" / "tasks"
     if not tasks_dir.is_dir():
         return []
-    store_dir = root / ".sldb"
-    tracked: set[str] = set()
-    if store_dir.exists():
-        from sldb.api import DeclaredStore
-
-        try:
-            tracked = {path for _model, path, _name in DeclaredStore.at(store_dir).tracked_rows()}
-        except Exception:
-            tracked = set()
+    tracked = _tracked_desk_paths(root)
     pending = [path for path in sorted(tasks_dir.glob("task-*.md")) if path.relative_to(root).as_posix() not in tracked]
     if not pending:
         return []
+    pending = _without_invalid_tasks(root, pending)
+    if not pending:
+        return []
+    from deskops.core.tasks import registered_task_types
+
+    registry = registered_task_types(root)
+    return [_pending_task_row(root, path, registry) for path in pending]
+
+
+def _tracked_desk_paths(root: Path) -> set[str]:
+    store_dir = root / ".sldb"
+    if not store_dir.exists():
+        return set()
+    from sldb.api import DeclaredStore
+
+    try:
+        return {path for _model, path, _name in DeclaredStore.at(store_dir).tracked_rows()}
+    except Exception:
+        return set()
+
+
+def _without_invalid_tasks(root: Path, pending: list[Path]) -> list[Path]:
     # A task its model rejects waits for its owner untracked (``desk update`` reports it as
     # invalid): tracking it here with ``force=True`` would put a document the lifecycle
     # validator refuses into the store.
@@ -283,23 +317,18 @@ def _pending_copied_tasks(root: Path) -> list[tuple[str, str]]:
 
     migratable, unmigratable = legacy_task_states(root)
     invalid = {state.rel for state in [*migratable, *unmigratable]}
-    if invalid:
-        pending = [path for path in pending if path.relative_to(root).as_posix() not in invalid]
-        if not pending:
-            return []
-    from deskops.core.tasks import registered_task_types
+    return [path for path in pending if path.relative_to(root).as_posix() not in invalid]
+
+
+def _pending_task_row(root: Path, path: Path, registry: dict) -> tuple[str, str]:
     from deskops.core.util import frontmatter
 
-    registry = registered_task_types(root)
-    rows: list[tuple[str, str]] = []
-    for path in pending:
-        try:
-            raw_type = str(frontmatter(path.read_text(encoding="utf-8")).get("task_type") or "").strip()
-        except Exception:
-            raw_type = ""
-        model = registry.get(raw_type)
-        rows.append(((model.__name__ if model is not None else "TaskDoc"), path.relative_to(root).as_posix()))
-    return rows
+    try:
+        raw_type = str(frontmatter(path.read_text(encoding="utf-8")).get("task_type") or "").strip()
+    except Exception:
+        raw_type = ""
+    model = registry.get(raw_type)
+    return ((model.__name__ if model is not None else "TaskDoc"), path.relative_to(root).as_posix())
 
 
 def pending_desk_includes(root: Path) -> list[tuple[str, str]]:

@@ -210,7 +210,7 @@ def _nested_model(field_type: Any) -> type[BaseModel] | None:
     return None
 
 
-def set_local_config_value(root: Path, key: str, raw_value: str) -> str:  # noqa: C901  funcion legada compleja
+def set_local_config_value(root: Path, key: str, raw_value: str) -> str:
     """Set one dotted ``key`` in ``desk/config.local.json`` (not versioned), validated as a ``DeskConfig``.
 
     ``raw_value`` is parsed as JSON (``600``, ``['sh', '-c', 'x']``, ``true``, an object) and falls
@@ -218,13 +218,31 @@ def set_local_config_value(root: Path, key: str, raw_value: str) -> str:  # noqa
     the candidate local file over it) must validate and every segment of ``key`` must be a field of
     the model it traverses, otherwise the local file is left untouched.
     """
-    from pydantic import ValidationError
+    segments = _config_key_segments(key)
+    _validate_config_key(key, segments)
+    value = _parse_config_value(raw_value)
+    desk_dir = root / "desk"
+    candidate = _candidate_local_config(desk_dir, key, segments, value)
+    merged = _merged_config(desk_dir, candidate)
+    _validate_merged_config(merged, key)
+    local_path = desk_dir / "config.local.json"
+    local_path.parent.mkdir(parents=True, exist_ok=True)
+    local_path.write_text(json.dumps(candidate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return f"{key} = {json.dumps(value, ensure_ascii=False)}"
 
+
+def _config_key_segments(key: str) -> list[str]:
     from deskops.core.errors import UsageError
 
     segments = key.split(".")
     if not key or any(not segment for segment in segments):
         raise UsageError(f"Invalid config key '{key}': expected a dotted path such as dispatch.workspace")
+    return segments
+
+
+def _validate_config_key(key: str, segments: list[str]) -> None:
+    from deskops.core.errors import UsageError
+
     model: type[BaseModel] | None = DeskConfig
     for segment in segments:
         if model is None:
@@ -236,20 +254,35 @@ def set_local_config_value(root: Path, key: str, raw_value: str) -> str:  # noqa
                 f"{valid}"
             )
         model = _nested_model(model.model_fields[segment].annotation)
+
+
+def _parse_config_value(raw_value: str) -> Any:
     try:
-        value = json.loads(raw_value)
+        return json.loads(raw_value)
     except json.JSONDecodeError:
-        value = raw_value
-    desk_dir = root / "desk"
-    local_path = desk_dir / "config.local.json"
-    local_data: dict[str, Any] = {}
-    if local_path.is_file():
-        try:
-            local_data = json.loads(local_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            raise UsageError(f"desk/config.local.json is not valid JSON: {exc.msg}") from exc
-        if not isinstance(local_data, dict):
-            raise UsageError("desk/config.local.json must contain a JSON object at the top level")
+        return raw_value
+
+
+def _load_json_dict(path: Path, label: str, *, required: bool = False) -> dict[str, Any]:
+    from deskops.core.errors import UsageError
+
+    if not path.is_file():
+        if required:
+            raise UsageError(f"desk/{label} is not valid JSON: missing")
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise UsageError(f"desk/{label} is not valid JSON: {exc.msg}") from exc
+    if not isinstance(data, dict):
+        raise UsageError(f"desk/{label} must contain a JSON object at the top level")
+    return data
+
+
+def _candidate_local_config(desk_dir: Path, key: str, segments: list[str], value: Any) -> dict[str, Any]:
+    from deskops.core.errors import UsageError
+
+    local_data = _load_json_dict(desk_dir / "config.local.json", "config.local.json")
     candidate = copy.deepcopy(local_data)
     node = candidate
     for segment in segments[:-1]:
@@ -264,28 +297,25 @@ def set_local_config_value(root: Path, key: str, raw_value: str) -> str:  # noqa
             )
         node = nxt
     node[segments[-1]] = value
-    merged: dict[str, Any] = {}
-    for name, data in (("config.json", None), ("config.local.json", candidate)):
-        path = desk_dir / name
-        if data is None:
-            if not path.is_file():
-                continue
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exc:
-                raise UsageError(f"desk/config.json is not valid JSON: {exc.msg}") from exc
-            if not isinstance(data, dict):
-                raise UsageError("desk/config.json must contain a JSON object at the top level")
-        merged = _deep_merge_dicts(merged, data)
+    return candidate
+
+
+def _merged_config(desk_dir: Path, candidate: dict[str, Any]) -> dict[str, Any]:
+    merged = _load_json_dict(desk_dir / "config.json", "config.json")
+    return _deep_merge_dicts(merged, candidate)
+
+
+def _validate_merged_config(merged: dict[str, Any], key: str) -> None:
+    from pydantic import ValidationError
+
+    from deskops.core.errors import UsageError
+
     try:
         DeskConfig(**merged)
     except ValidationError as exc:
         first = exc.errors()[0]
         where = ".".join(str(part) for part in first.get("loc", ()))
         raise UsageError(f"Invalid value for {key}" + (f" ({where})" if where else "") + f": {first['msg']}") from exc
-    local_path.parent.mkdir(parents=True, exist_ok=True)
-    local_path.write_text(json.dumps(candidate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return f"{key} = {json.dumps(value, ensure_ascii=False)}"
 
 
 _ABSOLUTE_TOKEN = re.compile(r"""(?:^|[\s=\"'])(/[^\s'\"]+)""")
@@ -300,7 +330,7 @@ def _absolute_token(value: str) -> str | None:
     return None
 
 
-def versioned_config_findings(desk_dir: Path) -> list[str]:  # noqa: C901  funcion legada compleja
+def versioned_config_findings(desk_dir: Path) -> list[str]:
     """What in the versioned ``desk/config.json`` belongs in ``config.local.json`` instead.
 
     One line per absolute path found in a string (a whole value or a token inside a command) and
@@ -320,37 +350,36 @@ def versioned_config_findings(desk_dir: Path) -> list[str]:  # noqa: C901  funci
     if not isinstance(data, dict):
         return []
     findings: list[str] = []
-
-    def walk(value: Any, dotted: str) -> None:
-        if isinstance(value, dict):
-            for name, item in value.items():
-                child = f"{dotted}.{name}" if dotted else str(name)
-                if name == "credential.helper":
-                    findings.append(
-                        f"desk/config.json {child}: credential.helper belongs in desk/config.local.json, not in the "
-                        f"versioned config "
-                        f"(move it with: deskops config set --local {child} <valor> --root .)"
-                    )
-                else:
-                    walk(item, child)
-        elif isinstance(value, list):
-            for index, item in enumerate(value):
-                walk(item, f"{dotted}[{index}]")
-        elif isinstance(value, str):
-            if "credential.helper" in value:
-                findings.append(
-                    f"desk/config.json {dotted}: credential.helper belongs in desk/config.local.json, not in the "
-                    f"versioned config "
-                    f"(move it with: deskops config set --local {dotted} <valor> --root .)"
-                )
-            elif token := _absolute_token(value):
-                findings.append(
-                    f"desk/config.json {dotted}: absolute path {token} belongs in desk/config.local.json "
-                    f"(move it with: deskops config set --local {dotted} <valor> --root .)"
-                )
-
-    walk(data, "")
+    _walk_config_value(data, "", findings)
     return findings
+
+
+def _credential_finding(dotted: str) -> str:
+    return (
+        f"desk/config.json {dotted}: credential.helper belongs in desk/config.local.json, not in the "
+        f"versioned config (move it with: deskops config set --local {dotted} <valor> --root .)"
+    )
+
+
+def _walk_config_value(value: Any, dotted: str, findings: list[str]) -> None:
+    if isinstance(value, dict):
+        for name, item in value.items():
+            child = f"{dotted}.{name}" if dotted else str(name)
+            if name == "credential.helper":
+                findings.append(_credential_finding(child))
+            else:
+                _walk_config_value(item, child, findings)
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            _walk_config_value(item, f"{dotted}[{index}]", findings)
+    elif isinstance(value, str):
+        if "credential.helper" in value:
+            findings.append(_credential_finding(dotted))
+        elif token := _absolute_token(value):
+            findings.append(
+                f"desk/config.json {dotted}: absolute path {token} belongs in desk/config.local.json "
+                f"(move it with: deskops config set --local {dotted} <valor> --root .)"
+            )
 
 
 def _deep_merge_dicts(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:

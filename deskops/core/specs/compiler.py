@@ -24,6 +24,14 @@ class CompiledArtifactSpec:
     artifact_payload: dict[str, Any]
 
 
+def _text(raw: dict[str, Any], key: str, fallback: Any = "") -> str:
+    return str(raw.get(key) or fallback)
+
+
+def _list_field(raw: dict[str, Any], key: str, fallback: Any = None) -> list[Any]:
+    return _coerce_list(raw.get(key) or fallback or [])
+
+
 def compile_task_spec(
     raw_payload: dict[str, Any],
     *,
@@ -47,33 +55,33 @@ def compile_task_spec(
     task_payload = {
         "title": title,
         "id": task_id,
-        "status": str(raw_payload.get("status") or artifact.get("status_default") or "draft"),
-        "why": str(raw_payload.get("why") or "Not provided."),
-        "goal": str(raw_payload.get("goal") or ""),
-        "scope": str(raw_payload.get("scope") or ""),
-        "references": _coerce_list(raw_payload.get("references") or []),
-        "depends_on": _coerce_list(raw_payload.get("depends_on") or []),
-        "pills": _coerce_list(raw_payload.get("pills") or []),
-        "files": _coerce_list(raw_payload.get("files") or []),
-        "pointers": _coerce_list(raw_payload.get("pointers") or []),
-        "implementation_path": str(raw_payload.get("implementation_path") or ""),
-        "validation": _coerce_list(raw_payload.get("validation") or []),
-        "done_when": str(raw_payload.get("done_when") or ""),
-        "history": _coerce_list(raw_payload.get("history") or []),
-        "tags": _coerce_list(raw_payload.get("tags") or list(artifact.get("tags") or [])),
-        "task_type": str(raw_payload.get("task_type") or ""),
-        "inherits_from": _coerce_list(raw_payload.get("inherits_from") or []),
+        "status": _text(raw_payload, "status", artifact.get("status_default") or "draft"),
+        "why": _text(raw_payload, "why", "Not provided."),
+        "goal": _text(raw_payload, "goal"),
+        "scope": _text(raw_payload, "scope"),
+        "references": _list_field(raw_payload, "references"),
+        "depends_on": _list_field(raw_payload, "depends_on"),
+        "pills": _list_field(raw_payload, "pills"),
+        "files": _list_field(raw_payload, "files"),
+        "pointers": _list_field(raw_payload, "pointers"),
+        "implementation_path": _text(raw_payload, "implementation_path"),
+        "validation": _list_field(raw_payload, "validation"),
+        "done_when": _text(raw_payload, "done_when"),
+        "history": _list_field(raw_payload, "history"),
+        "tags": _list_field(raw_payload, "tags", list(artifact.get("tags") or [])),
+        "task_type": _text(raw_payload, "task_type"),
+        "inherits_from": _list_field(raw_payload, "inherits_from"),
         "inherit_acceptance_context": bool(raw_payload.get("inherit_acceptance_context") or False),
-        "atoms": _coerce_list(raw_payload.get("atoms") or []),
-        "from_drawer": str(raw_payload.get("from_drawer") or ""),
-        "phase": str(raw_payload.get("phase") or ""),
+        "atoms": _list_field(raw_payload, "atoms"),
+        "from_drawer": _text(raw_payload, "from_drawer"),
+        "phase": _text(raw_payload, "phase"),
         "closeout_evidence": declared_evidence_list(raw_payload.get("closeout_evidence")),
     }
     task_payload["current_node"] = str(raw_payload.get("current_node") or entry_node)
     return CompiledTaskSpec(task_payload=task_payload)
 
 
-def compile_artifact_spec(  # noqa: C901  funcion legada compleja
+def compile_artifact_spec(
     artifact_id: str,
     raw_payload: dict[str, Any],
     *,
@@ -88,66 +96,71 @@ def compile_artifact_spec(  # noqa: C901  funcion legada compleja
     """
     from deskops.core.doc_access import ARTIFACT_MODELS
 
+    title = _artifact_title(artifact_id, raw_payload)
+    slug = _slugify(title)
+    id_pattern = artifact_id_pattern(artifact_id)
+    doc_id = str(raw_payload.get("id") or id_pattern.format(slug=slug))
+    supported = set(model_fields or [])
+    payload: dict[str, Any] = {"id": doc_id}
+    if "title" in supported:
+        payload["title"] = title
+    model = model or ARTIFACT_MODELS.get(artifact_id)
+    if model is not None:
+        _apply_model_defaults(payload, raw_payload, model)
+    _apply_status_default(payload, supported, artifact_id)
+    _apply_tags_default(payload, supported, artifact_id, model)
+    return CompiledArtifactSpec(artifact_payload=payload)
+
+
+def _artifact_title(artifact_id: str, raw_payload: dict[str, Any]) -> str:
     display_value = raw_payload.get("title") or raw_payload.get("name") or raw_payload.get("id")
     if display_value is None:
         raise KeyError(f"Payload for {artifact_id} must include 'title', 'name', or 'id'")
     title = str(display_value).strip()
     if not title:
         raise ValueError(f"Payload for {artifact_id} has empty title/name/id after stripping whitespace")
-    slug = _slugify(title)
+    return title
 
-    id_pattern = artifact_id_pattern(artifact_id)
-    doc_id = str(raw_payload.get("id") or id_pattern.format(slug=slug))
 
-    supported = set(model_fields or [])
-    payload: dict[str, Any] = {"id": doc_id}
-    if "title" in supported:
-        payload["title"] = title
+def _apply_model_defaults(payload: dict[str, Any], raw_payload: dict[str, Any], model: type) -> None:
+    for field_name, field_info in model.model_fields.items():
+        if field_name == "id":
+            continue  # already handled
+        if field_name in raw_payload and raw_payload[field_name] is not None:
+            payload[field_name] = raw_payload[field_name]
+            continue
+        _apply_field_default(payload, field_name, field_info)
 
-    model = model or ARTIFACT_MODELS.get(artifact_id)
-    if model is not None:
-        for field_name, field_info in model.model_fields.items():
-            if field_name == "id":
-                continue  # already handled
 
-            # Value from raw_payload overrides everything
-            if field_name in raw_payload and raw_payload[field_name] is not None:
-                payload[field_name] = raw_payload[field_name]
-                continue
+def _apply_field_default(payload: dict[str, Any], field_name: str, field_info: Any) -> None:
+    # Apply defaults from the Pydantic model; other default types are left for model validation.
+    default = field_info.default
+    if default is PydanticUndefined:
+        if getattr(field_info, "default_factory", None) is not None:
+            payload[field_name] = []  # default_factory=list
+    elif isinstance(default, str):
+        payload[field_name] = default
+    elif isinstance(default, (list, tuple)):
+        payload[field_name] = list(default)
 
-            # Apply defaults from the Pydantic model
-            default = field_info.default
-            if default is PydanticUndefined:
-                factory = getattr(field_info, "default_factory", None)
-                if factory is not None:
-                    payload[field_name] = []  # default_factory=list
-                # else: required field, leave as None (model validation handles it)
-            elif isinstance(default, str):
-                payload[field_name] = default
-            elif isinstance(default, (list, tuple)):
-                payload[field_name] = list(default)
-            # else: other default types — leave for model validation
 
+def _apply_status_default(payload: dict[str, Any], supported: set[str], artifact_id: str) -> None:
     # Handle status_default from the artifact config (not in the model); an artifact
     # that declares none (atom, materialization) keeps the historical "active".
     if "status" in supported and "status" not in payload:
         status_default = artifact_status_default(artifact_id)
         payload["status"] = "active" if status_default is None else str(status_default)
 
-    # Handle tags default — prefer model factory, fall back to artifact config
-    if "tags" in supported and "tags" not in payload:
-        # Check if model has default_factory for tags
-        if model is not None and "tags" in model.model_fields:
-            field_info = model.model_fields["tags"]
-            factory = getattr(field_info, "default_factory", None)
-            if factory is not None:
-                payload["tags"] = []
-            else:
-                payload["tags"] = _coerce_list(artifact_tags_default(artifact_id))
-        else:
-            payload["tags"] = _coerce_list(artifact_tags_default(artifact_id))
 
-    return CompiledArtifactSpec(artifact_payload=payload)
+def _apply_tags_default(payload: dict[str, Any], supported: set[str], artifact_id: str, model: type | None) -> None:
+    # Handle tags default — prefer model factory, fall back to artifact config
+    if "tags" not in supported or "tags" in payload:
+        return
+    if model is not None and "tags" in model.model_fields:
+        factory = getattr(model.model_fields["tags"], "default_factory", None)
+        payload["tags"] = [] if factory is not None else _coerce_list(artifact_tags_default(artifact_id))
+    else:
+        payload["tags"] = _coerce_list(artifact_tags_default(artifact_id))
 
 
 def _slugify(text: str) -> str:

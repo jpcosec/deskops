@@ -28,6 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from deskops.core.paths import DESK_DATA_PATH
@@ -126,17 +127,27 @@ def lifecycle_table() -> LifecycleTable:
     """The entry node and the edges of the packaged lifecycle graph, by relation type."""
     edges: dict[str, LifecycleEdge] = {}
     for path in sorted(LIFECYCLE_SEEDS_DIR.glob("*.md")):
-        data = frontmatter(path.read_text(encoding="utf-8"))
-        relation_type = str(data.get("relation_type") or "")
-        if not relation_type or "target_id" not in data:
-            continue  # a RelationTypeDoc, not an edge
-        attributes = data.get("attributes") or {}
-        target = COMPLETE if attributes.get("terminal") else str(data["target_id"]).rsplit(":", 1)[-1]
-        status = str((attributes.get("sets") or {}).get("status") or "")
-        source = str(data.get("source_id") or "").rsplit(":", 1)[-1]
-        edges[relation_type] = LifecycleEdge(
-            relation_type, target, status, condition=str(data.get("condition") or ""), source=source
-        )
+        edge = _edge_from_seed(path)
+        if edge is not None:
+            edges[edge.relation_type] = edge
+    return LifecycleTable(ENTRY_NODE, edges, tuple(_ordered_nodes(edges)))
+
+
+def _edge_from_seed(path: Path) -> LifecycleEdge | None:
+    data = frontmatter(path.read_text(encoding="utf-8"))
+    relation_type = str(data.get("relation_type") or "")
+    if not relation_type or "target_id" not in data:
+        return None  # a RelationTypeDoc, not an edge
+    attributes = data.get("attributes") or {}
+    target = COMPLETE if attributes.get("terminal") else str(data["target_id"]).rsplit(":", 1)[-1]
+    status = str((attributes.get("sets") or {}).get("status") or "")
+    source = str(data.get("source_id") or "").rsplit(":", 1)[-1]
+    return LifecycleEdge(
+        relation_type, target, status, condition=str(data.get("condition") or ""), source=source
+    )
+
+
+def _ordered_nodes(edges: dict[str, LifecycleEdge]) -> list[str]:
     nodes: list[str] = [ENTRY_NODE]
     seen = {ENTRY_NODE}
     queue = [ENTRY_NODE]
@@ -147,7 +158,7 @@ def lifecycle_table() -> LifecycleTable:
                 seen.add(edge.target)
                 nodes.append(edge.target)
                 queue.append(edge.target)
-    return LifecycleTable(ENTRY_NODE, edges, tuple(nodes))
+    return nodes
 
 
 def _history_base(item: str) -> str:
@@ -179,22 +190,7 @@ def lifecycle_errors(status: str, current_node: str, history: list[str]) -> list
     when it is. Each line names the field and the value expected."""
     table = lifecycle_table()
     if not history:
-        errors = []
-        if current_node not in ("", table.entry_node):
-            errors.append(
-                f"current_node: '{current_node}' needs a history; with an empty history a task is at "
-                f"the entry node '{table.entry_node}'"
-            )
-        allowed = OUTSIDE_LIFECYCLE_STATUSES if current_node == "" else ENTRY_STATUSES
-        where = "and no current_node" if current_node == "" else f"at '{table.entry_node}'"
-        if status not in allowed:
-            expected = ", ".join(f"'{s}'" for s in sorted(allowed))
-            errors.append(
-                f"status: '{status}' is not an entry status; a task with an empty history "
-                f"{where} has status {expected} (status changes only through deskops "
-                "advance and deskops closeout)"
-            )
-        return errors
+        return _empty_history_errors(table, status, current_node)
     legacy = _legacy_history_name(history)
     if legacy is not None:
         old, new = legacy
@@ -202,6 +198,29 @@ def lifecycle_errors(status: str, current_node: str, history: list[str]) -> list
             f"history: '{old}' is the old name of '{new}'; run 'deskops desk update --apply' "
             "to migrate it to the current lifecycle names"
         ]
+    return _history_errors(table, status, current_node, history)
+
+
+def _empty_history_errors(table: LifecycleTable, status: str, current_node: str) -> list[str]:
+    errors = []
+    if current_node not in ("", table.entry_node):
+        errors.append(
+            f"current_node: '{current_node}' needs a history; with an empty history a task is at "
+            f"the entry node '{table.entry_node}'"
+        )
+    allowed = OUTSIDE_LIFECYCLE_STATUSES if current_node == "" else ENTRY_STATUSES
+    where = "and no current_node" if current_node == "" else f"at '{table.entry_node}'"
+    if status not in allowed:
+        expected = ", ".join(f"'{s}'" for s in sorted(allowed))
+        errors.append(
+            f"status: '{status}' is not an entry status; a task with an empty history "
+            f"{where} has status {expected} (status changes only through deskops "
+            "advance and deskops closeout)"
+        )
+    return errors
+
+
+def _history_errors(table: LifecycleTable, status: str, current_node: str, history: list[str]) -> list[str]:
     last = str(history[-1])
     closeout = CLOSEOUT_STATES.get(status)
     if closeout is not None and closeout[0] == last and closeout[1] in (None, current_node):
