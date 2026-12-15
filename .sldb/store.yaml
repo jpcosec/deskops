@@ -1620,7 +1620,6 @@ include:
   - deskops/data/views/inbox.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-las-operaciones-de-deskops-se-definen-una-sola-vez-como-herramientas-mcp-en-una-extension-del-servid.md
   - desk/tasks/task-el-cli-de-deskops-sale-de-fastmcp-generate-cli-y-el-cli-escrito-a-mano-queda-solo-para-bootstrap-e-i.md
   - desk/tasks/task-deskops-se-instala-en-claude-code-y-otros-clientes-con-fastmcp-install.md
   - desk/tasks/task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada.md
