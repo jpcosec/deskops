@@ -212,6 +212,72 @@ def test_code_task_citing_a_subproject_test_runs_with_the_subproject_environment
     assert report["gates"]["tests"]["evidence"] == ["sub/tests/test_env.py"]
 
 
+class _RecordingRunner:
+    """``ProcessRunner`` stub: records each call and returns a canned result."""
+
+    def __init__(self, result) -> None:
+        self._result = result
+        self.calls: list[dict] = []
+
+    def run(self, argv, *, cwd=None, input=None, stdin_devnull=False, timeout=None, env=None):
+        self.calls.append(
+            {"argv": argv, "cwd": cwd, "stdin_devnull": stdin_devnull, "timeout": timeout, "env": env}
+        )
+        return self._result
+
+
+def _closure_with_runner(tmp_path: Path, runner) -> object:
+    from deskops.core.closure import ClosureService
+    from deskops.operations import DeskopsOperations
+
+    return ClosureService(tmp_path, DeskopsOperations(tmp_path), runner=runner)
+
+
+def test_verify_inside_a_cited_test_run_does_not_rerun_cited_tests(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A verify spawned by a cited test must not run the cited tests again.
+
+    Regression test for the materialization closeout hang: the sandbox task
+    cited a copy of the very test module running it, ``closeout verify`` ran
+    that copy with pytest, and its closeout tests spawned ``closeout verify``
+    again -- unbounded recursion (pytest -> verify -> pytest -> verify ...),
+    each level with its own fresh timeout, so verify never returned. The
+    cited-test run now carries ``CITED_TEST_RUN_ENV``; a nested verify sees
+    it, keeps the existence evidence and launches nothing."""
+    from deskops.core.closure import CITED_TEST_RUN_ENV
+    from deskops.core.effects import ProcessResult
+
+    monkeypatch.setenv(CITED_TEST_RUN_ENV, "1")
+    runner = _RecordingRunner(ProcessResult(1, "failed", ""))
+    service = _closure_with_runner(tmp_path, runner)
+
+    assert service._failed_test_evidence(["tests/test_evidence.py"]) == (set(), [])  # type: ignore[attr-defined]
+    assert runner.calls == []
+
+
+def test_cited_test_run_carries_the_recursion_guard_and_times_out_with_a_clear_finding(tmp_path: Path) -> None:
+    """The cited-test run gets the guard env and a bounded timeout; a timeout is
+    reported as ``tests_timeout`` (naming the timeout) instead of hanging."""
+    from deskops.core.closure import CITED_TEST_RUN_ENV, CITED_TEST_TIMEOUT_SECONDS
+    from deskops.core.effects import ProcessResult
+
+    runner = _RecordingRunner(ProcessResult(None, "", "", timed_out=True))
+    service = _closure_with_runner(tmp_path, runner)
+
+    failed_refs, findings = service._failed_test_evidence(["tests/test_evidence.py"])  # type: ignore[attr-defined]
+
+    assert failed_refs == set()
+    assert findings == [
+        {
+            "code": "tests_timeout",
+            "message": f"Cited test run timed out after {CITED_TEST_TIMEOUT_SECONDS}s: "
+            "tests/test_evidence.py (tests/test_evidence.py)",
+        }
+    ]
+    assert len(runner.calls) == 1
+    assert runner.calls[0]["timeout"] == CITED_TEST_TIMEOUT_SECONDS
+    assert runner.calls[0]["env"][CITED_TEST_RUN_ENV] == "1"
+
+
 def test_python_changes_without_declared_tests_alert_but_do_not_block(repo: Path) -> None:
     root = repo
     _write_declared_task(root, task_type="task.external", references=[URL], files=["feature.py"])

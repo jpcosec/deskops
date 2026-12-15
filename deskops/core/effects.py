@@ -10,7 +10,7 @@ missing-reference check and the task-contract digest the review receipts record.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
@@ -41,8 +41,11 @@ class ProcessRunner(Protocol):
         input: str | None = None,
         stdin_devnull: bool = False,
         timeout: int | None = None,
+        env: Mapping[str, str] | None = None,
     ) -> ProcessResult:
-        """Run ``argv``; a timeout comes back as ``timed_out`` instead of raising."""
+        """Run ``argv``; a timeout comes back as ``timed_out`` instead of raising.
+
+        ``env``, when given, replaces the child's environment (as in ``subprocess``)."""
         ...
 
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -53,6 +54,19 @@ if TYPE_CHECKING:
 
 #: Engine of the ``evidence`` receipts ``deskops closeout verify`` writes (CC33a).
 EVIDENCE_ENGINE = "deskops-closeout"
+
+#: Environment marker set on a cited-test run launched by ``closeout verify``.
+#: A ``closeout verify`` that sees it is already inside such a run (the cited
+#: test itself called verify, directly or not), so it must not run the cited
+#: tests again: that re-entry is unbounded recursion (each level spawns the
+#: next verify) and no per-run timeout can stop it, because every level
+#: starts a fresh timeout. The nested verify keeps the existence evidence
+#: (inconclusive, as a timeout/collection error already did) and returns.
+CITED_TEST_RUN_ENV = "DESKOPS_CLOSEOUT_CITED_TEST_RUN"
+
+#: Seconds a cited test may run under ``closeout verify`` before the run is
+#: reported as ``tests_timeout`` instead of hanging verify indefinitely.
+CITED_TEST_TIMEOUT_SECONDS = 300
 
 #: ``Closeout-Review`` trailer of a resolved-by close authorized by a human: no review happened.
 MANUAL_CLOSE_REVIEW = "none (manual close with a human's explicit permission; no review receipt was recorded)"
@@ -2294,17 +2308,22 @@ class ClosureService:
 
         Each cited ``.py`` test file is run once with pytest through the injected
         process runner, with the environment of the project that contains the file
-        (see ``_cited_test_argv``). Only a real failure verdict (exit 1) removes the
-        reference: exit 0 passes, and an inconclusive run keeps the existence evidence
-        (no runner, a timeout, a collection error or no tests collected, or a
+        (see ``_cited_test_argv``), a timeout of ``CITED_TEST_TIMEOUT_SECONDS`` and
+        ``CITED_TEST_RUN_ENV`` set in the child's environment, so a verify the cited
+        test itself spawns does not re-run the cited tests (unbounded recursion).
+        A real failure verdict (exit 1) removes the reference and a timeout is
+        reported as ``tests_timeout``: exit 0 passes, and any other inconclusive
+        run keeps the existence evidence (no runner, a collection error or no
+        tests collected, a nested verify already inside a cited-test run, or a
         candidate that is not a Python file in this repository) -- the diagnostic
         behind N3 is that nobody read the tester's result, not that every cited
         file must be runnable by this verifier."""
-        if self._runner is None:
+        if self._runner is None or os.environ.get(CITED_TEST_RUN_ENV):
             return set(), []
         gates = self._ops.closeout_gates
         verdicts: dict[str, ProcessResult] = {}
         failed_refs: set[str] = set()
+        timed_out_refs: set[str] = set()
         findings: list[dict[str, str]] = []
         for reference in tests:
             for candidate in gates._test_path_candidates(reference):
@@ -2317,9 +2336,19 @@ class ClosureService:
                         self._cited_test_argv(relative),
                         cwd=self.root,
                         stdin_devnull=True,
-                        timeout=300,
+                        timeout=CITED_TEST_TIMEOUT_SECONDS,
+                        env={**os.environ, CITED_TEST_RUN_ENV: "1"},
                     )
                     verdicts[relative] = result
+                if result.timed_out and reference not in timed_out_refs:
+                    timed_out_refs.add(reference)
+                    findings.append(
+                        {
+                            "code": "tests_timeout",
+                            "message": f"Cited test run timed out after {CITED_TEST_TIMEOUT_SECONDS}s: "
+                            f"{reference} ({relative})",
+                        }
+                    )
                 if result.returncode == 1 and reference not in failed_refs:
                     failed_refs.add(reference)
                     tail = " ".join((result.stdout + result.stderr).split())[-600:]
