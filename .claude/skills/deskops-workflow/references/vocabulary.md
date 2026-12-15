@@ -11,10 +11,10 @@ an atom, or whether a diagram spec or its rendered output is the thing to edit.
   semantic + physical search, store integrity. It has no opinion on workflow or diagrams.
 - **deskops** is the workflow-domain instance built on sldb: tasks, routines, pills, atoms,
   drawer, board, rituals, hooks. It owns *what work is happening and why*.
-- **specIR** (command `specir`; it replaces the retired spec2viz) is the diagram-domain mirror of
-  the same idea: a diagram's YAML spec plus its notation resolves to a diagram, exactly as an sldb
-  model plus a template compiles to a Markdown document. It owns diagram content (notations, spec
-  classes, text exports); `sldb` resolves and validates, and `graph_ui` draws and edits.
+- **specIR** (command `specir`; it replaces the retired spec2viz) is the diagram-domain layer: a
+  diagram's YAML spec plus its notation resolves to a diagram. It owns diagram content (notations,
+  spec classes, text exports); `sldb` resolves and validates (`sldb notations validate`; specir has
+  no validate command), and `graph_ui` draws and edits.
 
 Both exist to keep a human-facing surface (a Markdown doc, a rendered diagram) from drifting
 silently away from its structured source. The fix for a wrong output is always upstream: the
@@ -28,10 +28,11 @@ model/field for docs, the YAML spec/renderer for diagrams — never the generate
 - A **routine** is the directed graph of checklists, operators, conditions, and edges that gates a
   task's progress. `deskops advance task` walks the task through this graph; it is the only
   supported way to change a task's runtime status.
-- A **phase** is *not* a standalone document — it is a horizontal dependency layer of the task
-  graph inside the board: tasks whose prerequisites are already satisfied and whose planned
-  changes do not operationally overlap, so they can run in parallel. Phases have execution
-  meaning, not business meaning.
+- A **phase** is *not* a standalone document, and there is no phase command: it is declared in
+  the board (`BoardDoc.phases`: id and integration), a task names its phase in its own `phase`
+  field, and it works as a horizontal dependency layer of the task graph — tasks whose prerequisites
+  are already satisfied and whose planned changes do not operationally overlap, so they can run in
+  parallel. Phases have execution meaning, not business meaning.
 - The **board** (`desk/tasks/Board.md`) routes active work; it is the entry point for "what should
   happen next," ahead of inventing new scope.
 
@@ -64,20 +65,22 @@ model/field for docs, the YAML spec/renderer for diagrams — never the generate
 - The lifecycle rule: once a pill's knowledge stabilizes and should outlive its task, it must be
   distilled into an atom (`deskops add atom`) so future specs/code/docs can comply with the
   durable ruling instead of depending on an old, task-scoped pill. A pill that never stabilizes
-  and never gets used again should be deleted, not left indefinitely.
+  and never gets used again should be retired with `deskops retire <path>`, not left indefinitely.
 
 ## Specs, diagrams, catalogs
 
 - A **diagram spec** is a semantic YAML file (sequence, state, component, activity, deployment,
-  matrix, or ast) validated against Pydantic models, then compiled to a renderer-agnostic IR
-  before rendering. It is the source of truth.
+  matrix, or ast) validated with `sldb notations validate <spec.yml>` (specir has no validate
+  command), then rendered to its type's default renderer (or the one named with
+  `specir diagram render --renderer <renderer>`). It is the source of truth.
 - A **rendered diagram** (`.mmd`, `.puml`, `.svg`, Vega JSON, D2, `antonia-html`) is a projection
   of that spec through one renderer. If a rendered diagram is wrong, the fix is the spec (if the
   structure is wrong) or the renderer (if the spec is right but the output is malformed) — never
   a hand-patch of the rendered file, since the next render would silently discard the patch.
-- A **catalog** aggregates many diagram specs (via a legacy `vistas.yml` registry or a
-  hierarchical `diagram-store` config that can nest other stores) into one filterable HTML bundle,
-  optionally cross-linked to atoms via `--atoms-dir`.
+- A **catalog** aggregates many diagram specs — from a legacy `vistas.yml` registry or a
+  hierarchical `diagram-store` config that can nest other stores — as a composition document in
+  the store (`specir catalog compose --config <catalog.yml> --store <store>`, seen in surface);
+  `specir catalog export` publishes that composition as a static site.
 - Diagrams double as a **design surface**: their sections and labeled edges reveal candidate
   atoms, document references, routines, hooks, tests, and CLI nouns — read them for that signal
   rather than only for final output.
@@ -85,7 +88,8 @@ model/field for docs, the YAML spec/renderer for diagrams — never the generate
 ## Closeout discipline
 
 A code change is not done when it merely works. Closeout means: validation command passed, bound
-pills/guardrails satisfied, stale task/context docs updated or removed, the task removed from
-`Board.md` once complete, and one coherent commit made (`deskops closeout commit` when a run-dir
-exists, otherwise a descriptive plain commit). Skipping straight from "tests pass" to "next task"
+pills/guardrails satisfied, stale task/context docs updated or removed, and the task closed with
+the matching closeout verb — `deskops closeout commit` (with `--run-dir` for a subagent run, or
+`--no-run --reason` when manual), or `supersede`/`resolved-by`/`retire` for the other endings —
+which takes it off `Board.md` in the same commit. Skipping straight from "tests pass" to "next task"
 without this reconciliation is how boards and atoms drift from reality.

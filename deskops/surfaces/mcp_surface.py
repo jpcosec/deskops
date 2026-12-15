@@ -32,6 +32,7 @@ MCP_SURFACE: dict[str, tuple[tuple[str, ...], str]] = {
     "bootstrap": ((), "instalación: registra los modelos en el store global antes de que exista un desk"),
     "init": ((), "instalación: crea el store y el scaffold antes de que exista un desk servible"),
     "mcp install": ((), "instalación: registra este mismo servidor MCP en el cliente"),
+    "skill build": ((), "administración: regenera la referencia CLI de la skill desde el parser"),
     "message send": (("deskops_message_send",), ""),
     "message wake": (("deskops_message_wake",), ""),
     "message list": (("deskops_message_list",), ""),

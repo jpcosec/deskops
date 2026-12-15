@@ -25,7 +25,7 @@ hand-written file for a stage's generated artifact:
 1. **Spec** — a structured YAML source (a deskops artifact spec or a specir diagram spec).
    This is where intent and structure get declared first.
 2. **Atoms | Diagrams** — durable knowledge units (`deskops atoms ...`) and rendered diagrams
-   (`specir diagram render` / `specir catalog build`) derive from specs and decisions. Atoms
+   (`specir diagram render` / `specir catalog export`) derive from specs and decisions. Atoms
    answer exactly one 5W1H question each; diagrams are visual projections, never hand-authored
    Mermaid/PlantUML files maintained in parallel with a spec.
 3. **Tasks | Pills** — routed, gated work (`deskops add task`, `deskops advance task`, the
@@ -50,7 +50,7 @@ loose by design and a task is a fully authored, compiled bundle. Author the task
 ## Hard rules
 
 - **Orient before acting.** At the start of any non-trivial work in a repo with `desk/`, run
-  `deskops status --root .` and `deskops list tasks --root .` (or read `desk/tasks/Board.md`)
+  `deskops doctor --root .` and `deskops list tasks --root .` (or read `desk/tasks/Board.md`)
   before inventing a plan. Routed work already tracked there takes priority over ad hoc scope.
 - **Never hand-write or hand-edit modeled `desk/` artifacts** (tasks, pills, atoms, routines,
   boards, inbox notes, repositories, faq-docs, steps, conditions, operators, checklists, hooks,
@@ -60,7 +60,7 @@ loose by design and a task is a fully authored, compiled bundle. Author the task
   model with a raw file edit.
 - **Never hand-edit a generated diagram.** `.mmd`, `.puml`, `.svg`, and generated `.html` catalog
   files are projections. Fix the YAML diagram spec (or the renderer, if the gap is systemic) and
-  re-run `specir diagram render` / `specir catalog build`. Validate before rendering:
+  re-run `specir diagram render` / `specir catalog export`. Validate before rendering:
   `sldb notations validate <spec.yml>` (specir has no validate command).
 - **Advance tasks through the CLI, not by editing status fields.** Use
   `deskops advance task <selector> --root .` and check what is next with
@@ -79,16 +79,17 @@ loose by design and a task is a fully authored, compiled bundle. Author the task
 - **Close code changes with tests and a commit.** Run the task's validation command, then commit.
   If a `runs/subagents/<run-dir>` exists for the task, prefer
   `deskops closeout commit --root . --task <task> --run-dir <dir> ...` over a plain `git commit`,
-  since it stamps the commit with task/run trailers deskops can trace later.
+  since it stamps the commit with task/run trailers deskops can trace later. The evidence it demands
+  is what the task declared at creation
+  (`atom-closeout-evidence-is-declared-at-task-creation-and-verified-exactly`).
 - **Check consistency instead of assuming it.** Use `deskops doctor --root .`,
   `deskops drift check --root .`, and `deskops graph missing --root .` when something looks
   inconsistent, before manually reconciling files by hand.
-- **Desk-only changes go straight on the main checkout, never in a worktree** (JP, 2026-11-04).
-  Creating a task, sending inbox notes, editing a field or committing a closeout is done with
-  `deskops` in the repo's main checkout on its integration branch (e.g. `dev`): sync with the
-  remote branch first, `git add` only the `desk/` files deskops touched (never `git add -A`: other
-  sessions may have uncommitted work there), commit with `[skip ci]` and push. Worktrees are for code
-  changes that go through a PR; a worktree just to document a task is ceremony.
+- **Desk-only changes go straight on the main checkout, never in a worktree**
+  (`atom-la-guia-versionada-de-deskops-dice-que-los-cambios-solo-de-desk-van-en-el-checkout-principal`):
+  sync the integration branch first, `git add` only the files deskops touched (never `git add -A`:
+  other sessions may have uncommitted work there), commit with `[skip ci]` and push. Worktrees are
+  for code changes that go through a PR; a worktree just to document a task is ceremony.
 - **Bootstrap once per machine, init once per repo.** If `deskops`/`sldb` or a local `.sldb/`
   store are missing, run `deskops bootstrap` then `deskops init .` — do not scaffold `desk/`
   by copying files from another repo.
@@ -97,7 +98,7 @@ loose by design and a task is a fully authored, compiled bundle. Author the task
 
 | Intent | Command |
 |---|---|
-| Orient in a repo | `deskops status --root .`, `deskops about` |
+| Orient in a repo | `deskops doctor --root .`, `deskops about` |
 | See routed work | `deskops list tasks --root .`, `deskops show task <id> --root .` |
 | Create a task | `deskops add task --root . --title ... --goal ... --scope ... --validation ...` |
 | Advance a task | `deskops advance task <id> --root .` / `deskops next <id> --root .` |
@@ -105,8 +106,8 @@ loose by design and a task is a fully authored, compiled bundle. Author the task
 | Create an atom | `deskops add atom --root . --five-wh-one-plus <what\|why\|how\|how_not\|when\|where\|for_whom> --answer ...` |
 | Promote / author work | `deskops add task --root . --title ... --goal ... --scope ... --validation ... --from-yaml <file with references to the note>`, then `deskops message ack <note> --root .`; for a drawer item, `deskops add task --root . --from-drawer <selector> ...` (no drawer-to-task promotion; `promote inbox-to-drawer-task` deletes the note and is not the path for notes that are work) |
 | Validate a diagram spec | `sldb notations validate <spec.yml>` |
-| Render a diagram | `specir diagram render <spec.yml> --out <dir> [--renderer mermaid\|plantuml\|vega\|d2\|antonia-html\|json]` |
-| Build a diagram catalog | `specir catalog build --config <catalog.yml> --out <out.html>` |
+| Render a diagram | `specir diagram render <spec.yml> --out <dir> [--renderer <renderer>]` |
+| Export a diagram catalog | `specir catalog export --config <catalog.yml> --store <store> --out <dir>` |
 | Close a task's code | run the task's validation, then `deskops closeout commit --root . --task <id> --run-dir <dir> ...` (or plain commit if no run-dir) |
 | Check consistency | `deskops doctor --root .`, `deskops drift check --root .`, `deskops graph missing --root .` |
 
@@ -123,10 +124,11 @@ other sessions of the repo.
 
 ## Additional resources
 
-- `references/deskops-cli.md` — full `deskops` subcommand reference (all `add`/`edit`/`list`/`show`
-  kinds, `atoms`, `graph`, `promote`, `closeout`, `repo`, `desk`).
+- `references/deskops-cli.md` — full `deskops` subcommand reference, generated from the CLI parser
+  by `deskops skill build`: every command with its one-line description, main flags, and MCP tool
+  for the daily commands (admin/install commands carry the `MCP_SURFACE` reason instead).
 - `references/spec2viz-cli.md` — remission: spec2viz is retired; points to the specir repo's
   `skills/use-specir/SKILL.md` and its spec2viz → specir/sldb correspondence table.
 - `references/vocabulary.md` — precise definitions of task/routine/phase/board, drawer/promotion,
-  pill-vs-atom lifecycle, and the spec2viz mirror-of-sldb relationship, for when the mental model
-  itself (not just a command) needs grounding.
+  pill-vs-atom lifecycle, and closeout discipline, for when the mental model itself (not just a
+  command) needs grounding.

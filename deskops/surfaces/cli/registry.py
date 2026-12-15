@@ -1129,6 +1129,27 @@ Examples:
             handler="deskops.surfaces.cli.commands.mcp:McpCLI",
             mutates=True,
         ),
+        Command(
+            path=("skill",),
+            help="Regenerate the deskops-workflow skill's CLI reference from the parser.",
+            args=(),
+            handler="deskops.surfaces.cli.commands.skill:SkillCLI",
+            mutates=True,
+            epilog="""
+Examples:
+  deskops skill build --root .
+""".strip(),
+            raw_text=True,
+            subcommand_dest="skill_command",
+        ),
+        Command(
+            path=("skill", "build"),
+            help="Write .claude/skills/deskops-workflow/references/deskops-cli.md from the CLI parser "
+            "and MCP_SURFACE; nothing in that file is hand-written.",
+            args=(ROOT_ARG,),
+            handler="deskops.surfaces.cli.commands.skill:SkillCLI",
+            mutates=True,
+        ),
     ]
 
 
