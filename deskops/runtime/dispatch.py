@@ -479,9 +479,23 @@ def _unintegrated_executor_branch(root: Path, task_path: Path) -> str | None:
         if _git(root, "rev-parse", "--verify", "-q", f"refs/heads/{branch}").returncode != 0:
             continue
         ahead = _git(root, "rev-list", "--count", f"{base}..{branch}")
-        if ahead.returncode == 0 and ahead.stdout.strip() not in ("", "0"):
+        if ahead.returncode == 0 and ahead.stdout.strip() not in ("", "0") and not _content_in_base(root, base, branch):
             return branch
     return None
+
+
+def _content_in_base(root: Path, base: str, branch: str) -> bool:
+    """The branch adds nothing to base: merging it yields base's own tree.
+
+    A squash merge (JP's rule for integrating) leaves the branch's commits outside base's
+    ancestry, so counting commits says "not integrated" forever; comparing the merged tree
+    with base's tree recognizes the content already there.
+    """
+    merged = _git(root, "merge-tree", "--write-tree", base, branch)
+    if merged.returncode != 0:  # conflict or an old git without --write-tree: not proven integrated
+        return False
+    tree = _git(root, "rev-parse", f"{base}^{{tree}}")
+    return tree.returncode == 0 and merged.stdout.split()[0] == tree.stdout.strip()
 
 
 #: Build the prompt text for a dispatch: ``DeskopsOperations.task_prompt`` in production,

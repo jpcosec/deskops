@@ -757,6 +757,21 @@ def test_start_tester_waits_while_the_executor_branch_is_not_integrated(env: Env
     assert env.cli("dispatch", "start", "tester", "--task", TASK).returncode == 0
 
 
+def test_start_tester_launches_when_the_executor_branch_entered_base_by_squash(env: Env) -> None:
+    """ftcourier 2026-12-15: the branch's content reached base through a squash merge, so its
+    commits are not ancestors of base; the tester starts anyway because nothing is left to bring."""
+    name = _start_executor(env)
+    worktree = env.root / ".worktrees" / name
+    _commit_in(worktree, "one.txt", "1")
+    _commit_in(worktree, "two.txt", "2")
+    _finished(env, name)
+    _git(env.root, "merge", "--squash", "-q", f"deskops/{name}")
+    _git(env.root, "-c", "user.email=a@b", "-c", "user.name=A", "commit", "-q", "-m", "squash")
+    result = env.cli("dispatch", "start", "tester", "--task", TASK)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "no está integrada" not in result.stdout
+
+
 def test_start_tester_launches_when_the_executor_branch_has_no_new_commits(env: Env) -> None:
     name = _start_executor(env)
     _finished(env, name)
