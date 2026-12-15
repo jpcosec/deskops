@@ -240,8 +240,8 @@ class DeskopsOperations:
     def bind_pill_to_task(self, task_selector: str, pill_selector: str) -> tuple[DocumentRecord, str, bool]:
         return self.tasks.bind_pill_to_task(task_selector, pill_selector)
 
-    def list_tasks(self, host: str | None = None) -> list[Task]:
-        return self.tasks.list_tasks(host=host)
+    def list_tasks(self, host: str | None = None, tags: list[str] | None = None) -> list[Task]:
+        return self.tasks.list_tasks(host=host, tags=tags)
 
     def task_record(self, task_id: str, *, path: Path | None = None) -> tuple[Path, dict[str, Any], dict[str, Any]]:
         """``(path, model payload, payload with effective fields)`` of a task, read once per pass.
@@ -332,8 +332,10 @@ class DeskopsOperations:
     def advance_task(self, task_id: str, back_reason: str | None = None) -> tuple[Task | None, TransitionResult | None]:
         return self.tasks.advance_task(task_id, back_reason=back_reason)
 
-    def next_action_report(self, task_selector: str | None = None, host: str | None = None) -> dict[str, Any]:
-        return self.tasks.next_action_report(task_selector, host=host)
+    def next_action_report(
+        self, task_selector: str | None = None, host: str | None = None, tags: list[str] | None = None
+    ) -> dict[str, Any]:
+        return self.tasks.next_action_report(task_selector, host=host, tags=tags)
 
     def render_next_action_diagram(self) -> str:
         return self.tasks.render_next_action_diagram()
@@ -630,6 +632,7 @@ _SURFACE_EXPORTS: dict[str, tuple[str, str | None]] = {
     "LEGACY_TAG_REGISTRY": ("deskops.ops.migrations.store_migrations", "LEGACY_TAG_REGISTRY"),
     "sync_tag_declaration": ("deskops.core.atom_tags", "sync_tag_declaration"),
     "task_warning": ("deskops.ops.foreign_files", "task_warning"),
+    "validated_tag_filters": ("deskops.core.tasks", "validated_tag_filters"),
     "template_placeholders": ("deskops.core.doc_access", "template_placeholders"),
     "UNKNOWN_PROJECT_IDENTITY": ("deskops.core.identity", "UNKNOWN_PROJECT_IDENTITY"),
     "EcosystemIdentity": ("deskops.core.identity", "EcosystemIdentity"),

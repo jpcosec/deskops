@@ -434,6 +434,14 @@ Plural subjects list all documents of a type. `--format json` is available on
 every list command. `list tasks --include-repos` also follows task boards
 registered as sibling repositories.
 
+`list tasks` and `next` (without a task selector) filter tasks by tag with
+`--tag NAMESPACE:VALUE`, repeatable in AND (`--tag host:local --tag layer:cli`
+combines both); `NAMESPACE:none` selects tasks carrying no tag of that
+namespace. The namespace must be declared in the store's `tag_namespaces`
+(`--host <value>` stays as an alias of `--tag host:<value>`). The `owner`
+namespace names the person responsible for a task (`owner:jp`); `list tasks`
+shows it next to `host` when present, in text and JSON output.
+
 ```bash runnable
 deskops list atoms --root .
 deskops list pills --root .

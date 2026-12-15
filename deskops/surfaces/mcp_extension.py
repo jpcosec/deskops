@@ -80,15 +80,22 @@ def register(server: Any, context: Any) -> None:  # noqa: C901  un registro por 
         return run_guarded("deskops_show_task", lambda: _show_task(operations(), task_id))
 
     @server.tool()
-    def deskops_list_tasks(host: str | None = None) -> dict[str, Any]:
-        """Lista las tareas del Board, como `deskops list tasks` (filtro opcional por host)."""
-        tasks = operations().list_tasks(host=host)
-        return {"tasks": [{**normalize(task), "host": getattr(task, "host", None)} for task in tasks]}
+    def deskops_list_tasks(host: str | None = None, tags: list[str] | None = None) -> dict[str, Any]:
+        """Lista las tareas del Board, como `deskops list tasks` (filtros opcionales por host/tag)."""
+        tasks = operations().list_tasks(host=host, tags=tags)
+        return {
+            "tasks": [
+                {**normalize(task), "host": getattr(task, "host", None), "owner": getattr(task, "owner", None)}
+                for task in tasks
+            ]
+        }
 
     @server.tool()
-    def deskops_next(task_id: str | None = None, host: str | None = None) -> dict[str, Any]:
+    def deskops_next(
+        task_id: str | None = None, host: str | None = None, tags: list[str] | None = None
+    ) -> dict[str, Any]:
         """El informe de siguiente acción (`deskops next`): fase, rito, pills y bloqueos."""
-        return operations().next_action_report(task_id or None, host=host)
+        return operations().next_action_report(task_id or None, host=host, tags=tags)
 
     @server.tool()
     def deskops_closeout_verify(task_id: str, run_dir: str | None = None) -> dict[str, Any]:

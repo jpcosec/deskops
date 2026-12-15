@@ -14,23 +14,78 @@ from pathlib import Path
 from typing import Any
 
 from deskops.core import doc_access, lifecycle
+from deskops.core.atom_tags import load_namespaces, package_namespaces
+from deskops.core.errors import UsageError
 from deskops.core.lifecycle import TransitionResult
 from deskops.core.models import BoardDoc, PillDoc, TaskDoc
 from deskops.core.models.task_types import TASK_TYPE_MODELS, canonical_task_type_name
 from deskops.core.models.validation import validated
 from deskops.core.operations_context import OperationsContext
 from deskops.core.specs import compile_task_spec
-from deskops.core.task_view import Task, host_of, host_values
+from deskops.core.task_view import Task, host_of, namespace_values, owner_of
 from deskops.core.workflow.next_actions import render_workflow_mermaid
 
 
-def _matches_host(tags: Any, host: str | None) -> bool:
-    """Whether tags satisfy a ``--host`` filter: ``host:<value>``, or ``none`` for no host tag."""
-    if host is None:
-        return True
-    wanted = host.strip()
-    values = host_values(tags)
-    return not values if wanted.lower() == "none" else wanted in values
+def _tag_filter(host: str | None = None, tags: Any = None) -> list[str]:
+    """The wanted ``namespace:value`` filters: ``host=`` is an alias for ``host:<v>``.
+
+    ``namespace:none`` asks for tasks without any tag of that namespace (generalizes
+    ``host="none"``). A bare tag without ``namespace:`` is a usage error.
+    """
+    wanted: list[str] = []
+    if tags is not None:
+        raw = [tags] if isinstance(tags, str) else list(tags)
+        for tag in raw:
+            text = str(tag).strip()
+            if not text:
+                continue
+            namespace, sep, value = text.partition(":")
+            if not sep or not namespace.strip() or not value.strip():
+                raise ValueError(f"Invalid tag filter {text!r}: expected namespace:value (for example owner:jp).")
+            wanted.append(f"{namespace.strip()}:{value.strip()}")
+    if host is not None:
+        wanted.append(f"host:{str(host).strip()}")
+    return wanted
+
+
+def validated_tag_filters(root: Path, tags: Any = None) -> list[str] | None:
+    """The ``--tag`` filters, each checked against the store's declared tag namespaces.
+
+    An undeclared namespace (or a value without ``namespace:``) is a usage error
+    (exit 2) naming the declared namespaces. A store that declares none falls back
+    to the package declaration every desk gets on ``deskops desk update --apply``.
+    """
+    if not tags:
+        return None
+    tags = [tags] if isinstance(tags, str) else list(tags)
+    declared = load_namespaces(root) or {item.name: item for item in package_namespaces()}
+    for tag in tags:
+        text = str(tag).strip()
+        namespace, sep, value = text.partition(":")
+        if not sep or not namespace.strip() or not value.strip():
+            raise UsageError(f"Invalid --tag {text!r}: expected NAMESPACE:VALUE (for example owner:jp).")
+        if namespace.strip() not in declared:
+            raise UsageError(
+                f"Unknown tag namespace '{namespace.strip()}' in --tag {text!r}: "
+                f"the store declares: {', '.join(sorted(declared)) or '(none)'}."
+            )
+    return [str(tag) for tag in tags]
+
+
+def _matches_tags(tags: Any, wanted: list[str]) -> bool:
+    """Whether tags satisfy every wanted ``namespace:value`` filter (AND).
+
+    ``namespace:none`` holds when the task carries no tag of that namespace.
+    """
+    tag_list = [str(tag) for tag in tags or []]
+    for spec in wanted:
+        namespace, _, value = spec.partition(":")
+        if value.lower() == "none":
+            if namespace_values(tag_list, namespace):
+                return False
+        elif spec not in tag_list:
+            return False
+    return True
 
 
 @dataclass(slots=True)
@@ -133,8 +188,14 @@ class TasksService:
         return record, pill_ref, True
 
     # ---------------------------------------------------------------- read
-    def list_tasks(self, host: str | None = None) -> list[Task]:
-        """Every task, optionally only those tagged ``host:<host>`` (``host="none"``: no host tag)."""
+    def list_tasks(self, host: str | None = None, tags: Any = None) -> list[Task]:
+        """Every task matching every ``tags=["namespace:value", ...]`` filter (AND).
+
+        ``host=`` is an alias for ``tags=["host:<host>"]``; ``"<namespace>:none"``
+        (or ``host="none"``) asks for tasks without any tag of that namespace.
+        Inherited (effective) tags count, as they do for ``Task.host``.
+        """
+        wanted = _tag_filter(host=host, tags=tags)
         task_dir = self.desk_root / "tasks"
         if not task_dir.exists():
             if not self.desk_root.exists():
@@ -163,14 +224,14 @@ class TasksService:
                     tasks.append(doc_access.hydrate_task(payload))
                 except Exception as e:
                     print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
-            return [task for task in tasks if _matches_host(task.effective_tags or task.tags, host)]
+            return [task for task in tasks if _matches_tags(task.effective_tags or task.tags, wanted)]
         tasks = []
         for path in sorted(task_dir.glob("task-*.md")):
             try:
                 tasks.append(doc_access.load_task(self.root, path.stem))
             except Exception as e:
                 print(f"Warning: Failed to load task {path}: {e}", file=sys.stderr)
-        return [task for task in tasks if _matches_host(task.effective_tags or task.tags, host)]
+        return [task for task in tasks if _matches_tags(task.effective_tags or task.tags, wanted)]
 
     def show_task(self, task_id: str) -> tuple[Task | None, list[dict[str, Any]]]:
         """The task and the lifecycle transitions leaving its current node, each with
@@ -253,19 +314,21 @@ class TasksService:
     def render_next_action_diagram(self) -> str:
         return render_workflow_mermaid(lifecycle.lifecycle_nodes(), lifecycle.lifecycle_transitions(self.root))
 
-    def next_action_report(self, task_selector: str | None = None, host: str | None = None) -> dict[str, Any]:
-        """The next action report; without a selector, ``host`` restricts the board routes to
-        the tasks tagged ``host:<host>`` (``host="none"``: tasks without a host tag)."""
+    def next_action_report(
+        self, task_selector: str | None = None, host: str | None = None, tags: Any = None
+    ) -> dict[str, Any]:
+        """The next action report; without a selector, ``tags``/``host`` restrict the board routes
+        to tasks matching every ``namespace:value`` filter (AND; ``host=`` is an alias for
+        ``host:<v>`` and ``"<namespace>:none"`` means no tag of that namespace)."""
+        wanted = _tag_filter(host=host, tags=tags)
         board_path = self.desk_root / "tasks" / "Board.md"
         board_ref = str(board_path.relative_to(self.root))
         explicit_selector = task_selector
         if not task_selector:
             task_refs = doc_access.board_task_refs(self.root, board_path)
-            if host is not None:
+            if wanted:
                 task_refs = [
-                    task_ref
-                    for task_ref in task_refs
-                    if _matches_host(doc_access.read_doc(self.root / str(task_ref), TaskDoc).get("tags"), host)
+                    task_ref for task_ref in task_refs if _matches_tags(self._board_task_tags(task_ref), wanted)
                 ]
             if not task_refs:
                 return {
@@ -288,6 +351,7 @@ class TasksService:
                             "status": str(payload.get("status") or ""),
                             "title": str(payload.get("title") or ""),
                             "host": host_of(payload.get("effective_tags") or payload.get("tags") or []),
+                            "owner": owner_of(payload.get("effective_tags") or payload.get("tags") or []),
                         }
                     )
                 return {
@@ -299,8 +363,8 @@ class TasksService:
                         "deskops list tasks --root .",
                     ],
                 }
-            if host is not None:
-                # The single route left by the host filter is selected by its own ref; the
+            if wanted:
+                # The single route left by the tag filter is selected by its own ref; the
                 # board as a whole may route more tasks than that one.
                 task_selector = Path(str(task_refs[0])).stem
         task_path = self._next_task_path(task_selector, board_path)
@@ -323,8 +387,8 @@ class TasksService:
             "task selected by explicit selector"
             if explicit_selector
             else (
-                f"task selected from the board tasks for host {host}"
-                if host is not None
+                f"task selected from the board tasks matching tags {', '.join(wanted)}"
+                if wanted
                 else "task selected from the single board route"
             ),
             f"current_node {payload.get('current_node', '')} matched ritual {state['id']} in {sources['workflow']}",
@@ -341,6 +405,7 @@ class TasksService:
                 "current_node": payload.get("current_node", ""),
                 "task_type": payload.get("task_type", ""),
                 "host": host_of(payload.get("effective_tags") or payload.get("tags") or []),
+                "owner": owner_of(payload.get("effective_tags") or payload.get("tags") or []),
                 "inherits_from": list(payload.get("inherits_from") or []),
                 "depends_on": [str(dep) for dep in payload.get("depends_on") or []],
             },
@@ -536,6 +601,15 @@ class TasksService:
         if len(task_refs) > 1:
             raise ValueError("Multiple active tasks are routed; pass a task selector")
         return self.root / str(task_refs[0])
+
+    def _board_task_tags(self, task_ref: Any) -> list[str]:
+        """A board task's effective (inherited included) tags, for the tag filter."""
+        path = self.root / str(task_ref)
+        try:
+            payload = doc_access.resolve_task_payload(self.root, path.stem, path=path)
+        except Exception:
+            payload = doc_access.read_doc(path, TaskDoc)
+        return list(payload.get("effective_tags") or payload.get("tags") or [])
 
     def _board_pills(self, board_path: Path) -> list[str]:
         try:

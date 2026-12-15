@@ -499,7 +499,17 @@ Example:
                 A(
                     "--host",
                     help="Without a task selector, only consider board tasks tagged host:<value> "
-                    "(--host none: tasks without a host tag).",
+                    "(--host none: tasks without a host tag). Alias of --tag host:<value>.",
+                ),
+                A(
+                    "--tag",
+                    action="append",
+                    default=None,
+                    metavar="NAMESPACE:VALUE",
+                    dest="tag",
+                    help="Only consider board tasks carrying this tag (repeatable, AND; "
+                    "NAMESPACE:none: tasks without any tag of that namespace). The namespace "
+                    "must be declared in the store.",
                 ),
             ),
             handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
@@ -509,6 +519,7 @@ Examples:
   deskops next task-fix-thing --root .
   deskops next --diagram
   deskops next --host robocop2 --root .
+  deskops next --tag owner:jp --root .
 """.strip(),
             raw_text=True,
         ),
@@ -539,7 +550,18 @@ Examples:
                 ),
                 A(
                     "--host",
-                    help="Only list tasks tagged host:<value> (--host none: tasks without a host tag).",
+                    help="Only list tasks tagged host:<value> (--host none: tasks without a host tag). "
+                    "Alias of --tag host:<value>.",
+                ),
+                A(
+                    "--tag",
+                    action="append",
+                    default=None,
+                    metavar="NAMESPACE:VALUE",
+                    dest="tag",
+                    help="Only list tasks carrying this tag (repeatable, AND; "
+                    "NAMESPACE:none: tasks without any tag of that namespace). The namespace "
+                    "must be declared in the store.",
                 ),
                 OUTPUT_FORMAT_ARG,
             ),

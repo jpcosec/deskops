@@ -1151,6 +1151,118 @@ def test_next_filters_by_host(tmp_path: Path, capsys) -> None:
     assert "task-plain-task" not in output.out
 
 
+def _create_tag_tasks(tmp_path: Path, capsys) -> None:
+    """Tres tareas del Board: robo (host+owner+layer), local (host+owner) y una sin tags."""
+    _create_host_tasks(tmp_path, capsys)
+    extra = {
+        "task-robo-task": ["owner:jp", "layer:cli"],
+        "task-local-task": ["owner:ana"],
+    }
+    hosts = {"task-robo-task": "host:robocop2", "task-local-task": "host:local"}
+    for task_id, tags in extra.items():
+        path = tmp_path / "desk" / "tasks" / f"{task_id}.md"
+        text = path.read_text(encoding="utf-8")
+        text = text.replace(f"- {hosts[task_id]}", f"- {hosts[task_id]}\n" + "\n".join(f"- {t}" for t in tags), 1)
+        path.write_text(text, encoding="utf-8")
+
+
+def test_list_tasks_filters_by_tag_owner(tmp_path: Path, capsys) -> None:
+    _create_tag_tasks(tmp_path, capsys)
+
+    result = main(["list", "tasks", "--root", str(tmp_path), "--tag", "owner:jp"])
+    output = capsys.readouterr()
+
+    assert result == 0
+    assert "task-robo-task" in output.out
+    assert "owner: jp" in output.out
+    assert "task-local-task" not in output.out
+    assert "task-plain-task" not in output.out
+
+
+def test_list_tasks_tag_repeated_is_and(tmp_path: Path, capsys) -> None:
+    _create_tag_tasks(tmp_path, capsys)
+
+    result = main(
+        ["list", "tasks", "--root", str(tmp_path), "--tag", "host:robocop2", "--tag", "layer:cli"]
+    )
+    output = capsys.readouterr()
+    assert result == 0
+    assert "task-robo-task" in output.out
+    assert "task-local-task" not in output.out
+
+    result = main(
+        ["list", "tasks", "--root", str(tmp_path), "--tag", "host:robocop2", "--tag", "owner:ana"]
+    )
+    output = capsys.readouterr()
+    assert result == 0
+    assert "task-robo-task" not in output.out
+    assert "task-local-task" not in output.out
+    assert "task-plain-task" not in output.out
+
+
+def test_list_tasks_tag_none(tmp_path: Path, capsys) -> None:
+    _create_tag_tasks(tmp_path, capsys)
+
+    result = main(["list", "tasks", "--root", str(tmp_path), "--tag", "owner:none"])
+    output = capsys.readouterr()
+
+    assert result == 0
+    assert "task-plain-task" in output.out
+    assert "task-robo-task" not in output.out
+    assert "task-local-task" not in output.out
+
+
+def test_list_tasks_json_has_owner(tmp_path: Path, capsys) -> None:
+    _create_tag_tasks(tmp_path, capsys)
+
+    result = main(["list", "tasks", "--root", str(tmp_path), "--format", "json"])
+    payload = json.loads(capsys.readouterr().out)
+
+    assert result == 0
+    by_id = {task["id"]: task for task in payload["tasks"]}
+    assert by_id["task-robo-task"]["owner"] == "jp"
+    assert by_id["task-local-task"]["owner"] == "ana"
+    assert by_id["task-plain-task"]["owner"] is None
+
+
+def test_next_filters_by_tag(tmp_path: Path, capsys) -> None:
+    _create_tag_tasks(tmp_path, capsys)
+
+    result = main(["next", "--root", str(tmp_path), "--tag", "owner:jp", "--tag", "layer:cli"])
+    output = capsys.readouterr()
+
+    assert result == 0
+    assert "Task: task-robo-task" in output.out
+    assert "Owner: jp" in output.out
+    assert "task-local-task" not in output.out
+    assert "task-plain-task" not in output.out
+
+
+def test_tag_undeclared_namespace_is_usage_error(tmp_path: Path, capsys) -> None:
+    _create_tag_tasks(tmp_path, capsys)
+
+    for argv in (
+        ["list", "tasks", "--root", str(tmp_path), "--tag", "bogus:x"],
+        ["next", "--root", str(tmp_path), "--tag", "bogus:x"],
+    ):
+        result = main(argv)
+        output = capsys.readouterr()
+        assert result == 2
+        assert "bogus" in output.out
+        assert "host" in output.out
+        assert "owner" in output.out
+
+
+def test_tag_without_namespace_is_usage_error(tmp_path: Path, capsys) -> None:
+    _create_tag_tasks(tmp_path, capsys)
+
+    result = main(["list", "tasks", "--root", str(tmp_path), "--tag", "ownerjp"])
+    output = capsys.readouterr()
+
+    assert result == 2
+    assert "NAMESPACE:VALUE" in output.out
+
+
 def test_list_tasks_warns_on_malformed_artifact(tmp_path: Path, capsys) -> None:
     main(["init", str(tmp_path)])
     task_dir = tmp_path / "desk" / "tasks"

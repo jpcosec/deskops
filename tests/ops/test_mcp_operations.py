@@ -52,6 +52,7 @@ class FakeTask:
     id: str = "task-x"
     status: str = "draft"
     host: str | None = None
+    owner: str | None = None
 
 
 class FakeServer:
@@ -86,11 +87,11 @@ class FakeOperations:
     def show_task(self, task_id: str):
         return (FakeTask(id=task_id), [{"relation_type": "r", "holds": True}])
 
-    def list_tasks(self, host: str | None = None):
+    def list_tasks(self, host: str | None = None, tags: list[str] | None = None):
         return [FakeTask(host=host)]
 
-    def next_action_report(self, task_selector=None, host=None):
-        return {"kind": "task", "task": {"id": task_selector or "task-x"}, "host": host}
+    def next_action_report(self, task_selector=None, host=None, tags=None):
+        return {"kind": "task", "task": {"id": task_selector or "task-x"}, "host": host, "tags": tags}
 
     def advance_task(self, task_id: str, back_reason: str | None = None):
         return (FakeTask(id=task_id), {"message": "advanced", "blocked": False})
@@ -160,10 +161,13 @@ def test_read_tools_delegate_to_operations(tmp_path, monkeypatch) -> None:
     assert shown["lifecycle_gates"] == [{"relation_type": "r", "holds": True}]
 
     listed = server.tools["deskops_list_tasks"]()
-    assert listed["tasks"] == [{"id": "task-x", "status": "draft", "host": None}]
+    assert listed["tasks"] == [{"id": "task-x", "status": "draft", "host": None, "owner": None}]
 
-    nxt = server.tools["deskops_next"]("task-x", host="scion")
-    assert nxt["task"]["id"] == "task-x" and nxt["host"] == "scion"
+    listed = server.tools["deskops_list_tasks"](tags=["owner:jp"])
+    assert listed["tasks"][0]["owner"] is None
+
+    nxt = server.tools["deskops_next"]("task-x", host="scion", tags=["owner:jp"])
+    assert nxt["task"]["id"] == "task-x" and nxt["host"] == "scion" and nxt["tags"] == ["owner:jp"]
 
     verified = server.tools["deskops_closeout_verify"]("task-x", run_dir="runs/x")
     assert verified == {"ok": True, "task": "task-x", "run_dir": "runs/x", "write_receipts": False}
