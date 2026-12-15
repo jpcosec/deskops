@@ -17,6 +17,7 @@ from sldb.runtime.validation import render_model_markdown
 
 from deskops.core.models import RepositoryDoc
 from deskops.surfaces.cli.main import main
+from tests.cli_in_process import deskops
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -74,7 +75,7 @@ if str(ROOT) not in sys.path:
 
 
 def _cli(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([sys.executable, "-m", "deskops", *argv], cwd=root, capture_output=True, text=True)
+    return deskops(root, *argv)
 
 
 def _sldb_stores_check(store_path: Path) -> subprocess.CompletedProcess[str]:
