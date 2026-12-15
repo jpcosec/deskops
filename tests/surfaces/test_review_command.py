@@ -19,6 +19,7 @@ import pytest
 from sldb.runtime.validation import extract_model_data
 
 from deskops.core.models import ReviewDoc
+from tests.cli_in_process import deskops as deskops_in_process
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = [sys.executable, "-m", "deskops"]
@@ -67,7 +68,7 @@ def _run(root: Path, *argv: str, env: dict[str, str] | None = None) -> subproces
 
 
 def _deskops(root: Path, *argv: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-    return _run(root, *CLI, *argv, "--root", str(root), env=env)
+    return deskops_in_process(root, *argv, "--root", str(root), env=env)
 
 
 @pytest.fixture

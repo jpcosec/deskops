@@ -23,6 +23,8 @@ from closeout_desk import store_repo, track_task
 from closeout_desk import write as _write
 from closeout_desk import write_board as _write_board
 
+from tests.cli_in_process import deskops as deskops_in_process
+
 CLI = [sys.executable, "-m", "deskops"]
 TASK_ID = "task-x"
 TASK_REL = f"desk/tasks/{TASK_ID}.md"
@@ -75,7 +77,7 @@ def _write_declared_task(
 
 
 def _cli(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([*CLI, *argv, "--root", str(root)], cwd=root, capture_output=True, text=True)
+    return deskops_in_process(root, *argv, "--root", str(root))
 
 
 def _verify(root: Path) -> tuple[dict, subprocess.CompletedProcess[str]]:

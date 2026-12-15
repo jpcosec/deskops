@@ -8,6 +8,7 @@ import pytest
 
 from deskops.operations import DeskopsOperations
 from tests.activation_receipts import accept_receipts
+from tests.cli_in_process import deskops as deskops_in_process
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = [sys.executable, "-m", "deskops"]
@@ -20,7 +21,7 @@ def _git(root: Path, *argv: str) -> str:
 
 
 def _cli(root: Path, *argv: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run([*CLI, *argv], cwd=root, capture_output=True, text=True)
+    result = deskops_in_process(root, *argv)
     if check:
         assert result.returncode == 0, result.stderr or result.stdout
     return result

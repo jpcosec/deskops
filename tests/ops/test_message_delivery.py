@@ -19,6 +19,7 @@ from pathlib import Path
 from sldb.runtime.validation import render_model_markdown
 
 from deskops.core.models import InboxNoteDoc, RepositoryDoc
+from tests.cli_in_process import deskops as deskops_in_process
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -26,7 +27,7 @@ if str(ROOT) not in sys.path:
 
 
 def _cli(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([sys.executable, "-m", "deskops", *argv], cwd=root, capture_output=True, text=True)
+    return deskops_in_process(root, *argv)
 
 
 def _init_repo(path: Path) -> Path:

@@ -24,6 +24,7 @@ from deskops.core.paths import package_pythonpath
 from deskops.operations import DeskopsOperations
 from deskops.surfaces.cli.main import main
 from tests.activation_receipts import accept_receipts
+from tests.cli_in_process import deskops as deskops_in_process
 
 ROOT = Path(__file__).resolve().parents[2]
 RULES_DIR = ROOT / "deskops" / "data" / "rules"
@@ -243,8 +244,7 @@ CLI = [sys.executable, "-m", "deskops"]
 
 
 def _cli(root: Path, *argv: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    env = {**os.environ, "PYTHONPATH": str(ROOT)}
-    result = subprocess.run([*CLI, *argv, "--root", str(root)], cwd=root, capture_output=True, text=True, env=env)
+    result = deskops_in_process(root, *argv, "--root", str(root))
     if check:
         assert result.returncode == 0, f"deskops {' '.join(argv)} failed:\n{result.stdout}\n{result.stderr}"
     return result

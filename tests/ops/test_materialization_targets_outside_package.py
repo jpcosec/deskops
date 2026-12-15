@@ -7,12 +7,13 @@ to repo-relative paths outside desk/ and deskops/ become source_file graph nodes
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+
+from tests.cli_in_process import deskops as deskops_in_process
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -28,14 +29,7 @@ def _git(root: Path, *argv: str) -> str:
 def _cli(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
     # cwd is the sandbox repo, so put this checkout first on the path: otherwise
     # `-m deskops` may import another installed copy instead of the code under test.
-    env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(ROOT), os.environ.get("PYTHONPATH", "")]))}
-    return subprocess.run(
-        [sys.executable, "-m", "deskops", *argv],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
+    return deskops_in_process(root, *argv)
 
 
 def _sldb_cli(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
