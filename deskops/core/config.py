@@ -211,24 +211,43 @@ def _nested_model(field_type: Any) -> type[BaseModel] | None:
 
 
 def set_local_config_value(root: Path, key: str, raw_value: str) -> str:
-    """Set one dotted ``key`` in ``desk/config.local.json`` (not versioned), validated as a ``DeskConfig``.
+    """Set one dotted ``key`` in ``desk/config.local.json`` (not versioned), validated as a ``DeskConfig``."""
+    return set_config_value(root, key, raw_value, shared=False)
+
+
+def set_config_value(root: Path, key: str, raw_value: str, *, shared: bool = False) -> str:
+    """Set one dotted ``key`` in ``desk/config.json`` (``shared``) or ``desk/config.local.json``.
 
     ``raw_value`` is parsed as JSON (``600``, ``['sh', '-c', 'x']``, ``true``, an object) and falls
-    back to a plain string, like ``deskops queue job set``. The merged config (``config.json`` with
-    the candidate local file over it) must validate and every segment of ``key`` must be a field of
-    the model it traverses, otherwise the local file is left untouched.
+    back to a plain string, like ``deskops queue job set``. The merged config as ``DeskConfig.load``
+    sees it (the versioned file with the local one over it, so ``config.local.json`` still wins)
+    must validate and every segment of ``key`` must be a field of the model it traverses, otherwise
+    neither file is touched. A ``shared`` write also refuses absolute paths and ``credential.helper``
+    (what ``deskops doctor`` alerts on in the versioned file): those belong in the local file.
     """
     segments = _config_key_segments(key)
     _validate_config_key(key, segments)
     value = _parse_config_value(raw_value)
+    if shared:
+        _reject_versioned_value(key, value)
+    filename = "config.json" if shared else "config.local.json"
     desk_dir = root / "desk"
-    candidate = _candidate_local_config(desk_dir, key, segments, value)
-    merged = _merged_config(desk_dir, candidate)
+    candidate = _candidate_config(desk_dir, filename, key, segments, value)
+    merged = _merged_shared_config(desk_dir, candidate) if shared else _merged_config(desk_dir, candidate)
     _validate_merged_config(merged, key)
-    local_path = desk_dir / "config.local.json"
-    local_path.parent.mkdir(parents=True, exist_ok=True)
-    local_path.write_text(json.dumps(candidate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    target_path = desk_dir / filename
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    target_path.write_text(json.dumps(candidate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return f"{key} = {json.dumps(value, ensure_ascii=False)}"
+
+
+def _reject_versioned_value(key: str, value: Any) -> None:
+    from deskops.core.errors import UsageError
+
+    findings: list[str] = []
+    _walk_config_value(value, key, findings)
+    if findings:
+        raise UsageError(f"Refusing to write {findings[0]} (use --local for machine-local values)")
 
 
 def _config_key_segments(key: str) -> list[str]:
@@ -279,11 +298,13 @@ def _load_json_dict(path: Path, label: str, *, required: bool = False) -> dict[s
     return data
 
 
-def _candidate_local_config(desk_dir: Path, key: str, segments: list[str], value: Any) -> dict[str, Any]:
+def _candidate_config(
+    desk_dir: Path, filename: str, key: str, segments: list[str], value: Any
+) -> dict[str, Any]:
     from deskops.core.errors import UsageError
 
-    local_data = _load_json_dict(desk_dir / "config.local.json", "config.local.json")
-    candidate = copy.deepcopy(local_data)
+    existing = _load_json_dict(desk_dir / filename, filename)
+    candidate = copy.deepcopy(existing)
     node = candidate
     for segment in segments[:-1]:
         nxt = node.get(segment)
@@ -293,7 +314,7 @@ def _candidate_local_config(desk_dir: Path, key: str, segments: list[str], value
         elif not isinstance(nxt, dict):
             raise UsageError(
                 f"Invalid config key '{key}': '{segment}' is already set to a non-object value in "
-                f"desk/config.local.json"
+                f"desk/{filename}"
             )
         node = nxt
     node[segments[-1]] = value
@@ -303,6 +324,11 @@ def _candidate_local_config(desk_dir: Path, key: str, segments: list[str], value
 def _merged_config(desk_dir: Path, candidate: dict[str, Any]) -> dict[str, Any]:
     merged = _load_json_dict(desk_dir / "config.json", "config.json")
     return _deep_merge_dicts(merged, candidate)
+
+
+def _merged_shared_config(desk_dir: Path, candidate: dict[str, Any]) -> dict[str, Any]:
+    local_data = _load_json_dict(desk_dir / "config.local.json", "config.local.json")
+    return _deep_merge_dicts(candidate, local_data)
 
 
 def _validate_merged_config(merged: dict[str, Any], key: str) -> None:

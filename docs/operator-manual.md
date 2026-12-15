@@ -1129,7 +1129,12 @@ machine paths in `config.json`. Write a local key with
 `deskops config set --local <dotted.key> <value> --root .` (the value is JSON
 or a plain string; the merged config must validate as a `DeskConfig`), and
 `deskops doctor` alerts on any absolute path or `credential.helper` left in
-the versioned `config.json`.
+the versioned `config.json`. Write a shared key (the same on every machine,
+e.g. `closeout_test_patterns` for a Go suite: `*_test.go`) with
+`deskops config set --shared <dotted.key> <value> --root .`, which writes
+`desk/config.json` instead; a `--shared` write refuses absolute paths and
+`credential.helper`, and `config.local.json` still wins over `config.json`
+when both set the same key.
 
 - `remote_url`, `branch` and `suite` (argv) are required. `suite_timeout`
   (seconds, default 5400), `tests_lock` (lock file), `tools_checkout` and

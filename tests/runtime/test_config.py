@@ -154,6 +154,50 @@ def test_config_set_local_rejects_bad_input_and_leaves_both_files(tmp_path: Path
         assert (desk / "config.json").read_text(encoding="utf-8") == versioned
 
 
+def test_config_set_shared_writes_versioned_config_and_closeout_accepts_go_test_without_local(
+    tmp_path: Path, capsys
+) -> None:
+    from deskops.core.closeout_gates import CloseoutGatesService
+
+    desk = tmp_path / "desk"
+    desk.mkdir()
+    (desk / "config.json").write_text('{"project_identity": "x"}', encoding="utf-8")
+    assert main(["config", "set", "--shared", "closeout_test_patterns", '["*_test.go"]', "--root", str(tmp_path)]) == 0
+    assert "closeout_test_patterns" in capsys.readouterr().out
+    assert json.loads((desk / "config.json").read_text(encoding="utf-8")) == {
+        "project_identity": "x",
+        "closeout_test_patterns": ["*_test.go"],
+    }
+    assert not (desk / "config.local.json").exists()
+    # Otro checkout: solo el config.json versionado, sin config.local.json.
+    other = tmp_path / "other"
+    (other / "desk").mkdir(parents=True)
+    (other / "desk" / "config.json").write_text((desk / "config.json").read_text(encoding="utf-8"), encoding="utf-8")
+    (other / "foo_test.go").write_text("package x\n", encoding="utf-8")
+    assert CloseoutGatesService(other).reference_points_to_test("foo_test.go")
+    # config.local.json sigue ganando sobre el versionado cuando existe.
+    (desk / "config.local.json").write_text('{"closeout_test_patterns": ["local_only.go"]}', encoding="utf-8")
+    assert DeskConfig.load(desk).closeout_test_patterns == ["local_only.go"]
+
+
+def test_config_set_shared_rejects_bad_input_and_versioned_values(tmp_path: Path, capsys) -> None:
+    desk = tmp_path / "desk"
+    desk.mkdir()
+    versioned = '{"project_identity": "x"}'
+    (desk / "config.json").write_text(versioned, encoding="utf-8")
+    for argv in (
+        ["config", "set", "--local", "--shared", "closeout_test_patterns", '["*_test.go"]'],
+        ["config", "set", "--shared", "bogus.field", "1"],
+        ["config", "set", "--shared", "queue_min_available_gb", '"abc"'],
+        ["config", "set", "--shared", "sandbox.sandbox_root", "/mnt/ssd/work"],  # machine path: --local
+        ["config", "set", "--shared", "closeout_test_patterns", '["/abs/*_test.go"]'],
+    ):
+        assert main([*argv, "--root", str(tmp_path)]) == 2, argv
+        capsys.readouterr()
+        assert not (desk / "config.local.json").exists()
+        assert (desk / "config.json").read_text(encoding="utf-8") == versioned
+
+
 def test_unowned_target_comes_from_config_local_json(tmp_path: Path) -> None:
     assert DeskConfig.load(tmp_path).unowned_target is None
     (tmp_path / "config.local.json").write_text('{"unowned_target": "governance"}', encoding="utf-8")

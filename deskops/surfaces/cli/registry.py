@@ -676,7 +676,7 @@ def _commands_part_1() -> list[Command]:
         ),
         Command(
             path=("config",),
-            help="Write machine-local desk configuration in desk/config.local.json.",
+            help="Write desk configuration in desk/config.local.json (--local) or desk/config.json (--shared).",
             args=(),
             handler="deskops.surfaces.cli.commands.config:ConfigCLI",
             mutates=True,
@@ -684,18 +684,20 @@ def _commands_part_1() -> list[Command]:
 Examples:
   deskops config set --local dispatch.workspace /mnt/ssd/proyectos/SLDB_1 --root .
   deskops config set --local integrate.push_env.GIT_CONFIG_VALUE_1 '...' --root .
+  deskops config set --shared closeout_test_patterns '["*_test.go"]' --root .
 
-Machine paths and credentials go to the unversioned desk/config.local.json; the versioned
-desk/config.json keeps only what is the same on every machine (branch, mode, remote_url
-without credentials, timeouts, retry_exit_codes). `deskops doctor` alerts on any absolute
-path or credential.helper left in desk/config.json.
+Machine paths and credentials go to the unversioned desk/config.local.json (--local); the versioned
+desk/config.json (--shared) keeps only what is the same on every machine (branch, mode, remote_url
+without credentials, timeouts, retry_exit_codes, closeout_test_patterns). When both files set a key,
+desk/config.local.json wins. `deskops doctor` alerts on any absolute path or credential.helper left
+in desk/config.json, and a --shared write refuses them.
 """.strip(),
             raw_text=True,
             subcommand_dest="config_command",
         ),
         Command(
             path=("config", "set"),
-            help="Set one dotted key in desk/config.local.json, validated as a DeskConfig.",
+            help="Set one dotted key in desk/config.local.json (--local) or desk/config.json (--shared), validated as a DeskConfig.",
             args=(
                 A("key", help="Dotted config key, e.g. dispatch.workspace or integrate.tests_lock"),
                 A("value", help="JSON value (e.g. 600, '[3]', '{\"a\": 1}'); anything else is a string"),
@@ -703,6 +705,12 @@ path or credential.helper left in desk/config.json.
                     "--local",
                     action="store_true",
                     help="Write desk/config.local.json (not versioned) instead of desk/config.json",
+                ),
+                A(
+                    "--shared",
+                    action="store_true",
+                    help="Write the versioned desk/config.json (same on every machine, e.g. "
+                    "closeout_test_patterns); desk/config.local.json still wins when it sets the same key",
                 ),
                 ROOT_ARG,
             ),
