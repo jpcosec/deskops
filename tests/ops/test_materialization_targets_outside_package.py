@@ -461,10 +461,11 @@ Done.
     )
 
     # Copy test file as evidence
-    import shutil
 
     (root / "tests").mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(__file__, root / "tests" / Path(__file__).name)
+    # A passing stand-in, not this file: closeout verify runs the tests a task cites, and a
+    # copy of this module would call verify again, recursing until the timeout.
+    _write(root / "tests" / Path(__file__).name, "def test_evidence():\n    assert True\n")
 
     # Commit the task update
     _git(root, "add", ".")
@@ -624,10 +625,11 @@ Done.
         "---\nid: Board\ntitle: Board\nscope: test\npurpose: test\ntasks:\n"
         "- desk/tasks/task-directory-target.md\ntags: []\n---\n\n# Board\n",
     )
-    import shutil
 
     (root / "tests").mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(__file__, root / "tests" / Path(__file__).name)
+    # A passing stand-in, not this file: closeout verify runs the tests a task cites, and a
+    # copy of this module would call verify again, recursing until the timeout.
+    _write(root / "tests" / Path(__file__).name, "def test_evidence():\n    assert True\n")
     _git(root, "add", ".")
     _git(root, "commit", "-q", "-m", "setup directory target test")
 
