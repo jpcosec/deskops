@@ -1627,9 +1627,6 @@ include:
   - desk/atoms/atom-una-taxonomia-de-comandos-servida-por-fastmcp.md
   - desk/atoms/atom-la-superficie-es-un-contrato-de-editores-texto-y-grafo-son-sus-dos-casos.md
   - desk/atoms/atom-specir-cumple-capacidades-no-reproduce-el-codigo-de-spec2viz.md
-- model: TaskAggregateDoc
-  paths:
-  - desk/tasks/task-e2-pluginizacion-las-operaciones-como-herramientas-mcp-sobre-sldb-cli-generado-y-docs-que-salen-de-a.md
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
