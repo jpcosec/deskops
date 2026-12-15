@@ -130,24 +130,20 @@ def _isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def _clear_global_caches_now() -> None:
     """Empty every process-global cache keyed by a test's throwaway store.
 
-    The doc_access caches added after the autouse fixture existed
-    (_MODEL_BASES/_INDEXED_PAYLOADS, c9e179245) and the service caches keyed by
-    per-test paths (_TARGET_IDENTITIES/_ATOM_STEMS) must be listed here too:
-    an unlisted cache keeps each test's store payloads alive for the whole
-    worker process, which is how a -n 4 run reached ~6 GB of RSS.
+    Each test builds its store under a new temporary path, so a cache keyed by store path
+    keeps every finished test's store alive for the whole worker unless it is emptied: a
+    single file of 21 tests reached 1.4 GB, and two -n 4 batteries ran the machine out of
+    memory (2026-12-15). sldb's caches are emptied through sldb.api.forget_process_caches,
+    which knows all of them (a contract test in sldb fails on an unregistered one); the
+    deskops caches below are this package's own.
     """
-    from sldb.cli import alert_sink
-    from sldb.store import built_cache, runtime_cache
-    from sldb.store import io as store_io
+    from sldb.api import forget_process_caches
 
     from deskops.core import atoms as atoms_service
     from deskops.core import closure as closure_service
     from deskops.core import doc_access
 
-    runtime_cache.invalidate_runtime_cache()
-    store_io.invalidate_index_cache()
-    built_cache.clear()
-    alert_sink.forget()
+    forget_process_caches()
     doc_access._DOC_PAYLOADS.clear()
     doc_access._READ_HASHES.clear()
     doc_access._INDEX_ENTRIES.clear()
@@ -194,17 +190,15 @@ def sldb_cache(request, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     return prepare
 
 
-@pytest.fixture(scope="session")
-def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """One initialized desk (store, scaffold, lifecycle graph), built once per session."""
+def _initialized_desk(root: Path) -> Path:
+    """`root` as `deskops init` leaves it: store, scaffold, lifecycle graph and tag namespaces."""
     from deskops.core.atom_tags import sync_tag_declaration
     from deskops.core.lifecycle import write_lifecycle_graph
     from deskops.operations import DeskopsOperations
     from deskops.ops.bootstrap import SLDBBootstrap
     from deskops.ops.desk_seed import declare_desk_graph, seed_desk
 
-    root = tmp_path_factory.mktemp("lifecycle-desk-template") / "repo"
-    root.mkdir()
+    root.mkdir(parents=True)
     with contextlib.redirect_stdout(io.StringIO()):
         assert SLDBBootstrap().init_local_store(root) == 0
     seed_desk(root)
@@ -213,20 +207,34 @@ def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
     # without this step the template is not "as deskops init leaves it" and desk update repairs it.
     sync_tag_declaration(root)
     declare_desk_graph(root)
+    return root
+
+
+@pytest.fixture(scope="session")
+def _package_store(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The linked package store of the lifecycle desks: a desk with no links, so it seeds its
+    own rituals, rules and lifecycle edges, and nothing else.
+
+    It stands in for the store of the deskops checkout. Linking that one dragged the whole
+    real desk (every task, inbox note and atom) into each test desk's composed edge index:
+    a 110 MB index per desk, 0.6-1.4 GB and ~7 s per `deskops advance`, and results that
+    depended on the state of the real desk (2026-12-15).
+    """
+    return _initialized_desk(tmp_path_factory.mktemp("deskops-package") / "repo") / ".sldb"
+
+
+@pytest.fixture(scope="session")
+def _lifecycle_desk_template(tmp_path_factory: pytest.TempPathFactory, _package_store: Path) -> Path:
+    """One initialized desk (store, scaffold, lifecycle graph), built once per session."""
+    root = _initialized_desk(tmp_path_factory.mktemp("lifecycle-desk-template") / "repo")
     # `init` no longer links the owner store, but these lifecycle desks exercise the
-    # linked-rules path on purpose, so link the package store of this checkout by hand.
-    # The template is copied to each test's own tmp_path, at a different depth: a link
-    # recorded relative to the template root would not resolve from the copy, and the
-    # copied desk would lose the linked package store (its rules and graph). Record the
-    # owner link absolute so every copy still resolves it.
-    from deskops.core.paths import package_pythonpath
+    # linked-rules path on purpose, so link a package store by hand under the alias `deskops`.
+    # The template is copied to each test's own tmp_path, at a different depth: record the
+    # link absolute so every copy still resolves it.
+    from sldb.api import link_store
 
-    owner = Path(package_pythonpath()) / ".sldb"
-    if owner.exists():
-        from sldb.api import link_store
-
-        with contextlib.redirect_stdout(io.StringIO()):
-            link_store(root / ".sldb", owner, "deskops", replace=True, raw=str(owner))
+    with contextlib.redirect_stdout(io.StringIO()):
+        link_store(root / ".sldb", _package_store, "deskops", replace=True, raw=str(_package_store))
     return root
 
 
