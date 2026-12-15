@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,42 @@ from deskops.operations import (
     seed_desk,
     sync_tag_declaration,
 )
+
+
+@dataclass
+class _UpdateContext:
+    """Everything one ``desk update`` run carries between its phases (parameter object)."""
+
+    root: Path
+    apply: bool
+    desk_dir: Path
+    store_dir: Path
+    lifecycle: Any = None
+    inspection: Any = None
+    bootstrap: Any = None
+    registered_entries: dict[str, Any] = field(default_factory=dict)
+    legacy_pending: list[Any] = field(default_factory=list)
+    invalid_tasks: list[Any] = field(default_factory=list)
+    legacy_keys_pending: list[Any] = field(default_factory=list)
+    missing_desk_files: list[str] = field(default_factory=list)
+    lifecycle_rewrites: list[str] = field(default_factory=list)
+    lifecycle_missing: bool = False
+    stale_lifecycle: list[Any] = field(default_factory=list)
+    retire_rules: list[Any] = field(default_factory=list)
+    legacy_faq_pending: bool = False
+    moved_contracts: list[str] = field(default_factory=list)
+    unregistered_models: list[str] = field(default_factory=list)
+    invalid_docs: list[str] = field(default_factory=list)
+    missing_docs: list[str] = field(default_factory=list)
+    store_invalid_docs: list[tuple[str, str]] = field(default_factory=list)
+    all_store_invalid_docs: list[tuple[str, str]] = field(default_factory=list)
+    missing_store: bool = False
+    untracked_docs: list[Any] = field(default_factory=list)
+    tag_declaration_pending: bool = False
+    graph_declaration_pending: bool = False
+    renaming_globs_pending: bool = False
+    pending_local_types: list[str] = field(default_factory=list)
+    failed: bool = False
 
 
 class DeskCLI:
@@ -130,305 +167,393 @@ class DeskCLI:
 
         return 0
 
-    def update(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
-        root = Path(args.root).resolve()
-        apply = getattr(args, "apply", False)
-
-        desk_dir = root / "desk"
-        store_dir = root / ".sldb"
-
+    def update(self, args: Any) -> int:
         from deskops.operations import lifecycle
 
+        ctx = _UpdateContext(
+            root=Path(args.root).resolve(),
+            apply=getattr(args, "apply", False),
+            desk_dir=Path(args.root).resolve() / "desk",
+            store_dir=Path(args.root).resolve() / ".sldb",
+            lifecycle=lifecycle,
+        )
         if getattr(args, "only", None) == "lifecycle":
-            # Only the lifecycle seeds: the same piece ``deskops init`` writes
-            # (``lifecycle.write_lifecycle_graph``), without the contract re-signing, legacy
-            # task migrations and untracking the full ``--apply`` below would do. This is
-            # the migration step the alternative-close warning names for desks seeded
-            # before those edges were declared.
-            if not store_dir.is_dir():
-                print(
-                    "No .sldb store yet: run 'deskops init' to create it and the lifecycle "
-                    "graph that 'deskops advance' reads."
-                )
-                return 1
-            if not apply:
-                print(f"Lifecycle seeds are written with: deskops desk update --apply --only lifecycle --root {root}")
-                return 1
-            changes = lifecycle.write_lifecycle_graph(root, seeder=desk_seed)
-            for change in changes:
-                print(f"Lifecycle graph: {change}")
-            if not changes:
-                print("Lifecycle graph is up to date.")
+            return self._update_lifecycle_only(ctx)
+        ctx.inspection = inspect_desk(ctx.root)
+        self._update_merge_driver(ctx)
+        self._update_legacy_states(ctx)
+        self._update_missing_desk_files(ctx)
+        self._update_lifecycle_plan(ctx)
+        ctx.bootstrap = SLDBBootstrap()
+        self._update_registered_entries(ctx)
+        self._update_untrack_missing(ctx)
+        moved_error = self._update_moved_contracts(ctx)
+        if moved_error is not None:
+            return moved_error
+        ctx.unregistered_models = [name for name in MODEL_REFS if name not in ctx.registered_entries]
+        self._update_store_check(ctx)
+        self._update_pending_declarations(ctx)
+        if self._update_is_clean(ctx):
+            print("Desk is up to date.")
             return 0
+        self._print_divergence_report(ctx)
+        if not ctx.apply:
+            print("\nRun with --apply to repair these issues.")
+            return 1
+        print("\nApplying repairs...")
+        return self._apply_desk_repairs(ctx)
 
-        inspection = inspect_desk(root)
+    def _update_lifecycle_only(self, ctx: _UpdateContext) -> int:
+        # Only the lifecycle seeds: the same piece ``deskops init`` writes
+        # (``lifecycle.write_lifecycle_graph``), without the contract re-signing, legacy
+        # task migrations and untracking the full ``--apply`` below would do. This is
+        # the migration step the alternative-close warning names for desks seeded
+        # before those edges were declared.
+        if not ctx.store_dir.is_dir():
+            print(
+                "No .sldb store yet: run 'deskops init' to create it and the lifecycle "
+                "graph that 'deskops advance' reads."
+            )
+            return 1
+        if not ctx.apply:
+            print(f"Lifecycle seeds are written with: deskops desk update --apply --only lifecycle --root {ctx.root}")
+            return 1
+        changes = ctx.lifecycle.write_lifecycle_graph(ctx.root, seeder=desk_seed)
+        for change in changes:
+            print(f"Lifecycle graph: {change}")
+        if not changes:
+            print("Lifecycle graph is up to date.")
+        return 0
 
-        if apply and store_dir.exists():
-            for change in SLDBBootstrap().ensure_merge_driver(store_dir):
+    @staticmethod
+    def _update_merge_driver(ctx: _UpdateContext) -> None:
+        if ctx.apply and ctx.store_dir.exists():
+            for change in SLDBBootstrap().ensure_merge_driver(ctx.store_dir):
                 print(f"Installed sldb merge driver: {change}")
 
+    @staticmethod
+    def _update_legacy_states(ctx: _UpdateContext) -> None:
         # Tasks with a pre-CC31 lifecycle state: the model rejects them, and sldb with them every
         # other read of the store, so --apply migrates them first, from the frontmatter (d1).
-        if apply and desk_dir.exists():
-            migrated_lines, invalid_tasks = migrate_legacy_task_states(root)
+        if ctx.apply and ctx.desk_dir.exists():
+            migrated_lines, ctx.invalid_tasks = migrate_legacy_task_states(ctx.root)
             if migrated_lines:
                 print("Migrating legacy task states...")
                 for line in migrated_lines:
                     print(f"- {line}")
-            legacy_pending: list = []
-            invalid_tasks += legacy_task_states(root)[1]
+            ctx.legacy_pending = []
+            ctx.invalid_tasks += legacy_task_states(ctx.root)[1]
             # Frontmatter keys TaskDoc does not declare (checklists, routine): every model write
             # refuses to erase them, so --apply removes them and prints each previous value.
-            removed_lines, unremoved = migrate_legacy_frontmatter_keys(root)
+            removed_lines, unremoved = migrate_legacy_frontmatter_keys(ctx.root)
             if removed_lines:
                 print("Removing legacy task frontmatter keys...")
                 for line in removed_lines:
                     print(f"- {line}")
-            invalid_tasks += unremoved
-            invalid_tasks.sort(key=lambda state: state.rel)
-            legacy_keys_pending: list = []
+            ctx.invalid_tasks += unremoved
+            ctx.invalid_tasks.sort(key=lambda state: state.rel)
+            ctx.legacy_keys_pending = []
         else:
-            legacy_pending, invalid_tasks = legacy_task_states(root) if desk_dir.exists() else ([], [])
-            legacy_keys_pending = legacy_frontmatter_keys(root) if desk_dir.exists() else []
+            ctx.legacy_pending, ctx.invalid_tasks = legacy_task_states(ctx.root) if ctx.desk_dir.exists() else ([], [])
+            ctx.legacy_keys_pending = legacy_frontmatter_keys(ctx.root) if ctx.desk_dir.exists() else []
 
-        missing_desk_files: list[str] = []
-        if inspection.classification == "absent":
-            missing_desk_files.append("desk/")
-        elif desk_dir.exists():
-            if not (desk_dir / "tasks" / "Board.md").exists():
-                missing_desk_files.append("desk/tasks/Board.md")
-            if not (desk_dir / "drawer").exists():
-                missing_desk_files.append("desk/drawer/")
-            if not (desk_dir / "rituals" / "phase.md").exists():
-                missing_desk_files.append("desk/rituals/phase.md")
-            if not (desk_dir / "runtimes" / "runtime-pi-deepseek-flash.md").exists():
-                missing_desk_files.append("desk/runtimes/runtime-pi-deepseek-flash.md")
+    @staticmethod
+    def _update_missing_desk_files(ctx: _UpdateContext) -> None:
+        if ctx.inspection.classification == "absent":
+            ctx.missing_desk_files = ["desk/"]
+        elif ctx.desk_dir.exists():
+            checks = (
+                ("tasks/Board.md", "desk/tasks/Board.md"),
+                ("drawer", "desk/drawer/"),
+                ("rituals/phase.md", "desk/rituals/phase.md"),
+                ("runtimes/runtime-pi-deepseek-flash.md", "desk/runtimes/runtime-pi-deepseek-flash.md"),
+            )
+            ctx.missing_desk_files = [label for rel, label in checks if not (ctx.desk_dir / rel).exists()]
 
+    @staticmethod
+    def _update_lifecycle_plan(ctx: _UpdateContext) -> None:
         # The lifecycle graph's documents are managed seeds: a desk's copy that differs from the
         # package's is rewritten. A missing one is written with the rest of the scaffold.
-        scaffold_plan = seed_desk(root, apply=False, restore_managed=True) if desk_dir.exists() else None
-        lifecycle_rewrites = (
-            [path.relative_to(root).as_posix() for path in scaffold_plan.rewritten_paths] if scaffold_plan else []
+        scaffold_plan = seed_desk(ctx.root, apply=False, restore_managed=True) if ctx.desk_dir.exists() else None
+        ctx.lifecycle_rewrites = (
+            [path.relative_to(ctx.root).as_posix() for path in scaffold_plan.rewritten_paths] if scaffold_plan else []
         )
-        lifecycle_missing = bool(scaffold_plan) and any(
-            path.relative_to(root).as_posix().startswith("desk/lifecycle/") for path in scaffold_plan.created_paths
+        ctx.lifecycle_missing = bool(scaffold_plan) and any(
+            path.relative_to(ctx.root).as_posix().startswith("desk/lifecycle/") for path in scaffold_plan.created_paths
         )
         # Edges the package renamed (e.g. task_activates) that a desk seeded earlier still
         # carries next to the new seeds: --apply retires them, or advance keeps taking the old
         # edge and fails asking for another desk update.
-        stale_lifecycle = lifecycle.stale_renamed_lifecycle_edges(root) if desk_dir.exists() else []
+        ctx.stale_lifecycle = ctx.lifecycle.stale_renamed_lifecycle_edges(ctx.root) if ctx.desk_dir.exists() else []
         # Local copies of lifecycle rules the linked package store applies: --apply retires
         # them (the store may be created by this same --apply, so the apply step recomputes).
-        retire_rules = lifecycle.local_lifecycle_rules_to_retire(root) if desk_dir.exists() else []
+        ctx.retire_rules = ctx.lifecycle.local_lifecycle_rules_to_retire(ctx.root) if ctx.desk_dir.exists() else []
 
-        bootstrap = SLDBBootstrap()
-        registered_entries: dict[str, Any] = {}
-        if store_dir.exists():
+    @staticmethod
+    def _update_registered_entries(ctx: _UpdateContext) -> None:
+        if ctx.store_dir.exists():
             try:
-                registered_entries = bootstrap._registered_model_entries(store_dir)
+                ctx.registered_entries = ctx.bootstrap._registered_model_entries(ctx.store_dir)
             except Exception:
                 pass
-
         # The old deskops FAQ model name (`FAQDoc` from `deskops.models`) is no longer
         # migrated here: sldb does not expose the loaders that migration needed, so an
         # old store is rebuilt with `sldb stores build` (see MIGRATE.md).
-        _legacy_faq_entry = registered_entries.get("FAQDoc")
-        legacy_faq_pending = _legacy_faq_entry is not None and getattr(_legacy_faq_entry, "model_ref", None) == (
+        legacy_faq_entry = ctx.registered_entries.get("FAQDoc")
+        ctx.legacy_faq_pending = legacy_faq_entry is not None and getattr(legacy_faq_entry, "model_ref", None) == (
             "deskops.models:FAQDoc"
         )
 
+    @staticmethod
+    def _update_untrack_missing(ctx: _UpdateContext) -> None:
         # A tracked document whose file is gone (e.g. inbox notes removed in git) must stop
         # being tracked before any contract re-extraction below: reindexing its model reads
         # every tracked document and would fail with FileNotFoundError on every run.
-        if apply and store_dir.exists():
-            pythonpath = package_pythonpath()
+        if not (ctx.apply and ctx.store_dir.exists()):
+            return
+        pythonpath = package_pythonpath()
+        try:
+            missing_names = missing_tracked_document_names(ctx.store_dir, ctx.root)
+        except Exception:
+            missing_names = []  # the full store check below reports it properly
+        DeskCLI._untrack_missing_names(ctx.store_dir, missing_names, pythonpath)
+        if missing_names:
             try:
-                missing_names = missing_tracked_document_names(store_dir, root)
+                ctx.registered_entries = ctx.bootstrap._registered_model_entries(ctx.store_dir)
             except Exception:
-                missing_names = []  # the full store check below reports it properly
-            for name in missing_names:
-                try:
-                    untrack_document(store_dir, name, pythonpath=pythonpath)
-                    print(f"Untracked {name}: its file is gone.")
-                except Exception as e:
-                    print(f"Failed to untrack {name}: {e}")
-            if missing_names:
-                try:
-                    registered_entries = bootstrap._registered_model_entries(store_dir)
-                except Exception:
-                    pass
+                pass
 
-        moved_contracts = moved_model_contracts(root, registered_entries) if store_dir.exists() else []
-        if moved_contracts and apply:
-            pythonpath = package_pythonpath()
-            for model_name in moved_contracts:
-                print(f"Updating the {model_name} contract...")
-                try:
-                    reindex_model(store_dir, model_name, pythonpath)
-                except Exception as exc:
-                    print(f"Error: could not update the {model_name} contract: {exc}")
-                    return 1
-                print(f"Updated {model_name} contract.")
-            registered_entries = bootstrap._registered_model_entries(store_dir)
-            moved_contracts = moved_model_contracts(root, registered_entries)
-
-        # Directly registered models are the expected state: `deskops init` seeds every
-        # store through `install_package` (no owner link to inherit from), editable or not.
-        unregistered_models = [name for name in MODEL_REFS if name not in registered_entries]
-
-        invalid_docs: list[str] = []
-        missing_docs: list[str] = []
-        store_invalid_docs: list[tuple[str, str]] = []
-        all_store_invalid_docs: list[tuple[str, str]] = []
-        missing_store = not store_dir.exists()
-        if not missing_store:
+    @staticmethod
+    def _untrack_missing_names(store_dir: Path, names: Any, pythonpath: Any) -> None:
+        for name in names:
             try:
-                payload = check_store(store_dir, root)
-            except Exception as exc:
-                raise DeskopsEnvironmentError(f"Could not check the store {store_dir}: {exc}") from exc
-            for model in (payload or {}).get("models", []):
-                for doc in model.get("documents", []):
-                    doc_path = doc.get("path")
-                    if not doc_path:
-                        continue
-                    if doc.get("note") not in ("ok", "doc_invalid"):
-                        invalid_docs.append(f"{doc_path} ({doc.get('note')})")
-                        if doc.get("note") == "missing":
-                            missing_docs.append(doc.get("name") or Path(doc_path).stem)
-            # The documents sldb names as store/doc-invalid, except the invalid tasks the
-            # frontmatter listing above already reports (g3).
-            reported_tasks = {state.rel for state in [*legacy_pending, *invalid_tasks]}
-            all_store_invalid_docs = invalid_document_findings(payload or {})
-            store_invalid_docs = [(rel, what) for rel, what in all_store_invalid_docs if rel not in reported_tasks]
+                untrack_document(store_dir, name, pythonpath=pythonpath)
+                print(f"Untracked {name}: its file is gone.")
+            except Exception as e:
+                print(f"Failed to untrack {name}: {e}")
 
+    @staticmethod
+    def _update_moved_contracts(ctx: _UpdateContext) -> int | None:
+        """Reindex moved contracts under --apply; return 1 (already printed) on failure."""
+        ctx.moved_contracts = moved_model_contracts(ctx.root, ctx.registered_entries) if ctx.store_dir.exists() else []
+        if not (ctx.moved_contracts and ctx.apply):
+            return None
+        pythonpath = package_pythonpath()
+        for model_name in ctx.moved_contracts:
+            print(f"Updating the {model_name} contract...")
+            try:
+                reindex_model(ctx.store_dir, model_name, pythonpath)
+            except Exception as exc:
+                print(f"Error: could not update the {model_name} contract: {exc}")
+                return 1
+            print(f"Updated {model_name} contract.")
+        ctx.registered_entries = ctx.bootstrap._registered_model_entries(ctx.store_dir)
+        ctx.moved_contracts = moved_model_contracts(ctx.root, ctx.registered_entries)
+        return None
+
+    @staticmethod
+    def _update_store_check(ctx: _UpdateContext) -> None:
+        ctx.missing_store = not ctx.store_dir.exists()
+        if ctx.missing_store:
+            return
+        try:
+            payload = check_store(ctx.store_dir, ctx.root)
+        except Exception as exc:
+            raise DeskopsEnvironmentError(f"Could not check the store {ctx.store_dir}: {exc}") from exc
+        for model in (payload or {}).get("models", []):
+            for doc in model.get("documents", []):
+                DeskCLI._collect_store_doc(ctx, doc)
+        # The documents sldb names as store/doc-invalid, except the invalid tasks the
+        # frontmatter listing above already reports (g3).
+        reported_tasks = {state.rel for state in [*ctx.legacy_pending, *ctx.invalid_tasks]}
+        ctx.all_store_invalid_docs = invalid_document_findings(payload or {})
+        ctx.store_invalid_docs = [(rel, what) for rel, what in ctx.all_store_invalid_docs if rel not in reported_tasks]
+
+    @staticmethod
+    def _collect_store_doc(ctx: _UpdateContext, doc: dict[str, Any]) -> None:
+        doc_path = doc.get("path")
+        if not doc_path:
+            return
+        if doc.get("note") in ("ok", "doc_invalid"):
+            return
+        ctx.invalid_docs.append(f"{doc_path} ({doc.get('note')})")
+        if doc.get("note") == "missing":
+            ctx.missing_docs.append(doc.get("name") or Path(doc_path).stem)
+
+    @staticmethod
+    def _update_pending_declarations(ctx: _UpdateContext) -> None:
         # The desk documents the package's declared includes name and the store does not
         # track yet, each with its declared model (deskops/data/desk_declaration.yaml).
-        untracked_docs = pending_desk_includes(root) if desk_dir.exists() else []
-
+        ctx.untracked_docs = pending_desk_includes(ctx.root) if ctx.desk_dir.exists() else []
         # The store declares the desk's tag namespaces for sldb's tag family; a legacy
         # desk/atoms/tag-namespaces.yaml moves into it (deskops.core.atom_tags.sync_tag_declaration).
-        tag_declaration_pending = desk_dir.exists() and not missing_store and sync_tag_declaration(root, apply=False)
+        ctx.tag_declaration_pending = bool(
+            ctx.desk_dir.exists() and not ctx.missing_store and sync_tag_declaration(ctx.root, apply=False)
+        )
         # The store declares the desk's graph (``project_graph``) as the package does.
-        graph_declaration_pending = desk_dir.exists() and not missing_store and declare_desk_graph(root, apply=False)
+        ctx.graph_declaration_pending = bool(
+            ctx.desk_dir.exists() and not ctx.missing_store and declare_desk_graph(ctx.root, apply=False)
+        )
         # The package's renaming globs (the drawer's drawer-<stem>) live in store.yaml too.
-        renaming_globs_pending = desk_dir.exists() and not missing_store and declare_renaming_globs(root, apply=False)
+        ctx.renaming_globs_pending = bool(
+            ctx.desk_dir.exists() and not ctx.missing_store and declare_renaming_globs(ctx.root, apply=False)
+        )
+        ctx.pending_local_types = pending_local_task_type_models(ctx.root)
 
-        pending_local_types = pending_local_task_type_models(root)
+    @staticmethod
+    def _update_is_clean(ctx: _UpdateContext) -> bool:
+        return not any(
+            (
+                ctx.lifecycle_rewrites,
+                ctx.stale_lifecycle,
+                ctx.retire_rules,
+                ctx.legacy_faq_pending,
+                ctx.missing_store,
+                ctx.missing_desk_files,
+                ctx.unregistered_models,
+                ctx.untracked_docs,
+                ctx.invalid_docs,
+                ctx.store_invalid_docs,
+                ctx.moved_contracts,
+                ctx.pending_local_types,
+                ctx.legacy_pending,
+                ctx.legacy_keys_pending,
+                ctx.invalid_tasks,
+                ctx.tag_declaration_pending,
+                ctx.graph_declaration_pending,
+                ctx.renaming_globs_pending,
+            )
+        )
 
-        if (
-            not lifecycle_rewrites
-            and not stale_lifecycle
-            and not retire_rules
-            and not legacy_faq_pending
-            and not missing_store
-            and not missing_desk_files
-            and not unregistered_models
-            and not untracked_docs
-            and not invalid_docs
-            and not store_invalid_docs
-            and not moved_contracts
-            and not pending_local_types
-            and not legacy_pending
-            and not legacy_keys_pending
-            and not invalid_tasks
-            and not tag_declaration_pending
-            and not graph_declaration_pending
-            and not renaming_globs_pending
-        ):
-            print("Desk is up to date.")
-            return 0
-
+    def _print_divergence_report(self, ctx: _UpdateContext) -> None:
         print("Desk divergence report:")
-        if missing_store:
+        self._print_divergence_store(ctx)
+        self._print_divergence_models(ctx)
+        self._print_divergence_invalid(ctx)
+
+    @staticmethod
+    def _print_divergence_store(ctx: _UpdateContext) -> None:
+        if ctx.missing_store:
             print("- Missing store: .sldb")
-        if legacy_faq_pending:
+        if ctx.legacy_faq_pending:
             print(
                 "- Legacy FAQ model: FAQDoc (deskops.models:FAQDoc) should be DeskFAQDoc. "
                 "Run `sldb stores build --store .sldb` to rebuild the store."
             )
-        if moved_contracts:
-            print(f"- Moved model contracts: {', '.join(moved_contracts)}")
-        if lifecycle_rewrites:
-            print(f"- Lifecycle documents to rewrite: {', '.join(lifecycle_rewrites)}")
-        if stale_lifecycle:
-            print(f"- Renamed lifecycle edges to retire: {', '.join(stale_lifecycle)}")
-        if retire_rules:
-            print(f"- Lifecycle rule copies applied from the linked store to retire: {', '.join(retire_rules)}")
-        if missing_desk_files:
-            print(f"- Missing desk structure: {', '.join(missing_desk_files)}")
-        if unregistered_models:
-            print(f"- Unregistered models: {', '.join(unregistered_models)}")
-        if untracked_docs:
-            print(f"- Untracked desk documents: {', '.join(path for _model, path in untracked_docs)}")
-        if tag_declaration_pending:
+        if ctx.moved_contracts:
+            print(f"- Moved model contracts: {', '.join(ctx.moved_contracts)}")
+        if ctx.lifecycle_rewrites:
+            print(f"- Lifecycle documents to rewrite: {', '.join(ctx.lifecycle_rewrites)}")
+        if ctx.stale_lifecycle:
+            print(f"- Renamed lifecycle edges to retire: {', '.join(ctx.stale_lifecycle)}")
+        if ctx.retire_rules:
+            print(f"- Lifecycle rule copies applied from the linked store to retire: {', '.join(ctx.retire_rules)}")
+        if ctx.missing_desk_files:
+            print(f"- Missing desk structure: {', '.join(ctx.missing_desk_files)}")
+
+    @staticmethod
+    def _print_divergence_models(ctx: _UpdateContext) -> None:
+        if ctx.unregistered_models:
+            print(f"- Unregistered models: {', '.join(ctx.unregistered_models)}")
+        if ctx.untracked_docs:
+            print(f"- Untracked desk documents: {', '.join(path for _model, path in ctx.untracked_docs)}")
+        if ctx.tag_declaration_pending:
             print(
                 "- Tag namespace declaration: .sldb/store.yaml is not up to date (or desk/atoms/tag-namespaces.yaml "
                 "is still there)"
             )
-        if graph_declaration_pending:
+        if ctx.graph_declaration_pending:
             print("- Desk graph declaration: .sldb/store.yaml differs from the package's project_graph")
-        if renaming_globs_pending:
+        if ctx.renaming_globs_pending:
             print("- Include declaration: .sldb/store.yaml lacks the package's renaming globs (drawer-<stem>)")
-        if pending_local_types:
-            print(f"- Unregistered desk-local task types: {', '.join(pending_local_types)}")
-        if invalid_docs:
-            print(f"- Stale document hashes: {', '.join(invalid_docs)}")
-        if store_invalid_docs:
-            print(f"- Invalid documents (not written): {len(store_invalid_docs)} document(s)")
-            for rel, what in store_invalid_docs:
+        if ctx.pending_local_types:
+            print(f"- Unregistered desk-local task types: {', '.join(ctx.pending_local_types)}")
+        if ctx.invalid_docs:
+            print(f"- Stale document hashes: {', '.join(ctx.invalid_docs)}")
+
+    @staticmethod
+    def _print_divergence_invalid(ctx: _UpdateContext) -> None:
+        if ctx.store_invalid_docs:
+            print(f"- Invalid documents (not written): {len(ctx.store_invalid_docs)} document(s)")
+            for rel, what in ctx.store_invalid_docs:
                 print(f"  - {rel}: {what}")
-        if legacy_pending:
-            print(f"- Legacy task states to migrate: {len(legacy_pending)} task(s)")
-            for state in legacy_pending:
+        if ctx.legacy_pending:
+            print(f"- Legacy task states to migrate: {len(ctx.legacy_pending)} task(s)")
+            for state in ctx.legacy_pending:
                 for line in state.migration_lines():
                     print(f"  - {line}")
-        if legacy_keys_pending:
-            print(f"- Legacy task frontmatter keys to remove: {len(legacy_keys_pending)} key(s)")
-            for item in legacy_keys_pending:
+        if ctx.legacy_keys_pending:
+            print(f"- Legacy task frontmatter keys to remove: {len(ctx.legacy_keys_pending)} key(s)")
+            for item in ctx.legacy_keys_pending:
                 print(f"  - {item.pending_line()}")
-        if invalid_tasks:
-            print(f"- Invalid task documents (not written): {len(invalid_tasks)} task(s)")
-            for state in invalid_tasks:
+        if ctx.invalid_tasks:
+            print(f"- Invalid task documents (not written): {len(ctx.invalid_tasks)} task(s)")
+            for state in ctx.invalid_tasks:
                 print(f"  - {state.finding()}")
-        if not apply:
-            print("\nRun with --apply to repair these issues.")
-            return 1
 
-        print("\nApplying repairs...")
-
-        if stale_lifecycle:
-            for change in lifecycle.retire_stale_renamed_lifecycle_edges(root):
+    def _apply_desk_repairs(self, ctx: _UpdateContext) -> int:
+        if ctx.stale_lifecycle:
+            for change in ctx.lifecycle.retire_stale_renamed_lifecycle_edges(ctx.root):
                 print(f"Lifecycle graph: {change}")
+        self._apply_desk_scaffold(ctx)
+        self._apply_register_models(ctx)
+        local_error = self._apply_local_task_types(ctx)
+        if local_error is not None:
+            return local_error
+        declaration_error = self._apply_store_declarations(ctx)
+        if declaration_error is not None:
+            return declaration_error
+        self._apply_retire_local_rules(ctx)
+        tracking_error = self._apply_track_untracked(ctx)
+        if tracking_error is not None:
+            return tracking_error
+        self._apply_untrack_missing_docs(ctx)
+        if ctx.invalid_docs or ctx.all_store_invalid_docs:
+            update_store_indexes(ctx.root / ".sldb", package_pythonpath(), wait=False)
+            print("Updated store derived indexes.")
+        # Exit 1 while a task or another document needs its owner's decision or a repair could not
+        # run (the same as the dry-run, which exits 1 with any divergence).
+        return 1 if any((ctx.invalid_tasks, ctx.store_invalid_docs, ctx.failed)) else 0
 
-        if missing_desk_files or lifecycle_rewrites or lifecycle_missing:
-            scaffold = seed_desk(root, restore_managed=True)
-            if missing_desk_files:
-                print("Scaffolded missing desk structure.")
-            for change in lifecycle.seed_changes(root, scaffold):
-                print(f"Lifecycle graph: {change}")
+    @staticmethod
+    def _apply_desk_scaffold(ctx: _UpdateContext) -> None:
+        if not any((ctx.missing_desk_files, ctx.lifecycle_rewrites, ctx.lifecycle_missing)):
+            return
+        scaffold = seed_desk(ctx.root, restore_managed=True)
+        if ctx.missing_desk_files:
+            print("Scaffolded missing desk structure.")
+        for change in ctx.lifecycle.seed_changes(ctx.root, scaffold):
+            print(f"Lifecycle graph: {change}")
 
-        failed = False
-        if unregistered_models:
-            if bootstrap.init_local_store(root) == 0:
-                print("Registered missing models.")
-            else:
-                print(
-                    "Error: could not register the missing models (sldb rejects a tracked document; see the report "
-                    "above)."
-                )
-                failed = True
+    @staticmethod
+    def _apply_register_models(ctx: _UpdateContext) -> None:
+        if not ctx.unregistered_models:
+            return
+        if ctx.bootstrap.init_local_store(ctx.root) == 0:
+            print("Registered missing models.")
+        else:
+            print(
+                "Error: could not register the missing models (sldb rejects a tracked document; see the report "
+                "above)."
+            )
+            ctx.failed = True
 
+    @staticmethod
+    def _apply_local_task_types(ctx: _UpdateContext) -> int | None:
         try:
-            for change in register_local_task_type_models(root):
+            for change in register_local_task_type_models(ctx.root):
                 print(f"- {change}")
         except Exception as exc:
             print(f"Error: {exc}")
             return 1
+        return None
 
+    @staticmethod
+    def _apply_store_declarations(ctx: _UpdateContext) -> int | None:
         # Always: a store this --apply just created has no declaration yet (idempotent).
-        legacy_tags = legacy_tag_registry_pending(root)
+        legacy_tags = legacy_tag_registry_pending(ctx.root)
         try:
-            declared_tags = sync_tag_declaration(root)
+            declared_tags = sync_tag_declaration(ctx.root)
         except Exception as exc:
             print(f"Error: could not declare the tag namespaces: {exc}")
             return 1
@@ -439,54 +564,48 @@ class DeskCLI:
                 f"Moved {LEGACY_TAG_REGISTRY.as_posix()} into .sldb/store.yaml (tag_namespaces) and deleted it: "
                 "commit the deletion; a restored copy is moved again by the next update."
             )
-        if declare_desk_graph(root):
+        if declare_desk_graph(ctx.root):
             print("Declared the desk graph (project_graph) in .sldb/store.yaml.")
-        if declare_renaming_globs(root):
+        if declare_renaming_globs(ctx.root):
             print("Declared the package's renaming globs in .sldb/store.yaml.")
+        return None
 
+    @staticmethod
+    def _apply_retire_local_rules(ctx: _UpdateContext) -> None:
         # Copies of lifecycle rules the linked store applies go before tracking anything:
         # a store this --apply just created linked the package store above, so recompute.
-        for change in lifecycle.retire_local_lifecycle_rules(root):
+        for change in ctx.lifecycle.retire_local_lifecycle_rules(ctx.root):
             print(f"Lifecycle graph: {change}")
 
+    def _apply_track_untracked(self, ctx: _UpdateContext) -> int | None:
         # Recomputed: the scaffold may have written declared documents (the lifecycle graph).
-        untracked_docs = pending_desk_includes(root) if desk_dir.exists() and store_dir.exists() else []
-        if untracked_docs:
-            declared_models = {path: model_name for model_name, path in untracked_docs}
+        ctx.untracked_docs = pending_desk_includes(ctx.root) if ctx.desk_dir.exists() and ctx.store_dir.exists() else []
+        if not ctx.untracked_docs:
+            return None
+        declared_models = {path: model_name for model_name, path in ctx.untracked_docs}
+        try:
+            ctx.lifecycle.ensure_rule_model(ctx.root)
+            tracked_paths = apply_desk_includes(ctx.root)
+        except Exception as exc:
+            # apply_includes tracks in order and stops at the first document sldb rejects, so
+            # the first one still pending is the one the rule (named in ``exc``) refused.
             try:
-                lifecycle.ensure_rule_model(root)
-                tracked_paths = apply_desk_includes(root)
-            except Exception as exc:
-                # apply_includes tracks in order and stops at the first document sldb rejects, so
-                # the first one still pending is the one the rule (named in ``exc``) refused.
-                try:
-                    refused = next(iter(pending_desk_includes(root)), None)
-                except Exception:
-                    refused = None
-                where = f" ({refused[1]})" if refused else ""
-                print(f"Error: could not track the declared desk documents{where}: {exc}")
-                return 1
-            for path in tracked_paths:
-                model_name = declared_models.get(path, "its declared model")
-                line = lifecycle.tracked_line(model_name, path)
-                print(f"Lifecycle graph: {line}" if line else f"Tracked {path} as {model_name}.")
+                refused = next(iter(pending_desk_includes(ctx.root)), None)
+            except Exception:
+                refused = None
+            where = f" ({refused[1]})" if refused else ""
+            print(f"Error: could not track the declared desk documents{where}: {exc}")
+            return 1
+        for path in tracked_paths:
+            model_name = declared_models.get(path, "its declared model")
+            line = ctx.lifecycle.tracked_line(model_name, path)
+            print(f"Lifecycle graph: {line}" if line else f"Tracked {path} as {model_name}.")
+        return None
 
-        if missing_docs:
-            # A tracked document whose file is gone must be untracked, not
-            # re-indexed: the store would keep describing something that is not there.
-            pythonpath = package_pythonpath()
-            for name in missing_docs:
-                try:
-                    untrack_document(root / ".sldb", name, pythonpath=pythonpath)
-                    print(f"Untracked {name}: its file is gone.")
-                except Exception as e:
-                    print(f"Failed to untrack {name}: {e}")
-
-        if invalid_docs or all_store_invalid_docs:
-            pythonpath = package_pythonpath()
-            update_store_indexes(root / ".sldb", pythonpath, wait=False)
-            print("Updated store derived indexes.")
-
-        # Exit 1 while a task or another document needs its owner's decision or a repair could not
-        # run (the same as the dry-run, which exits 1 with any divergence).
-        return 1 if invalid_tasks or store_invalid_docs or failed else 0
+    @staticmethod
+    def _apply_untrack_missing_docs(ctx: _UpdateContext) -> None:
+        if not ctx.missing_docs:
+            return
+        # A tracked document whose file is gone must be untracked, not
+        # re-indexed: the store would keep describing something that is not there.
+        DeskCLI._untrack_missing_names(ctx.root / ".sldb", ctx.missing_docs, package_pythonpath())

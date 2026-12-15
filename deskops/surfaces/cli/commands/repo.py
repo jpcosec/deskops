@@ -41,7 +41,7 @@ class RepoCLI:
             return self.remove(args)
         return 1
 
-    def register(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
+    def register(self, args: Any) -> int:
         name = args.name
         path = args.path_option or args.path
         if not path:
@@ -51,89 +51,126 @@ class RepoCLI:
             )
             return 1
         repo_id = args.id or self._slug(name)
-        description = args.description or f"Repository for {name}."
-        tags = [t.strip() for p in (args.tags or "").split(",") if (t := p.strip())]
-        owns_paths = [t for p in (getattr(args, "owns_paths", None) or "").split(",") if (t := p.strip())]
-        owns_topics = [t for p in (getattr(args, "owns_topics", None) or "").split(",") if (t := p.strip())]
+        store_context = self._register_store_context(args)
+        if store_context is None:
+            return 1
+        store_path, root, desk_root = store_context
+        resolved_repo_root = self._resolve_registered_root(root, path)
+        payload = self._register_payload(args, name, repo_id, desk_root, resolved_repo_root)
+        model = self._register_model(args, store_path)
+        if model is None:
+            return 1
+        model_type = model[0]
+        output_path = desk_root / "registry" / f"repo-{repo_id}.md"
+        if self._register_preflight(args, store_path, desk_root, root, repo_id, resolved_repo_root, output_path):
+            return 1
+        rendered = self._render_registered(payload, model_type, store_path)
+        if rendered is None:
+            return 1
+        self._write_registered(args, store_path, output_path, rendered, repo_id)
+        self._warn_identity_mismatch(path, resolved_repo_root, repo_id)
+        return 0
 
-        # Preflight: resolve store context and model before any mutation
+    @staticmethod
+    def _csv_fields(raw: str | None) -> list[str]:
+        return [t for p in (raw or "").split(",") if (t := p.strip())]
+
+    def _register_store_context(self, args: Any) -> tuple[Path, Path, Path] | None:
+        """(store, ecosystem root, desk root); prints the store error and returns None on failure."""
         try:
             store_path, root = self._store_context(args)
         except SLDBStoreError as e:
             print(f"Error: {e}")
-            return 1
+            return None
+        return store_path, root, self._desk_root(args)
 
-        desk_root = self._desk_root(args)
-        registry_dir = desk_root / "registry"
-        resolved_repo_root = self._resolve_registered_root(root, path)
-        payload = {
+    def _register_payload(
+        self, args: Any, name: str, repo_id: str, desk_root: Path, resolved_repo_root: Path
+    ) -> dict[str, Any]:
+        return {
             "name": name,
             "id": repo_id,
             # Stored relative to the root of the repo that holds the registry directory
             # (desk/registry -> the desk's repo, ~/setup/desk/registry -> ~/setup), so the
             # entry resolves on any machine that checks the ecosystem out side by side.
-            "path": self._registry_relative_path(registry_dir, resolved_repo_root),
+            "path": self._registry_relative_path(desk_root / "registry", resolved_repo_root),
             "status": "active",
-            "description": description,
-            "tags": tags,
-            "owns_paths": owns_paths,
-            "owns_topics": owns_topics,
+            "description": args.description or f"Repository for {name}.",
+            "tags": self._csv_fields(args.tags),
+            "owns_paths": self._csv_fields(getattr(args, "owns_paths", None)),
+            "owns_topics": self._csv_fields(getattr(args, "owns_topics", None)),
         }
 
+    @staticmethod
+    def _register_model(args: Any, store_path: Path) -> tuple[Any, ...] | None:
+        """The registered RepositoryDoc model triple, or None after printing why not."""
         try:
-            model_type, entry, idx = registered_model(store_path, "RepositoryDoc", args.pythonpath)
+            return registered_model(store_path, "RepositoryDoc", args.pythonpath)
         except SLDBStoreError:
             print("Error: RepositoryDoc model is not registered in the store.")
             print("Register it first with: python -m sldb models add deskops.core.models:RepositoryDoc --store <path>")
-            return 1
         except (FileNotFoundError, OSError) as e:
             print(f"Error: cannot read store at {store_path}: {e}")
-            return 1
+        return None
 
-        filename = f"repo-{repo_id}.md"
-        output_path = registry_dir / filename
-
+    @staticmethod
+    def _register_preflight(
+        args: Any,
+        store_path: Path,
+        desk_root: Path,
+        root: Path,
+        repo_id: str,
+        resolved_repo_root: Path,
+        output_path: Path,
+    ) -> bool:
+        """True (already printed) when the repo file/id/root/store registration already exists."""
         if output_path.exists():
             print(f"Error: Repository file already exists at {output_path}")
-            return 1
-
+            return True
         try:
             existing_entries = load_repository_registry(desk_root, root)
         except SLDBStoreError as e:
             print(f"Error: {e}")
-            return 1
-
+            return True
         for existing_entry in existing_entries:
             if existing_entry.id == repo_id:
                 print(f"Error: Repository id '{repo_id}' is already registered by {existing_entry.source_path}.")
-                return 1
+                return True
             if existing_entry.repo_root is not None and resolved_repo_root == existing_entry.repo_root:
                 print(
                     "Error: Repository root "
                     f"'{resolved_repo_root}' is already registered as '{existing_entry.id}' by "
                     f"{existing_entry.source_path}."
                 )
-                return 1
-
+                return True
         if tracked_documents(store_path, [f"RepositoryDoc/repo-{repo_id}"]):
             print(f"Error: Repository repo-{repo_id} is already registered in the store.")
-            return 1
+            return True
+        return False
 
+    @staticmethod
+    def _render_registered(payload: dict[str, Any], model_type: Any, store_path: Path) -> str | None:
+        """Roundtrip-rendered markdown, or None after printing the validation differences."""
         report = render_model_with_roundtrip(model_type, payload, store_path=store_path)
-        rendered = report["markdown"]
-        if not report["ok"]:
-            print("Error: Repository registration failed validation.")
-            for field, change in report["differences"].items():
-                print(f"  - {field}: expected {change['expected']!r}, got {change['actual']!r}")
-            return 1
+        if report["ok"]:
+            return report["markdown"]
+        print("Error: Repository registration failed validation.")
+        for field, change in report["differences"].items():
+            print(f"  - {field}: expected {change['expected']!r}, got {change['actual']!r}")
+        return None
 
-        # All prerequisites verified: the file and its tracking in one transaction.
+    @staticmethod
+    def _write_registered(args: Any, store_path: Path, output_path: Path, rendered: str, repo_id: str) -> None:
+        """Write the registry file and track it in one transaction."""
         with transaction(store_path, args.pythonpath) as tx:
             tx.write_file(output_path, (rendered + "\n").encode("utf-8"))
             print(f"Wrote {output_path}")
             tx.track(output_path, "RepositoryDoc", f"repo-{repo_id}")
         print(f"Tracked 'repo-{repo_id}'")
 
+    @staticmethod
+    def _warn_identity_mismatch(path: str, resolved_repo_root: Path, repo_id: str) -> None:
+        """Warn (stderr) when the repo's own desk declares a different project_identity."""
         from deskops.core.project_identity import read_project_identity
 
         desk_identity = read_project_identity(resolved_repo_root)
@@ -143,8 +180,6 @@ class RepoCLI:
                 f"alinéalo con deskops repo whoami --set {repo_id} --root {path}",
                 file=sys.stderr,
             )
-
-        return 0
 
     def remove(self, args: Any) -> int:
         root = Path(args.root).resolve()
@@ -228,57 +263,89 @@ class RepoCLI:
 class OwnerCLI:
     """`deskops owner <path|topic>`: which registered repo owns it."""
 
-    def run(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
+    def run(self, args: Any) -> int:
         import fnmatch
 
-        from deskops.operations import ecosystem_registry_dir, load_ecosystem_registry
+        from deskops.operations import ecosystem_registry_dir
 
         root = Path(args.root).resolve()
+        loaded = self._load_owner_entries(root)
+        if loaded is None:
+            return 1
+        entries, owners = loaded
+        eco_root = ecosystem_registry_dir().parent.parent
+        target = args.target
+        matches = self._match_by_owns_paths(owners, target, eco_root, fnmatch)
+        if not matches and self._looks_like_path(target):
+            matches = self._match_by_repo_root(entries, target, eco_root)
+        if not matches:
+            matches = self._match_by_topic(owners, target)
+        return self._report_owner_matches(matches)
+
+    @staticmethod
+    def _looks_like_path(target: str) -> bool:
+        return "/" in target or target.startswith((".", "~")) or Path(target).exists()
+
+    @staticmethod
+    def _load_owner_entries(root: Path) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        """Registered entries by id and their payloads; None after printing the registry error."""
+        from deskops.operations import load_ecosystem_registry
+
         try:
             entries = {e.id: e for e in load_ecosystem_registry()}
             for e in load_repository_registry(root / "desk", root):
                 entries[e.id] = e
         except SLDBStoreError as e:
             print(f"Error: {e}")
-            return 1
-        eco_root = ecosystem_registry_dir().parent.parent
-        target = args.target
-        owners: dict[str, dict[str, Any]] = {}
-        for entry in entries.values():
-            payload = extract_payload(RepositoryDoc, entry.source_path.read_text(encoding="utf-8"))
-            owners[entry.id] = payload
+            return None
+        owners = {
+            entry_id: extract_payload(RepositoryDoc, entry.source_path.read_text(encoding="utf-8"))
+            for entry_id, entry in entries.items()
+        }
+        return entries, owners
 
-        matches: list[str] = []
-        looks_like_path = "/" in target or target.startswith((".", "~")) or Path(target).exists()
+    def _match_by_owns_paths(
+        self, owners: dict[str, Any], target: str, eco_root: Path, fnmatch: Any
+    ) -> list[str]:
+        """Repo ids whose owns_paths glob covers the target, keeping only the longest glob."""
         rel = self._relative(target, eco_root)
         best = -1
+        matches: list[str] = []
         for repo_id, payload in owners.items():
             for glob in payload.get("owns_paths") or []:
-                if rel is not None and self._glob_covers(glob, rel, fnmatch) and len(glob) > best:
-                    best, matches = len(glob), [repo_id]
-                elif (
-                    rel is not None
-                    and self._glob_covers(glob, rel, fnmatch)
-                    and len(glob) == best
-                    and repo_id not in matches
-                ):
-                    matches.append(repo_id)
-        if not matches and looks_like_path:
-            absolute = Path(target).expanduser()
-            absolute = absolute if absolute.is_absolute() else eco_root / absolute
-            absolute = absolute.resolve()
-            deepest = -1
-            for entry in entries.values():
-                if entry.repo_root is None:
+                if rel is None or not self._glob_covers(glob, rel, fnmatch):
                     continue
-                if absolute == entry.repo_root or entry.repo_root in absolute.parents:
-                    depth = len(entry.repo_root.parts)
-                    if depth > deepest:
-                        deepest, matches = depth, [entry.id]
-                    elif depth == deepest and entry.id not in matches:
-                        matches.append(entry.id)
-        if not matches:
-            matches = [rid for rid, p in owners.items() if target in (p.get("owns_topics") or [])]
+                if len(glob) > best:
+                    best, matches = len(glob), [repo_id]
+                elif len(glob) == best and repo_id not in matches:
+                    matches.append(repo_id)
+        return matches
+
+    @staticmethod
+    def _match_by_repo_root(entries: dict[str, Any], target: str, eco_root: Path) -> list[str]:
+        """Repo ids of the deepest registered root containing the target path."""
+        absolute = Path(target).expanduser()
+        absolute = absolute if absolute.is_absolute() else eco_root / absolute
+        absolute = absolute.resolve()
+        deepest = -1
+        matches: list[str] = []
+        for entry in entries.values():
+            if entry.repo_root is None:
+                continue
+            if absolute == entry.repo_root or entry.repo_root in absolute.parents:
+                depth = len(entry.repo_root.parts)
+                if depth > deepest:
+                    deepest, matches = depth, [entry.id]
+                elif depth == deepest and entry.id not in matches:
+                    matches.append(entry.id)
+        return matches
+
+    @staticmethod
+    def _match_by_topic(owners: dict[str, Any], target: str) -> list[str]:
+        return [rid for rid, p in owners.items() if target in (p.get("owns_topics") or [])]
+
+    @staticmethod
+    def _report_owner_matches(matches: list[str]) -> int:
         if not matches:
             print("sin dueno")
             return 1

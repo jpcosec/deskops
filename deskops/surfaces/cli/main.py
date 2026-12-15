@@ -85,62 +85,83 @@ class CLI:
 
     debug = False
 
-    def run(self, argv: Any = None) -> int:  # noqa: C901  funcion legada compleja
+    def run(self, argv: Any = None) -> int:
         bootstrap = SLDBBootstrap()
         raw_argv = list(sys.argv[1:] if argv is None else argv)
         root_explicit = _root_option_given(raw_argv)
-        parser = _parser()
-        try:
-            args = parser.parse_args(argv)
-        except SystemExit as exc:
-            if isinstance(exc.code, int):
-                return exc.code
-            return 0 if exc.code is None else 1
-        _fresh_containers(args)
-
-        self.debug = bool(getattr(args, "debug", False))
+        args, exit_code = self._parse_argv(argv)
+        if exit_code is not None:
+            return exit_code
+        assert args is not None  # for type checkers; _parse_argv pairs args with no exit code
 
         _validate_selectors(args)
-
         args._deskops_root_explicit = root_explicit
-
-        command_path = getattr(args, "_deskops_command_path", None)
-        if command_path is None:
-            raise UsageError(f"Unknown command: {args.command}")
-        try:
-            command = command_for_path(command_path)
-        except KeyError as exc:
-            raise UsageError(f"Unknown command: {' '.join(command_path)}") from exc
+        command = self._resolve_command(args)
 
         if command.deprecated_for is not None:
             render_deprecation(command.deprecated_for)
 
-        self._apply_test_root_override(
-            args,
-            mutates=command.mutates,
-            root_explicit=root_explicit,
-        )
+        self._apply_test_root_override(args, mutates=command.mutates, root_explicit=root_explicit)
+        self._apply_resolved_context(args)
+        root_error = self._check_root_directory(args, raw_argv)
+        if root_error is not None:
+            return root_error
+        return self._dispatch(command, args, bootstrap)
 
+    def _parse_argv(self, argv: Any) -> tuple[Any, int | None]:
+        """Parse ``argv``; on argparse's SystemExit, pair None with the exit code to return."""
+        try:
+            args = _parser().parse_args(argv)
+        except SystemExit as exc:
+            if isinstance(exc.code, int):
+                return None, exc.code
+            return None, 0 if exc.code is None else 1
+        _fresh_containers(args)
+        self.debug = bool(getattr(args, "debug", False))
+        return args, None
+
+    @staticmethod
+    def _resolve_command(args: Any) -> Any:
+        """The registry command for the parsed path, or a UsageError naming it."""
+        command_path = getattr(args, "_deskops_command_path", None)
+        if command_path is None:
+            raise UsageError(f"Unknown command: {args.command}")
+        try:
+            return command_for_path(command_path)
+        except KeyError as exc:
+            raise UsageError(f"Unknown command: {' '.join(command_path)}") from exc
+
+    @staticmethod
+    def _apply_resolved_context(args: Any) -> None:
+        """Write the resolved root/store back onto the parsed args."""
         resolved_root, resolved_store = resolve_context(args)
         if hasattr(args, "root"):
             args.root = str(resolved_root)
         if hasattr(args, "store") and resolved_store is not None and not getattr(args, "store", None):
             args.store = str(resolved_store)
 
-        # An optional --root (message/inbox) leaves the attribute present but
-        # None; only validate it when a value was actually supplied.
-        if getattr(args, "root", None) is not None:
-            root_path = Path(args.root).resolve()
-            if not root_path.exists() or not root_path.is_dir():
-                message = f"Provided --root is not a valid directory: {args.root}"
-                if requested_format(raw_argv) == "json":
-                    return render_error(message, "json", type_name="DomainError")
-                print(f"Error: {message}", file=sys.stderr)
-                return 1
+    @staticmethod
+    def _check_root_directory(args: Any, raw_argv: list[str]) -> int | None:
+        """Exit code when a supplied --root is not a directory, else None.
 
+        An optional --root (message/inbox) leaves the attribute present but
+        None; only validate it when a value was actually supplied.
+        """
+        if getattr(args, "root", None) is None:
+            return None
+        root_path = Path(args.root).resolve()
+        if root_path.exists() and root_path.is_dir():
+            return None
+        message = f"Provided --root is not a valid directory: {args.root}"
+        if requested_format(raw_argv) == "json":
+            return render_error(message, "json", type_name="DomainError")
+        print(f"Error: {message}", file=sys.stderr)
+        return 1
+
+    def _dispatch(self, command: Any, args: Any, bootstrap: SLDBBootstrap) -> int:
+        """Run the command's handler, inside a read session for read-only commands."""
         if command.path[0] in _DEFAULT_PYTHONPATH_COMMANDS:
             self._apply_default_pythonpath(args, bootstrap)
-
         if not command.mutates and getattr(args, "root", None) is not None:
             from deskops.operations import doc_access
 

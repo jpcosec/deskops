@@ -30,36 +30,54 @@ from deskops.surfaces.cli.commands.message import MessageCLI
 from deskops.surfaces.cli.render import normalize
 
 
-def register(server: Any, context: Any) -> None:  # noqa: C901  un registro por herramienta, sin lógica propia
-    """Publica las operaciones de deskops como herramientas del servidor de sldb."""
+class _ToolContext:
+    """Server + operator context plus the write-level guard every tool shares."""
 
-    def operations() -> DeskopsOperations:
-        return DeskopsOperations(Path(context.project_root))
+    def __init__(self, server: Any, context: Any) -> None:
+        self.server = server
+        self.context = context
 
-    def write_refusal(name: str) -> dict[str, Any] | None:
-        if context.level >= 1:
+    def operations(self) -> DeskopsOperations:
+        return DeskopsOperations(Path(self.context.project_root))
+
+    def write_refusal(self, name: str) -> dict[str, Any] | None:
+        if self.context.level >= 1:
             return None
         return {
             "found": False,
             "tool": name,
             "signal": {"class": "unknown_tool", "name": name},
             "explanation": (
-                f"{name} needs write level 1; this server was started with level {context.level}. "
+                f"{name} needs write level 1; this server was started with level {self.context.level}. "
                 "The level is set by the operator (`--level`), not by a tool argument."
             ),
         }
 
+    @staticmethod
     def error(exc: Exception) -> dict[str, Any]:
         return {"ok": False, "exit_code": 1, "error": str(exc), "error_class": type(exc).__name__}
 
-    def run_guarded(name: str, fn: Any) -> dict[str, Any]:
-        refusal = write_refusal(name) if name in _WRITE_TOOLS else None
+    def run_guarded(self, name: str, fn: Any) -> dict[str, Any]:
+        refusal = self.write_refusal(name) if name in _WRITE_TOOLS else None
         if refusal is not None:
             return refusal
         try:
             return fn()
         except Exception as exc:  # noqa: BLE001 - el guard de sldb ya distingue; acá se nombra la causa
-            return error(exc)
+            return self.error(exc)
+
+
+def register(server: Any, context: Any) -> None:
+    """Publica las operaciones de deskops como herramientas del servidor de sldb."""
+    tools = _ToolContext(server, context)
+    _register_probe_tools(tools)
+    _register_read_tools(tools)
+    _register_write_tools(tools)
+
+
+def _register_probe_tools(tools: _ToolContext) -> None:
+    server = tools.server
+    context = tools.context
 
     # ------------------------------------------------------------ sonda (se conserva)
     @server.tool()
@@ -72,6 +90,13 @@ def register(server: Any, context: Any) -> None:  # noqa: C901  un registro por 
         """Cuenta los modelos registrados en el store que sirve esta extensión."""
         models = [entry.name for entry in api.registered_models(context.store_path)]
         return {"models": models, "total": len(models)}
+
+
+def _register_read_tools(tools: _ToolContext) -> None:
+    server = tools.server
+    context = tools.context
+    operations = tools.operations
+    run_guarded = tools.run_guarded
 
     # ------------------------------------------------------------ lecturas
     @server.tool()
@@ -141,6 +166,13 @@ def register(server: Any, context: Any) -> None:  # noqa: C901  un registro por 
         with contextlib.redirect_stdout(out):
             exit_code = DoctorCLI().run(args)
         return {"exit_code": exit_code, "healthy": exit_code == 0, "output": out.getvalue()}
+
+
+def _register_write_tools(tools: _ToolContext) -> None:
+    server = tools.server
+    context = tools.context
+    operations = tools.operations
+    run_guarded = tools.run_guarded
 
     # ------------------------------------------------------------ escrituras (nivel >= 1)
     @server.tool()

@@ -37,7 +37,33 @@ def _strip_markdown_frontmatter(text: str) -> str:
     return strip_frontmatter(text)
 
 
-def _parse_task_sections(text: str) -> dict[str, Any]:  # noqa: C901  funcion legada compleja
+def _strip_section_placeholder(content: str, heading: str) -> str:
+    """Drop the template placeholder paragraph (and blank edges) from a section's content."""
+    placeholder = _task_section_placeholder(heading)
+    if not placeholder:
+        return content
+    content_lines = content.splitlines()
+    while content_lines and not content_lines[0].strip():
+        content_lines.pop(0)
+    if content_lines and content_lines[0].strip() == placeholder:
+        content_lines.pop(0)
+        while content_lines and not content_lines[0].strip():
+            content_lines.pop(0)
+    return "\n".join(content_lines).strip()
+
+
+def _store_section(sections: dict[str, str], heading: str | None, buffer: list[str]) -> str | None:
+    """Record the buffered lines under ``heading`` (first occurrence wins); return the next heading."""
+    if heading is None:
+        return None
+    field = _TASK_HEADING_TO_FIELD[heading.lower()]
+    if field not in sections:
+        content = "\n".join(buffer).strip()
+        sections[field] = _strip_section_placeholder(content, heading)
+    return None
+
+
+def _parse_task_sections(text: str) -> dict[str, Any]:
     """Read task-shaped headings from a free-form inbox note.
 
     Inbox notes are not TaskDocs: they have no frontmatter contract and no
@@ -55,48 +81,20 @@ def _parse_task_sections(text: str) -> dict[str, Any]:  # noqa: C901  funcion le
     active_heading: str | None = None
     buffer: list[str] = []
 
-    def flush() -> None:
-        nonlocal buffer, active_heading
-        if active_heading is None:
-            return
-        heading = active_heading
-        active_heading = None
-        field = _TASK_HEADING_TO_FIELD[heading.lower()]
-        if field in sections:
-            buffer = []
-            return
-        content = "\n".join(buffer).strip()
-        placeholder = _task_section_placeholder(heading)
-        if placeholder:
-            content_lines = content.splitlines()
-            while content_lines and not content_lines[0].strip():
-                content_lines.pop(0)
-            if content_lines and content_lines[0].strip() == placeholder:
-                content_lines.pop(0)
-                while content_lines and not content_lines[0].strip():
-                    content_lines.pop(0)
-            content = "\n".join(content_lines).strip()
-        sections[field] = content
-        buffer = []
-
     for line in lines:
         match = re.match(r"^##\s+(.+?)\s*$", line)
-        if match:
-            heading = match.group(1).strip()
-            if heading.lower() in _TASK_HEADING_TO_FIELD:
-                flush()
-                active_heading = heading
-                continue
-        if active_heading is None:
-            preamble.append(line)
-        else:
-            buffer.append(line)
-    flush()
+        heading = match.group(1).strip() if match else None
+        if heading is not None and heading.lower() in _TASK_HEADING_TO_FIELD:
+            _store_section(sections, active_heading, buffer)
+            buffer = []
+            active_heading = heading
+            continue
+        (preamble if active_heading is None else buffer).append(line)
+    _store_section(sections, active_heading, buffer)
 
-    cleaned_preamble = "\n".join(preamble).strip()
     return {
         "fields": sections,
-        "preamble": cleaned_preamble,
+        "preamble": "\n".join(preamble).strip(),
         "has_task_sections": bool(sections),
     }
 

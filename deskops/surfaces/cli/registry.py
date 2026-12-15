@@ -111,83 +111,99 @@ HERDR_ARG = A("--herdr", default="herdr", help="Herdr executable.")
 RUNTIME_ROOT_ARG = A("--root", default=".", help="Target repository root.")
 
 
-def _add_subject_commands() -> list[Command]:  # noqa: C901  funcion legada compleja
-    """``deskops add <artifact>`` generated from the Pydantic models."""
+def _add_subject_help(subject: str) -> str:
+    if subject == "repository":
+        return (
+            "Create a local repository artifact doc; use 'deskops repo register' "
+            "for canonical ecosystem registration."
+        )
+    article = "an" if subject[:1] in "aeiou" else "a"
+    return f"Create {article} {subject} artifact."
 
-    commands: list[Command] = []
+
+def _atom_type_fields(fields: list[Any]) -> list[Any]:
+    """Fields the atom types add to the atom model (its own flags come with --atom-type)."""
+    from deskops.core.models import ATOM_TYPE_MODELS
+
+    known = {fmeta.name for fmeta in fields}
+    extra = []
+    for type_model in ATOM_TYPE_MODELS.values():
+        for fmeta in model_cli_fields(type_model):
+            if fmeta.name not in known and fmeta.name != "atom_type":
+                known.add(fmeta.name)
+                extra.append(fmeta)
+    return extra
+
+
+def _atom_type_arg() -> Arg:
+    from deskops.core.models import ATOM_TYPE_MODELS
+
+    return A(
+        "--atom-type",
+        choices=tuple(sorted(ATOM_TYPE_MODELS)),
+        help=(
+            "Create a typed atom: its model adds the fields of the type "
+            "(atom.adr: decided-on, decided-by, context, consequences, alternatives, "
+            "supersedes, partial-supersedes, superseded-section, references, status)."
+        ),
+    )
+
+
+def _field_to_arg(fmeta: Any) -> Arg:
+    """One model field as a parser arg. No model field is argparse-required: --from-yaml may
+    supply it, and the model validates what the payload still misses."""
+    kwargs: dict[str, object] = {"required": False, "help": fmeta.help}
+    if fmeta.is_list:
+        kwargs["action"] = "extend"
+        kwargs["nargs"] = "+"
+        kwargs["default"] = []
+    if fmeta.choices:
+        kwargs["choices"] = fmeta.choices
+    # Carry the default if set (but not sentinel values)
+    if fmeta.default is not None and fmeta.default not in (DEFAULT_FACTORY, REQUIRED):
+        kwargs["default"] = fmeta.default
+    flags = (fmeta.cli_option, "--conv") if fmeta.name == "conversation_ref" else fmeta.cli_option
+    return A(flags, **kwargs)
+
+
+def _add_subject_args(artifact_id: str, subject: str, model: type | None) -> list[Arg]:
+    args = [ROOT_ARG, A("--from-yaml", help=f"Load the {subject} payload from a YAML file.")]
+    if model is None:
+        return args
+    fields = list(model_cli_fields(model, include_special=artifact_id in {"artifact.task"}))
+    if artifact_id == "artifact.atom":
+        # An atom type only adds fields (deskops/models/adr.py): its own flags come with --atom-type.
+        args.append(_atom_type_arg())
+        fields.extend(_atom_type_fields(fields))
+    args.extend(_field_to_arg(fmeta) for fmeta in fields)
+    return args
+
+
+def _add_subject_command(artifact_id: str, meta: dict[str, Any], model: type | None) -> Command:
+    subject = str(meta["subject"])
+    help_text = _add_subject_help(subject)
+    return Command(
+        path=("add", subject),
+        help=help_text,
+        args=tuple(_add_subject_args(artifact_id, subject, model)),
+        handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
+        mutates=True,
+        epilog=_add_subject_example(subject, model),
+        description=help_text,
+        raw_text=True,
+    )
+
+
+def _add_subject_commands() -> list[Command]:
+    """``deskops add <artifact>`` generated from the Pydantic models."""
     models = artifact_model_fields()
+    commands = []
     for artifact_id, meta in ARTIFACT_SUBJECTS.items():
         # Reviews are receipts written by `deskops review` (GC03), never created through
         # the generic add surface; `edit review`/`show review`/`list reviews` still exist.
         if meta.get("create") is False:
             continue
-        subject = str(meta["subject"])
-        article = "an" if subject[:1] in "aeiou" else "a"
-        help_text = f"Create {article} {subject} artifact."
-        if subject == "repository":
-            help_text = (
-                "Create a local repository artifact doc; use 'deskops repo register' "
-                "for canonical ecosystem registration."
-            )
-        args = [
-            ROOT_ARG,
-            A("--from-yaml", help=f"Load the {subject} payload from a YAML file."),
-        ]
-        model = models.get(artifact_id)
-        if model is not None:
-            include_special = artifact_id in {"artifact.task"}
-            fields = list(model_cli_fields(model, include_special=include_special))
-            if artifact_id == "artifact.atom":
-                # An atom type only adds fields (deskops/models/adr.py): its own flags come with --atom-type.
-                from deskops.core.models import ATOM_TYPE_MODELS
-
-                args.append(
-                    A(
-                        "--atom-type",
-                        choices=tuple(sorted(ATOM_TYPE_MODELS)),
-                        help=(
-                            "Create a typed atom: its model adds the fields of the type "
-                            "(atom.adr: decided-on, decided-by, context, consequences, alternatives, "
-                            "supersedes, partial-supersedes, superseded-section, references, status)."
-                        ),
-                    )
-                )
-                known = {fmeta.name for fmeta in fields}
-                for type_model in ATOM_TYPE_MODELS.values():
-                    for fmeta in model_cli_fields(type_model):
-                        if fmeta.name not in known and fmeta.name != "atom_type":
-                            known.add(fmeta.name)
-                            fields.append(fmeta)
-            for fmeta in fields:
-                # No model field is argparse-required: --from-yaml may supply it,
-                # and the model validates what the payload still misses.
-                kwargs: dict[str, object] = {"required": False, "help": fmeta.help}
-                if fmeta.is_list:
-                    kwargs["action"] = "extend"
-                    kwargs["nargs"] = "+"
-                    kwargs["default"] = []
-                if fmeta.choices:
-                    kwargs["choices"] = fmeta.choices
-                # Carry the default if set (but not sentinel values)
-                if fmeta.default is not None and fmeta.default not in (
-                    DEFAULT_FACTORY,
-                    REQUIRED,
-                ):
-                    kwargs["default"] = fmeta.default
-                flags = (fmeta.cli_option, "--conv") if fmeta.name == "conversation_ref" else fmeta.cli_option
-                args.append(A(flags, **kwargs))
-        commands.append(
-            Command(
-                path=("add", subject),
-                help=help_text,
-                args=tuple(args),
-                handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
-                mutates=True,
-                epilog=_add_subject_example(subject, model),
-                description=help_text,
-                raw_text=True,
-            )
-        )
+        commands.append(_add_subject_command(artifact_id, meta, models.get(artifact_id)))
     return commands
 
 
@@ -650,8 +666,8 @@ def _message_target_args(*, root_arg: Arg, repo: bool = True) -> list[Arg]:
     return args
 
 
-def _commands() -> list[Command]:
-    commands: list[Command] = [
+def _commands_part_1() -> list[Command]:
+    return [
         Command(
             path=("about",),
             help="Print a short overview of deskops and its first-use commands.",
@@ -1086,6 +1102,11 @@ Examples:
 """.strip(),
             raw_text=True,
         ),
+    ]
+
+
+def _commands_part_2() -> list[Command]:
+    return [
         Command(
             path=("review",),
             help="Run and dispose cold context reviews (node, doc, preflight, bundle, status, dispose).",
@@ -1530,6 +1551,11 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
             mutates=True,
             description="Remove a repository from the ecosystem registry so it can be registered again.",
         ),
+    ]
+
+
+def _commands_part_3() -> list[Command]:
+    return [
         Command(
             path=("desk",),
             help="Desk workspace management.",
@@ -1975,6 +2001,11 @@ The issue status is set to closed and a ## Resolution section records Closed, Re
             mutates=False,
             subcommand_dest="drift_command",
         ),
+    ]
+
+
+def _commands_part_4() -> list[Command]:
+    return [
         Command(
             path=("drift", "check"),
             help="Compare rendered role-agent output to installed files.",
@@ -2397,6 +2428,11 @@ the dir is a finding with the commit's own text and the report is not ok.
             handler="deskops.surfaces.cli.commands.runtime:RuntimeCLI",
             mutates=False,
         ),
+    ]
+
+
+def _commands_part_5() -> list[Command]:
+    return [
         Command(
             path=("runtime", "template"),
             help="Materialize a RoleDoc + RuntimeProfileDoc as a Scion agent template (scion-agent.yaml, "
@@ -2482,6 +2518,16 @@ the dir is a finding with the commit's own text and the report is not ok.
             mutates=True,
         ),
     ]
+
+
+def _commands() -> list[Command]:
+    commands: list[Command] = []
+    commands.extend(_commands_part_1())
+    commands.extend(_commands_part_2())
+    commands.extend(_commands_part_3())
+    commands.extend(_commands_part_4())
+    commands.extend(_commands_part_5())
+    return commands
     return commands
 
 

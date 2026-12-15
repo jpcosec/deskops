@@ -20,59 +20,20 @@ from deskops.surfaces.cli.render import render, render_error
 
 
 class RuntimeCLI:
-    def run(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
+    def run(self, args: Any) -> int:
         root = Path(args.root).resolve()
         executable = getattr(args, "herdr", "herdr")
         try:
-            if args.runtime_command == "template":
-                return self._template(args, root)
-            if args.runtime_command == "supervise":
-                return self._supervise(args, executable)
-            if args.runtime_command == "workers":
-                return self._workers(args, executable)
-            if args.runtime_command == "init":
-                ensure_herdr_server(executable)
-                info, handle = initialize_desk(
-                    root,
-                    agents=args.agents,
-                    executable=executable,
-                    task_count=lambda: len(DeskopsOperations(root).list_tasks()),
-                )
-                if handle is None:
-                    print(f"Herdr Space already exists: {info.identity}")
-                else:
-                    print(f"DeskOps identity: {info.identity}; tasks discovered: {info.task_count}")
-                    print(f"Created Herdr Space: {handle.workspace_id} ({info.identity})")
-                    print(f"Panes: {handle.panes}")
-                    if handle.agents:
-                        print(f"Agents: {handle.agents}")
-                return 0
-
-            client = HerdrClient(executable)
-            identity = DeskConfig.load(root / "desk").project_identity
-            workspaces = client.call("workspace", "list").get("result", {}).get("workspaces", [])
-            matches = [item for item in workspaces if isinstance(item, dict) and item.get("label") == identity]
-            if args.runtime_command == "status":
-                for workspace in matches:
-                    print(
-                        f"{workspace.get('workspace_id')} | {workspace.get('label')} | "
-                        f"panes={workspace.get('pane_count')}"
-                    )
-                if not matches:
-                    print(f"No Herdr Space found for {identity}")
-                return 0
-            if not matches:
-                print(f"No Herdr Space found for {identity}")
-                return 1
-            workspace_id = matches[0]["workspace_id"]
-            if args.runtime_command == "attach":
-                client.call("workspace", "focus", workspace_id)
-                print(f"Focused Herdr Space: {workspace_id} ({identity})")
-                return 0
-            if args.runtime_command == "stop":
-                client.call("workspace", "close", workspace_id)
-                print(f"Closed Herdr Space: {workspace_id} ({identity})")
-                return 0
+            handler = {
+                "template": lambda: self._template(args, root),
+                "supervise": lambda: self._supervise(args, executable),
+                "workers": lambda: self._workers(args, executable),
+                "init": lambda: self._init(args, root, executable),
+                "status": lambda: self._workspace_command(args, root, executable),
+                "attach": lambda: self._workspace_command(args, root, executable),
+                "stop": lambda: self._workspace_command(args, root, executable),
+            }.get(args.runtime_command, lambda: self._workspace_command(args, root, executable))
+            return handler()
         except (ValueError, RuntimeError) as exc:
             return render_error(
                 str(exc),
@@ -80,7 +41,60 @@ class RuntimeCLI:
                 type_name=type(exc).__name__,
                 text=f"Error: {exc}",
             )
-        return 1
+
+    @staticmethod
+    def _init(args: Any, root: Path, executable: str) -> int:
+        """``runtime init``: start Herdr and create the desk's Space if it is new."""
+        ensure_herdr_server(executable)
+        info, handle = initialize_desk(
+            root,
+            agents=args.agents,
+            executable=executable,
+            task_count=lambda: len(DeskopsOperations(root).list_tasks()),
+        )
+        if handle is None:
+            print(f"Herdr Space already exists: {info.identity}")
+        else:
+            print(f"DeskOps identity: {info.identity}; tasks discovered: {info.task_count}")
+            print(f"Created Herdr Space: {handle.workspace_id} ({info.identity})")
+            print(f"Panes: {handle.panes}")
+            if handle.agents:
+                print(f"Agents: {handle.agents}")
+        return 0
+
+    def _workspace_command(self, args: Any, root: Path, executable: str) -> int:
+        """``status``/``attach``/``stop`` over the Herdr Space matching this desk's identity."""
+        client = HerdrClient(executable)
+        identity = DeskConfig.load(root / "desk").project_identity
+        workspaces = client.call("workspace", "list").get("result", {}).get("workspaces", [])
+        matches = [item for item in workspaces if isinstance(item, dict) and item.get("label") == identity]
+        if args.runtime_command == "status":
+            return self._report_workspace_status(matches, identity)
+        if not matches:
+            print(f"No Herdr Space found for {identity}")
+            return 1
+        return self._act_on_workspace(args.runtime_command, client, matches[0]["workspace_id"], identity)
+
+    @staticmethod
+    def _report_workspace_status(matches: list[dict[str, Any]], identity: str) -> int:
+        for workspace in matches:
+            print(
+                f"{workspace.get('workspace_id')} | {workspace.get('label')} | panes={workspace.get('pane_count')}"
+            )
+        if not matches:
+            print(f"No Herdr Space found for {identity}")
+        return 0
+
+    @staticmethod
+    def _act_on_workspace(command: str, client: Any, workspace_id: str, identity: str) -> int:
+        """Focus (``attach``) or close (``stop``) the matched Space; anything else is a no-op."""
+        action = {"attach": ("focus", "Focused"), "stop": ("close", "Closed")}.get(command)
+        if action is None:
+            return 1
+        verb, past = action
+        client.call("workspace", verb, workspace_id)
+        print(f"{past} Herdr Space: {workspace_id} ({identity})")
+        return 0
 
     def _template(self, args: Any, root: Path) -> int:
         """Write a Scion template for one role; optionally record the dispatch as a RunDoc.

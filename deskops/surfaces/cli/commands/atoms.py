@@ -11,161 +11,174 @@ from deskops.surfaces.cli.render import render, render_error
 
 
 class AtomsCLI:
-    def run(self, args: Any) -> int:  # noqa: C901  funcion legada compleja
+    def run(self, args: Any) -> int:
         root = Path(getattr(args, "root", ".")).resolve()
         operations = DeskopsOperations(root)
 
-        if args.atoms_command == "add-namespace":
-            try:
-                declared = add_namespace(
-                    root,
-                    args.namespace,
-                    meaning=args.meaning,
-                    use_when=args.use_when,
-                    do_not_use_when=args.do_not_use_when,
-                    examples=list(args.example or []),
-                )
-            except ValueError as exc:
-                print(f"Error: {exc}")
-                return 1
-            print(f"Added atom tag namespace {args.namespace}")
-            print(f"Path: {declared}")
-            return 0
-
-        if args.atoms_command == "validate":
-            try:
-                results = operations.validate_atoms(args.doc_id if not getattr(args, "all", False) else None)
-                if getattr(args, "all", False):
-                    results = _with_domain_checks(results, DomainTree(root, seeder=operations).check())
-            except (FileNotFoundError, ValueError) as exc:
-                print(f"Error: {exc}")
-                return 1
-            invalid = False
-            for record in results:
-                print(f"Atom: {record['id']}")
-                print(f"Path: {record['path']}")
-                if record["errors"]:
-                    invalid = True
-                    for error in record["errors"]:
-                        print(f"- {error}")
-                else:
-                    print("- valid")
-            return 1 if invalid else 0
-
-        if args.atoms_command == "create":
-            try:
-                result = operations.create_atom_from_source(
-                    args.doc_id,
-                    five_wh_one_plus=args.five_wh_one_plus,
-                    title=getattr(args, "title", None),
-                    tags=list(args.tag or []),
-                    from_pill=getattr(args, "from_pill", None),
-                    from_graph=getattr(args, "from_graph", None),
-                    from_diagram=getattr(args, "from_diagram", None),
-                    graph_path=getattr(args, "graph", None),
-                )
-            except (FileNotFoundError, ValueError, FileExistsError, RuntimeError) as exc:
-                print(f"Error: {exc}")
-                return 1
-            print(f"Created atom {result.doc_id}")
-            print(f"Path: {result.path}")
-            print(f"Source kind: {result.source_kind}")
-            print(f"Source selector: {result.source_selector}")
-            print(f"Source provenance: {result.provenance}")
-            return 0
-
-        if args.atoms_command == "delete":
-            try:
-                record = operations.delete_atom(
-                    args.doc_id,
-                    force=bool(getattr(args, "force", False)),
-                    reason=getattr(args, "reason", None),
-                    refs=getattr(args, "ref", None),
-                )
-            except (FileNotFoundError, ValueError) as exc:
-                print(f"Error: {exc}")
-                return 1
-            print(f"Deleted atom {record.doc_id}")
-            print(f"Path: {record.path}")
-            if getattr(args, "reason", None):
-                print(f"Reason: {' '.join(str(args.reason).split())}")
-                print(
-                    f"Refs: "
-                    f"{', '.join(str(ref).strip() for ref in (getattr(args, 'ref', None) or []) if str(ref).strip())}"
-                )
-            print(f"Store untracked: {'yes' if record.kind == 'atom-untracked' else 'no'}")
-            return 0
-
-        if args.atoms_command == "merge":
-            try:
-                result = operations.merge_atom(
-                    args.doc_id,
-                    into_selector=args.into,
-                    force=bool(getattr(args, "force", False)),
-                )
-            except (FileNotFoundError, ValueError, FileExistsError, RuntimeError) as exc:
-                print(f"Error: {exc}")
-                return 1
-            print(f"Merged atom {result.source_id} into {result.target_id}")
-            print(f"Source path: {result.source_path}")
-            print(f"Target path: {result.target_path}")
-            print(f"Source kept as redirect stub: {'yes' if result.redirect_kept else 'no'}")
-            print(f"Inbound references rewritten: {len(result.rewritten_references)}")
-            if result.rewritten_references:
-                for item in result.rewritten_references:
-                    print(f"- {item}")
-            if result.ambiguities:
-                print("Merge ambiguities acknowledged:")
-                for item in result.ambiguities:
-                    print(f"- {item}")
-            return 0
-
-        if args.atoms_command == "reorganize":
-            try:
-                report = operations.reorganize_atoms(dry_run=bool(getattr(args, "dry_run", False)))
-            except (FileNotFoundError, ValueError) as exc:
-                print(f"Error: {exc}")
-                return 1
-            verb = "Would move" if report["dry_run"] else "Moved"
-            print(f"Folder axis: {report['axis']}")
-            if not report["moves"]:
-                print("No atoms need to move.")
-            for move in report["moves"]:
-                print(f"{verb} {move['id']}: {move['from']} -> {move['to']}")
-            for error in report["errors"]:
-                print(f"Skipped: {error}")
-            return 1 if report["errors"] else 0
-
-        if args.atoms_command == "list":
-            try:
-                axis, payloads = operations.list_atoms(getattr(args, "axis_value", None))
-            except (FileNotFoundError, ValueError) as exc:
-                return render_error(
-                    str(exc),
-                    getattr(args, "format", "text"),
-                    type_name=type(exc).__name__,
-                    text=f"Error: {exc}",
-                )
-            return render(
-                {"axis": axis, "atoms": payloads},
-                getattr(args, "format", "text"),
-                lambda _data: _format_atom_list(payloads, axis),
-            )
-
-        if args.atoms_command == "citations":
-            return _run_citations(args, operations)
-
+        handler = {
+            "add-namespace": self._run_add_namespace,
+            "validate": self._run_validate,
+            "create": self._run_create,
+            "delete": self._run_delete,
+            "merge": self._run_merge,
+            "reorganize": self._run_reorganize,
+            "list": self._run_list,
+            "citations": self._run_citations,
+            "show": self._run_show,
+        }.get(args.atoms_command)
+        if handler is not None:
+            return handler(args, root, operations)
         if args.atoms_command in {"crossroad", "proto", "type", "tree"}:
             return self._run_domain_tree(args, root)
-
-        if args.atoms_command == "show":
-            args.command = "show"
-            args.subject = "atom"
-            from deskops.surfaces.cli.commands.operations import OperationsCLI
-
-            return OperationsCLI().run(args)
-
         return 1
+
+    def _run_add_namespace(self, args: Any, root: Path, operations: DeskopsOperations) -> int:
+        try:
+            declared = add_namespace(
+                root,
+                args.namespace,
+                meaning=args.meaning,
+                use_when=args.use_when,
+                do_not_use_when=args.do_not_use_when,
+                examples=list(args.example or []),
+            )
+        except ValueError as exc:
+            print(f"Error: {exc}")
+            return 1
+        print(f"Added atom tag namespace {args.namespace}")
+        print(f"Path: {declared}")
+        return 0
+
+    def _run_validate(self, args: Any, root: Path, operations: DeskopsOperations) -> int:
+        try:
+            results = operations.validate_atoms(args.doc_id if not getattr(args, "all", False) else None)
+            if getattr(args, "all", False):
+                results = _with_domain_checks(results, DomainTree(root, seeder=operations).check())
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"Error: {exc}")
+            return 1
+        invalid = False
+        for record in results:
+            print(f"Atom: {record['id']}")
+            print(f"Path: {record['path']}")
+            if record["errors"]:
+                invalid = True
+                for error in record["errors"]:
+                    print(f"- {error}")
+            else:
+                print("- valid")
+        return 1 if invalid else 0
+
+    def _run_create(self, args: Any, root: Path, operations: DeskopsOperations) -> int:
+        try:
+            result = operations.create_atom_from_source(
+                args.doc_id,
+                five_wh_one_plus=args.five_wh_one_plus,
+                title=getattr(args, "title", None),
+                tags=list(args.tag or []),
+                from_pill=getattr(args, "from_pill", None),
+                from_graph=getattr(args, "from_graph", None),
+                from_diagram=getattr(args, "from_diagram", None),
+                graph_path=getattr(args, "graph", None),
+            )
+        except (FileNotFoundError, ValueError, FileExistsError, RuntimeError) as exc:
+            print(f"Error: {exc}")
+            return 1
+        print(f"Created atom {result.doc_id}")
+        print(f"Path: {result.path}")
+        print(f"Source kind: {result.source_kind}")
+        print(f"Source selector: {result.source_selector}")
+        print(f"Source provenance: {result.provenance}")
+        return 0
+
+    def _run_delete(self, args: Any, root: Path, operations: DeskopsOperations) -> int:
+        try:
+            record = operations.delete_atom(
+                args.doc_id,
+                force=bool(getattr(args, "force", False)),
+                reason=getattr(args, "reason", None),
+                refs=getattr(args, "ref", None),
+            )
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"Error: {exc}")
+            return 1
+        print(f"Deleted atom {record.doc_id}")
+        print(f"Path: {record.path}")
+        if getattr(args, "reason", None):
+            print(f"Reason: {' '.join(str(args.reason).split())}")
+            print(
+                f"Refs: "
+                f"{', '.join(str(ref).strip() for ref in (getattr(args, 'ref', None) or []) if str(ref).strip())}"
+            )
+        print(f"Store untracked: {'yes' if record.kind == 'atom-untracked' else 'no'}")
+        return 0
+
+    def _run_merge(self, args: Any, root: Path, operations: DeskopsOperations) -> int:
+        try:
+            result = operations.merge_atom(
+                args.doc_id,
+                into_selector=args.into,
+                force=bool(getattr(args, "force", False)),
+            )
+        except (FileNotFoundError, ValueError, FileExistsError, RuntimeError) as exc:
+            print(f"Error: {exc}")
+            return 1
+        print(f"Merged atom {result.source_id} into {result.target_id}")
+        print(f"Source path: {result.source_path}")
+        print(f"Target path: {result.target_path}")
+        print(f"Source kept as redirect stub: {'yes' if result.redirect_kept else 'no'}")
+        print(f"Inbound references rewritten: {len(result.rewritten_references)}")
+        if result.rewritten_references:
+            for item in result.rewritten_references:
+                print(f"- {item}")
+        if result.ambiguities:
+            print("Merge ambiguities acknowledged:")
+            for item in result.ambiguities:
+                print(f"- {item}")
+        return 0
+
+    def _run_reorganize(self, args: Any, root: Path, operations: DeskopsOperations) -> int:
+        try:
+            report = operations.reorganize_atoms(dry_run=bool(getattr(args, "dry_run", False)))
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"Error: {exc}")
+            return 1
+        verb = "Would move" if report["dry_run"] else "Moved"
+        print(f"Folder axis: {report['axis']}")
+        if not report["moves"]:
+            print("No atoms need to move.")
+        for move in report["moves"]:
+            print(f"{verb} {move['id']}: {move['from']} -> {move['to']}")
+        for error in report["errors"]:
+            print(f"Skipped: {error}")
+        return 1 if report["errors"] else 0
+
+    def _run_list(self, args: Any, root: Path, operations: DeskopsOperations) -> int:
+        try:
+            axis, payloads = operations.list_atoms(getattr(args, "axis_value", None))
+        except (FileNotFoundError, ValueError) as exc:
+            return render_error(
+                str(exc),
+                getattr(args, "format", "text"),
+                type_name=type(exc).__name__,
+                text=f"Error: {exc}",
+            )
+        return render(
+            {"axis": axis, "atoms": payloads},
+            getattr(args, "format", "text"),
+            lambda _data: _format_atom_list(payloads, axis),
+        )
+
+    def _run_citations(self, args: Any, root: Path, operations: DeskopsOperations) -> int:
+        return _run_citations(args, operations)
+
+    def _run_show(self, args: Any, root: Path, operations: DeskopsOperations) -> int:
+        args.command = "show"
+        args.subject = "atom"
+        from deskops.surfaces.cli.commands.operations import OperationsCLI
+
+        return OperationsCLI().run(args)
+
 
     def _run_domain_tree(self, args: Any, root: Path) -> int:
         tree = DomainTree(root, seeder=DeskopsOperations(root))

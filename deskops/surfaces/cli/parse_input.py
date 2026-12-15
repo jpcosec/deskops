@@ -16,44 +16,42 @@ import yaml
 
 from deskops.operations import ARTIFACT_MODELS
 
+# (arg attribute, payload key) for every scalar/list option copied verbatim.
+_TASK_INPUT_FIELDS: tuple[tuple[str, str], ...] = (
+    ("title", "title"),
+    ("why", "why"),
+    ("goal", "goal"),
+    ("scope", "scope"),
+    ("implementation_path", "implementation_path"),
+    ("done_when", "done_when"),
+    ("validation", "validation"),
+    ("depends_on", "depends_on"),
+    ("task_type", "task_type"),
+    ("evidence", "closeout_evidence"),
+    ("inherits_from", "inherits_from"),
+    ("atom", "atoms"),
+    ("pointers", "pointers"),
+)
 
-def parse_task_input(args: Any) -> dict[str, Any]:  # noqa: C901  funcion legada compleja
+
+def _apply_task_input_fields(payload: dict[str, Any], args: Any) -> None:
+    """Copy each supplied task option onto the payload, under its payload key."""
+    for attr, key in _TASK_INPUT_FIELDS:
+        value = getattr(args, attr, None)
+        if value:
+            payload[key] = value
+    if getattr(args, "inherit_acceptance_context", False):
+        payload["inherit_acceptance_context"] = True
+
+
+def parse_task_input(args: Any) -> dict[str, Any]:
     payload: dict[str, Any] = {}
     if getattr(args, "from_yaml", None):
         payload.update(_load_yaml_mapping(Path(args.from_yaml)))
     elif getattr(args, "payload", None):
         payload.update(_load_json_mapping(args.payload))
     _ensure_string_list_items(payload)
-
-    if getattr(args, "title", None):
-        payload["title"] = args.title
-    if getattr(args, "why", None):
-        payload["why"] = args.why
-    if getattr(args, "goal", None):
-        payload["goal"] = args.goal
-    if getattr(args, "scope", None):
-        payload["scope"] = args.scope
-    if getattr(args, "implementation_path", None):
-        payload["implementation_path"] = args.implementation_path
-    if getattr(args, "done_when", None):
-        payload["done_when"] = args.done_when
-    if getattr(args, "validation", None):
-        payload["validation"] = args.validation
-    if getattr(args, "depends_on", None):
-        payload["depends_on"] = args.depends_on
-    if getattr(args, "task_type", None):
-        payload["task_type"] = args.task_type
-    if getattr(args, "evidence", None):
-        payload["closeout_evidence"] = args.evidence
-    if getattr(args, "inherits_from", None):
-        payload["inherits_from"] = args.inherits_from
-    if getattr(args, "atom", None):
-        payload["atoms"] = args.atom
-    if getattr(args, "pointers", None):
-        payload["pointers"] = args.pointers
-    if getattr(args, "inherit_acceptance_context", False):
-        payload["inherit_acceptance_context"] = True
-
+    _apply_task_input_fields(payload, args)
     return payload
 
 

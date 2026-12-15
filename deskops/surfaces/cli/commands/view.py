@@ -281,28 +281,29 @@ class _Projection:
             "evidence": evidence,
         }
 
-    def _closeout_receipts(self, export_id: str, payload: dict[str, Any], node: str) -> dict[str, Any]:
-        """The board card's closeout: per declared fact, whether an accepted, intact ``evidence``
-        receipt records it, the facts the closeout rule (``rule-closeout-*``) reads. ``atom`` and
-        ``materialization`` are one gate, either holds it. Nothing is verified here: the task
-        view shows ``closeout verify``'s preview of the facts the task's references produce."""
-        type_facts, extra_facts, _unknown, implicit = self.ops.closure.declared_closeout_facts(payload)
-        from deskops.operations import order_evidence_kinds
-
-        held = {
+    def _held_receipts(self, export_id: str) -> dict[str, str]:
+        """Accepted, intact evidence receipts by declared fact, for this task's export id."""
+        return {
             str(item.get("fact") or ""): str(item.get("id") or "")
             for item in self.evidence_rows.get(export_id, [])
             if item.get("verdict") == "accepted" and item.get("subject__anchor_state") == "intact"
         }
-        declared = order_evidence_kinds([*type_facts, *extra_facts])
-        # The gates in the order `closeout verify` reports them, so the board and the task view agree.
+
+    @staticmethod
+    def _group_closeout_facts(declared: list[str]) -> dict[str, list[str]]:
+        """Declared facts grouped by gate, in closeout-verify order (atom/materialization join)."""
         order = ("tests", "atom", "materialization", "commit", "document", "external")
         gates: dict[str, list[str]] = {}
-        for fact in sorted(declared, key=lambda fact: order.index(fact) if fact in order else len(order)):
-            gates.setdefault(
-                "atom_or_materialization_link" if fact in ("atom", "materialization") else fact, []
-            ).append(fact)
-        at_closeout = node == "ritual-closeout"
+        for fact in sorted(declared, key=lambda f: order.index(f) if f in order else len(order)):
+            gate = "atom_or_materialization_link" if fact in ("atom", "materialization") else fact
+            gates.setdefault(gate, []).append(fact)
+        return gates
+
+    @staticmethod
+    def _receipt_gate_evidence(
+        gates: dict[str, list[str]], held: dict[str, str], type_facts: list[str], *, at_closeout: bool
+    ) -> tuple[list[dict[str, Any]], list[str], bool]:
+        """Per-gate evidence entries, held fact names, and whether every type fact is held."""
         evidence, found, ok = [], [], True
         for gate, facts in gates.items():
             receipts = [held[fact] for fact in facts if fact in held]
@@ -318,6 +319,24 @@ class _Projection:
                     "findings": [],
                 }
             )
+        return evidence, found, ok
+
+    def _closeout_receipts(self, export_id: str, payload: dict[str, Any], node: str) -> dict[str, Any]:
+        """The board card's closeout: per declared fact, whether an accepted, intact ``evidence``
+        receipt records it, the facts the closeout rule (``rule-closeout-*``) reads. ``atom`` and
+        materialization are one gate, either holds it. Nothing is verified here: the task
+        view shows ``closeout verify``'s preview of the facts the task's references produce."""
+        type_facts, extra_facts, _unknown, implicit = self.ops.closure.declared_closeout_facts(payload)
+        from deskops.operations import order_evidence_kinds
+
+        declared = order_evidence_kinds([*type_facts, *extra_facts])
+        # The gates in the order `closeout verify` reports them, so the board and the task view agree.
+        evidence, found, ok = self._receipt_gate_evidence(
+            self._group_closeout_facts(declared),
+            self._held_receipts(export_id),
+            list(type_facts),
+            at_closeout=node == "ritual-closeout",
+        )
         return {
             "ok": ok,
             "declared": declared,
@@ -430,6 +449,28 @@ class _Projection:
         }
 
     # ------------------------------------------------ the card
+    def _pill_refs(self, payload: dict[str, Any]) -> list[tuple[str, str]]:
+        """Task pills (source ``task``) plus board-only pills (source ``board``), deduplicated."""
+        refs = [(str(p), "task") for p in payload.get("effective_pills") or payload.get("pills") or []]
+        seen = {ref for ref, _ in refs}
+        refs += [(p, "board") for p in self._board_pills() if p not in seen]
+        return refs
+
+    def _card_closeout(
+        self,
+        row: dict[str, Any],
+        stem: str,
+        payload: dict[str, Any],
+        node: str,
+        errors: list[dict[str, str]],
+        *,
+        detail: bool,
+    ) -> dict[str, Any]:
+        """Detail cards verify closeout; board cards read the evidence receipts."""
+        if detail:
+            return self._closeout(stem, node, errors, row["path"])
+        return self._closeout_receipts(row["export_id"], payload, node)
+
     def _card(
         self, row: dict[str, Any], errors: list[dict[str, str]], *, detail: bool = False
     ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -439,8 +480,6 @@ class _Projection:
         task_id = str(fields.get("id") or stem)
         node = str(fields.get("current_node") or "")
         gates = self._gates(stem, task_id, node, errors) if detail else self._row_gates(row, task_id, node, errors)
-        pill_refs = [(str(p), "task") for p in payload.get("effective_pills") or payload.get("pills") or []]
-        pill_refs += [(p, "board") for p in self._board_pills() if p not in {ref for ref, _ in pill_refs}]
         card = {
             "id": task_id,
             "title": str(fields.get("title") or ""),
@@ -451,15 +490,76 @@ class _Projection:
             "gates": gates,
             "gates_holding": sum(1 for gate in gates if gate.get("holds")),
             "gates_total": len(gates),
-            "closeout": self._closeout(stem, node, errors, row["path"])
-            if detail
-            else self._closeout_receipts(row["export_id"], payload, node),
-            "pills": self._pills(pill_refs, errors, detail=detail, task=task_id),
+            "closeout": self._card_closeout(row, stem, payload, node, errors, detail=detail),
+            "pills": self._pills(self._pill_refs(payload), errors, detail=detail, task=task_id),
             "atoms": self._atoms(self._atom_ids(payload), errors, detail=detail, task=task_id),
         }
         return card, payload
 
-    def _board_phases(self, errors: list[dict[str, str]]) -> list[dict[str, Any]]:  # noqa: C901  ramas de fases/errores de la vista board, sin refactor de logica en el cambio de ruff
+    @staticmethod
+    def _phase_ref_id(ref: Any) -> str:
+        """A phase task reference (id dict / path / plain id) reduced to the task id."""
+        if isinstance(ref, dict):
+            ref = ref.get("id") or ref.get("path") or ""
+        text = str(ref).strip()
+        if text.endswith(".md"):
+            text = text[:-len(".md")]
+        return text.rsplit("/", 1)[-1]
+
+    def _task_rows_by_ref(self) -> dict[str, dict[str, Any]]:
+        """Task rows keyed by every name a phase reference may use (id, stem, name, path)."""
+        by_ref: dict[str, dict[str, Any]] = {}
+        for row in _rows(self.result, "tasks"):
+            for key in (str(row["fields"].get("id") or ""), Path(row["path"]).stem, row["name"], row["path"]):
+                if key:
+                    by_ref.setdefault(key, row)
+        return by_ref
+
+    @staticmethod
+    def _phase_task_entry(task_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+        from deskops.operations import lifecycle
+
+        node = str(fields.get("current_node") or "")
+        status = str(fields.get("status") or "")
+        return {
+            "id": str(fields.get("id") or task_id),
+            "title": str(fields.get("title") or ""),
+            "status": status,
+            "current_node": node,
+            "complete": node == lifecycle.COMPLETE or status == "closed",
+        }
+
+    def _declared_phase_tasks(
+        self, phase: dict[str, Any], phase_id: str, by_ref: dict[str, dict[str, Any]], errors: list[dict[str, str]]
+    ) -> list[dict[str, Any]]:
+        """The phase's declared tasks, resolved by ref; unresolved ones stay listed with empty state."""
+        tasks = []
+        for ref in phase.get("tasks") or []:
+            task_id = self._phase_ref_id(ref)
+            row = by_ref.get(str(ref)) or by_ref.get(task_id)
+            if row is None:
+                _error(errors, task_id, f"Task of phase {phase_id} does not resolve to a task of the desk.")
+                tasks.append({"id": task_id, "title": "", "status": "", "current_node": "", "complete": False})
+                continue
+            tasks.append(self._phase_task_entry(task_id, row["fields"]))
+        return tasks
+
+    def _membership_phase_tasks(
+        self, phase_id: str, tasks: list[dict[str, Any]]
+    ) -> None:
+        """Append tasks naming this phase in their own ``phase`` field, not already listed."""
+        seen_ids = {task["id"] for task in tasks}
+        for row in _rows(self.result, "tasks"):
+            fields = row["fields"]
+            if str(fields.get("phase") or "") != phase_id or not phase_id:
+                continue
+            task_id = str(fields.get("id") or Path(row["path"]).stem)
+            if task_id in seen_ids:
+                continue
+            seen_ids.add(task_id)
+            tasks.append(self._phase_task_entry(task_id, fields))
+
+    def _board_phases(self, errors: list[dict[str, str]]) -> list[dict[str, Any]]:
         """The Board's declared DAG phases: each phase's tasks with their state (status and
         current node from the tasks section) and whether every task is complete (closed: the
         terminal `complete` node, as `task_lifecycle` declares). A phase task may name its task
@@ -471,7 +571,7 @@ class _Projection:
         and lists of scalars, so this projection reads them from the Board document (the file
         `run_view` selected), like the other aggregates of this module."""
         from deskops.core.models import BoardDoc
-        from deskops.operations import doc_access, lifecycle
+        from deskops.operations import doc_access
 
         try:
             declared = doc_access.read_doc(self.root / BOARD_REF, BoardDoc).get("phases") or []
@@ -479,66 +579,17 @@ class _Projection:
             _error(errors, str(BOARD_REF), f"Board phases unavailable: {exc}")
             return []
 
-        def ref_id(ref: Any) -> str:
-            if isinstance(ref, dict):
-                ref = ref.get("id") or ref.get("path") or ""
-            text = str(ref).strip()
-            if text.endswith(".md"):
-                text = text[: -len(".md")]
-            return text.rsplit("/", 1)[-1]
-
-        by_ref: dict[str, dict[str, Any]] = {}
-        for row in _rows(self.result, "tasks"):
-            for key in (str(row["fields"].get("id") or ""), Path(row["path"]).stem, row["name"], row["path"]):
-                if key:
-                    by_ref.setdefault(key, row)
+        by_ref = self._task_rows_by_ref()
         phases = []
         for phase in declared:
             if not isinstance(phase, dict):
                 continue
             phase_id = str(phase.get("id") or "")
-            integration = phase.get("integration") if isinstance(phase.get("integration"), dict) else {}
-            tasks = []
-            for ref in phase.get("tasks") or []:
-                task_id = ref_id(ref)
-                row = by_ref.get(str(ref)) or by_ref.get(task_id)
-                if row is None:
-                    _error(errors, task_id, f"Task of phase {phase_id} does not resolve to a task of the desk.")
-                    tasks.append({"id": task_id, "title": "", "status": "", "current_node": "", "complete": False})
-                    continue
-                fields = row["fields"]
-                node = str(fields.get("current_node") or "")
-                status = str(fields.get("status") or "")
-                tasks.append(
-                    {
-                        "id": str(fields.get("id") or task_id),
-                        "title": str(fields.get("title") or ""),
-                        "status": status,
-                        "current_node": node,
-                        "complete": node == lifecycle.COMPLETE or status == "closed",
-                    }
-                )
+            tasks = self._declared_phase_tasks(phase, phase_id, by_ref, errors)
             # A task names its phase in its own `phase` field (`deskops edit task`); those
             # memberships join the legacy `Phase.tasks` declaration without rewriting the Board.
-            seen_ids = {task["id"] for task in tasks}
-            for row in _rows(self.result, "tasks"):
-                fields = row["fields"]
-                if str(fields.get("phase") or "") != phase_id or not phase_id:
-                    continue
-                task_id = str(fields.get("id") or Path(row["path"]).stem)
-                if task_id in seen_ids:
-                    continue
-                seen_ids.add(task_id)
-                tasks.append(
-                    {
-                        "id": task_id,
-                        "title": str(fields.get("title") or ""),
-                        "status": str(fields.get("status") or ""),
-                        "current_node": str(fields.get("current_node") or ""),
-                        "complete": str(fields.get("current_node") or "") == lifecycle.COMPLETE
-                        or str(fields.get("status") or "") == "closed",
-                    }
-                )
+            self._membership_phase_tasks(phase_id, tasks)
+            integration = phase.get("integration") if isinstance(phase.get("integration"), dict) else {}
             phases.append(
                 {
                     "id": phase_id,
@@ -599,6 +650,60 @@ class _Projection:
             "errors": errors,
         }
 
+    def _task_next_info(
+        self, row: dict[str, Any], card_id: str, errors: list[dict[str, str]]
+    ) -> dict[str, Any] | None:
+        """H5 next-action info for the task view; a failure is an error entry, not a crash."""
+        try:
+            report = self.ops.next_action_report(Path(row["path"]).stem)
+            return {
+                "phase": report.get("phase", ""),
+                "ritual": report.get("ritual", ""),
+                "next_actions": list(report.get("next_actions") or []),
+                "advance_when": list(report.get("advance_when") or []),
+            }
+        except Exception as exc:
+            _error(errors, card_id, f"next_action_report failed: {exc}")
+            return None
+
+    @staticmethod
+    def _first_str(mapping: dict[str, Any], *keys: str) -> str:
+        """First truthy string among ``keys`` in ``mapping`` (``""`` when none)."""
+        for key in keys:
+            if mapping.get(key):
+                return str(mapping[key])
+        return ""
+
+    @staticmethod
+    def _str_list_values(mapping: dict[str, Any], *keys: str) -> list[str]:
+        """Stringified list under the first truthy of ``keys`` (``[]`` when none)."""
+        for key in keys:
+            if mapping.get(key):
+                return [str(v) for v in mapping[key]]
+        return []
+
+    def _task_detail(
+        self, row: dict[str, Any], card: dict[str, Any], payload: dict[str, Any], errors: list[dict[str, str]]
+    ) -> dict[str, Any]:
+        fields = row["fields"]
+        return {
+            **card,
+            "on_board": row["path"] in self.computed_task_refs,
+            "why": self._first_str(fields, "why"),
+            "goal": self._first_str(fields, "goal"),
+            "scope": self._first_str(fields, "scope"),
+            "implementation_path": self._first_str(fields, "implementation_path"),
+            "validation": self._str_list_values(payload, "effective_validation", "validation"),
+            "done_when": self._first_str(payload, "effective_done_when", "done_when"),
+            "references": self._str_list_values(payload, "effective_references", "references"),
+            "files": self._str_list_values(fields, "files"),
+            "depends_on": self._str_list_values(fields, "depends_on"),
+            "inherits_from": self._str_list_values(fields, "inherits_from"),
+            "from_drawer": self._first_str(fields, "from_drawer"),
+            "history": self._str_list_values(fields, "history"),
+            "receipts": self._receipts(str(row.get("export_id") or ""), card["id"], errors),
+        }
+
     def task(self) -> dict[str, Any]:
         errors: list[dict[str, str]] = []
         rows = _rows(self.result, "task")
@@ -607,39 +712,12 @@ class _Projection:
             raise ViewError(f"Task '{task_id}' does not resolve: it is not tracked in the desk's store.")
         row = rows[0]
         card, payload = self._card(row, errors, detail=True)
-        fields = row["fields"]
-        try:
-            report = self.ops.next_action_report(Path(row["path"]).stem)
-            next_info = {
-                "phase": report.get("phase", ""),
-                "ritual": report.get("ritual", ""),
-                "next_actions": list(report.get("next_actions") or []),
-                "advance_when": list(report.get("advance_when") or []),
-            }
-        except Exception as exc:
-            next_info = None
-            _error(errors, card["id"], f"next_action_report failed: {exc}")
+        next_info = self._task_next_info(row, card["id"], errors)
         return {
             "view": "task",
             "contract": CONTRACT_VERSION,
             "root": str(self.root),
-            "task": {
-                **card,
-                "on_board": row["path"] in self.computed_task_refs,
-                "why": str(fields.get("why") or ""),
-                "goal": str(fields.get("goal") or ""),
-                "scope": str(fields.get("scope") or ""),
-                "implementation_path": str(fields.get("implementation_path") or ""),
-                "validation": [str(v) for v in payload.get("effective_validation") or payload.get("validation") or []],
-                "done_when": str(payload.get("effective_done_when") or payload.get("done_when") or ""),
-                "references": [str(r) for r in payload.get("effective_references") or payload.get("references") or []],
-                "files": [str(f) for f in fields.get("files") or []],
-                "depends_on": [str(d) for d in fields.get("depends_on") or []],
-                "inherits_from": [str(i) for i in fields.get("inherits_from") or []],
-                "from_drawer": str(fields.get("from_drawer") or ""),
-                "history": [str(h) for h in fields.get("history") or []],
-                "receipts": self._receipts(str(row.get("export_id") or ""), card["id"], errors),
-            },
+            "task": self._task_detail(row, card, payload, errors),
             "next": next_info,
             # The ETag of the ViewDoc's result (GD25): the advance guard of graph_ui.
             "revision": self.result["revision"],
@@ -775,63 +853,87 @@ def _errors_text(view: dict[str, Any]) -> list[str]:
     return [f"! {item['reference']}: {item['cause']}" for item in view.get("errors") or []]
 
 
-def render_text(view: dict[str, Any]) -> str:  # noqa: C901  funcion legada compleja
-    kind = view.get("view")
+def _render_board_text(view: dict[str, Any]) -> list[str]:
     lines: list[str] = []
-    if kind == "board":
-        for column in view["columns"]:
-            lines.append(f"{column['node']} ({column['count']})")
-            for card in column["tasks"]:
-                lines.append(
-                    f"  {card['id']} [{card['status']}] gates {card['gates_holding']}/{card['gates_total']} - "
-                    f"{card['title']}"
-                )
-        for phase in view.get("phases") or []:
-            lines.append(f"phase {phase['id']} {'complete' if phase['complete'] else 'incomplete'}")
-            for task in phase["tasks"]:
-                lines.append(f"  {task['id']} [{task['status']}] {task['current_node']} - {task['title']}")
-    elif kind == "task":
-        task = view["task"]
-        lines += [
-            f"{task['id']} [{task['status']}] {task['current_node']}",
-            task["title"],
-            f"revision {view['revision']}",
-        ]
-        for gate in task["gates"]:
+    for column in view["columns"]:
+        lines.append(f"{column['node']} ({column['count']})")
+        for card in column["tasks"]:
             lines.append(
-                f"  gate {gate['relation_type']} -> {gate['target']}: {'holds' if gate['holds'] else 'pending'} "
-                f"({gate['condition'] or 'no condition'})"
+                f"  {card['id']} [{card['status']}] gates {card['gates_holding']}/{card['gates_total']} - "
+                f"{card['title']}"
             )
-        for item in (task.get("closeout") or {}).get("evidence", []):
-            lines.append(f"  evidence {item['gate']}: {item['state']}")
-        for receipt in task.get("receipts") or []:
+    for phase in view.get("phases") or []:
+        lines.append(f"phase {phase['id']} {'complete' if phase['complete'] else 'incomplete'}")
+        for task in phase["tasks"]:
+            lines.append(f"  {task['id']} [{task['status']}] {task['current_node']} - {task['title']}")
+    return lines
+
+
+def _render_task_text(view: dict[str, Any]) -> list[str]:
+    task = view["task"]
+    lines = [
+        f"{task['id']} [{task['status']}] {task['current_node']}",
+        task["title"],
+        f"revision {view['revision']}",
+    ]
+    for gate in task["gates"]:
+        lines.append(
+            f"  gate {gate['relation_type']} -> {gate['target']}: {'holds' if gate['holds'] else 'pending'} "
+            f"({gate['condition'] or 'no condition'})"
+        )
+    for item in (task.get("closeout") or {}).get("evidence", []):
+        lines.append(f"  evidence {item['gate']}: {item['state']}")
+    for receipt in task.get("receipts") or []:
+        lines.append(
+            f"receipt {receipt['id']} {receipt['kind']} {receipt['verdict']} {receipt['anchor_state']} "
+            f"{receipt['created_at']}"
+        )
+    return lines
+
+
+def _render_drawer_text(view: dict[str, Any]) -> list[str]:
+    return [f"{entry['id']} [{entry['status'] or '-'}] {entry['title']}" for entry in view["tasks"]]
+
+
+def _render_inbox_text(view: dict[str, Any]) -> list[str]:
+    lines = []
+    for note in view["notes"]:
+        alert = " [alert]" if note.get("kind") == "alert" else ""
+        lines.append(
+            f"{note['id']} [{'ack' if note['acknowledged'] else 'open'}]{alert} {note['sender']} -> "
+            f"{note['target']}: {note['title']}"
+        )
+    return lines
+
+
+def _render_agents_text(view: dict[str, Any]) -> list[str]:
+    lines: list[str] = []
+    if view["workers"] is None:
+        lines.append(f"workers unavailable: {view['workers_error']}")
+    else:
+        lines.append(f"live workers: {view['live_workers']}")
+        for worker in view["workers"]:
             lines.append(
-                f"receipt {receipt['id']} {receipt['kind']} {receipt['verdict']} {receipt['anchor_state']} "
-                f"{receipt['created_at']}"
+                f"  {worker.get('pane')} | {worker.get('kind')} | {worker.get('status')} | {worker.get('cwd') or ''}"
             )
-    elif kind == "drawer":
-        for entry in view["tasks"]:
-            lines.append(f"{entry['id']} [{entry['status'] or '-'}] {entry['title']}")
-    elif kind == "inbox":
-        for note in view["notes"]:
-            alert = " [alert]" if note.get("kind") == "alert" else ""
-            lines.append(
-                f"{note['id']} [{'ack' if note['acknowledged'] else 'open'}]{alert} {note['sender']} -> "
-                f"{note['target']}: {note['title']}"
-            )
-    elif kind == "agents":
-        if view["workers"] is None:
-            lines.append(f"workers unavailable: {view['workers_error']}")
-        else:
-            lines.append(f"live workers: {view['live_workers']}")
-            for worker in view["workers"]:
-                lines.append(
-                    f"  {worker.get('pane')} | {worker.get('kind')} | {worker.get('status')} | "
-                    f"{worker.get('cwd') or ''}"
-                )
-        lines.append(f"runs (latest {len(view['runs'])} of {view['runs_total']}):")
-        for run in view["runs"]:
-            lines.append(f"  {run['task_id']} | {run['mode'] or '-'} | {run['run_dir'] or '-'}")
+    lines.append(f"runs (latest {len(view['runs'])} of {view['runs_total']}):")
+    for run in view["runs"]:
+        lines.append(f"  {run['task_id']} | {run['mode'] or '-'} | {run['run_dir'] or '-'}")
+    return lines
+
+
+_VIEW_TEXT_RENDERERS = {
+    "board": _render_board_text,
+    "task": _render_task_text,
+    "drawer": _render_drawer_text,
+    "inbox": _render_inbox_text,
+    "agents": _render_agents_text,
+}
+
+
+def render_text(view: dict[str, Any]) -> str:
+    renderer = _VIEW_TEXT_RENDERERS.get(view.get("view"))
+    lines = renderer(view) if renderer is not None else []
     return "\n".join([*lines, *_errors_text(view)])
 
 

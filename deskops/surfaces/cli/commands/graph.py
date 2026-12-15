@@ -84,35 +84,41 @@ class GraphCLI:
         except GraphMissingCheckError as exc:
             print(f"Error: {exc}")
             return 1
+        return self._report_missing(findings)
 
+    def _report_missing(self, findings: Any) -> int:
+        """Print missing references, archived-record informationals, and the tally."""
         if not findings:
             print("No missing graph references found.")
             return 0
-
         failing = [finding for finding in findings if not finding.record]
         informational = [finding for finding in findings if finding.record]
-
-        if failing:
-            print("Missing graph references:")
-            for finding in failing:
-                self._print_missing_finding(finding)
-        if informational:
-            print("Informational (archived records):")
-            for finding in informational:
-                self._print_missing_finding(finding)
-
+        self._print_missing_group("Missing graph references:", failing)
+        self._print_missing_group("Informational (archived records):", informational)
         planned = sum(1 for finding in informational if finding.kind == "planned_target")
         print(f"{len(failing)} missing, {len(informational)} informational ({planned} planned_target)")
         return 1 if failing else 0
 
+    def _print_missing_group(self, heading: str, findings: Any) -> None:
+        if not findings:
+            return
+        print(heading)
+        for finding in findings:
+            self._print_missing_finding(finding)
+
     def _print_missing_finding(self, finding: Any) -> None:
         print(f"- {finding.kind}: {finding.source_id} -> {finding.target_id}")
+        self._print_finding_route(finding)
+        print(f"  reason: {finding.reason}")
+
+    @staticmethod
+    def _print_finding_route(finding: Any) -> None:
+        """The optional role/provenance lines of one missing-reference finding."""
         if finding.role:
             print(f"  role: {finding.role}")
         if finding.provenance_path:
             locator = f":{finding.provenance_locator}" if finding.provenance_locator else ""
             print(f"  provenance: {finding.provenance_path}{locator}")
-        print(f"  reason: {finding.reason}")
 
     def _reflect(self, args: Any) -> int:
         root = Path(args.root).resolve()
