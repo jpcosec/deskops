@@ -248,7 +248,24 @@ def _violations(exc: Any) -> str:
         lines.append(f"- {finding.code}: {finding.what}")
         if getattr(finding, "fix", ""):
             lines.append(f"  fix: {finding.fix}")
+        hint = _deskops_hint(str(finding.code))
+        if hint:
+            lines.append(f"  deskops: {hint}")
     return "\n".join(lines)
+
+
+TAG_NAMESPACE_RULE = "rules/builtin:tag_namespace:"
+
+
+def _deskops_hint(code: str) -> str:
+    """The deskops command that resolves a finding, when deskops owns one (sldb's fix names the store file)."""
+    if code.startswith(TAG_NAMESPACE_RULE):
+        namespace = code[len(TAG_NAMESPACE_RULE) :]
+        return (
+            f'deskops atoms add-namespace {namespace} --meaning "..." --use-when "..." '
+            '--do-not-use-when "..." declares it (store.yaml and the namespace catalog), no hand edit'
+        )
+    return ""
 
 
 def main(argv: Any = None) -> int:
