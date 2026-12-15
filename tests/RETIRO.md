@@ -92,8 +92,17 @@ y el hash de contrato como disparador de migración, `tests/ops/test_migrate_des
 `test_unchanged_contract_skips_the_model_update`, con `hash_model_contract` en vivo).
 Se borran sus cuatro filas (la raíz baja de 70 a 66).
 
-Conteo: mantener 11, candidato 0,
-implementacion 3, soporte 2.
+Décimo tramo (c02): se retiran los catorce archivos que quedaban. Los once
+`mantener` ejercitan `deskops.surfaces` (todos importan `deskops.surfaces.cli.main`)
+y se mudan intactos a `tests/surfaces/` —con `parents[1]` ajustado a `parents[2]`, y
+en `test_legacy_task_states.py` el directorio de goldens a `parents[1]/fixtures`— sin
+duplicar ninguno: la carpeta estaba vacía y no había equivalentes. Los tres
+`implementacion` (`test_output_goldens.py`, `test_scaffold_golden.py`,
+`test_view_goldens.py`) fijaban bytes/hash de salida y se borran sin mudanza. La
+raíz de `tests/` queda sin `test_*.py` y este inventario sin filas.
+
+Conteo: mantener 0, candidato 0,
+implementacion 0, soporte 0.
 
 Al retirar un archivo: borrar su fila de esta tabla en el mismo commit (la guarda
 `test_retirement_inventory_covers_every_old_file` exige que la tabla y el directorio
@@ -102,17 +111,3 @@ nuevo que lo reemplaza.
 
 | Archivo | Capas que ejercita | Importado por | Veredicto | Condición de retiro |
 |---|---|---|---|---|
-| `tests/test_cli.py` | core, ops, surfaces, runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_closeout.py` | surfaces, core, operations, runtime | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces`. Los helpers que importaban `test_closeout_atom_cites_file.py`, `test_closeout_atomless.py` y `test_closeout_declared_evidence.py` se mudaron a `tests/closeout_desk.py` en t159 |
-| `tests/test_desk_sync.py` | ops, surfaces, core, operations | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_domain_tree.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_inbox_promote_cli_gaps.py` | surfaces, core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_legacy_task_states.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_lifecycle_graph.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_output_goldens.py` | — | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
-| `tests/test_review_command.py` | core, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_scaffold_golden.py` | core, surfaces | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |
-| `tests/test_scion_runtime.py` | core, runtime, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_task_lifecycle_validator.py` | core, operations, surfaces | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_view.py` | operations, surfaces, core | — | mantener | única cobertura de su capacidad hoy; sin reemplazo en `core`/`ops`/`acceptance`/`surfaces` |
-| `tests/test_view_goldens.py` | surfaces | — | implementacion | fija bytes/hash de salida; se borra cuando `tests/surfaces` (E2) fije ese contrato (ver «Goldens» en `tests/README.md`) |

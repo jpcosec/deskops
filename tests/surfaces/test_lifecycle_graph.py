@@ -11,8 +11,8 @@ from deskops.operations import DeskopsOperations
 from deskops.surfaces.cli.main import main
 from tests.activation_receipts import accept_receipts
 
-LIFECYCLE_TEMPLATES = Path(__file__).resolve().parents[1] / "deskops" / "data" / "lifecycle"
-RULE_TEMPLATES = Path(__file__).resolve().parents[1] / "deskops" / "data" / "rules"
+LIFECYCLE_TEMPLATES = Path(__file__).resolve().parents[2] / "deskops" / "data" / "lifecycle"
+RULE_TEMPLATES = Path(__file__).resolve().parents[2] / "deskops" / "data" / "rules"
 RELATION_DOCS = ("execution-task_hands_to_testing", "testing-task_hands_to_closeout", "closeout-task_completes")
 
 

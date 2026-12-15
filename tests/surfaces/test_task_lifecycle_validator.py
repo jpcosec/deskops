@@ -23,7 +23,7 @@ from deskops.core.models.validation import validation_messages
 from deskops.operations import DeskopsOperations
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 BASE = {"title": "T", "id": "task-t", "goal": "g", "scope": "s", "implementation_path": "i", "done_when": "d"}
 ENTRY = {**BASE, "status": "draft", "current_node": "ritual-execution", "history": []}

@@ -20,7 +20,7 @@ from sldb.runtime.validation import extract_model_data
 
 from deskops.core.models import ReviewDoc
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CLI = [sys.executable, "-m", "deskops"]
 PLAN_SRC = ROOT / "tests" / "fixtures" / "plans" / "gates-por-tipo"
 

@@ -46,7 +46,7 @@ def _write_desk_config(repo_root: Path, project_identity: str) -> None:
 
 def _setup_inbox_identity_env(tmp_path: Path, monkeypatch) -> tuple[Path, Path, Path]:
     """Sender/target repos with desk configs and a registry; the target gets a real store
-    registering InboxNoteDoc. Copied from tests/test_cli.py so the new suite does not import
+    registering InboxNoteDoc. Copied from tests/surfaces/test_cli.py so the new suite does not import
     from the old one (tests/arquitectura/test_suite_retirement.py)."""
     registry_dir = tmp_path / "desk" / "registry"
     registry_dir.mkdir(parents=True)

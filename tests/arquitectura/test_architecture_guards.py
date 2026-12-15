@@ -76,7 +76,7 @@ EXCEPCIONES: dict[str, list[str]] = {
         "tests/operations/test_lifecycle_seed_drift.py:deskops.core.lifecycle._check_against_package",
         "tests/acceptance/test_resident_client.py:deskops.surfaces.cli.main._fresh_containers",
         "tests/acceptance/test_resident_client.py:deskops.surfaces.cli.main._parser",
-        "tests/test_review_command.py:deskops.core.review._sha",
+        "tests/surfaces/test_review_command.py:deskops.core.review._sha",
     ],
     "modulos_sin_docstring": [],
 }

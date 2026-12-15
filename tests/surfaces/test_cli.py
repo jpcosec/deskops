@@ -15,7 +15,7 @@ from deskops.ops.desk_inspection import classify_desk
 from deskops.surfaces.cli.main import CLI, main
 from tests.activation_receipts import accept_receipts
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -120,7 +120,7 @@ def test_about_and_faq_name_every_desk_folder(capsys) -> None:
     # Every folder a fresh desk gets, plus the managed lifecycle graph and the
     # optional human tray (hitl/ is not scaffolded) — no folder goes unnamed.
     assert data == declared | {"lifecycle", "hitl"}
-    faq_text = (Path(__file__).resolve().parents[1] / "deskops" / "data" / "faq.md").read_text(encoding="utf-8")
+    faq_text = (Path(__file__).resolve().parents[2] / "deskops" / "data" / "faq.md").read_text(encoding="utf-8")
     for name in data:
         assert f"desk/{name}/" in ABOUT_TEXT
         assert f"desk/{name}/" in faq_text
@@ -3414,7 +3414,7 @@ def test_desk_update_dry_run_is_clean_in_a_fresh_clone_and_the_first_receipt_cre
     import os
 
     env = dict(os.environ)
-    env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(Path(__file__).resolve().parents[1]), env.get("PYTHONPATH"))))
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(Path(__file__).resolve().parents[2]), env.get("PYTHONPATH"))))
     env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
 
     def run(cwd: Path, *argv: str) -> subprocess.CompletedProcess[str]:

@@ -18,7 +18,7 @@ from closeout_desk import write_task as _write_task
 from deskops.surfaces.cli.commands.closeout import CloseoutCLI
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

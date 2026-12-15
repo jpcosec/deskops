@@ -30,7 +30,7 @@ def test_desk_update_command(tmp_path: Path):
         "TaskDoc",
         tracked_path,
         name="task-stale",
-        pythonpath=str(Path(__file__).resolve().parents[1]),
+        pythonpath=str(Path(__file__).resolve().parents[2]),
         force=True,
     )
     tracked_path.write_text(
@@ -304,7 +304,7 @@ def test_desk_update_apply_migrates_the_legacy_faq_model(tmp_path: Path, capsys)
     documents = describe_model(
         tmp_path / ".sldb",
         "DeskFAQDoc",
-        pythonpath=str(Path(__file__).resolve().parents[1]),
+        pythonpath=str(Path(__file__).resolve().parents[2]),
     ).documents
     assert [document.name for document in documents] == ["faq-legacy-faq"]
     assert faq_path.read_bytes() == original

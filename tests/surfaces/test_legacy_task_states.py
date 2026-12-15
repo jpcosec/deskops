@@ -46,9 +46,9 @@ from deskops.operations import DeskopsOperations
 from deskops.surfaces.cli.commands.doctor import DoctorCLI
 from deskops.surfaces.cli.main import main
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
-GOLDEN_DIR = Path(__file__).resolve().parent / "fixtures" / "golden" / "output"
+GOLDEN_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "golden" / "output"
 
 #: (title, status, current_node, history): the b6 fixtures. The task id is the title's slug.
 LEGACY = [

@@ -1,8 +1,9 @@
 # Suite de tests por capa
 
-La suite nueva se ordena por capa de uso, además de las carpetas previas
-(`tests/acceptance`, `tests/arquitectura`, los `tests/test_*.py` de la suite
-vieja, que se retira a medida que cada módulo se muda a su capa). El inventario
+La suite se ordena por capa de uso, además de las carpetas previas
+(`tests/acceptance`, `tests/arquitectura`). La suite vieja (`tests/test_*.py`
+en la raíz) está retirada por completo: cada archivo se mudó a su capa o se
+borró por fijar implementación. El inventario histórico
 de ese retiro, archivo por archivo y con su condición de borrado, está en
 [`RETIRO.md`](RETIRO.md); la suite nueva no importa de la suite vieja (lo vigila
 `tests/arquitectura/test_suite_retirement.py`) y los helpers compartidos viven en
@@ -23,7 +24,8 @@ módulos de soporte (`closeout_desk.py`, `activation_receipts.py`).
   una función por operación, la que publica MCP; compone `core`, `ops` y
   `runtime`), sin el ban de subprocesos de `tests/core/`.
 - `tests/surfaces/` — contrato de superficies (CLI y MCP llegan a la misma
-  operación). Reservado: se llena en E2; hoy solo trae su README.
+  operación); incluye los once archivos de la suite vieja retirados en el
+  décimo tramo, que ejercitan la CLI como superficie.
 
 ## Fixtures (`tests/conftest.py`)
 
@@ -52,5 +54,7 @@ escenarios W3/W5). Los tests nuevos del núcleo no se marcan.
 
 Los goldens de `--help` (`tests/fixtures/golden/help/`) se borraron con esta
 suite: la ayuda es superficie y se cubre en `tests/surfaces` (E2), no fijando
-bytes de argparse. Los demás goldens de salida siguen en
-`tests/test_output_goldens.py` hasta el retiro de la suite vieja.
+bytes de argparse. Los demás goldens de salida se borraron con el retiro de la suite vieja
+(`test_output_goldens.py`, `test_scaffold_golden.py`, `test_view_goldens.py`
+fijaban bytes/hash, no capacidad); los fixtures de `tests/fixtures/golden/`
+que aún usan otros tests se conservan.
