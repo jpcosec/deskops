@@ -123,7 +123,8 @@ def inspect_desk(root: Path) -> DeskInspection:
 
 
 def retired_deskops_models(entries: dict[str, object]) -> list[str]:
-    """Registered `deskops.core.models:<Name>` (or legacy `deskops.models:<Name>`) entries whose class this package no longer has.
+    """Registered `deskops.core.models:<Name>` (or legacy `deskops.models:<Name>`) entries whose class
+    this package no longer has.
 
     A retired model (RoutineDoc and its sibling primitives) has no successor to adopt its
     documents into: every store read fails on the unimportable class, so the desk is stuck
@@ -170,8 +171,7 @@ def migrate_retired_deskops_models(root: Path) -> tuple[list[str], list[str]]:
     store_dir = root / ".sldb"
     if not store_dir.exists():
         return [], []
-    from sldb.api import remove_model
-    from sldb.store.io import load_documents_index, load_models_index
+    from sldb.api import indexed_entries, remove_model
 
     from deskops.ops.bootstrap import SLDBBootstrap
 
@@ -188,13 +188,8 @@ def migrate_retired_deskops_models(root: Path) -> tuple[list[str], list[str]]:
     changes: list[str] = []
     failures: list[str] = []
     for name in retired_deskops_models(entries):
-        entry = entries[name]
-        doc_paths: list[str] = []
         try:
-            if not getattr(entry, "models_index", None):
-                raise LookupError("declared only")
-            models_index = load_models_index(root / entry.models_index)
-            doc_paths = [doc.path for doc in load_documents_index(root / models_index.documents_index).documents]
+            doc_paths = [e["path"] for e in indexed_entries(store_dir) if e.get("model") == name]
         except Exception:
             doc_paths = []
         try:
