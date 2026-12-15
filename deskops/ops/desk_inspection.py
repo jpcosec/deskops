@@ -221,6 +221,17 @@ def migrate_desk(root: Path) -> DeskMigrationResult:
     if write_or_patch_config(root) == "updated":
         adopted.append("desk/config.json (patched desk_format)")
 
+    # Legacy task states the model rejects (an inherited history the current cycle does not
+    # recognise among them): written from the frontmatter by the same table `desk update
+    # --apply` uses, so a migrated task loads and can be closed by CLI.
+    from deskops.ops.migrations.task_migrations import migrate_legacy_task_states
+
+    migrated_lines, not_migrated = migrate_legacy_task_states(root)
+    adopted.extend(migrated_lines)
+    still_manual.extend(
+        f"{state.rel}: {'; '.join(state.errors)} (legacy task state not migrated)" for state in not_migrated
+    )
+
     after = inspect_desk(root)
     tracked_after = after.tracked_surface_docs if after.classification in {"legacy", "current"} else set()
     for path in after.surface_docs:

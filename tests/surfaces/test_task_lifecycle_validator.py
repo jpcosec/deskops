@@ -417,3 +417,30 @@ def test_un_rito_es_el_unico_texto_y_los_nombres_viejos_migran() -> None:
     # Una tarea que quedó en testing con el nombre viejo migra solo la history.
     only_history = legacy_state_migration("active", "ritual-testing", ["task_activates"])
     assert only_history == {"history": (["task_activates"], ["task_hands_to_testing"])}
+
+
+def test_un_history_con_operador_heredado_migra_al_ciclo_actual() -> None:
+    """Una tarea vieja registraba el operador por tarea (`operator-...-ready-for-testing`) en
+    vez de la arista: la migración reescribe el último ítem a la transición que su status (con
+    el nombre viejo renombrado) y su nodo nombran, conserva los ítems anteriores como
+    procedencia y deja al dueño lo que no nombra una única transición."""
+    from deskops.core.models.task_lifecycle import legacy_state_migration, lifecycle_errors
+
+    history = ["operator-task-vieja-activate", "operator-task-vieja-ready-for-testing"]
+    assert lifecycle_errors("ready_for_testing", "ritual-closeout", history)
+    changes = legacy_state_migration("ready_for_testing", "ritual-closeout", history)
+    assert changes == {
+        "history": (history, ["operator-task-vieja-activate", "task_hands_to_closeout"]),
+        "status": ("ready_for_testing", "ready_for_closeout"),
+    }
+    assert lifecycle_errors("ready_for_closeout", "ritual-closeout", changes["history"][1]) == []
+
+    # Con el status ya renombrado migra solo la history; en testing, el operador de activación.
+    current = legacy_state_migration("ready_for_closeout", "ritual-closeout", history[-1:])
+    assert current == {"history": ([history[-1]], ["task_hands_to_closeout"])}
+    testing = legacy_state_migration("active", "ritual-testing", [history[0]])
+    assert testing == {"history": ([history[0]], ["task_hands_to_testing"])}
+
+    # Sin una única transición que nombren status y nodo, o sin prefijo de operador: nada.
+    assert legacy_state_migration("bogus", "ritual-closeout", history) is None
+    assert legacy_state_migration("ready_for_testing", "ritual-closeout", ["jumped"]) is None

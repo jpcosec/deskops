@@ -864,3 +864,49 @@ def test_desk_update_does_not_touch_a_task_with_unreadable_frontmatter_and_remov
     )
     assert broken.read_text(encoding="utf-8") == broken_text
     assert "routine" not in paths["task-pipeline-base-heredada"].read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ legacy operator history
+def test_desk_migrate_migrates_an_inherited_operator_history_and_resolved_by_closes_it(
+    lifecycle_desk: Path, capsys
+) -> None:
+    """La tarea de tutor_apoe: `ready_for_testing` en `ritual-closeout` con el último ítem del
+    history como operador por tarea. Antes `desk migrate` la dejaba inválida y TaskDoc la
+    rechazaba; tras migrar carga como `ready_for_closeout` lista para cerrar y
+    `closeout resolved-by` la cierra por CLI."""
+    from pydantic import ValidationError
+
+    root = lifecycle_desk
+    history = [
+        "operator-task-herencia-operador-activate",
+        "operator-task-herencia-operador-ready-for-testing",
+    ]
+    paths = _make_tasks(root, [("Herencia operador", "ready_for_testing", "ritual-closeout", history)])
+    rel, path = next(iter(paths.items()))
+    assert legacy_state_migration("ready_for_testing", "ritual-closeout", history) is not None
+    with pytest.raises(ValidationError):
+        extract_model_data(TaskDoc, path.read_text(encoding="utf-8"))
+    capsys.readouterr()
+
+    assert main(["desk", "migrate", "--root", str(root)]) == 0
+    out = capsys.readouterr().out
+    assert f"- {rel}: history [{history[0]}, {history[1]}] -> [{history[0]}, task_hands_to_closeout]" in out
+    assert f"- {rel}: status ready_for_testing -> ready_for_closeout" in out
+
+    data = extract_model_data(TaskDoc, path.read_text(encoding="utf-8"))  # carga tras migrar
+    assert data["status"] == "ready_for_closeout"
+    assert data["current_node"] == "ritual-closeout"
+    assert data["history"] == [history[0], "task_hands_to_closeout"]
+
+    (root / "tests").mkdir(exist_ok=True)
+    (root / "tests" / "test_gateway.py").write_text("def test_gateway():\n    assert True\n", encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "migrated operator history and its test")
+    head = _git(root, "rev-parse", "HEAD")
+    capsys.readouterr()
+
+    rc = _resolved_by(root, path.stem, head)
+    out = capsys.readouterr()
+    assert rc == 0, out.out + out.err
+    assert "Closeout-Mode: resolved-by" in _git(root, "log", "-1", "--format=%B")
+    assert not path.exists()

@@ -185,6 +185,43 @@ def _renamed_history(history: list[str]) -> list[str]:
     return renamed
 
 
+#: Prefix of the per-task operator ids a pre-CC31 desk recorded in ``history`` in place of a
+#: relation type (``operator-task-<slug>-ready-for-testing``): the old model wrote the operator
+#: that moved the task, not the edge it travelled.
+LEGACY_OPERATOR_PREFIX = "operator-"
+
+
+def _operator_relation(status: str, current_node: str) -> str | None:
+    """The current relation type a legacy operator record stands for, or None when the task's
+    (renamed) status and node do not name exactly one edge or closeout record."""
+    after_status = LEGACY_STATUS_NAMES.get(status, status)
+    candidates = {
+        edge.relation_type
+        for edge in lifecycle_table().edges.values()
+        if edge.target == current_node and edge.status == after_status
+    }
+    closeout = CLOSEOUT_STATES.get(after_status)
+    if closeout is not None and closeout[1] in (None, current_node):
+        candidates.add(closeout[0])
+    return candidates.pop() if len(candidates) == 1 else None
+
+
+def _migrated_operator_history(status: str, current_node: str, history: list[str]) -> list[str] | None:
+    """``history`` with its last item rewritten when it is a legacy operator record: the current
+    relation type the task's status and node name, reason kept. The earlier items are the old
+    model's provenance and stay as written; the validator reads only the last."""
+    if not history:
+        return None
+    last = str(history[-1])
+    base = _history_base(last)
+    if not base.startswith(LEGACY_OPERATOR_PREFIX):
+        return None
+    relation = _operator_relation(status, current_node)
+    if relation is None:
+        return None
+    return [*history[:-1], relation + last[len(base) :]]
+
+
 def lifecycle_errors(status: str, current_node: str, history: list[str]) -> list[str]:
     """Why ``(status, current_node, history)`` is not a state the lifecycle can produce; ``[]``
     when it is. Each line names the field and the value expected."""
@@ -266,6 +303,9 @@ def legacy_state_migration(status: str, current_node: str, history: list[str]) -
     A task whose ``history`` carries a relation type renamed since (``LEGACY_RELATION_NAMES``)
     or whose status is the name ``task_hands_to_closeout`` wrote before its rename
     (``LEGACY_STATUS_NAMES``) is rewritten to the current names, ``current_node`` staying.
+    A last history item that is a legacy per-task operator id (``LEGACY_OPERATOR_PREFIX``) is
+    rewritten to the one current relation type its (renamed) status and node name; the earlier
+    items stay as the old model wrote them.
 
     The result is checked against ``lifecycle_errors``, so it never proposes an incoherent state.
     """
@@ -295,9 +335,11 @@ def legacy_state_migration(status: str, current_node: str, history: list[str]) -
 
 
 def _renamed_changes(status: str, current_node: str, history: list[str]) -> dict[str, tuple[Any, Any]] | None:
-    """The rename of relation types and of the pre-rename closeout status, when it lands the
-    task in a coherent state; None when the history carries no old name or the result is not."""
+    """The rename of relation types, legacy operator records and of the pre-rename closeout
+    status, when it lands the task in a coherent state; None when the history carries no old
+    name or the result is not."""
     renamed = _renamed_history(history)
+    renamed = _migrated_operator_history(status, current_node, renamed) or renamed
     changes: dict[str, tuple[Any, Any]] = {}
     if renamed != history:
         changes["history"] = (list(history), renamed)
