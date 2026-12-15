@@ -8,13 +8,16 @@ from pathlib import Path
 from typing import Any
 
 from deskops.ops.graph.checks import GraphMissingFinding, find_missing_snapshot_targets
-from deskops.ops.graph.paths import DERIVED_ROOT
 from deskops.ops.graph.view import GraphView, Node
 
 REPORT_SCHEMA = "deskops_self_reflection_report_v2"
 DECISIONS_SCHEMA = "deskops_self_reflection_decisions_v1"
-DEFAULT_REPORT_PATH = DERIVED_ROOT / "self_reflection_findings.json"
-DEFAULT_DECISIONS_PATH = DERIVED_ROOT / "self_reflection_decisions.json"
+REPORT_DERIVED_NAME = "deskops.self_reflection.findings"
+REPORT_DERIVED_REF = f"sldb-derived:{REPORT_DERIVED_NAME}"
+# The decisions ledger is human/agent input (a person or agent records pending/accepted/
+# rejected verdicts in it and `graph reflect` preserves them across runs), so it is kept as a
+# real file in the desk, not as a derived payload that a generation change would discard.
+DEFAULT_DECISIONS_PATH = Path("desk/self_reflection_decisions.json")
 
 ATOM_REFERENCE_ROLES = {"references", "documents", "specifies", "constrains", "validates"}
 SOURCE_LINK_ROLES = {
@@ -36,6 +39,8 @@ SOURCE_LINK_ROLES = {
 }
 EXCLUDED_SOURCE_PREFIXES = (
     ".sldb/runtime/",
+    # sldb's own derived cache (its index/locks): deskops no longer writes there, but sldb
+    # still does, and its files are never desk sources worth a finding.
     ".sldb_cache/",
     "tests/fixtures/",
 )
@@ -96,6 +101,7 @@ def build_self_reflection_report(
         "review_loop": {
             "decision_storage": {
                 "schema": DECISIONS_SCHEMA,
+                # input ledger file (see DEFAULT_DECISIONS_PATH), not a derived payload
                 "runtime_output_path": DEFAULT_DECISIONS_PATH.as_posix(),
                 "allowed_statuses": ["pending", "accepted", "rejected"],
             },
@@ -117,30 +123,60 @@ def write_self_reflection_report(
     root: Path,
     report: dict[str, Any],
     output_path: Path | None = None,
-) -> Path:
-    """Write a generated report to runtime storage, not to desk source artifacts."""
-    destination = output_path or root / DEFAULT_REPORT_PATH
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    write_self_reflection_decisions_store(root, report_path=destination)
+) -> Path | None:
+    """Save a generated report as a derived payload in the store index, or to ``output_path``
+    as an explicit export file. Returns the file path, or ``None`` when derived. The decisions
+    ledger (human input) is refreshed alongside either way."""
+    if output_path is not None:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        report_ref = output_path.relative_to(root).as_posix() if output_path.is_absolute() else output_path.as_posix()
+        destination: Path | None = output_path
+    else:
+        from sldb.api import save_derived
+
+        save_derived(root, REPORT_DERIVED_NAME, report)
+        report_ref = REPORT_DERIVED_REF
+        destination = None
+    write_self_reflection_decisions_store(root, report_ref=report_ref)
     return destination
+
+
+def load_saved_self_reflection_report(root: Path) -> dict[str, Any] | None:
+    """The saved findings report, or ``None`` when none is current (nothing saved, or the
+    index generation moved since it was saved): callers re-run ``graph reflect``."""
+    from sldb.api import load_derived
+
+    payload = load_derived(root, REPORT_DERIVED_NAME)
+    return payload if isinstance(payload, dict) else None
 
 
 def write_self_reflection_decisions_store(
     root: Path,
-    report_path: Path,
+    report_path: Path | str | None = None,
+    *,
+    report_ref: str | None = None,
     output_path: Path | None = None,
 ) -> Path:
-    """Persist the review-loop decision ledger alongside the generated findings report."""
+    """Persist the review-loop decision ledger in the desk (human input, preserved across runs).
+
+    ``report_ref`` names the findings report the ledger belongs to: a desk-relative path for
+    an explicit export file, or the ``sldb-derived:`` ref for a derived report."""
     destination = output_path or root / DEFAULT_DECISIONS_PATH
     payload = _read_existing_decisions(destination)
+    if report_ref is None:
+        if report_path is None:
+            raise ValueError("write_self_reflection_decisions_store needs report_path or report_ref")
+        report_ref = (
+            report_path.relative_to(root).as_posix()
+            if isinstance(report_path, Path) and report_path.is_absolute()
+            else Path(report_path).as_posix()
+        )
     payload.update(
         {
             "schema": DECISIONS_SCHEMA,
-            "runtime_only": True,
-            "report_path": report_path.relative_to(root).as_posix()
-            if report_path.is_absolute()
-            else report_path.as_posix(),
+            "runtime_only": False,
+            "report_path": report_ref,
             "allowed_statuses": ["pending", "accepted", "rejected"],
         }
     )

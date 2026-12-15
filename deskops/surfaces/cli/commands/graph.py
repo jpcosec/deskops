@@ -27,6 +27,7 @@ class GraphCLI:
             return 1
 
         from deskops.operations import (
+            SNAPSHOT_DERIVED_NAME,
             GraphSnapshotCapabilityError,
             networkx_path_for_snapshot,
             write_graph_snapshot,
@@ -36,21 +37,23 @@ class GraphCLI:
             requested_output = Path(args.output) if args.output else None
             if requested_output is not None and not requested_output.is_absolute():
                 requested_output = root / requested_output
-            output_path = (
-                write_graph_snapshot(root, requested_output)
-                if requested_output is not None
-                else write_graph_snapshot(root)
-            )
+            # Without --output the snapshot is a derived payload in the store index (no desk
+            # file); with --output it is the export file the user asked for, plus its NetworkX sibling.
+            output_path = write_graph_snapshot(root, requested_output)
 
-            from sldb.api import save_graph_snapshot, snapshot_load
+            if output_path is not None:
+                from sldb.api import save_graph_snapshot, snapshot_load
 
-            save_graph_snapshot(snapshot_load(output_path), networkx_path_for_snapshot(output_path))
+                save_graph_snapshot(snapshot_load(output_path), networkx_path_for_snapshot(output_path))
 
         except GraphSnapshotCapabilityError as exc:
             print(f"Error: {exc}")
             return 1
 
-        print(f"Graph snapshot written: {output_path}")
+        if output_path is not None:
+            print(f"Graph snapshot written: {output_path}")
+        else:
+            print(f"Graph snapshot saved as derived: {SNAPSHOT_DERIVED_NAME}")
         return 0
 
     def _neighbors(self, args: Any) -> int:
@@ -126,6 +129,7 @@ class GraphCLI:
             return 1
 
         from deskops.operations import (
+            REPORT_DERIVED_NAME,
             GraphMissingCheckError,
             GraphReadError,
             build_self_reflection_report,
@@ -142,7 +146,10 @@ class GraphCLI:
             return 1
 
         summary = report["summary"]
-        print(f"Self-reflection report written: {output_path}")
+        if output_path is not None:
+            print(f"Self-reflection report written: {output_path}")
+        else:
+            print(f"Self-reflection report saved as derived: {REPORT_DERIVED_NAME}")
         print(f"Findings: {summary['finding_count']}")
         print(f"Suppressed duplicates: {summary['suppressed_duplicate_count']}")
         return 0

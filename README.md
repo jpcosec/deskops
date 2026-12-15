@@ -241,7 +241,7 @@ Current commands (`deskops --help` is authoritative; `docs/operator-manual.md` d
 - `deskops repo register/whoami/remove`
 - `deskops desk install/migrate/replace/update`
 - `deskops atoms ...` (namespaces, crossroads, protoatoms, create/merge/delete/validate/reorganize/tree)
-- `deskops graph build/neighbors/missing/reflect`
+- `deskops graph build/neighbors/missing/reflect` (`graph build` without `--output` and `graph reflect` findings are derived payloads in the store's SQLite index via `sldb.api.save_derived`/`load_derived`, not loose files; `graph build --output <path>` still writes that export file)
 - `deskops materialize`, `deskops drift check`
 - `deskops runtime init/status/attach/stop/workers/supervise/template`
 

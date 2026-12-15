@@ -4,11 +4,12 @@ import json
 from pathlib import Path
 
 import pytest
-from sldb.api import GraphSnapshot
+from sldb.api import GraphSnapshot, load_derived, update_store_indexes
 
 from deskops.ops.graph.export import (
-    DEFAULT_SNAPSHOT_PATH,
+    SNAPSHOT_DERIVED_NAME,
     build_graph_snapshot,
+    load_saved_graph_snapshot,
     networkx_path_for_snapshot,
     write_graph_snapshot,
 )
@@ -41,7 +42,7 @@ Explicit source file reference: `deskops/operations.py`.
     nodes_by_id = {node.identity.node_id: node for node in validated.nodes}
 
     assert snapshot["metadata"]["schema"] == "deskops_kgdb_graph_snapshot_v1"
-    assert snapshot["metadata"]["runtime_output_path"] == ".sldb_cache/graphs/deskops.kg.json"
+    assert snapshot["metadata"]["runtime_output_path"] == "sldb-derived:deskops.graph.snapshot"
     assert snapshot["metadata"]["node_count"] >= 3
     assert snapshot["metadata"]["edge_count"] >= 2
 
@@ -61,20 +62,52 @@ Explicit source file reference: `deskops/operations.py`.
     }
 
 
-def test_write_graph_snapshot_uses_ignored_runtime_path(tmp_path: Path) -> None:
+def test_write_graph_snapshot_saves_derived_in_store_not_a_loose_file(tmp_path: Path) -> None:
     write_atom(tmp_path / "desk/atoms/atom-existing.md", "atom-existing", "Existing Atom")
 
-    output_path = write_graph_snapshot(tmp_path)
+    assert write_graph_snapshot(tmp_path) is None
 
-    assert DEFAULT_SNAPSHOT_PATH.as_posix() == ".sldb_cache/graphs/deskops.kg.json"
-    assert output_path == tmp_path / DEFAULT_SNAPSHOT_PATH
-    GraphSnapshot.model_validate(json.loads(output_path.read_text(encoding="utf-8")))
+    assert not (tmp_path / ".sldb_cache").exists()
+    saved = load_derived(tmp_path, SNAPSHOT_DERIVED_NAME)
+    assert saved is not None
+    GraphSnapshot.model_validate(saved)
+
+
+def test_write_graph_snapshot_with_output_writes_that_export_file(tmp_path: Path) -> None:
+    write_atom(tmp_path / "desk/atoms/atom-existing.md", "atom-existing", "Existing Atom")
+    destination = tmp_path / "exported" / "deskops.kg.json"
+
+    assert write_graph_snapshot(tmp_path, destination) == destination
+
+    payload = json.loads(destination.read_text(encoding="utf-8"))
+    GraphSnapshot.model_validate(payload)
+    assert payload["metadata"]["runtime_output_path"] == destination.as_posix()
+    assert load_derived(tmp_path, SNAPSHOT_DERIVED_NAME) is None
+
+
+def test_saved_snapshot_is_invalidated_by_index_generation_and_rebuilt(tmp_path: Path) -> None:
+    """A second build after writing a document must not read the old snapshot back: writing a
+    document and recommitting the store indexes moves the generation, ``load_derived`` then
+    yields None, and loading the saved snapshot rebuilds it at the new generation."""
+    write_atom(tmp_path / "desk/atoms/atom-existing.md", "atom-existing", "Existing Atom")
+    write_graph_snapshot(tmp_path)
+    first = load_saved_graph_snapshot(tmp_path)
+    assert first["metadata"]["node_count"] == 1
+
+    write_atom(tmp_path / "desk/atoms/atom-new.md", "atom-new", "New Atom")
+    update_store_indexes(tmp_path)
+
+    assert load_derived(tmp_path, SNAPSHOT_DERIVED_NAME) is None
+    rebuilt = load_saved_graph_snapshot(tmp_path)
+    assert rebuilt["metadata"]["node_count"] == 2
+    assert load_saved_graph_snapshot(tmp_path)["metadata"]["node_count"] == 2
+    assert not (tmp_path / ".sldb_cache").exists()
 
 
 def test_snapshot_path_helpers_keep_projections_separate(tmp_path: Path) -> None:
-    preferred = tmp_path / DEFAULT_SNAPSHOT_PATH
+    preferred = tmp_path / "graphs" / "deskops.kg.json"
 
-    assert networkx_path_for_snapshot(preferred) == (tmp_path / ".sldb_cache/graphs/deskops.nx.json")
+    assert networkx_path_for_snapshot(preferred) == (tmp_path / "graphs" / "deskops.nx.json")
 
 
 def test_the_project_graph_view_is_what_the_built_snapshot_reads_back(tmp_path: Path) -> None:
@@ -87,7 +120,10 @@ def test_the_project_graph_view_is_what_the_built_snapshot_reads_back(tmp_path: 
     write(tmp_path / "deskops/tool.py", "VALUE = 1\n")
 
     live = project_graph_view(tmp_path)
-    built = read_graph_snapshot(write_graph_snapshot(tmp_path))
+    write_graph_snapshot(tmp_path)
+    built_path = tmp_path / "built.kg.json"
+    built_path.write_text(json.dumps(load_saved_graph_snapshot(tmp_path)), encoding="utf-8")
+    built = read_graph_snapshot(built_path)
 
     def nodes(view):
         return [(node.id, node.kind, node.path, node.label) for node in view.nodes]

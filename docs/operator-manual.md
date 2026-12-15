@@ -1562,8 +1562,13 @@ deskops graph reflect --root . --graph .deskops/graph.json
 a materialization whose `--target-identity` names a file that does not exist as
 a graph node is reported as `missing_declared_target`.
 
-`graph reflect` writes `.sldb/runtime/self_reflection_findings.json` and only
-reports findings; it does not edit desk documents.
+`graph reflect` saves its findings as a derived payload in the store's index
+(`deskops.self_reflection.findings`) and only reports findings; it does not edit
+desk documents. Its decisions ledger is human input, so it stays a file at
+`desk/self_reflection_decisions.json`. Likewise `graph build` without `--output`
+saves the snapshot as a derived payload (`deskops.graph.snapshot`) in the store
+index instead of writing a file; `--output <path>` writes that export file (plus
+its NetworkX sibling) at the requested path.
 
 ## Roles, materialization, and drift
 

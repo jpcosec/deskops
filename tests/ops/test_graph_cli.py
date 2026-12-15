@@ -4,11 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from deskops.ops.graph.export import DEFAULT_SNAPSHOT_PATH, networkx_path_for_snapshot
-from deskops.ops.graph.self_reflection import DEFAULT_REPORT_PATH
+from sldb.api import load_derived
+
+from deskops.ops.graph.export import SNAPSHOT_DERIVED_NAME, load_saved_networkx_snapshot, networkx_path_for_snapshot
+from deskops.ops.graph.self_reflection import load_saved_self_reflection_report
 from deskops.surfaces.cli.main import main
 
-FIXTURE_GRAPH = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "knowledge_graph" / "static_desk_source_graph.json"
+FIXTURE_GRAPH = (
+    Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "knowledge_graph" / "static_desk_source_graph.json"
+)
 
 
 def test_graph_neighbors_shows_fixture_node_neighbors(capsys) -> None:
@@ -52,7 +56,7 @@ def test_graph_neighbors_reports_missing_node(capsys) -> None:
     assert "Error: graph node not found: node:missing" in captured.out
 
 
-def test_graph_build_writes_runtime_snapshot(tmp_path: Path, capsys) -> None:
+def test_graph_build_saves_snapshot_as_derived_in_the_store(tmp_path: Path, capsys) -> None:
     write(
         tmp_path / "desk/atoms/atom-existing.md",
         """---
@@ -73,12 +77,11 @@ Existing knowledge.
     result = main(["graph", "build", "--root", str(tmp_path)])
 
     captured = capsys.readouterr()
-    output_path = tmp_path / DEFAULT_SNAPSHOT_PATH
-    networkx_path = networkx_path_for_snapshot(output_path)
     assert result == 0
-    assert f"Graph snapshot written: {output_path}" in captured.out
-    assert output_path.exists()
-    assert networkx_path.exists()
+    assert "Graph snapshot saved as derived: deskops.graph.snapshot" in captured.out
+    assert load_derived(tmp_path, SNAPSHOT_DERIVED_NAME) is not None
+    assert "nodes" in load_saved_networkx_snapshot(tmp_path)
+    assert not (tmp_path / ".sldb_cache").exists()
 
 
 def test_graph_build_does_not_modify_knowledge_or_legacy_artifacts(
@@ -137,7 +140,8 @@ def test_graph_build_resolves_relative_output_from_root(tmp_path: Path, capsys) 
     assert f"Graph snapshot written: {output_path}" in captured.out
     assert output_path.is_file()
     assert networkx_path_for_snapshot(output_path).is_file()
-    assert not (tmp_path / DEFAULT_SNAPSHOT_PATH).exists()
+    assert not (tmp_path / ".sldb_cache").exists()
+    assert load_derived(tmp_path, SNAPSHOT_DERIVED_NAME) is None
 
 
 def test_graph_build_preserves_absolute_output_path(tmp_path: Path, capsys) -> None:
@@ -171,7 +175,8 @@ def test_graph_build_reports_missing_sldb_graph_capability(tmp_path: Path, monke
     captured = capsys.readouterr()
     assert result == 1
     assert "Error: sldb graph API unavailable (sldb.api.GraphSnapshot)" in captured.out
-    assert not (tmp_path / DEFAULT_SNAPSHOT_PATH).exists()
+    assert not (tmp_path / ".sldb_cache").exists()
+    assert load_derived(tmp_path, SNAPSHOT_DERIVED_NAME) is None
 
 
 def test_graph_build_rejects_missing_root(tmp_path: Path, capsys) -> None:
@@ -217,11 +222,12 @@ def test_graph_reflect_writes_runtime_report_from_explicit_graph(tmp_path: Path,
     result = main(["graph", "reflect", "--root", str(tmp_path), "--graph", str(FIXTURE_GRAPH)])
 
     captured = capsys.readouterr()
-    report_path = tmp_path / DEFAULT_REPORT_PATH
     assert result == 0
-    assert f"Self-reflection report written: {report_path}" in captured.out
+    assert "Self-reflection report saved as derived: deskops.self_reflection.findings" in captured.out
     assert "Findings:" in captured.out
-    assert report_path.exists()
+    assert load_saved_self_reflection_report(tmp_path) is not None
+    assert (tmp_path / "desk" / "self_reflection_decisions.json").is_file()
+    assert not (tmp_path / ".sldb_cache").exists()
     assert not (tmp_path / "desk" / "inbox").exists()
     assert not (tmp_path / "desk" / "drawer").exists()
     assert not (tmp_path / "desk" / "tasks").exists()
@@ -236,7 +242,8 @@ def test_graph_reflect_reports_missing_graph(tmp_path: Path, capsys) -> None:
     captured = capsys.readouterr()
     assert result == 1
     assert f"Error: graph snapshot not found: {graph_path}" in captured.out
-    assert not (tmp_path / DEFAULT_REPORT_PATH).exists()
+    assert load_saved_self_reflection_report(tmp_path) is None
+    assert not (tmp_path / "desk" / "self_reflection_decisions.json").exists()
 
 
 def test_graph_reflect_reads_the_project_graph_without_a_build(tmp_path: Path, capsys) -> None:
@@ -245,17 +252,15 @@ def test_graph_reflect_reads_the_project_graph_without_a_build(tmp_path: Path, c
     result = main(["graph", "reflect", "--root", str(tmp_path)])
 
     captured = capsys.readouterr()
-    report_path = tmp_path / DEFAULT_REPORT_PATH
     assert result == 0
-    assert f"Self-reflection report written: {report_path}" in captured.out
-    assert report_path.exists()
-    assert not (tmp_path / DEFAULT_SNAPSHOT_PATH).exists()
+    assert "Self-reflection report saved as derived: deskops.self_reflection.findings" in captured.out
+    assert load_saved_self_reflection_report(tmp_path) is not None
+    assert not (tmp_path / ".sldb_cache").exists()
 
 
 def test_graph_neighbors_reads_the_project_graph_without_a_build(tmp_path: Path, capsys) -> None:
     """No snapshot is built or read: the neighbors are sldb's project graph of the desk."""
     _write_live_desk(tmp_path)
-    write(tmp_path / DEFAULT_SNAPSHOT_PATH, "not json")
 
     result = main(["graph", "neighbors", "atom:atom-live", "--root", str(tmp_path)])
 

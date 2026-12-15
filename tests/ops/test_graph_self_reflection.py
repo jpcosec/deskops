@@ -6,8 +6,9 @@ from pathlib import Path
 from deskops.ops.graph.checks import GraphMissingFinding
 from deskops.ops.graph.self_reflection import (
     DEFAULT_DECISIONS_PATH,
-    DEFAULT_REPORT_PATH,
+    REPORT_DERIVED_NAME,
     build_self_reflection_report,
+    load_saved_self_reflection_report,
     write_self_reflection_report,
 )
 from deskops.ops.graph.view import read_graph_file as read_graph_snapshot
@@ -55,27 +56,27 @@ def test_self_reflection_report_generates_findings_and_writes_runtime_report(tmp
     graph_path = tmp_path / "graph.json"
     graph_path.write_text(json.dumps(snapshot), encoding="utf-8")
     report = build_self_reflection_report(read_graph_snapshot(graph_path))
-    report_path = write_self_reflection_report(tmp_path, report)
+    assert write_self_reflection_report(tmp_path, report) is None
     decisions_path = tmp_path / DEFAULT_DECISIONS_PATH
 
-    assert report_path == tmp_path / DEFAULT_REPORT_PATH
-    assert report_path.exists()
+    assert load_saved_self_reflection_report(tmp_path) == report
+    assert not (tmp_path / ".sldb_cache").exists()
     assert decisions_path.exists()
     assert json.loads(decisions_path.read_text(encoding="utf-8")) == {
         "allowed_statuses": ["pending", "accepted", "rejected"],
         "decisions": [],
-        "report_path": ".sldb_cache/self_reflection_findings.json",
-        "runtime_only": True,
+        "report_path": "sldb-derived:deskops.self_reflection.findings",
+        "runtime_only": False,
         "schema": "deskops_self_reflection_decisions_v1",
     }
-    assert not (tmp_path / "desk").exists()
+    assert [p.name for p in (tmp_path / "desk").iterdir()] == ["self_reflection_decisions.json"]
     assert report["schema"] == "deskops_self_reflection_report_v2"
     assert report["runtime_only"] is True
     assert report["mutation_policy"] == "review_only_no_source_artifact_mutation"
     assert report["review_loop"] == {
         "decision_storage": {
             "schema": "deskops_self_reflection_decisions_v1",
-            "runtime_output_path": ".sldb_cache/self_reflection_decisions.json",
+            "runtime_output_path": "desk/self_reflection_decisions.json",
             "allowed_statuses": ["pending", "accepted", "rejected"],
         },
         "promotion_paths": {
@@ -176,3 +177,37 @@ def test_self_reflection_report_suppresses_duplicate_findings(tmp_path: Path) ->
     assert report["findings"][0]["dedupe_key"] == "missing-atom-references:task:source:atom:missing:references"
     assert report["findings"][0]["promotion_targets"] == ["atom", "question"]
     assert report["findings"][0]["duplicate_count"] == 1
+
+
+def test_self_reflection_decisions_are_input_preserved_across_reports(tmp_path: Path) -> None:
+    """Decisions are recorded by a person/agent and survive re-running reflect: the ledger in
+    desk/ keeps its entries instead of being regenerated like the derived findings report."""
+    graph_path = tmp_path / "graph.json"
+    graph_path.write_text(json.dumps({"nodes": [], "edges": []}), encoding="utf-8")
+    report = build_self_reflection_report(read_graph_snapshot(graph_path))
+    write_self_reflection_report(tmp_path, report)
+
+    decisions_path = tmp_path / DEFAULT_DECISIONS_PATH
+    ledger = json.loads(decisions_path.read_text(encoding="utf-8"))
+    ledger["decisions"] = [{"finding": "x", "status": "accepted", "by": "jp"}]
+    decisions_path.write_text(json.dumps(ledger), encoding="utf-8")
+
+    write_self_reflection_report(tmp_path, report)
+
+    kept = json.loads(decisions_path.read_text(encoding="utf-8"))
+    assert kept["decisions"] == [{"finding": "x", "status": "accepted", "by": "jp"}]
+    assert kept["report_path"] == f"sldb-derived:{REPORT_DERIVED_NAME}"
+
+
+def test_self_reflection_report_with_output_writes_that_export_file(tmp_path: Path) -> None:
+    graph_path = tmp_path / "graph.json"
+    graph_path.write_text(json.dumps({"nodes": [], "edges": []}), encoding="utf-8")
+    report = build_self_reflection_report(read_graph_snapshot(graph_path))
+    destination = tmp_path / "exported" / "findings.json"
+
+    assert write_self_reflection_report(tmp_path, report, destination) == destination
+
+    assert json.loads(destination.read_text(encoding="utf-8")) == report
+    assert load_saved_self_reflection_report(tmp_path) is None
+    ledger = json.loads((tmp_path / DEFAULT_DECISIONS_PATH).read_text(encoding="utf-8"))
+    assert ledger["report_path"] == "exported/findings.json"

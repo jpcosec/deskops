@@ -439,6 +439,7 @@ project_graph:
     suffixes: [.py]
   exclusions:
     directories: [.git, .mypy_cache, .pytest_cache, .ruff_cache, .tmp, .venv, __pycache__, build, dist, node_modules, tools, venv]
+    # .sldb_cache is sldb's own derived cache (index/locks); deskops never writes there, but its files are not desk sources.
     path_prefixes: [.sldb/runtime, .sldb/core/documents, .sldb_cache, tests/fixtures]
     unwalked_prefixes: [runs]
     suffixes: [.pyc, .pyo]
