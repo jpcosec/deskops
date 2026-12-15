@@ -104,17 +104,31 @@ def test_message_send_with_target_behind_origin_fails_and_writes_nothing(tmp_pat
     assert _git(target, "status", "--porcelain").stdout == ""
 
 
-def test_message_send_with_dirty_target_fails_and_writes_nothing(tmp_path: Path) -> None:
+def test_message_send_with_a_dirty_store_fails_and_writes_nothing(tmp_path: Path) -> None:
     sender, target, _origin = _setup_target_with_origin(tmp_path)
-    (target / "seed.txt").write_text("cambio sin commitear\n", encoding="utf-8")
+    store = target / ".sldb" / "store.yaml"
+    store.write_text(store.read_text(encoding="utf-8") + "# cambio sin commitear\n", encoding="utf-8")
 
-    result = _send(sender, target, "Destino sucio")
+    result = _send(sender, target, "Store sucio")
 
     assert result.returncode != 0, result.stdout + result.stderr
     output = result.stdout + result.stderr
     assert str(target.resolve()) in output
-    assert "sucio" in output
+    assert "sin commitear" in output
     assert _notes(target) == []
+
+
+def test_message_send_commits_only_the_note_when_other_files_are_dirty(tmp_path: Path) -> None:
+    sender, target, _origin = _setup_target_with_origin(tmp_path)
+    (target / "seed.txt").write_text("trabajo de otra sesión\n", encoding="utf-8")
+
+    result = _send(sender, target, "Otro archivo sucio")
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    (note,) = _notes(target)
+    committed = _git(target, "show", "--name-only", "--format=", "HEAD").stdout.split()
+    assert "seed.txt" not in committed and f"desk/inbox/{note.name}" in committed
+    assert _git(target, "status", "--porcelain", "--", "seed.txt").stdout.strip().startswith("M")
 
 
 def test_message_send_with_up_to_date_target_commits_note_and_track(tmp_path: Path) -> None:

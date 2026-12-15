@@ -14,6 +14,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+ENTREGA_PATHS = ("desk/inbox", ".sldb/store.yaml")
+
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -81,17 +83,17 @@ def verificar_checkout(repo_root: Path) -> Path | None:
         raise _refuse(root, "está en HEAD detached; commitear allí perdería la nota.")
     if _upstream_ref(root, branch) is None:
         return None
-    # Sucio = cambios sin commitear en archivos versionados (el mismo criterio
-    # que `dispatch` con `-uno`): un untracked ajeno no bloquea esta entrega,
-    # que commitea solo la nota y su track.
-    status = _git(root, "status", "--porcelain", "-uno")
+    # Sucio = cambios sin commitear en lo que esta entrega commitea (el inbox y
+    # el store del desk). El resto del checkout es trabajo de otra sesión: no
+    # bloquea, porque el commit lleva solo la nota y su track.
+    status = _git(root, "status", "--porcelain", "-uno", "--", *ENTREGA_PATHS)
     if status.returncode != 0:
         raise _refuse(root, f"no se pudo leer su estado git: {status.stderr.strip()}")
     if status.stdout.strip():
         first = status.stdout.strip().splitlines()[0]
         raise _refuse(
             root,
-            f"está sucio (p. ej. '{first}'); commitea o descarta esos cambios versionados antes de enviar.",
+            f"tiene sin commitear lo que esta entrega toca (p. ej. '{first}'); commitea o descarta esos cambios antes de enviar.",
         )
     for key in ("user.name", "user.email"):
         if _git(root, "config", "--get", key).returncode != 0:
@@ -110,7 +112,7 @@ def commitear_nota(root: Path, paths: list[Path], stem: str, target_project: str
     staged = _git(root, "diff", "--cached", "--quiet")
     if staged.returncode == 0:
         raise _refuse(root, "la nota no dejó cambios para commitear.")
-    message = f"feat(message): nota {stem} para {target_project}"
+    message = f"desk: nota {stem} para {target_project} [skip ci]"
     committed = _git(root, "commit", "-q", "-m", message, "--", *[str(path) for path in paths])
     if committed.returncode != 0:
         detail = (committed.stderr or committed.stdout).strip()
