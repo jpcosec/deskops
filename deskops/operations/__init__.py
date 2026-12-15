@@ -733,6 +733,8 @@ _SURFACE_EXPORTS: dict[str, tuple[str, str | None]] = {
     "write_graph_snapshot": ("deskops.ops.graph.export", "write_graph_snapshot"),
     "write_lifecycle_graph": ("deskops.core.lifecycle", "write_lifecycle_graph"),
     "write_self_reflection_report": ("deskops.ops.graph.self_reflection", "write_self_reflection_report"),
+    "verificar_checkout": ("deskops.runtime.message_git", "verificar_checkout"),
+    "commitear_nota": ("deskops.runtime.message_git", "commitear_nota"),
 }
 
 

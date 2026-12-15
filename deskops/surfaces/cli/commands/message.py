@@ -28,14 +28,15 @@ from deskops.core.models import InboxNoteDoc
 from deskops.operations import (
     UNKNOWN_PROJECT_IDENTITY,
     EcosystemIdentity,
+    commitear_nota,
     doc_access,
     find_context_root,
     find_local_store,
     find_registered_desk,
     load_ecosystem_registry,
     resolve_registered_repo_by_root,
+    verificar_checkout,
 )
-from deskops.surfaces.cli.commands.message_git import commitear_nota, verificar_checkout
 from deskops.surfaces.cli.render import render, render_error
 
 

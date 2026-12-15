@@ -11,22 +11,15 @@ contrastar, conserva el comportamiento histórico: la nota se escribe sin commit
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
+
+from deskops.runtime.git import _git
 
 ENTREGA_PATHS = ("desk/inbox", ".sldb/store.yaml")
 
 
-def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, text=True, timeout=120
-    )
-
-
 def _refuse(root: Path, reason: str) -> ValueError:
-    return ValueError(
-        f"message send: no se escribió la nota en el checkout destino {root}: {reason}"
-    )
+    return ValueError(f"message send: no se escribió la nota en el checkout destino {root}: {reason}")
 
 
 def git_root(repo_root: Path) -> Path | None:
@@ -93,7 +86,8 @@ def verificar_checkout(repo_root: Path) -> Path | None:
         first = status.stdout.strip().splitlines()[0]
         raise _refuse(
             root,
-            f"tiene sin commitear lo que esta entrega toca (p. ej. '{first}'); commitea o descarta esos cambios antes de enviar.",
+            f"tiene sin commitear lo que esta entrega toca (p. ej. '{first}'); "
+            "commitea o descarta esos cambios antes de enviar.",
         )
     for key in ("user.name", "user.email"):
         if _git(root, "config", "--get", key).returncode != 0:
