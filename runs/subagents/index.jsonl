@@ -381,3 +381,4 @@
 {"task_id": "task-los-docs-de-deskops-son-materializaciones-de-atomos-con-una-pagina-por-capa", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-una-tarea-con-un-history-heredado-que-el-ciclo-actual-no-reconoce-se-puede-cargar-migrar-y-cerrar-po", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-closeout-test-patterns-se-declara-versionado-en-desk-config-json-con-una-operacion-de-deskops", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-message-send-entrega-la-nota-por-git-al-desk-destino-y-no-la-deja-sin-commitear-en-un-checkout-viejo", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}

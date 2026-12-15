@@ -1620,7 +1620,6 @@ include:
   paths:
   - desk/tasks/task-deskops-se-instala-en-claude-code-y-otros-clientes-con-fastmcp-install.md
   - desk/tasks/task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada.md
-  - desk/tasks/task-message-send-entrega-la-nota-por-git-al-desk-destino-y-no-la-deja-sin-commitear-en-un-checkout-viejo.md
 - model: AtomAdrDoc
   paths:
   - desk/atoms/atom-sldb-absorbe-kgdb-un-sustrato-con-dos-capas-internas.md
