@@ -148,7 +148,16 @@ def test_writes_and_hand_edits_are_identical_through_the_resident(desks):
     _same(desks, "view", "board")
     assert _same(desks, "edit", "task", "task-tarea-tres", "goal", "otra meta")[0] == 0
     _same(desks, "show", "task", "task-tarea-tres")
-    assert len(_residents(served)) == 1
+    # Never two residents for one desk, and one is serving at the end. A single look raced a
+    # resident that was restarting after the hand edit and counted 0 (2 runs in 5, 2026-12-15).
+    end = time.monotonic() + 10
+    while True:
+        running = _residents(served)
+        assert len(running) <= 1, running
+        if running or time.monotonic() > end:
+            break
+        time.sleep(0.1)
+    assert len(running) == 1
 
 
 def test_the_resident_answers_instead_of_a_new_process(desks):
