@@ -25,6 +25,8 @@ Understanding `deskops` requires understanding `sldb` first: `sldb` owns structu
 
 ## Layout
 
+Átomo: `atom-las-capas-de-deskops-son-nucleo-operacion-y-mantenimiento-y-uso-en-paquetes-separados`
+
 - `desk/` - active and deferred workflow surfaces
 - `docs/` - durable deskops-specific documentation
 - `tests/` - workflow-domain tests
@@ -38,14 +40,12 @@ Durable guides currently include:
 - `docs/atoms.md`
 - `docs/how-to-report.md`
 - `docs/how-to-test-ux-cli.md`
+- `docs/capas.md` - one page per layer: core, ops/operations, surfaces
 
-Pi/project agent guidance includes:
+Project agent guidance versioned in this repo:
 
-- `.pi/skills/use-deskops/SKILL.md`
-- `.pi/skills/deskops-task-lifecycle/SKILL.md`
-- `.pi/skills/deskops-inbox-coordination/SKILL.md`
-- `.pi/skills/deskops-health-and-drift/SKILL.md`
-- `../sldb/.pi/skills/use-sldb/SKILL.md`
+- `.pi/skills/deskops-task-lifecycle/SKILL.md` (the tracked Pi skill; other `.pi/skills/` copies are machine-local and gitignored, so they are not routing source)
+- `.claude/skills/deskops-workflow/SKILL.md`
 - `docs/agent-system-prompts/README.md`
 
 Parallel opencode copies also exist under `.opencode/skills/`.
@@ -62,6 +62,8 @@ ln -sfn "$(pwd)/.claude/skills/deskops-workflow" ~/.claude/skills/deskops-workfl
 Edit the skill here, not in `~/.claude/skills/`, and commit it with the CLI change it documents.
 
 ## SLDB Boundary
+
+Átomo: `atom-deskops-es-un-paquete-sobre-sldb-api-y-no-importa-internos-de-sldb`
 
 `sldb` owns reusable structured-document infrastructure:
 
@@ -87,7 +89,7 @@ Use `sldb` as the preferred write/edit path for modeled Markdown: `sldb docs cre
 
 If that SLDB path does not work, capture the failure in the sibling `sldb` repo's inbox with the failing command, expected behavior, actual behavior, and relevant model/document references. Do not silently bypass SLDB or reimplement the missing field/document behavior inside `deskops` before the SLDB issue is recorded.
 
-Artifact schema vocabulary (`id_pattern`, `status_default`, `tags`) lives as class attributes of the models in `deskops/models`; `desk/fields/` should not become a human-facing workflow surface or duplicate SLDB's field model.
+Artifact schema vocabulary (`id_pattern`, `status_default`, `tags`) lives as class attributes of the models in `deskops/core/models`; `desk/fields/` should not become a human-facing workflow surface or duplicate SLDB's field model.
 
 Model changes should use SLDB's model workflow where possible:
 
@@ -124,7 +126,9 @@ sldb stores build --check --store .sldb
 
 ## Migrating an old `.sldb` layout
 
-Since sldb c420809c `.sldb/` is versioned whole and the derived cache lives in `.sldb_cache/`.
+Átomo: `atom-en-deskops-el-store-de-sldb-se-versiona-entero-y-solo-la-caché-se-ignora`
+
+Only `.sldb/store.yaml` is versioned; `.sldb/core/` (sldb's derived index) is ignored by git.
 `deskops doctor` reports the old layout as an error (and never prints "Desk is healthy") while
 any of these signals remains: `.sldb/runtime/` exists, `.sldb/journal` exists, or the root
 `.gitignore` has a line ignoring `.sldb/core` or `.sldb/runtime`. `deskops init` refuses such a repo
@@ -139,6 +143,8 @@ with the same remedy. Per repo:
 7. Tell the other sessions of the repo.
 
 ## specIR Boundary
+
+Átomo: `atom-el-mecanismo-de-notaciones-queda-en-sldb-y-su-contenido-pasa-a-specir`
 
 `spec2viz` is retired; it continues as specIR (the `IR` repo, command `specir`). specIR owns diagram content: notations, spec classes, extraction from code and text exports. `sldb` owns the mechanism that resolves and validates a spec against its notation, and `graph_ui` is where a diagram is drawn and edited; rendered text or static HTML/SVG is for inline use and export.
 
@@ -169,6 +175,8 @@ Both exist to reduce drift by making the structured source explicit and regenera
 
 ## Install
 
+Átomo: `atom-deskops-es-un-paquete-sobre-sldb-api-y-no-importa-internos-de-sldb`
+
 Install `deskops` from this repo checkout:
 
 ```bash
@@ -177,7 +185,7 @@ pip install -e .[dev]
 
 If `sldb` is not already available on the machine, `deskops` can bootstrap it from the sibling checkout at `../sldb`.
 
-The store under `.sldb/core/` is derived and not versioned; `.sldb/store.yaml` declares it. After cloning, build it once:
+Only `.sldb/store.yaml` is versioned: it declares the store. `.sldb/core/` holds sldb's derived SQLite index and is ignored by git, like `.sldb_cache/` (only its lock). After cloning, build the index once:
 
 ```bash
 sldb stores build --store .sldb
@@ -207,6 +215,8 @@ deskops add task --title "First task" --task-type task.docs --goal "..." --scope
 
 ## Per-project desk config precedence
 
+Átomo: `atom-docs-configuration-md-explica-que-es-configuracion-en-deskops-y-como-se-declara-un-tipo-de-tarea`
+
 Each desk can declare tracked shared config in `desk/config.json` and optional machine-local overrides in `desk/config.local.json`.
 
 For root/sandbox resolution, precedence is authoritative:
@@ -221,6 +231,8 @@ For root/sandbox resolution, precedence is authoritative:
 
 ## CLI
 
+Átomo: `atom-todo-sustantivo-de-primer-nivel-del-cli-de-deskops-está-clasificado-una-sola-vez-en-su-gramática`
+
 Run the installed entrypoint as `deskops`, or use the module form from this repo checkout.
 
 ```bash
@@ -228,24 +240,29 @@ deskops --help
 python -m deskops --help
 ```
 
-Current commands (`deskops --help` is authoritative; `docs/operator-manual.md` documents every verb):
+Current commands (`deskops --help` is authoritative; `docs/operator-manual.md` documents the verbs it covers and its verb-coverage table maps each one to its section):
 
 - `deskops about`, `deskops faq` - orientation
 - `deskops doctor` (`deskops status` is a deprecated alias)
 - `deskops bootstrap`, `deskops init`
 - `deskops message send/list/read/ack`
 - `deskops promote inbox-to-drawer-task`, `deskops drawer remove`, `deskops retire`, `deskops issue close/list`
-- `deskops add/edit/list/show <artifact>` - tasks, pills, rituals, boards, atoms, materializations, repositories, inbox-notes, faq-docs, steps
+- `deskops add/edit/list/show <artifact>` - tasks, pills, rituals, boards, atoms, materializations, repositories, roles, runtime-profiles, inbox-notes, faq-docs, steps (edit also takes `review`)
 - `deskops bind pill`, `deskops next`, `deskops advance task`
-- `deskops closeout commit/supersede/retire/verify`
-- `deskops repo register/whoami/remove`
+- `deskops closeout commit/supersede/defer/retire/resolved-by/verify`
+- `deskops repo register/whoami/remove`, `deskops owner`
 - `deskops desk install/migrate/replace/update`
-- `deskops atoms ...` (namespaces, crossroads, protoatoms, create/merge/delete/validate/reorganize/tree)
+- `deskops atoms ...` (namespaces, crossroads, protoatoms, create/merge/delete/validate/reorganize/tree/citations)
+- `deskops queue add/run/list/job set`, `deskops dispatch start/reap`, `deskops runs register/list`
+- `deskops test targeted`, `deskops integrate`, `deskops mcp install`, `deskops view board/task/drawer/inbox/agents`
+- `deskops config set`, `deskops tags migrate`
 - `deskops graph build/neighbors/missing/reflect` (`graph build` without `--output` and `graph reflect` findings are derived payloads in the store's SQLite index via `sldb.api.save_derived`/`load_derived`, not loose files; `graph build --output <path>` still writes that export file)
 - `deskops materialize`, `deskops drift check`
 - `deskops runtime init/status/attach/stop/workers/supervise/template`
 
 ## Testing
+
+Átomo: `atom-la-suite-de-deskops-en-un-solo-proceso-cabe-en-memorymax-2g-gracias-a-una-fixture-autouse-que-limpia`
 
 ```bash
 pytest

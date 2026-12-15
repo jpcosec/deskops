@@ -25,6 +25,8 @@ In this guide you will install deskops, initialize a repo, create one task, adva
 
 ## What deskops does
 
+Átomo: `atom-las-capas-de-deskops-son-nucleo-operacion-y-mantenimiento-y-uso-en-paquetes-separados`
+
 `deskops` manages repo-local workflow documents under `desk/`.
 
 A desk task lives in `desk/tasks/`. A task has validation commands and moves through the desk's lifecycle (execution, testing, closeout), which lives in the desk's sldb graph. SLDB provides the modeled document layer underneath, but you do not need to understand SLDB to complete this first workflow.
@@ -32,6 +34,8 @@ A desk task lives in `desk/tasks/`. A task has validation commands and moves thr
 For deeper context, read `README.md` and `docs/faq.md` after this guide.
 
 ## Install
+
+Átomo: `atom-deskops-es-un-paquete-sobre-sldb-api-y-no-importa-internos-de-sldb`
 
 From this repo checkout:
 
@@ -49,6 +53,8 @@ Run the CLI as `deskops`, not `bash deskops`.
 
 ## Bootstrap This Machine
 
+Átomo: `atom-deskops-es-un-plugin-sobre-sldb-no-una-reimplementacion`
+
 Run bootstrap once per machine when SLDB or the global store may not be ready:
 
 ```bash
@@ -58,6 +64,8 @@ deskops bootstrap
 Bootstrap installs or repairs the sibling `../sldb` checkout when needed, creates `~/.sldb`, and registers deskops models in the global store.
 
 ## Initialize A Repo
+
+Átomo: `atom-la-estructura-inicial-de-un-desk-se-declara-en-el-paquete-de-deskops-y-la-aplica-sldb`
 
 From the target repo root:
 
@@ -74,6 +82,8 @@ deskops desk install .
 ```
 
 ## Create A Task
+
+Átomo: `atom-closeout-evidence-is-declared-at-task-creation-and-verified-exactly`
 
 Create a first task with a concrete goal, a validation command, and the evidence it will close with:
 
@@ -104,6 +114,8 @@ deskops show task task-try-deskops-quickstart
 
 ## Review The Contract
 
+Átomo: `atom-sin-modelo-una-tarea-se-activa-con-un-revisor-stub-declarado-como-perfil-de-runtime-no-con-un-recibo`
+
 A task leaves `ritual-execution` only with the review receipts its type asks for (`deskops show task` names them under "Lifecycle gates"). A `task.docs` task needs an accepted `preflight` receipt; a `task.code` task needs `preflight` and `bundle`. On a desk where the reviewer model runs, `deskops review preflight task-try-deskops-quickstart` writes it, and you dispose of it after reading it.
 
 The activation rules count only receipts written by an engine (`engine != "human"`). A preflight you record by hand with `deskops review record --operator` documents your review, but it never activates the task. Where no model is available, as in this walkthrough, declare a stub reviewer as a runtime profile and review with it. The stub prints the sections a reviewer answers:
@@ -121,6 +133,8 @@ deskops review dispose review-task-try-deskops-quickstart-preflight-1 --verdict 
 The receipt names the stub profile as its engine, so it is clear that no real model reviewed the task.
 
 ## Advance The Task
+
+Átomo: `atom-las-transiciones-del-ciclo-de-vida-de-una-tarea-son-aristas-con-efectos-declarados`
 
 Advance the task through the lifecycle:
 
@@ -140,6 +154,8 @@ The first advance moves the task into active execution. Later advances move it t
 
 ## Test
 
+Átomo: `atom-el-gate-de-tests-del-closeout-acepta-py-bajo-cualquier-tests-del-repo-o-declarados-en-files`
+
 Run the validation command named by the task:
 
 ```bash
@@ -157,6 +173,8 @@ deskops graph missing
 See `docs/how-to-test-ux-cli.md` and `desk/rituals/testing.md` for deeper testing guidance.
 
 ## Close Out
+
+Átomo: `atom-closeout-evidence-is-declared-at-task-creation-and-verified-exactly`
 
 `deskops advance task ...` moves the task to the `ritual-closeout` node and stops there. A task closes only through `deskops closeout`: `closeout commit` for work that was done, `closeout supersede` when the task's subject no longer exists, and `closeout retire` for a task that was already resolved before the ritual lifecycle (both take `--reason` and `--ref`, skip the evidence gates, and still make one closing commit).
 
@@ -205,6 +223,8 @@ The commit reference must point at an earlier commit that already exists, for ex
 See `desk/rituals/phase.md`, `desk/rituals/execution.md`, `desk/rituals/testing.md`, and `desk/rituals/closeout.md` for the full phase-gated workflow.
 
 ## Next References
+
+Átomo: `atom-docs-are-human-facing-atom-materializations`
 
 - `docs/faq.md` - first-use questions and CLI orientation.
 - `docs/how-to-test-ux-cli.md` - CLI UX testing guidance.

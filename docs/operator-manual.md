@@ -8,7 +8,7 @@ It is written for two audiences:
 - agents that follow documented commands instead of reconstructing behavior from source
 
 The examples are executable. Every fenced block marked `bash runnable` is
-extracted, in document order, by `tests/test_operator_manual.py`. The test runs
+extracted, in document order, by `tests/arquitectura/test_operator_manual.py`. The test runs
 the blocks in a throwaway git repository under `pytest`'s `tmp_path`, with an
 isolated `HOME`, so the manual cannot drift from the real CLI.
 
@@ -25,10 +25,12 @@ To find where a rule, model or view lives, or to declare a new task type or view
 
 ## Runnables convention
 
+Átomo: `atom-los-bloques-bash-runnable-del-manual-del-operador-se-ejecutan-en-orden-contra-el-cli-real`
+
 The runnable walkthrough assumes:
 
 - the current directory is an empty git repository with at least one commit
-- `deskops` resolves to this checkout (`tests/test_operator_manual.py` supplies
+- `deskops` resolves to this checkout (`tests/arquitectura/test_operator_manual.py` supplies
   a shim so the examples stay spelled `deskops ...`)
 - no real `~/.sldb` or user desk is touched
 
@@ -37,7 +39,11 @@ by one block is visible to later blocks.
 
 ## Machine and repository setup
 
+Átomo: `atom-las-capas-de-deskops-son-nucleo-operacion-y-mantenimiento-y-uso-en-paquetes-separados`
+
 ### Help and bootstrap
+
+Átomo: `atom-deskops-es-un-plugin-sobre-sldb-no-una-reimplementacion`
 
 `deskops bootstrap` is the machine-level repair path. It verifies that SLDB is
 importable, installs it from the sibling checkout only when needed, creates the
@@ -50,6 +56,8 @@ deskops bootstrap
 
 ### Initialize the repository
 
+Átomo: `atom-la-estructura-inicial-de-un-desk-se-declara-en-el-paquete-de-deskops-y-la-aplica-sldb`
+
 `deskops init` runs the bootstrap preflight, creates a local `.sldb/` store,
 scaffolds `desk/`, and writes the lifecycle graph under `desk/lifecycle/`.
 
@@ -58,6 +66,8 @@ deskops init .
 ```
 
 ### Orient yourself
+
+Átomo: `atom-cli-should-match-spoken-workflow-language`
 
 ```bash runnable
 deskops about
@@ -69,6 +79,8 @@ deskops faq 1
 index, slug, or text fragment to print one answer.
 
 ### Check desk health
+
+Átomo: `atom-desk-health-is-measured-by-cli-diagnostics`
 
 `deskops doctor` reports desk shape, store registration, tracking, and model
 validity. `deskops status` is a deprecated alias for the same command.
@@ -142,6 +154,8 @@ deskops doctor --root . --repair
 
 ### Inspect the lifecycle graph
 
+Átomo: `atom-las-transiciones-del-ciclo-de-vida-de-una-tarea-son-aristas-con-efectos-declarados`
+
 On a fresh desk, `next --diagram` renders the state machine as Mermaid from the
 source spec. The states are ritual docs and the transitions are sldb relation
 docs.
@@ -158,6 +172,8 @@ The rendered edges include their conditions:
   closeout evidence.
 
 ## Repository identity and the ecosystem registry
+
+Átomo: `atom-canonical-project-identity-resolves-through-a-shared-registry-resolver`
 
 `deskops repo whoami` prints the repository's configured project identity.
 `deskops repo register` writes a canonical `RepositoryDoc` into the registry and
@@ -195,6 +211,8 @@ deskops list tasks --include-repos
 ```
 
 ## Desk scaffold, migration, and repair
+
+Átomo: `atom-desk-workspaces-classify-as-absent-empty-legacy-or-current`
 
 `deskops desk install` scaffolds only the desk folders and starter docs. It does
 not create a store, register a repository, or write the lifecycle graph.
@@ -263,7 +281,9 @@ deskops desk update --root ../sibling
 
 ### Merge two desks into one: the recipe (there is no merge command)
 
-There is deliberately no `deskops desk merge` verb: merging two desks is a
+Átomo: `atom-desk-repair-is-owned-by-deskops`
+
+There is deliberately no verb to merge two desks: merging two desks is a
 recipe over the verbs that already exist, and it is reversible because the
 absorbed desk's git history is kept. Pick the surviving desk (DEST) and the
 desk being absorbed (SRC), commit both with clean trees, and work in DEST.
@@ -348,14 +368,20 @@ SRC's git history rather than being silently overwritten.
 
 ### Desk-only changes
 
+Átomo: `atom-la-guia-versionada-de-deskops-dice-que-los-cambios-solo-de-desk-van-en-el-checkout-principal`
+
 Desk-only changes go straight on the main checkout, never in a worktree. Creating a task, sending inbox notes, editing a field or committing a closeout is done with deskops in the repo main checkout on its integration branch: sync with the remote first, git add only the desk/ and .sldb files deskops touched (never git add -A: other sessions may have uncommitted work there), commit with [skip ci] and push. Worktrees are for code changes that go through a PR.
 
 ## Artifact commands
+
+Átomo: `atom-la-forma-de-cada-artefacto-la-declara-su-modelo-y-el-registro-genera-add-edit-list-show`
 
 The `add`, `edit`, `list`, and `show` families are generated from the artifact
 registry. The same grammar applies to every artifact subject.
 
 ### Add artifacts
+
+Átomo: `atom-la-forma-de-cada-artefacto-la-declara-su-modelo-y-el-registro-genera-add-edit-list-show`
 
 ```bash runnable
 deskops add atom --root . \
@@ -430,6 +456,8 @@ one the type requires. Without `--task-type` the type is `task.code`. See Closeo
 
 ### List artifacts
 
+Átomo: `atom-la-forma-de-cada-artefacto-la-declara-su-modelo-y-el-registro-genera-add-edit-list-show`
+
 Plural subjects list all documents of a type. `--format json` is available on
 every list command. `list tasks --include-repos` also follows task boards
 registered as sibling repositories.
@@ -456,6 +484,8 @@ deskops list inbox-notes --root .
 
 ### Show artifacts
 
+Átomo: `atom-deskops-resuelve-documentos-por-los-selectores-de-sldb`
+
 Singular subjects show one document by exact id, filename, stem, or a unique
 slug fragment. `--format json` is available.
 
@@ -472,6 +502,8 @@ deskops show inbox-note inbox-note-manual-inbox-note --root .
 ```
 
 ### Edit artifacts
+
+Átomo: `atom-toda-escritura-de-deskops-pasa-por-la-transacción-de-sldb`
 
 The edit grammar is:
 
@@ -510,7 +542,11 @@ plural names and `show` uses singular names.
 
 ## Inbox, messages, and drawer
 
+Átomo: `atom-deskops-message-es-el-unico-comando-de-mensajeria-del-desk`
+
 ### Send, list, read, and acknowledge messages
+
+Átomo: `atom-message-is-the-cross-desk-transport-verb`
 
 `deskops message` is the canonical cross-desk surface. Files are written to the
 target desk's `desk/inbox/` as timestamped Markdown notes. Acknowledging closes
@@ -531,6 +567,8 @@ the result for machines.
 
 ### Promote an inbox note to a drawer candidate
 
+Átomo: `atom-una-nota-del-inbox-no-va-al-drawer-la-skill-el-ritual-drawer-triage-la-ayuda-de-promote-y-los-docs-l`
+
 Inbox notes are intake. Promotion turns one note into a loose deferred candidate
 under `desk/drawer/tasks/`, removes the inbox file, and records the new
 candidate on the drawer board. The candidate is not yet an active task.
@@ -548,6 +586,8 @@ deskops promote inbox-to-drawer-task manual-inbox-note --root .
 `--title <text>` overrides the candidate title.
 
 ### Remove a drawer entry
+
+Átomo: `atom-drawer-remove-retira-un-plan-entero-los-assets-de-un-issue-y-entradas-no-md-por-stem-y-registra-reas`
 
 `deskops drawer remove` removes the file, its tracking, and its drawer-board
 bullets. It refuses when an active task records the entry in `from_drawer`
@@ -567,6 +607,8 @@ deskops drawer remove task-removable-candidate --root .
 ```
 
 ### Retire any other desk document
+
+Átomo: `atom-atom-lifecycle-includes-validate-and-delete-with-inbound-reference-guard`
 
 `deskops retire` removes one obsolete file under `desk/` that has no dedicated
 verb (pills, inbox notes, steps, roles, runtimes, FAQ docs, materializations,
@@ -588,7 +630,11 @@ deskops retire desk/steps/step-manual-step.md --root . \
 
 ## Tasks
 
+Átomo: `atom-available-tasks-are-board-routed-work`
+
 ### Author a task from a drawer candidate
+
+Átomo: `atom-drawers-feed-tasks-through-promotion`
 
 There is no direct drawer-to-active promotion. A person or agent authors the
 active task explicitly and records the drawer file with `--from-drawer`. The
@@ -626,6 +672,8 @@ deskops add task --root . \
 
 ### Bind reusable context pills
 
+Átomo: `atom-pills-are-reusable-across-tasks`
+
 Pills are reusable atomic context, not one-to-one task artifacts. Bind the ones
 whose `when`, `where`, and `how_not` match the task.
 
@@ -635,6 +683,8 @@ deskops bind pill task-close-a-manual-task \
 ```
 
 ### Inspect, edit, and advance a task
+
+Átomo: `atom-las-transiciones-del-ciclo-de-vida-de-una-tarea-son-aristas-con-efectos-declarados`
 
 `next <task>` explains the next valid workflow action without mutating the
 task; `next <task> --why` adds why this task and these actions were selected. `show task` prints the lifecycle gates and whether each holds.
@@ -674,6 +724,8 @@ Error: Cannot advance task-x via task_hands_to_testing: the edge desk/lifecycle/
 
 #### Only an edge moves a task
 
+Átomo: `atom-las-transiciones-del-ciclo-de-vida-de-una-tarea-son-aristas-con-efectos-declarados`
+
 `TaskDoc` declares sldb's state machine (`__state_machine__`: state `current_node`,
 states `RitualDoc`, history `history`, initial `ritual-execution`, final
 `complete`). `deskops advance` takes the edge with sldb's `take_transition`, which
@@ -686,6 +738,8 @@ Any other write that moves `current_node` or `history` (`sldb fields update`,
 the graph fails the pushed range.
 
 #### Going back from testing: `--back --reason`
+
+Átomo: `atom-las-transiciones-del-ciclo-de-vida-de-una-tarea-son-aristas-con-efectos-declarados`
 
 `ritual-testing` has a second outgoing edge, `task_returns_to_execution`, that
 returns the task to `ritual-execution` with status `active`. It is declared with
@@ -707,6 +761,8 @@ the coordinator uses `--back` when a task is already in testing and must return.
 Desks seeded earlier receive the edge with `deskops desk update --apply`.
 
 #### Post-hooks on a transition
+
+Átomo: `atom-las-transiciones-del-ciclo-de-vida-de-una-tarea-son-aristas-con-efectos-declarados`
 
 A lifecycle `RelationDoc` may carry `attributes.hooks`, an ordered list of commands that
 `deskops advance task` runs **after** it persisted the transition it took. The package
@@ -766,6 +822,8 @@ cycle (see "Close a task whose work already entered the history"); it writes no
 review receipt and the activation and closeout rules stay as they are.
 
 ## Host queue
+
+Átomo: `atom-deskops-queue-job-set-edita-los-trabajos-de-la-cola`
 
 Post-hooks run wherever `deskops advance task` runs, which can be a container
 without the host's test lock, memory control or push credentials. Heavy work
@@ -841,6 +899,8 @@ run: [deskops, queue, add, full-suite, --root, .]
 ```
 
 ### Launching the executor and tester (scion or paseo)
+
+Átomo: `atom-cada-ejecutor-de-dispatch-trabaja-en-su-propio-git-worktree-y-reap-integra-su-rama`
 
 `deskops dispatch` chains the deterministic steps a coordinator agent did by
 hand. It reads the `dispatch` field of `desk/config.json` (without it both
@@ -978,6 +1038,8 @@ works as is with the `--root` of such a desk.
 
 ## Integrate
 
+Átomo: `atom-integrate-en-modo-pr-termina-en-un-pr-hacia-la-rama-base-declarada`
+
 `deskops integrate` runs the integration of a closed task: gates in a clean
 copy, then the push of its code commit and of its closing tip. It is meant to
 run as a host queue job.
@@ -1010,6 +1072,8 @@ exits 2 with `falta el campo integrate en desk/config.json`):
 ```
 
 ### Integrate modes: `push` and `pr`
+
+Átomo: `atom-integrate-en-modo-pr-termina-en-un-pr-hacia-la-rama-base-declarada`
 
 `integrate.mode` is `"push"` (default) or `"pr"`.
 
@@ -1051,6 +1115,8 @@ broken agent, and prints `fallo tecnico: ...` and `no se gasto el intento N`.
 The next `dispatch start` uses the same attempt.
 
 ### What goes in `config.json` and what in `config.local.json`
+
+Átomo: `atom-docs-configuration-md-explica-que-es-configuracion-en-deskops-y-como-se-declara-un-tipo-de-tarea`
 
 `desk/config.json` is versioned and holds what is the same on every machine:
 `integrate.branch`, `integrate.mode`, `integrate.suite`, the roles of
@@ -1112,7 +1178,9 @@ On success it prints `integrado <short code sha> <short tip> en <branch>` (with
 
 ## Closeout
 
-A task's type declares the evidence that closes it (`task.code`: tests + commit + atom|materialization; `task.docs` and `task.decision`: commit + document; `task.external`: external; `task.aggregate`: children + commit; `task.refactor`: task.code's evidence plus goldens). `--evidence` only adds kinds to the type's, never removes one. `deskops closeout verify`
+Átomo: `atom-closeout-evidence-is-declared-at-task-creation-and-verified-exactly`
+
+A task's type declares the evidence that closes it (`task.code`: tests + commit + atom|materialization; `task.docs` and `task.decision`: commit + document; `task.external`: external; `task.aggregate`: commit only (no children clause); `task.refactor`: task.code's evidence plus goldens). `--evidence` only adds kinds to the type's, never removes one. `deskops closeout verify`
 checks exactly that set for a board-routed task, nothing more and nothing less,
 and prints `esta tarea declaró X; encontré Y` (declared X; found Y):
 
@@ -1192,6 +1260,8 @@ deskops closeout commit --root . \
 
 ### Supersede or retire a task
 
+Átomo: `atom-closeout-resolved-by-cierra-una-tarea-cuyo-trabajo-ya-entró-por-pr`
+
 Two closes skip the evidence gates because no work is being proven.
 `closeout supersede` closes a task whose subject no longer exists. `closeout
 retire` removes a task whose status is already `resolved`, `closed`, `done`,
@@ -1227,6 +1297,8 @@ deskops closeout retire --root . \
 ```
 
 ### Close a task whose work already entered the history
+
+Átomo: `atom-closeout-resolved-by-cierra-una-tarea-cuyo-trabajo-ya-entró-por-pr`
 
 `closeout resolved-by` closes a task whose work was already committed, for
 example merged through a PR, before anyone ran its closeout. It does not ask for
@@ -1294,6 +1366,8 @@ deskops closeout resolved-by --root . \
 
 #### Manual close with a human's permission
 
+Átomo: `atom-closeout-resolved-by-cierra-una-tarea-cuyo-trabajo-ya-entró-por-pr`
+
 A task whose work is already integrated (its PR merged in the repository that
 owns the code) but that never went through its review cycle cannot pass the
 activation rule (preflight and bundle receipts) or the closeout rule (evidence
@@ -1325,6 +1399,8 @@ permission does not skip reviews when a task is activated or executed.
 
 ## Issues
 
+Átomo: `atom-drawer-remove-retira-un-plan-entero-los-assets-de-un-issue-y-entradas-no-md-por-stem-y-registra-reas`
+
 Issues are plain Markdown files under `desk/issues/` or
 `desk/drawer/issues/`. They are intentionally not modeled documents.
 `deskops issue list` filters by `open`, `closed`, or `all`. `deskops issue close`
@@ -1352,6 +1428,8 @@ deskops issue list --status closed --root .
 
 ### Replace text in an unmodeled desk file
 
+Átomo: `atom-toda-escritura-de-deskops-pasa-por-la-transacción-de-sldb`
+
 `deskops desk replace` edits a file under `desk/` that no `deskops edit`
 subject reaches (issue bodies, drawer notes, role prompts, the tag namespace
 file). `--old` must occur exactly `--count` times (default 1); a modeled
@@ -1368,11 +1446,15 @@ deskops desk replace desk/issues/issue-manual-example.md --root . \
 
 ## Atoms
 
+Átomo: `atom-atom-lifecycle-is-complete-create-from-source-split-merge`
+
 Atoms are the durable knowledge layer. The `atoms` commands cover namespaces,
 protoatoms, typed atoms, crossroads, domain trees, provenance-preserving
 creation, splitting, merging, deletion, and validation.
 
 ### Namespaces, crossroads, and the domain tree
+
+Átomo: `atom-domain-crossroads-are-mandatory-parents`
 
 A domain tag such as `domain:manual.docs` needs a written crossroad for every
 parent path, created top-down. Crossroads describe what hangs below a path.
@@ -1402,6 +1484,8 @@ deskops atoms tree --root .
 
 ### Type a protoatom
 
+Átomo: `atom-typing-a-protoatom-keeps-a-redirect-stub`
+
 `atoms type` converts a protoatom into a tracked model document and keeps the
 protoatom as a redirect stub. For `AtomDoc`, pass `--content-field answer`
 because `AtomDoc` has no `content` field.
@@ -1416,6 +1500,8 @@ deskops atoms type proto-manual \
 ```
 
 ### Create an atom from a source
+
+Átomo: `atom-atom-lifecycle-is-complete-create-from-source-split-merge`
 
 `atoms create` preserves exact provenance from a pill field, a missing graph
 finding, or a diagram source.
@@ -1441,6 +1527,8 @@ deskops atoms create atom-from-diagram \
 ```
 
 ### Merge, delete, and validate
+
+Átomo: `atom-atom-lifecycle-includes-validate-and-delete-with-inbound-reference-guard`
 
 Merge rewrites every reference to the source atom so that it names the target,
 in the same transaction as the merge. It covers fields such as a task's
@@ -1477,15 +1565,17 @@ unless `--force` is passed.
 
 ### Architecture decisions: `atom.adr`
 
+Átomo: `atom-pron-queda-archivado-y-la-puerta-al-store-es-la-api-de-sldb`
+
 An accepted architecture decision is an atom of type `atom.adr`: it answers *why*, with the
 decision as the answer, and adds `decided_on`, `decided_by`, `context`, `consequences`, an optional
 `alternatives` (what was discarded) and `references` (what the decision applies to). The type is a
-model, `AtomAdrDoc`, that only adds fields to `AtomDoc` (`deskops/models/adr.py`, registered in
+model, `AtomAdrDoc`, that only adds fields to `AtomDoc` (`deskops/core/models/adr.py`, registered in
 `ATOM_TYPE_MODELS` like `TASK_TYPE_MODELS`); the untyped atom is unchanged. A decision still
 pending is not an atom: it is a `task.decision`, which closes citing the ADR in its `atoms` field.
 
 ```bash
-deskops add atom --atom-type atom.adr --root . --title "pron is archived" \
+deskops add atom --atom-type atom.adr --root . --title "pron queda archivado" \
   --decided-on 2026-11-25 --decided-by "JP" \
   --context "..." --answer "The decision." --consequences "..." \
   --references sldb/docs/architecture/pron-is-archived.md
@@ -1517,7 +1607,7 @@ superseded ones too. The plain `deskops list atoms` is unchanged. The Markdown a
 materialization of the atom, not the source:
 
 ```bash
-deskops materialize --adr atom-pron-is-archived --root .   # docs/decisions/pron-is-archived.md
+deskops materialize --adr atom-pron-queda-archivado-y-la-puerta-al-store-es-la-api-de-sldb --root .   # docs/decisions/pron-queda-archivado.md
 ```
 
 It has Status, Date, Decision Maker, Supersedes, Context, Decision and Consequences (and
@@ -1525,6 +1615,8 @@ Alternatives and Applies to when the ADR has them). What the ADR applies to goes
 until the common pointers field of atoms exists.
 
 ### Reorganize atoms by tag namespace
+
+Átomo: `atom-atom-folder-axis-is-one-configurable-tag-namespace`
 
 `atoms reorganize` moves atoms into folders derived from the
 `atom_folder_axis` configured in `desk/config.json`. Without that config it
@@ -1538,7 +1630,7 @@ deskops atoms reorganize --dry-run --root .
 Configure one namespace, then run it:
 
 ```json
-{ "atom_folder_axis": "object" }
+{ "atom_folder_axis": "topic" }
 ```
 
 ```bash
@@ -1547,6 +1639,8 @@ deskops atoms reorganize --root .
 ```
 
 ## Graph
+
+Átomo: `atom-graph-missing-separa-los-archivos-que-una-tarea-abierta-va-a-crear-de-las-referencias-rotas`
 
 The graph surface builds a KGDB snapshot, shows one node's neighbors, reports
 missing declared targets, and writes review-only self-reflection findings.
@@ -1571,6 +1665,8 @@ index instead of writing a file; `--output <path>` writes that export file (plus
 its NetworkX sibling) at the requested path.
 
 ## Roles, materialization, and drift
+
+Átomo: `atom-role-prompts-are-tracked-documents-agent-files-are-materializations`
 
 Role docs under `desk/roles/` are materialized into pi-agent files.
 `deskops materialize` writes them to `~/.pi/agent/agents/` by default; `--out`
@@ -1642,6 +1738,8 @@ deskops drift check --root . --out .pi-agent
 the role doc it was rendered from.
 
 ## Runtime and Herdr
+
+Átomo: `atom-el-runtime-profile-traduce-los-tools-del-roledoc-al-vocabulario-de-claude-y-deriva-el-alias-de-model`
 
 The `runtime` commands manage a live Herdr Space. They need a `herdr`
 executable and are not part of the runnable walkthrough.
@@ -1749,6 +1847,8 @@ task on a done settle. A human or supervisor decides what happens next.
 
 ## Cold context reviews
 
+Átomo: `atom-review-attestations-state-only-what-was-actually-read`
+
 `deskops review` runs the cheap isolated reviewer from
 `desk/rituals/context-review.md` and writes the receipts (`ReviewDoc`) under
 `desk/reviews/`. The default engine is the `runtime-pi-deepseek-flash` profile
@@ -1836,6 +1936,8 @@ deskops review dispose review-task-fix-thing-preflight-1 --verdict accepted --re
 
 ## Verb coverage
 
+Átomo: `atom-ningun-documento-nombra-un-comando-flag-o-ruta-que-no-exista-en-el-codigo`
+
 This table maps every CLI verb to the section that documents it.
 
 | Verb | Section |
@@ -1845,13 +1947,12 @@ This table maps every CLI verb to the section that documents it.
 | `faq` | Orient yourself |
 | `bootstrap` | Help and bootstrap |
 | `init` | Initialize the repository |
-| `inbox` | Inbox, messages, and drawer |
 | `message send/list/read/ack` | Send, list, read, and acknowledge messages |
 | `promote inbox-to-drawer-task` | Promote an inbox note to a drawer candidate (deletes the note; not the path for notes that are work) |
 | `drawer remove` | Remove a drawer entry |
 | `retire` | Retire any other desk document |
 | `issue close/list` | Issues |
-| `add task/pill/ritual/board/atom/materialization/repository/inbox-note/faq-doc/step` | Add artifacts |
+| `add task/pill/ritual/board/atom/materialization/repository/inbox-note/faq-doc/step/role/runtime-profile` | Add artifacts |
 | `edit ...` | Edit artifacts |
 | `bind pill` | Bind reusable context pills |
 | `next`, `next --why`, `next --diagram` | Inspect the lifecycle graph; Inspect, edit, and advance a task |
@@ -1859,14 +1960,22 @@ This table maps every CLI verb to the section that documents it.
 | `show task/pill/ritual/board/atom/materialization/repository/inbox-note/faq-doc/step` | Show artifacts |
 | `advance task` | Inspect, edit, and advance a task |
 | `repo register/whoami/remove` | Repository identity and the ecosystem registry |
-| `desk install/migrate/update` | Desk scaffold, migration, and repair |
+| `desk install/migrate/update/replace` | Desk scaffold, migration, and repair |
+| `atoms citations` | Atoms |
 | `desk replace` | Replace text in an unmodeled desk file |
 | `atoms add-namespace/list/reorganize/show/validate/create/delete/merge/crossroad/proto/type/tree` | Atoms |
 | `graph build/neighbors/missing/reflect` | Graph |
 | `materialize` | Roles, materialization, and drift |
 | `drift check` | Roles, materialization, and drift |
 | `closeout verify/commit` | Closeout |
-| `closeout supersede/retire` | Supersede or retire a task |
+| `closeout supersede/retire/defer` | Supersede or retire a task |
 | `closeout resolved-by` | Close a task whose work already entered the history |
+| `config set` | What goes in `config.json` and what in `config.local.json` |
+| `queue add/run/list/job set` | Host queue |
+| `dispatch start/reap`, `runs register/list` | Launching the executor and tester (scion or paseo) |
+| `test targeted` | Test (quickstart) |
+| `integrate` | Integrate |
+| `mcp install` | (MCP surface: `docs/mcp.md`, `docs/capas.md`) |
+| `view board/task/drawer/inbox/agents`, `owner`, `tags migrate` | Graph; Repository identity and the ecosystem registry; Namespaces, crossroads, and the domain tree |
 | `runtime init/status/attach/stop/workers/supervise/template` | Runtime and Herdr |
 | `review node/preflight/bundle/status/dispose/record` | Cold context reviews |

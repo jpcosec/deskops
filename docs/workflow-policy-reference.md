@@ -39,6 +39,8 @@ This reference summarizes the current workflow policy used by `deskops`.
 
 ## Quick Links
 
+Átomo: `atom-docs-are-human-facing-atom-materializations`
+
 - [Task Management](../desk/tasks/Board.md) - Active tasks
 - [Pills Reference](../desk/contexts/pills.md) - Context pill format
 - [Deferred Work](../desk/drawer/README.md) - Waiting items
@@ -50,7 +52,11 @@ This reference summarizes the current workflow policy used by `deskops`.
 
 ## Core Model
 
+Átomo: `atom-las-capas-de-deskops-son-nucleo-operacion-y-mantenimiento-y-uso-en-paquetes-separados`
+
 ### Tasks
+
+Átomo: `atom-available-tasks-are-board-routed-work`
 
 A task is the atomic workflow unit.
 
@@ -62,6 +68,8 @@ A task is the atomic workflow unit.
 
 #### Task types
 
+Átomo: `atom-los-gates-de-activación-de-cada-tipo-de-tarea-son-ruledoc-semilla`
+
 A task type is a model: a `TaskDoc` subclass registered in the store. `model <= <Tipo>` names the type's family (including its subtypes); a subtype inherits the gates of its ancestors and can only add, never remove.
 
 | Type | Extends | Activation receipts | Closeout evidence |
@@ -71,12 +79,16 @@ A task type is a model: a `TaskDoc` subclass registered in the store. `model <= 
 | `task.debug` | `TaskDoc` | `preflight` + `reproduction` | `tests` + `commit` + `atom\|materialization` |
 | `task.refactor` | `task.code` | `preflight` + `bundle` + `goldens` | `task.code` + `goldens` |
 | `task.decision` | `TaskDoc` | `owner` | `commit` + `document` |
-| `task.aggregate` | `TaskDoc` | none (its dependencies closed; `children` is not a field yet) | `commit` (no `children` clause until `TaskAggregateDoc` has a children field) |
+| `task.aggregate` | `TaskDoc` | none (its dependencies closed) | `commit` (its closeout rule asks only for the `commit` evidence receipt; it has no children clause) |
 | `task.external` | `TaskDoc` | `preflight` | `external` (URL) |
 
 `atom|materialization` is one gate with two alternatives. `commit` means a commit reachable from `HEAD`. The closeout column is data, the clauses of `deskops/data/rules/rule-closeout-<type>.md` (task type -> kinds): `deskops closeout verify` reads exactly those kinds to choose the producers it runs and `deskops add task` reads them as the floor `--evidence` adds to; a desk subtype reads its nearest factory ancestor's rule. A desk adds its own subtypes in `desk/models/*.py`; `deskops desk update --apply` registers them.
 
+_(La fila `task.aggregate` se materializa en Átomo: `atom-task-aggregate-cierra-con-el-recibo-evidence-de-commit-sin-clausula-de-hijos`.)_
+
 #### Activation rules
+
+Átomo: `atom-sin-modelo-una-tarea-se-activa-con-un-revisor-stub-declarado-como-perfil-de-runtime-no-con-un-recibo`
 
 The activation gate of a type is not Python: it is a `RuleDoc` (sldb GO06/GO08) the desk carries under `desk/lifecycle/rule-activation-<type>.md`, a managed seed of the deskops package (`deskops/data/rules/`, declared in `deskops/data/desk_declaration.yaml` and tracked as `RuleDoc` by `deskops init` and `deskops desk update --apply`; a desk's copy that differs is rewritten and a second run changes nothing). Every rule is `on_transition`, `severity: error`, applies `where current_node = "ritual-execution"` and has the subject `model <= <TypeDoc>`, so a desk subtype (`desk/models/*.py`) inherits it without code and a desk can add its own `RuleDoc` with a narrower subject to add a clause. A receipt counts when a `ReviewDoc` of that `kind` has the task as `subject`, `verdict: accepted` and `anchor_state: intact` (sldb pins `subject` with the task's contract hash when the receipt is saved and recomputes the state on every read: editing `goal`, `scope`, `files`, `validation`, `done_when`, `title` or `implementation_path` leaves it `changed`).
 
@@ -96,6 +108,8 @@ The activation gate of a type is not Python: it is a `RuleDoc` (sldb GO06/GO08) 
 
 #### Closeout rules
 
+Átomo: `atom-closeout-evidence-is-declared-at-task-creation-and-verified-exactly`
+
 The closeout gate of a type is a `RuleDoc` too (CC33b): `desk/lifecycle/rule-closeout-<type>.md`, a managed seed of `deskops/data/rules/` declared and tracked like the activation rules. Every rule is `on_transition`, `severity: error`, applies `where current_node = "ritual-closeout"` (the source of `task_completes`, whose own condition is only `status = "ready_for_closeout"`) and has the subject `model <= <TypeDoc>`. It asks, per kind of the table, for an evidence receipt `deskops closeout verify` writes (CC33a): `any(^subject: kind = "evidence" and fact = "<kind>" and anchor_state = "intact" and verdict = "accepted")`, with `atom|materialization` as an `or` of the two.
 
 | Rule | Subject | Clauses (receipts accepted and intact) |
@@ -113,6 +127,8 @@ The closing order is fixed: `deskops closeout verify` runs the producers and wri
 When the atom|materialization gate passes without a linking document (a desk without local atoms, coverage only by a routed follow-up, or a skill guard test), verify writes an accepted `atom` receipt whose `value` is `exempt: <why the gate passed>`, so the rule needs no special case. `--evidence` (the task's `closeout_evidence`) only adds kinds (DA5): an added kind is verified and gets its receipt, and when it fails verify reports it as the alert `added_closeout_evidence_not_verified` without blocking; an added kind outside the vocabulary is the alert `unknown_closeout_evidence`.
 
 #### Tests evidence from a suite in another language
+
+Átomo: `atom-el-gate-de-tests-del-closeout-acepta-py-bajo-cualquier-tests-del-repo-o-declarados-en-files`
 
 The `tests` evidence is always a `.py` file: a reference counts only when it names an existing `.py` file under a `tests/` directory of the repository (or one the task declares in `files`). A repository whose suite is written in another language (vitest, go test, ...) does not change the gate; it declares its suite with a short pytest file that runs it through `deskops.testing.foreign_suites.run_foreign_suite`, and cites that file in the task's `references`.
 
@@ -145,13 +161,15 @@ def test_go_suite() -> None:
 The task then lists `tests/test_vitest_suite.py` (or `tests/test_go_suite.py`) in `references`, and `deskops closeout verify` counts it as `tests` evidence. From the root of a repository without its own Python environment, run it with the machine's deskops installation and a throwaway pytest through `uv`:
 
 ```bash
-uv run --no-project --with pytest --with-editable /mnt/ssd/herramientas/deskops \
+uv run --no-project --with pytest --with-editable <deskops-checkout> \
   python -m pytest -q tests/test_vitest_suite.py
 ```
 
-`--with-editable` points at the deskops checkout the machine's `deskops` tool is installed from (on this machine `/mnt/ssd/herramientas/deskops`); that checkout must include `deskops/testing/`.
+`--with-editable` points at the deskops checkout the machine's `deskops` tool is installed from; that checkout must include `deskops/testing/`.
 
 #### Commit evidence from another repository
+
+Átomo: `atom-build-neighbours-de-absolute-paths-resuelve-el-registro-con-resolve-registered-root`
 
 When a task's code entered another repository, its `commit` evidence is a reference of the form `<repo-id>:<sha>` in the task's `references` (for example `deskops:4a7707a5`). `deskops closeout verify` counts it, and `deskops closeout resolved-by --ref` accepts it, after two steps:
 
@@ -166,6 +184,8 @@ Two rules over the task's own fields are `on_write` alerts, `subject: model <= T
 
 ### Task lifecycle graph
 
+Átomo: `atom-las-transiciones-del-ciclo-de-vida-de-una-tarea-son-aristas-con-efectos-declarados`
+
 A task moves through the desk's lifecycle graph, which lives in the desk's sldb store: every state is a tracked ritual (`RitualDoc:ritual-execution`, `ritual-testing`, `ritual-closeout`) and every transition is a `RelationDoc` under `desk/lifecycle/`, typed by a `RelationTypeDoc` named by the verb (`task_hands_to_testing`, `task_hands_to_closeout`, `task_completes`). Each `RelationDoc` declares the whole transition: its `condition` (an sldb `--where` predicate over the task, such as `nonempty(validation)`) and its effects in `attributes`, following sldb's transition convention (GO09): `sets` names the task fields the transition writes (`status: active`, `ready_for_closeout`, `closed`) and `terminal: true` marks the transition that closes the task (`task_completes`).
 
 `deskops advance task` asks sldb which edges leaving the task's current node hold (`sldb.api.edges_holding`, with the task as `document` so its activation rule runs), takes that edge, applies its effects with `sldb.api.apply_effects` (validated against the task type's model), sets `current_node: complete` when the edge is terminal and appends the relation type to the task's `history`. One edge leaves each ritual, so nothing depends on the order sldb returns edges in. A blocked task stays where it is with the gate named. The terminal transition is never persisted by `advance`: the only closing entry point is `deskops closeout commit`. `deskops next` reads the task's own ritual `RitualDoc` (its `next_actions`/`steps`, `advance_when`/`completion`); there is no lifecycle spec file. `deskops next --diagram` draws the desk's graph.
@@ -174,7 +194,9 @@ The six lifecycle documents and the seven activation rules are managed seeds of 
 
 #### Lifecycle consistency (CC37)
 
-A task's `status`, `current_node`, `history` and `task_type` are checked together by a validator of the `TaskDoc` model (`deskops/models/task_lifecycle.py`). sldb applies it on every write: `deskops` itself, `sldb fields update`, `sldb docs update`, `sldb serve` `/save` and transactions. So a write that leaves a task inconsistent is refused with the validator's message, whatever path it takes. A task is consistent in one of these states:
+Átomo: `atom-la-consistencia-del-ciclo-de-vida-de-una-tarea-es-un-validador-de-taskdoc`
+
+A task's `status`, `current_node`, `history` and `task_type` are checked together by a validator of the `TaskDoc` model (`deskops/core/models/task_lifecycle.py`). sldb applies it on every write: `deskops` itself, `sldb fields update`, `sldb docs update`, `sldb serve` `/save` and transactions. So a write that leaves a task inconsistent is refused with the validator's message, whatever path it takes. A task is consistent in one of these states:
 
 - **Entry:** `current_node` is the entry node, `history` is empty and `status` is `draft`.
 - **After transitions:** the last `history` item is the transition that leads to `current_node`, and `status` is what that transition `sets` (`active`, then `ready_for_closeout`). The table comes from the package's `RelationDoc`s, not from the desk's store.
@@ -184,6 +206,8 @@ A task's `status`, `current_node`, `history` and `task_type` are checked togethe
 `task_type` matches the document's model: each typed model accepts only its own type, and the generic `TaskDoc` accepts an empty or unregistered type. `deskops desk update --apply` does not write an inconsistent task. It reports the task with the reason sldb gives. Only `deskops advance` and `deskops closeout` change a task's lifecycle fields; `deskops edit task` refuses them (GC06).
 
 ### Phases
+
+Átomo: `atom-phases-are-dependency-layers-of-tasks`
 
 Tasks form an execution dependency graph.
 
@@ -198,6 +222,8 @@ A phase has execution meaning, not business meaning. It is the workflow unit abo
 
 ### Boards
 
+Átomo: `atom-el-board-declara-las-fases-del-dag`
+
 The board is the routing surface for active work.
 
 - It names the active tasks.
@@ -207,6 +233,8 @@ The board is the routing surface for active work.
 ---
 
 ## Cheap Context Review and Fresh Subagents
+
+Átomo: `atom-cheap-zero-context-reviews-test-the-brief-recursively`
 
 Before promoting or executing a draft, plan, package or leaf, run the [context-review ritual](../desk/rituals/context-review.md). It tests the quality of the written question with a cheap reviewer: faithful reformulation, explicit ambiguities and a detailed dry-run of proposed readings, changes, validation and dependencies. The reviewer names intended commands without executing them or editing sources.
 
@@ -221,6 +249,8 @@ Evidence lives at `runs/subagents/<run-dir>/context-review/<node-id>/<bundle-sha
 ---
 
 ## Pill Lifecycle
+
+Átomo: `atom-pills-are-reusable-across-tasks`
 
 Pills are temporary execution aids, but they are not task-specific instances. Correction: pills are not 1:1 with tasks.
 
@@ -244,7 +274,11 @@ Do not let durable knowledge remain pill-only once it stabilizes. Do not create 
 
 ## Ritual Stack
 
+Átomo: `atom-phase-gates-prevent-agent-skipping`
+
 ### 1. Phase Ritual
+
+Átomo: `atom-phase-closeout-reconciles-pills-and-next-work`
 
 Before starting a ready dependency layer:
 
@@ -263,6 +297,8 @@ Before starting a ready dependency layer:
 
 ### 2. Task Execution Ritual
 
+Átomo: `atom-tasks-enable-zero-context-subagents`
+
 For each task in the phase:
 
 ```text
@@ -275,6 +311,8 @@ For each task in the phase:
 
 ### 3. Task Testing Ritual
 
+Átomo: `atom-phase-gates-prevent-agent-skipping`
+
 ```text
 1. CHECK  -> Confirm the intended contract and pill guardrails.
 2. UPDATE -> Fix stale tests or add missing ones.
@@ -284,6 +322,8 @@ For each task in the phase:
 ```
 
 ### 4. Task Closeout Ritual
+
+Átomo: `atom-closeout-evidence-is-declared-at-task-creation-and-verified-exactly`
 
 ```text
 1. VERIFY -> Run `deskops closeout verify`: it checks the type's evidence (declared X;
@@ -300,11 +340,17 @@ For each task in the phase:
 
 ## Commit Rules
 
+Átomo: `atom-closing-commits-are-tool-made-and-run-linked`
+
 ### Task commit
+
+Átomo: `atom-closing-commits-are-tool-made-and-run-linked`
 
 Every closed task gets its own atomic commit, made by `deskops closeout commit`, `closeout supersede`, or `closeout retire`. The evidence it must show is its type's (plus any kind `--evidence` added at creation), as receipts `deskops closeout verify` wrote and the type's closeout rule accepts.
 
 ### Phase commit
+
+Átomo: `atom-phase-closeout-reconciles-pills-and-next-work`
 
 When all tasks in a phase are closed, make one separate descriptive phase commit for:
 
@@ -318,6 +364,8 @@ Do not hide unfinished task work inside a phase commit.
 ---
 
 ## Anti-Patterns
+
+Átomo: `atom-phase-gates-prevent-agent-skipping`
 
 - Starting implementation before identifying the ready phase.
 - Treating semantic milestones as phases when tasks still depend on each other.
