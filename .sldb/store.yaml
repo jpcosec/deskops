@@ -1618,7 +1618,6 @@ include:
   - deskops/data/views/inbox.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada.md
   - desk/tasks/task-r4-operaciones-del-flujo-en-deskops2-crear-editar-avanzar-revisar-y-cerrar.md
   - desk/tasks/task-r5-conocimiento-y-comunicacion-en-deskops2-atomos-dominios-cajon-inbox-mensajes-y-registro.md
   - desk/tasks/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb.md
