@@ -508,7 +508,9 @@ class DeskCLI:
         if tracking_error is not None:
             return tracking_error
         self._apply_untrack_missing_docs(ctx)
-        if ctx.invalid_docs or ctx.all_store_invalid_docs:
+        # Always rehash and rebuild the derived indexes (edges included): a lifecycle edge written
+        # or retired above is invisible to `advance` until the edge index is rebuilt.
+        if (ctx.root / ".sldb").exists():
             update_store_indexes(ctx.root / ".sldb", package_pythonpath(), wait=False)
             print("Updated store derived indexes.")
         # Exit 1 while a task or another document needs its owner's decision or a repair could not
@@ -533,8 +535,7 @@ class DeskCLI:
             print("Registered missing models.")
         else:
             print(
-                "Error: could not register the missing models (sldb rejects a tracked document; see the report "
-                "above)."
+                "Error: could not register the missing models (sldb rejects a tracked document; see the report above)."
             )
             ctx.failed = True
 
