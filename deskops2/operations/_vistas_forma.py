@@ -13,14 +13,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from sldb.stores.open_store import open_store
-from sldb.views.run_view import run_section
-from sldb.views.view_links import view_needs_linked
-from sldb.views.view_reading import ViewReading
-from sldb.views.view_revision import revision
-from sldb.views.view_rows import resolve_params
-from sldb.views.view_source import view_node
-from sldb.views.view_within import nest_sections
+from sldb.api import ViewDoc, extract_payload, run_view
 
 from ..documents import read
 from .closeout import _declared_floor, _evidence_found, _order_kinds
@@ -44,30 +37,18 @@ def _rows(result: dict[str, Any], key: str) -> list[dict[str, Any]]:
 
 def _packaged_view(name: str) -> Any:
     """The ViewDoc `name` as this package ships it (``data/views/<name>.md``)."""
-    from sldb.api import ViewDoc, extract_payload
-
     text = (Path(__file__).resolve().parents[1] / "data" / "views" / f"{name}.md").read_text(encoding="utf-8")
     return ViewDoc.model_validate(extract_payload(ViewDoc, text))
 
 
 def _run(root: Path, name: str, params: dict[str, str] | None = None) -> dict[str, Any]:
-    """The packaged ViewDoc `name` evaluated on the desk's store.
+    """The packaged ViewDoc `name` run over the desk's store without being stored.
 
     The store may still carry an older ``name`` ViewDoc (the one the previous package seeded
-    from its own files), so the view this package ships is evaluated over the store's
-    documents instead of the store's copy: same evaluation as ``sldb.api.run_view``.
+    from its own files), so the view this package ships is the one evaluated: ``run_view``
+    takes it as a ViewDoc and does not read the store's copy.
     """
-    store = _store(str(root))
-    reading = ViewReading(open_store(store, mode="readonly").store_path)
-    view = _packaged_view(name)
-    node = view_node(reading.index, name, reading.store_path)
-    values = resolve_params(view, dict(params or {}))
-    if view_needs_linked(reading.store_path, view, values, reading.index):
-        reading.widen()
-    sections = {section.key: run_section(reading, view, section, values) for section in view.sections}
-    nest_sections(reading, view, sections)
-    stamp = revision(reading.store_path, reading.index, reading.rows, node, reading.rule_ids)
-    return {"view": view.name, "params": values, "revision": stamp, "sections": sections}
+    return run_view(_store(str(root)), _packaged_view(name), params)
 
 
 def _rel(root: Path, path: Path) -> str:
