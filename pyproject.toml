@@ -36,6 +36,7 @@ include = ["deskops*"]
 
 [tool.setuptools.package-data]
 deskops = ["data/faq.md", "data/templates/**/*", "data/lifecycle/**/*", "data/rules/**/*", "data/views/**/*", "data/desk_declaration.yaml"]
+deskops2 = ["data/faq.md", "data/reviewer_system_prompt.txt", "data/templates/**/*", "data/lifecycle/**/*", "data/rules/**/*", "data/views/**/*", "data/model_templates/*.md", "data/desk_declaration.yaml"]
 
 [tool.ruff]
 line-length = 120
@@ -60,6 +61,9 @@ max-complexity = 15
 pythonpath = ["."]
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+# tests/aceptacion_impl is a separate suite (DESKOPS_IMPL=viejo|nuevo); its file names repeat
+# the originals, so it runs on its own: pytest tests/aceptacion_impl.
+norecursedirs = [".*", "build", "dist", "*.egg", "venv", "node_modules", "aceptacion_impl"]
 # A passing test's tmp_path (a git repo plus its .sldb, ~2 MB) is deleted when the
 # test ends; without this the 1,500 tests keep ~3 GB until the session ends.
 tmp_path_retention_policy = "failed"
