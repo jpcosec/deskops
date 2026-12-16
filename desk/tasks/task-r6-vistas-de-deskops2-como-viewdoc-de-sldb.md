@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T10:35:05Z'
+  at: '2026-12-16T11:34:03Z'
   authority: generated
   via: save_document_payload
 id: task-r6-vistas-de-deskops2-como-viewdoc-de-sldb
@@ -47,7 +47,7 @@ Dentro: las cinco vistas, la revision (ETag) y errors. Fuera: la UI de graph_ui 
 
 _Outline the expected implementation route or affected surface._
 
-Las vistas corren sobre ViewDoc con run_view (d2ff5b5c7). Pendiente: (1) el ETag de la vista task y de cada nota del inbox es la version por fila de run_view (sldb ebac2ad6e, el content_hash que apply_batch compara en expected_version), no la revision del resultado, que se mueve al editar el ViewDoc; (2) la vista agents lee los RunDoc que escribe R7, no runs/subagents/index.jsonl (sldb no lee fuentes que no son documentos); (3) cuando sldb cierre sus tareas de e82951179 (vecinos con campos, campos calculados por prefijo de tag y orden declarado, secciones anidadas), mover owner/host, estado de evidencias, orden de gates y fases al ViewDoc y bajar Python a ~220 líneas. Si a sldb le falta algo más, pedirlo en su inbox.
+Las vistas corren sobre ViewDoc con run_view (d2ff5b5c7). Pendiente, en una sola pasada cuando sldb sume 'within': (1) ETag de task e inbox = version por fila de run_view (sldb ebac2ad6e); (2) agents lee los RunDoc de R7, no index.jsonl; (3) mover al ViewDoc owner/host (computed tag_prefix, sldb d8570e238), estado de evidencias (computed expr), orden de gates (order), campos de vecinos (edges fields, 5b284e31d) y fases anidadas (within, pendiente en sldb), y bajar Python a ~220 líneas. Al terminar, avisar a sldb por nota para cerrar su ciclo.
 
 ## Validation
 
