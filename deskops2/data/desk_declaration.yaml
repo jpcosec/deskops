@@ -49,6 +49,7 @@ folders:
 - desk/roles
 - desk/inbox
 - desk/reviews
+- desk/comments
 - desk/drawer
 - desk/runtimes
 - desk/materializations
@@ -476,6 +477,7 @@ project_graph:
     step: []
     atom: [supersedes, partial_supersedes]
     pill: []
+    comment: []
     task: [references, depends_on, inherits_from, current_node, pills, atoms]
     role: []
     runtime_profile: []
@@ -488,6 +490,7 @@ project_graph:
     OperationalArtifactDoc: []
     PrimitiveDoc: []
     BoardDoc: [tasks, pills, rituals]
+    CommentDoc: []
     CrossroadDoc: []
     DeskFAQDoc: []
     InboxNoteDoc: []
@@ -513,6 +516,7 @@ project_graph:
     AtomAdrDoc: atom
     AtomDoc: atom
     BoardDoc: board
+    CommentDoc: comment
     CrossroadDoc: crossroad
     DeskFAQDoc: faq
     InboxNoteDoc: inbox-note

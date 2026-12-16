@@ -4,6 +4,7 @@ from .adr import ATOM_TYPE_MODELS, AtomAdrDoc
 from .atom import AtomDoc
 from .base import OperationalArtifactDoc, PrimitiveDoc
 from .board import BoardDoc
+from .comment import CommentDoc
 from .crossroad import CrossroadDoc
 from .faq import DeskFAQDoc
 from .inbox import InboxNoteDoc
@@ -33,6 +34,7 @@ __all__ = [
     "AtomAdrDoc",
     "AtomDoc",
     "BoardDoc",
+    "CommentDoc",
     "CrossroadDoc",
     "DeskFAQDoc",
     "InboxNoteDoc",

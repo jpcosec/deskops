@@ -199,6 +199,7 @@ from .closeout import (  # noqa: E402
     closeout_supersede,
     closeout_verify,
 )
+from .comentarios import comment_add, comment_list, comment_resolve  # noqa: E402
 from .despacho import dispatch_prepare, dispatch_start, dispatch_status, runs_list, runs_register  # noqa: E402
 from .flow import add_pill, add_task, advance_task, bind_pill, edit_document  # noqa: E402
 from .mantenimiento import bootstrap, desk_install, desk_update, doctor, status  # noqa: E402
@@ -215,6 +216,9 @@ from .ui import ui  # noqa: E402
 from .vistas import view  # noqa: E402
 
 __all__ += [
+    "comment_add",
+    "comment_list",
+    "comment_resolve",
     "add_pill",
     "bind_pill",
     "edit_document",

@@ -25,6 +25,7 @@ _FOLDERS = {
     "DeskFAQDoc": "desk/faq",
     "InboxNoteDoc": "desk/inbox",
     "ReviewDoc": "desk/reviews",
+    "CommentDoc": "desk/comments",
     "BoardDoc": "desk/tasks",
 }
 

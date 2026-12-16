@@ -1,5 +1,5 @@
 // Piezas compartidas de las pantallas: Page, estados de carga y prosa/listados.
-import type {ReactNode} from 'react';
+import {createContext, useContext, type ReactNode} from 'react';
 import {Card} from '@astryxdesign/core/Card';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Heading, Text} from '@astryxdesign/core/Text';
@@ -21,7 +21,11 @@ export function Slot({width = '100%', height = 16}: {width?: number | string; he
   return <Card variant="muted" padding={0} width={width} height={height} />;
 }
 
+/** El botón global "Apuntar" de la cabecera: App provee qué hace. */
+export const ApuntarContext = createContext<(() => void) | null>(null);
+
 export function Page({title, hint, actions, children}: {title: string; hint: string; actions?: ReactNode; children: ReactNode}) {
+  const apuntar = useContext(ApuntarContext);
   return (
     <Layout
       height="fill"
@@ -34,6 +38,7 @@ export function Page({title, hint, actions, children}: {title: string; hint: str
             </VStack>
             <span style={{flex: 1}} />
             {actions}
+            {apuntar && <Button label="Apuntar" variant="secondary" onClick={apuntar} />}
           </HStack>
         </LayoutHeader>
       }

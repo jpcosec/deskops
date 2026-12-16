@@ -35,6 +35,8 @@ import {InboxView} from './screens/Inbox';
 import {FasesView} from './screens/Fases';
 import {RevisionView} from './screens/Revision';
 import {AgentesView} from './screens/Agentes';
+import {ApuntarDialog} from './screens/Apuntar';
+import {ApuntarContext} from './screens/shared';
 
 type View = 'board' | 'tarea' | 'drawer' | 'inbox' | 'fases' | 'revision' | 'agentes';
 
@@ -59,6 +61,7 @@ export function App() {
   const [mode, setMode] = useState<'light' | 'dark'>('light');
   const [desk, setDesk] = useState(initialDesk);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [apuntando, setApuntando] = useState(false);
 
   const desks = useApi<Desks>('/api/desk/list');
   const config = useApi<UiConfig>('/api/config');
@@ -150,7 +153,8 @@ export function App() {
             </SideNavSection>
           </SideNav>
         }>
-        {page}
+        <ApuntarContext.Provider value={() => setApuntando(true)}>{page}</ApuntarContext.Provider>
+        <ApuntarDialog isOpen={apuntando} desk={desk || undefined} onClose={() => setApuntando(false)} onWritten={refresh} />
       </AppShell>
     </Theme>
   );

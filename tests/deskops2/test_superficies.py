@@ -82,6 +82,9 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "dispatch_prepare",
         "dispatch_start",
         "dispatch_status",
+        "comment_add",
+        "comment_list",
+        "comment_resolve",
         "desk_list",
         "doctor",
         "drawer_remove",
@@ -110,13 +113,14 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
     assert "ui" not in tools  # serves the UI: CLI only
     assert "init" not in tools  # install-time: CLI only, by its own declaration
     for name in ("show_task", "list_atoms", "list_tasks", "next_task", "review_status", "atoms_validate",
-                 "message_list", "message_read", "runs_list", "view", "desk_list"):
+                 "message_list", "message_read", "runs_list", "view", "desk_list", "comment_list"):
         assert tools[name].annotations.read_only_hint is True, name  # type: ignore[attr-defined]
     for name in (
         "add_task", "advance_task", "edit_document", "add_pill", "bind_pill",
         "closeout_commit", "closeout_verify", "review_preflight", "atoms_citations", "atoms_create",
         "atoms_delete", "atoms_merge",
         "drawer_remove", "message_ack", "message_send", "promote_inbox_to_drawer_task",
+        "comment_add", "comment_resolve",
         "dispatch_prepare", "dispatch_start", "dispatch_status", "runs_register", "doctor",
     ):
         assert tools[name].annotations.read_only_hint is False, name  # type: ignore[attr-defined]

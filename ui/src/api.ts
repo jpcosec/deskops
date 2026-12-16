@@ -43,6 +43,11 @@ export type Note = {
   id: string; kind: string; title: string; sender: string; date: string; status: string; acknowledged: boolean; body: string;
   revision?: string; target?: string | null; path?: string; acknowledged_by?: string | null; acknowledged_at?: string | null;
 };
+/** Un CommentDoc (comment list): cita anclada a un trozo del texto de la tarea, autor, fecha y estado. */
+export type TaskComment = {
+  id: string; task: string; field: string; quote: string; body: string; author: string; created_at: string;
+  status: 'open' | 'resolved'; resolved_by: string; resolved_at: string; revision: string;
+};
 export type DrawerItem = {id: string; markdown: string; path?: string; title?: string; status?: string | null; excerpt?: string[]; command?: string};
 export type Worker = {pane: string; kind: string; name: string; status: string; cwd: string; title: string};
 export type Run = {task_id: string; mode?: string | null; run_dir?: string | null; commit?: string | null; run_id?: string | null; on_board?: boolean};

@@ -5,7 +5,7 @@
 // POST /api/message/ack y /api/promote/inbox-to-drawer-task {selector, version}
 // (version = sha256 de los bytes de la nota); si la operación rechaza responden
 // {ok:false, error:{code, type, message}} (409 si la versión quedó vieja).
-import type {Agents, Board, Card, DrawerItem, Gate, Note, Receipt, TaskDetail, UiConfig} from './api';
+import type {TaskComment, Agents, Board, Card, DrawerItem, Gate, Note, Receipt, TaskDetail, UiConfig} from './api';
 
 export type GateLike = Pick<Gate, 'relation_type' | 'target' | 'holds'> & {condition?: string};
 export type AdvanceTask = {id: string; gates: GateLike[]; on_board?: boolean};
@@ -217,4 +217,44 @@ export function disposedLine(receipt: Receipt): string | null {
   if (!receipt.disposed_at) return null;
   const verb = receipt.verdict === 'accepted' ? 'Aceptado' : receipt.verdict === 'rejected' ? 'Rechazado' : 'Decidido';
   return `${verb} por ${receipt.disposed_by || '—'} el ${receipt.disposed_at.replace('T', ' ').slice(0, 16)}${receipt.reason ? ` · ${receipt.reason}` : ''}`;
+}
+
+// --- Comentarios en la tarea y "Apuntar" (comment add/list/resolve, message send) ---
+export const COMMENT_PATHS = {add: '/api/comment/add', resolve: '/api/comment/resolve', list: '/api/comment/list'} as const;
+export const NOTE_PATH = '/api/message/send';
+export const WHO_KEY = 'deskops-ui-quien';
+
+/** Secciones del texto de la tarea que se pueden citar, por campo del TaskDoc. */
+export const FIELD_LABEL: Record<string, string> = {
+  why: 'Para qué', goal: 'Qué se entrega', scope: 'Alcance', implementation_path: 'Cómo hacerlo', done_when: 'Está lista cuando',
+};
+
+/** GET /api/comment/list de una tarea (`_r` fuerza la recarga al refrescar). */
+export function commentListPath(task: string, desk?: string | null, refresh = 0): string {
+  const search = new URLSearchParams({task});
+  if (desk) search.set('desk', desk);
+  if (refresh) search.set('_r', String(refresh));
+  return `${COMMENT_PATHS.list}?${search.toString()}`;
+}
+
+/** Cuerpo de POST /api/comment/add: `quote` y `field` vacíos comentan la tarea entera. */
+export function commentBody(task: string, body: string, author: string, anchor?: {quote: string; field: string} | null) {
+  return {task, body: body.trim(), author: author.trim() || 'humano', quote: anchor?.quote.trim() ?? '', field: anchor?.field ?? ''};
+}
+export function resolveBody(comment: Pick<TaskComment, 'id' | 'revision'>, by: string) {
+  return {comment: comment.id, by: by.trim() || 'humano', version: comment.revision};
+}
+export function openComments(comments: TaskComment[]): number {
+  return comments.filter(c => c.status === 'open').length;
+}
+/** La cita seleccionada, en una línea y acotada, para mostrarla en la lista. */
+export function quoteLine(quote: string, max = 160): string {
+  const flat = quote.replace(/\s+/g, ' ').trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
+
+/** Cuerpo de POST /api/message/send: una sugerencia al inbox del propio desk, firmada por quien la apunta. */
+export function noteSendBody(title: string, text: string, author: string) {
+  const who = author.trim() || 'humano';
+  return {title: title.trim(), body: `${text.trim()}\n\n— apuntado por ${who} desde la UI`, kind: 'suggestion'};
 }

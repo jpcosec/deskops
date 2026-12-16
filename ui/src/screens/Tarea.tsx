@@ -33,11 +33,13 @@ import {
   holdingGate,
   inspectHref,
   postPath,
+  WHO_KEY,
   receiptLine,
   shortRevision,
   viewSuffix,
   workbenchHref,
 } from '../actions';
+import {CommentsPanel, currentSelection, type Anchor} from './Comentarios';
 import {ActionStatus, AtomList, ConfirmDialog, ExtLink, GateBoxes, List, Loading, NODE_LABEL, Page, PillList, ReferenceNotice, Section} from './shared';
 import type {ScreenProps} from './Board';
 
@@ -48,7 +50,6 @@ function Md({text}: {text?: string}) {
 
 type Status = {kind: 'pending' | 'ok' | 'error'; message: string} | null;
 type Decision = {receipt: Receipt; verdict: 'accepted' | 'rejected'} | null;
-const WHO_KEY = 'deskops-ui-quien';
 
 /** Diálogo de decisión humana sobre un recibo: quién decide y por qué (el motivo es obligatorio al rechazar). */
 function DecisionDialog({decision, onCancel, onOk}: {decision: Decision; onCancel: () => void; onOk: (by: string, reason: string) => void}) {
@@ -78,6 +79,7 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
   const [status, setStatus] = useState<Status>(null);
   const [confirming, setConfirming] = useState(false);
   const [decision, setDecision] = useState<Decision>(null);
+  const [selection, setSelection] = useState<Anchor | null>(null);
   if (!taskId) {
     return (
       <Page title="Tarea" hint="Work Item Detail · elige una tarea en el Board">
@@ -157,7 +159,7 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
               {task.on_board === false && <Text color="secondary" size="sm">Esta tarea no está en desk/tasks/Board.md.</Text>}
               <ReferenceNotice errors={view.errors} label="esta tarea" />
               <HStack gap={5} vAlign="start">
-                <VStack gap={5} width="66%">
+                <VStack gap={5} width="66%" onMouseUp={() => setSelection(currentSelection())}>
                   <VStack gap={1}>
                     <HStack gap={2} vAlign="center">
                       <Badge label={STATE_LABEL[tstate]} variant={STATE_VARIANT[tstate]} />
@@ -168,12 +170,12 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
                   </VStack>
                   <Banner status={falta.length ? 'warning' : 'success'} title={falta.length ? `Qué falta (${falta.length})` : 'No falta nada: lista para avanzar'}
                     description={falta.length ? <VStack gap={1}>{falta.map((f, i) => <Text key={i} size="sm">• {f.text}</Text>)}</VStack> : undefined} />
-                  <Section title="Para qué"><Md text={task.why} /></Section>
-                  <Section title="Qué se entrega"><Md text={task.goal} /></Section>
-                  <Section title="Alcance"><Md text={task.scope} /></Section>
-                  <Section title="Cómo hacerlo"><Md text={task.implementation_path} /></Section>
+                  <Section title="Para qué"><div data-field="why"><Md text={task.why} /></div></Section>
+                  <Section title="Qué se entrega"><div data-field="goal"><Md text={task.goal} /></div></Section>
+                  <Section title="Alcance"><div data-field="scope"><Md text={task.scope} /></div></Section>
+                  <Section title="Cómo hacerlo"><div data-field="implementation_path"><Md text={task.implementation_path} /></div></Section>
                   <Section title="Se valida con"><List items={task.validation} /></Section>
-                  <Section title="Está lista cuando"><Md text={task.done_when} /></Section>
+                  <Section title="Está lista cuando"><div data-field="done_when"><Md text={task.done_when} /></div></Section>
                   <Divider />
                   <Section title="Herencia y dependencias">
                     <VStack gap={2}>
@@ -206,6 +208,7 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
                 </VStack>
                 <VStack gap={4} width="34%">
                   <Section title="Estado"><Text>{STATE_LABEL[tstate]} · {NODE_LABEL[task.current_node] ?? task.current_node} · {task.status}</Text></Section>
+                  <CommentsPanel taskId={task.id} desk={desk} refreshKey={refreshKey ?? 0} selection={selection} onClearSelection={() => setSelection(null)} />
                   <Section title="Tipo"><Text>{task.task_type}</Text></Section>
                   <Section title="Responsable y tags"><List items={task.tags ?? []} /></Section>
                   <Section title="Evidencia declarada">
