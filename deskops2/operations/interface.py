@@ -8,7 +8,9 @@ The minimal per-function declaration the surfaces read is the ``__operation__``
 attribute set by ``_operation``: whether it writes, on which surfaces it appears and,
 when the domain name is not the CLI name, the CLI words. Installation operations stay
 out of the MCP by declaring ``surfaces=("cli",)``. A function without the attribute
-defaults to read-only on both surfaces, its CLI name derived from its Python name.
+defaults to read-only on every surface, its CLI name derived from its Python name. The HTTP
+surface (the desk UI) serves what the MCP serves; a write that guards a document the caller
+read takes an optional ``version`` (the ETag of what it read) and raises ``StaleVersion``.
 """
 
 from __future__ import annotations
@@ -61,6 +63,11 @@ class OperationError(Exception):
         self.fix = fix
 
 
+class StaleVersion(OperationError):
+    """A write refused because the document changed since the caller read it (its ``version``
+    no longer matches): read again, then act."""
+
+
 def _operation(
     *, writes: bool = False, cli: tuple[str, ...] | None = None, surfaces: tuple[str, ...] = ("cli", "mcp")
 ):
@@ -90,9 +97,9 @@ from .atomos import (  # noqa: E402
     atoms_validate,
     list_atoms,
 )
-from .cajon import drawer_remove  # noqa: E402
+from .cajon import drawer_remove, promote_inbox_to_drawer_task  # noqa: E402
 from .mensajes import message_ack, message_list, message_read, message_send  # noqa: E402
-from .registro import owner, repo_register, repo_whoami  # noqa: E402
+from .registro import desk_list, owner, repo_register, repo_whoami  # noqa: E402
 
 
 def _store(root: str) -> Path:
@@ -204,6 +211,7 @@ from .review import (  # noqa: E402
     review_record,
     review_status,
 )
+from .ui import ui  # noqa: E402
 from .vistas import view  # noqa: E402
 
 __all__ += [
@@ -229,6 +237,9 @@ __all__ += [
     "runs_register",
     "runs_list",
     "view",
+    "desk_list",
+    "promote_inbox_to_drawer_task",
+    "ui",
     "desk_install",
     "desk_update",
     "bootstrap",

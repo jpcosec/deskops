@@ -12,7 +12,14 @@ import re
 from pathlib import Path
 from typing import Any
 
-from sldb.api import run_view
+from sldb.stores.open_store import open_store
+from sldb.views.run_view import run_section
+from sldb.views.view_links import view_needs_linked
+from sldb.views.view_reading import ViewReading
+from sldb.views.view_revision import revision
+from sldb.views.view_rows import resolve_params
+from sldb.views.view_source import view_node
+from sldb.views.view_within import nest_sections
 
 from ..documents import read
 from .closeout import _declared_floor, _evidence_found, _order_kinds
@@ -34,9 +41,32 @@ def _rows(result: dict[str, Any], key: str) -> list[dict[str, Any]]:
     return list(section.get("rows") or [])
 
 
+def _packaged_view(name: str) -> Any:
+    """The ViewDoc `name` as this package ships it (``data/views/<name>.md``)."""
+    from sldb.api import ViewDoc, extract_payload
+
+    text = (Path(__file__).resolve().parents[1] / "data" / "views" / f"{name}.md").read_text(encoding="utf-8")
+    return ViewDoc.model_validate(extract_payload(ViewDoc, text))
+
+
 def _run(root: Path, name: str, params: dict[str, str] | None = None) -> dict[str, Any]:
-    """The ViewDoc `name` evaluated on the desk's store."""
-    return run_view(_store(str(root)), name, params or {})
+    """The packaged ViewDoc `name` evaluated on the desk's store.
+
+    The store may still carry an older ``name`` ViewDoc (the one the previous package seeded
+    from its own files), so the view this package ships is evaluated over the store's
+    documents instead of the store's copy: same evaluation as ``sldb.api.run_view``.
+    """
+    store = _store(str(root))
+    reading = ViewReading(open_store(store, mode="readonly").store_path)
+    view = _packaged_view(name)
+    node = view_node(reading.index, name, reading.store_path)
+    values = resolve_params(view, dict(params or {}))
+    if view_needs_linked(reading.store_path, view, values, reading.index):
+        reading.widen()
+    sections = {section.key: run_section(reading, view, section, values) for section in view.sections}
+    nest_sections(reading, view, sections)
+    stamp = revision(reading.store_path, reading.index, reading.rows, node, reading.rule_ids)
+    return {"view": view.name, "params": values, "revision": stamp, "sections": sections}
 
 
 def _rel(root: Path, path: Path) -> str:
@@ -114,6 +144,15 @@ def _atom(lookup: dict[str, dict[str, Any]], selector: str) -> dict[str, Any] | 
     }
 
 
+def _gate_summary(edge: dict[str, Any]) -> str:
+    """The rule's plain-language demand of a gate (the text before its ``| predicate``), '' when it holds."""
+    for item in edge.get("findings") or []:
+        text = str(item.get("what") or "").split(" | ", 1)[0].strip()
+        if text:
+            return text
+    return ""
+
+
 def _gates(row: dict[str, Any]) -> list[dict[str, Any]]:
     """The lifecycle gates in lifecycle order, from the row's holding, blocked and waiting edges."""
     edges: dict[str, tuple[dict[str, Any], bool]] = {}
@@ -128,6 +167,7 @@ def _gates(row: dict[str, Any]) -> list[dict[str, Any]]:
         gates.append({
             "relation_type": relation, "target": str(edge.get("target") or "").rsplit(":", 1)[-1],
             "condition": str((edge.get("metadata") or {}).get("condition") or ""), "holds": holds,
+            "summary": _gate_summary(edge),
             "findings": [dict(item) for item in (edge.get("findings") or [])],
         })
     return gates
@@ -163,9 +203,10 @@ def _tag_value(tags: list[str], namespace: str) -> str | None:
 
 def _card(
     root: Path, row: dict[str, Any], lookup: dict[str, dict[str, Any]],
-    board_pills: list[dict[str, Any]] | None = None,
+    board_pills: list[dict[str, Any]] | None = None, rituals: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     fields = row["fields"]
+    node = str(_field(fields, "current_node"))
     tags = [str(tag) for tag in _items(fields.get("tags__effective"))]
     gates = _gates(row)
     pills = [
@@ -185,7 +226,10 @@ def _card(
         "id": _field(fields, "id", row["name"]), "title": _field(fields, "title"),
         "status": _field(fields, "status"), "task_type": _field(fields, "task_type"),
         "current_node": str(_field(fields, "current_node")), "tags": tags,
-        "owner": _tag_value(tags, "owner"), "host": _tag_value(tags, "host"), "path": row["path"],
+        "why": _field(fields, "why"), "goal": _field(fields, "goal"),
+        "owner": fields.get("owner") or _tag_value(tags, "owner"),
+        "host": fields.get("host") or _tag_value(tags, "host"), "path": row["path"],
+        "next": _ritual_next(node, (rituals or {}).get(node)),
         "gates": gates, "gates_holding": sum(1 for gate in gates if gate["holds"]), "gates_total": len(gates),
         "closeout": _closeout(root, fields), "pills": pills, "atoms": atoms,
     }
@@ -194,12 +238,13 @@ def _card(
 def _column_cards(
     root: Path, rows: list[dict[str, Any]], lookup: dict[str, dict[str, Any]],
     board_pills: list[dict[str, Any]], errors: list[dict[str, str]],
+    rituals: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """The rows as cards; unreadable rows become errors, not crashes."""
     cards = []
     for row in rows:
         try:
-            cards.append(_card(root, row, lookup, board_pills))
+            cards.append(_card(root, row, lookup, board_pills, rituals))
         except Exception as exc:  # noqa: BLE001
             errors.append({"reference": row["path"], "cause": str(exc)})
     return cards
@@ -247,12 +292,13 @@ def _board_phases(
 def _extra_columns(
     root: Path, groups: list[dict[str, Any]], lookup: dict[str, dict[str, Any]],
     board_pills: list[dict[str, Any]], errors: list[dict[str, str]],
+    rituals: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """One column per off-lifecycle node (each reported as an error)."""
     columns = []
     for node in sorted({(group["value"] or "") for group in groups} - set(NODES)):
         rows = next(group["rows"] for group in groups if (group["value"] or "") == node)
-        mine = _column_cards(root, rows, lookup, board_pills, errors)
+        mine = _column_cards(root, rows, lookup, board_pills, errors, rituals)
         columns.append({
             "node": node, "phase": node, "purpose": "", "in_lifecycle": False,
             "count": len(mine), "tasks": mine,
@@ -285,9 +331,8 @@ def _receipt_items(result: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(receipts, key=lambda item: (item["created_at"], item["id"]))
 
 
-def _next_report(result: dict[str, Any], node: str) -> dict[str, Any] | None:
-    """The next ritual's actions, or None when the node names no ritual."""
-    ritual_row = next((item for item in _rows(result, "rituals") if item["name"] == node), None)
+def _ritual_next(node: str, ritual_row: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The ritual row's next actions as the contract's ``next``, or None without a ritual."""
     if ritual_row is None:
         return None
     ritual = ritual_row["fields"]
@@ -296,3 +341,8 @@ def _next_report(result: dict[str, Any], node: str) -> dict[str, Any] | None:
         "next_actions": _items(ritual.get("next_actions") or ritual.get("steps")),
         "advance_when": _items(ritual.get("advance_when")),
     }
+
+
+def _next_report(result: dict[str, Any], node: str) -> dict[str, Any] | None:
+    """The next ritual's actions, or None when the node names no ritual."""
+    return _ritual_next(node, next((item for item in _rows(result, "rituals") if item["name"] == node), None))

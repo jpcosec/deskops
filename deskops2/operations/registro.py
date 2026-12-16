@@ -221,3 +221,27 @@ def owner(target: str, *, root: str = ".") -> str:
     if len(matches) > 1:
         raise OperationError("\n".join(sorted(matches)))
     return matches[0]
+
+
+@_operation(cli=("desk", "list"))
+def desk_list(*, root: str = ".") -> dict[str, Any]:
+    """List the desks of the registry of ``root`` (repos with a ``desk/tasks/Board.md``) and which one is ``root``."""
+    root_path = Path(root).resolve()
+    errors: list[dict[str, str]] = []
+    try:
+        entries = _registry_entries(root_path / "desk", root_path)
+    except Exception as exc:  # noqa: BLE001 - an unreadable registry is reported, not fatal
+        entries = []
+        errors.append({"reference": str(root_path / "desk" / "registry"), "cause": f"Registry unreadable: {exc}"})
+    desks = [
+        {"id": entry["id"], "path": str(entry["root"])}
+        for entry in entries
+        if entry["root"] is not None and (entry["root"] / "desk" / "tasks" / "Board.md").is_file()
+    ]
+    default = next((desk["id"] for desk in desks if Path(desk["path"]) == root_path), None)
+    if default is None:
+        default = root_path.name
+        desks.insert(0, {"id": default, "path": str(root_path)})
+    for desk in desks:
+        desk["default"] = desk["id"] == default
+    return {"desks": desks, "default": default, "registry": str(root_path / "desk" / "registry"), "errors": errors}

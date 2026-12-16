@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
+from ..models import TaskDoc
 from ._comun import (
+    _create_doc,
     _delete_doc,
     _frontmatter,
     _inbound,
     _rel,
+    _slug,
     _split,
     _store_tx,
+    _validated,
 )
 from .interface import OperationError, _operation
+from .mensajes import _note_payload, _resolve_note, check_note_version
 
 
 def _drawer_files(drawer: Path) -> list[Path]:
@@ -213,3 +219,42 @@ def drawer_remove(
     if clean_refs := [item.strip() for item in ref or [] if item.strip()]:
         messages.append(f"Refs: {', '.join(clean_refs)}")
     return [*messages, *_dangling_lines(rel, dangling)]
+
+
+@_operation(writes=True, cli=("promote", "inbox-to-drawer-task"))
+def promote_inbox_to_drawer_task(
+    selector: str, *, title: str = "", version: str = "", root: str = "."
+) -> dict[str, Any]:
+    """Turn one inbox note into a deferred drawer task candidate and delete the note.
+
+    ``version`` is the note's ``revision`` (sha256 of its bytes) as the caller read it.
+    """
+    root_path = Path(root).resolve()
+    note = _resolve_note(root_path / "desk", selector)
+    check_note_version(note, version)
+    payload, text = _note_payload(note)
+    note_title = (title or str(payload.get("title") or "") or note.stem).strip()
+    task_id = f"task-{_slug(note_title, fallback='task')}"
+    rel = f"desk/drawer/tasks/{task_id}.md"
+    source = _rel(root_path, note)
+    data = _validated(
+        TaskDoc,
+        {
+            "id": task_id,
+            "title": note_title,
+            "status": "deferred",
+            "why": f"Promoted from the inbox note `{source}`.",
+            "goal": f"Triage and resolve the inbox message promoted from `{source}`.",
+            "scope": str(payload.get("body") or text).strip() or "No additional detail provided.",
+            "implementation_path": "To be defined when the task is promoted.",
+            "validation": [],
+            "done_when": "The message is resolved, answered, or promoted into active work.",
+            "tags": ["source:inbox"],
+        },
+    )
+    with _store_tx(root_path):
+        _create_doc(root_path, TaskDoc, f"drawer-{task_id}", data, rel)
+        _delete_doc(root_path, note)
+    return {
+        "id": task_id, "path": rel, "title": note_title, "status": "deferred", "source": source, "source_deleted": True,
+    }

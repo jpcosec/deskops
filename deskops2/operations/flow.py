@@ -18,6 +18,7 @@ from ..models.task_types import TASK_TYPE_MODELS, validate_task_draft
 from ._comun import _create_doc, _has_store, _validated
 from .interface import (
     OperationError,
+    StaleVersion,
     _finding_text,
     _namespace_hint,
     _operation,
@@ -481,8 +482,14 @@ def _blocked_detail(taken: Any) -> str:
 
 
 @_operation(writes=True, cli=("advance", "task"))
-def advance_task(task: str, *, back: bool = False, reason: str = "", root: str = ".") -> dict[str, Any]:
-    """Advance a task through its lifecycle, or take it back with ``back`` and a ``reason``."""
+def advance_task(
+    task: str, *, back: bool = False, reason: str = "", version: str = "", root: str = "."
+) -> dict[str, Any]:
+    """Advance a task through its lifecycle, or take it back with ``back`` and a ``reason``.
+
+    ``version`` is the ``revision`` of the task view the caller read: if the task changed since,
+    the advance is refused (stale version).
+    """
     if reason and not back:
         raise OperationError("--reason only goes with --back.", fix=f'advance task {task} --back --reason "<why>"')
     if back and not reason.strip():
@@ -491,6 +498,13 @@ def advance_task(task: str, *, back: bool = False, reason: str = "", root: str =
             fix=f'advance task {task} --back --reason "<why>"',
         )
     row = _task_row(root, task)
+    if version:
+        from .vistas import task_revision
+
+        if task_revision(task, Path(root).resolve()) != version:
+            raise StaleVersion(
+                f"{task} changed since it was read (version {version[:12]}); read it again.", fix=f"show task {task}"
+            )
     data = read(root, f"{row['model']}:{row['name']}")
     relation: str | None = None
     note: str | None = None

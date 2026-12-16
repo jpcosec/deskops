@@ -22,7 +22,7 @@ from pydantic import BaseModel
 
 from ..operations import interface as _interface
 
-__all__ = ["build_app", "main", "render_result"]
+__all__ = ["build_app", "error_envelope", "jsonable", "main", "render_result"]
 
 
 def _declared(fn: Any) -> dict[str, Any]:
@@ -38,25 +38,25 @@ def cli_words(fn: Any) -> tuple[str, ...]:
     return (parts[0], "-".join(parts[1:])) if len(parts) > 1 else (parts[0],)
 
 
-def _jsonable(value: Any) -> Any:
+def jsonable(value: Any) -> Any:
     if isinstance(value, BaseModel):
-        return _jsonable(value.model_dump(mode="json"))
+        return jsonable(value.model_dump(mode="json"))
     if isinstance(value, dict):
-        return {str(key): _jsonable(item) for key, item in value.items()}
+        return {str(key): jsonable(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
-        return [_jsonable(item) for item in value]
+        return [jsonable(item) for item in value]
     return value
 
 
 def _text_value(value: Any) -> str:
     if isinstance(value, (dict, list)):
-        return json.dumps(_jsonable(value), ensure_ascii=False, default=str)
+        return json.dumps(jsonable(value), ensure_ascii=False, default=str)
     return "" if value is None else str(value)
 
 
 def _render_text(result: Any) -> str:
     """Readable text: ``key: value`` lines for a mapping, one line per item for a list."""
-    data = _jsonable(result)
+    data = jsonable(result)
     if data is None:
         return ""
     if isinstance(data, str):
@@ -77,11 +77,17 @@ def _render_text(result: Any) -> str:
 def render_result(result: Any, output_format: str = "text") -> None:
     """Print an operation result as readable text, or as JSON with ``--format json``."""
     if output_format == "json":
-        print(json.dumps(_jsonable(result), indent=2, ensure_ascii=False, default=str))
+        print(json.dumps(jsonable(result), indent=2, ensure_ascii=False, default=str))
     else:
         text = _render_text(result)
         if text:
             print(text)
+
+
+def error_envelope(exc: Exception) -> dict[str, Any]:
+    """The machine shape of a domain error, shared by ``--format json`` and the HTTP surface."""
+    message = str(exc) or exc.__class__.__name__
+    return {"ok": False, "error": {"code": 1, "type": type(exc).__name__, "message": message}}
 
 
 def _fail(exc: Exception, output_format: str) -> None:
@@ -89,8 +95,7 @@ def _fail(exc: Exception, output_format: str) -> None:
     fix = getattr(exc, "fix", None)
     message = str(exc) or exc.__class__.__name__
     if output_format == "json":
-        body = {"ok": False, "error": {"code": 1, "type": type(exc).__name__, "message": message}}
-        print(json.dumps(body, ensure_ascii=False, default=str))
+        print(json.dumps(error_envelope(exc), ensure_ascii=False, default=str))
     else:
         print(f"Error: {message}", file=sys.stderr)
         if fix:

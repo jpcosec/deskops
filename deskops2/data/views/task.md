@@ -48,6 +48,11 @@ sections:
   - relation: tasks
     direction: in
     as: boards
+  computed:
+  - name: owner
+    tag_prefix: 'owner:'
+  - name: host
+    tag_prefix: 'host:'
   group_by: ''
   group_order: []
   rules: []

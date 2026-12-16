@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -37,7 +38,7 @@ from ._comun import (
     _validated,
     _write_file,
 )
-from .interface import OperationError, _operation
+from .interface import OperationError, StaleVersion, _operation
 
 WAKE_TIMEOUT = 60
 _MEMINFO = Path("/proc/meminfo")
@@ -275,6 +276,12 @@ def _resolve_note(desk: Path, selector: str) -> Path:
     return fuzzy[0]
 
 
+def check_note_version(note: Path, version: str) -> None:
+    """Refuse when the note's bytes no longer hash to the ``version`` the caller read (empty: no check)."""
+    if version and hashlib.sha256(note.read_bytes()).hexdigest() != version:
+        raise StaleVersion(f"{note.stem} changed since it was read; read it again.", fix=f"message read {note.stem}")
+
+
 def _note_payload(path: Path) -> tuple[dict[str, Any], str]:
     """The note through its model; a note the model cannot read still lists, with its raw text."""
     text = path.read_text(encoding="utf-8")
@@ -422,13 +429,20 @@ def message_read(selector: str, *, repo: str = "", root: str = ".") -> dict[str,
 
 
 @_operation(writes=True, cli=("message", "ack"))
-def message_ack(selector: str, *, reason: str = "", repo: str = "", root: str = ".") -> dict[str, Any]:
-    """Acknowledge one received message, deleting its note and recording the reason."""
+def message_ack(
+    selector: str, *, reason: str = "", repo: str = "", version: str = "", root: str = "."
+) -> dict[str, Any]:
+    """Acknowledge one received message, deleting its note and recording the reason.
+
+    ``version`` is the note's ``revision`` (sha256 of its bytes) as the caller read it: a note
+    that changed since is refused.
+    """
     root_path = Path(root).resolve()
     desk = _message_desk(root_path, repo)
     target_root = desk.parent.resolve()
     target_project = _identity(target_root)
     note = _resolve_note(desk, selector)
+    check_note_version(note, version)
     payload, _ = _note_payload(note)
     acknowledged_at = datetime.now().isoformat(timespec="seconds")
     clean_reason = (reason or "").strip()

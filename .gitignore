@@ -31,3 +31,7 @@ runs/hooks/
 
 # salida de setuptools (pip install / build)
 /build/
+
+# UI de deskops (Vite)
+ui/node_modules
+ui/dist

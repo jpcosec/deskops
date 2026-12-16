@@ -15,6 +15,7 @@ from sldb.api import extract_payload, frontmatter_mapping
 
 from .. import models
 from ..documents import read
+from ._comun import _git
 from ._vistas_forma import (
     _STAMP,
     CONTRACT,
@@ -89,12 +90,13 @@ def _board_view(root_path: Path) -> dict[str, Any]:
     board = _board_row(result, root_path)
     lookup = _by_ref([*_rows(result, "pills"), *_rows(result, "atoms")])
     board_pills = _board_pills(lookup, board["fields"])
-    rituals = {row["name"]: row["fields"] for row in _rows(result, "rituals")}
+    ritual_rows = {row["name"]: row for row in _rows(result, "rituals")}
+    rituals = {name: row["fields"] for name, row in ritual_rows.items()}
     groups = result["sections"]["tasks"]["groups"]
     columns, cards, errors = [], [], []
     for node in NODES:
         rows = next((group["rows"] for group in groups if group["value"] == node), [])
-        mine = _column_cards(root_path, rows, lookup, board_pills, errors)
+        mine = _column_cards(root_path, rows, lookup, board_pills, errors, ritual_rows)
         ritual = rituals.get(node) or {}
         columns.append({
             "node": node, "phase": node.removeprefix("ritual-"),
@@ -102,7 +104,7 @@ def _board_view(root_path: Path) -> dict[str, Any]:
             "in_lifecycle": True, "count": len(mine), "tasks": mine,
         })
         cards += mine
-    for column in _extra_columns(root_path, groups, lookup, board_pills, errors):
+    for column in _extra_columns(root_path, groups, lookup, board_pills, errors, ritual_rows):
         columns.append(column)
         cards += column["tasks"]
     phases, phase_errors = _board_phases(root_path, board, _rows(result, "tasks"))
@@ -116,8 +118,41 @@ def _board_view(root_path: Path) -> dict[str, Any]:
             "gates_holding": sum(card["gates_holding"] for card in cards),
             "gates_total": sum(card["gates_total"] for card in cards),
         },
-        "phases": phases, "errors": errors,
+        "phases": phases, "recent_closures": _recent_closures(root_path), "errors": errors,
     }
+
+
+def _closed_title(root: Path, sha: str, task_id: str) -> str:
+    """The title (first heading) the closed task carried in the commit before its closeout."""
+    shown = _git(root, "show", f"{sha}^:desk/tasks/{task_id}.md")
+    return (_heading(shown.stdout) if shown.returncode == 0 else "") or task_id
+
+
+def _recent_closures(root: Path, limit: int = 10) -> list[dict[str, Any]]:
+    """The newest tasks closed by ``closeout`` commits (``Task-Id`` and ``Closeout-Mode`` trailers).
+
+    Closed tasks leave the desk, so the record is the closeout commit itself, the one source
+    every closeout mode writes.
+    """
+    log = _git(
+        root, "log", "-n", str(limit), "--grep=^Closeout-Mode: ", "--format=%H%x1f%aI%x1f%B%x1e",
+    )
+    closures = []
+    for entry in log.stdout.split("\x1e") if log.returncode == 0 else []:
+        parts = entry.strip().split("\x1f", 2)
+        if len(parts) != 3:
+            continue
+        sha, date, body = parts
+        trailers = dict(
+            line.split(": ", 1) for line in body.splitlines() if re.match(r"^(Task-Id|Closeout-Mode): ", line)
+        )
+        task_id = trailers.get("Task-Id", "")
+        if task_id:
+            closures.append({
+                "id": task_id, "title": _closed_title(root, sha, task_id), "date": date,
+                "commit": sha[:9], "mode": trailers.get("Closeout-Mode", ""),
+            })
+    return closures
 
 
 def _task_view(task: str, root_path: Path) -> dict[str, Any]:
@@ -143,6 +178,13 @@ def _task_view(task: str, root_path: Path) -> dict[str, Any]:
         "view": "task", "contract": CONTRACT, "root": str(root_path),
         "task": detail, "next": next_report, "revision": result["revision"], "errors": [],
     }
+
+
+def task_revision(task: str, root_path: Path) -> str:
+    """The task view's ETag: what ``advance_task`` compares a caller's ``version`` against."""
+    row = _task_row(str(root_path), task)
+    task_id = str(read(root_path, f"{row['model']}:{row['name']}").get("id") or row["name"])
+    return str(_run(root_path, "task", {"id": task_id, "needle": f"doc:{row['model']}:{task_id}"})["revision"])
 
 
 def _drawer_view(root_path: Path) -> dict[str, Any]:

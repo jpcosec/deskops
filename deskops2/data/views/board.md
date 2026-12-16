@@ -35,6 +35,8 @@ sections:
   - status
   - current_node
   - task_type
+  - why
+  - goal
   - phase
   - closeout_evidence
   - files
@@ -55,6 +57,11 @@ sections:
   - relation: tasks
     direction: in
     as: boards
+  computed:
+  - name: owner
+    tag_prefix: 'owner:'
+  - name: host
+    tag_prefix: 'host:'
   group_by: current_node
   group_order:
   - ritual-execution
@@ -75,6 +82,9 @@ sections:
   fields:
   - purpose
   - trigger
+  - next_actions
+  - steps
+  - advance_when
   edges: []
   group_by: ''
   group_order: []
@@ -128,4 +138,4 @@ sections:
 
 ## Description
 
-Tareas del Board por nodo del ciclo de vida (contrato de docs/deskops-ui.md, vista board). deskops view board la proyecta al contrato. La evidencia de cierre de cada tarjeta son sus recibos `evidence` (los que lee la regla de cierre); la vista previa de `closeout verify` queda en la vista de tarea. Los gates de cada tarjeta son las transiciones que sldb evalúa en la sección (`holding`, `blocked`, `waiting`) y las pills, átomos, referencias y tags heredados salen de `__effective` (`__inherits__` de TaskDoc): el board no lee ninguna tarea en Python.
+Tareas del Board por nodo del ciclo de vida (contrato de docs/deskops-ui.md, vista board). deskops view board la proyecta al contrato. La evidencia de cierre de cada tarjeta son sus recibos `evidence` (los que lee la regla de cierre); la vista previa de `closeout verify` queda en la vista de tarea. Los gates de cada tarjeta son las transiciones que sldb evalúa en la sección (`holding`, `blocked`, `waiting`) y las pills, átomos, referencias y tags heredados salen de `__effective` (`__inherits__` de TaskDoc): el board no lee ninguna tarea en Python. `why`, `goal` y el siguiente paso (acciones del ritual del nodo) viajan en la tarjeta; `owner` y `host` son campos computados (`tag_prefix`) de los tags propios.
