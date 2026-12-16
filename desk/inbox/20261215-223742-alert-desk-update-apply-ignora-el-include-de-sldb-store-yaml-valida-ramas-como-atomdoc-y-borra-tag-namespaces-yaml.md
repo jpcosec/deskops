@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T01:37:42Z'
+  at: '2026-12-16T02:06:56Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # unclear | suggestion | alert
 kind: alert
 # e.g., other_repo
@@ -13,11 +13,23 @@ target_project: deskops
 # ISO 8601 timestamp
 created_at: '2026-12-15T22:37:42'
 # open | closed
-status: open
+status: closed
 # project identity that acknowledged the note
+acknowledged_by: deskops
 # ISO 8601 timestamp, set when acknowledged
+acknowledged_at: '2026-12-15T23:06:55'
 # why the note was acknowledged; empty when no reason was given
-ack_reason: ''
+ack_reason: 'Arreglado en ea166dbfe: (1) los recorridos de desk/atoms (átomos y árbol
+  de dominios) miran solo atom-, crossroad- y proto-, así que branch-* no pasa por
+  AtomDoc; en un clon de tutor_apoe con main actual tampoco salió el error de slug,
+  así que probablemente venía de un deskops más viejo. (2) desk update --apply ya
+  no borra desk/atoms/tag-namespaces.yaml: lo fusiona en store.yaml y lo deja. (3)
+  Lo de .sldb/core/documents no es este bug: tutor_apoe todavía versiona .sldb/core
+  (layout viejo, 210 archivos); desde 2026-12-07 es índice derivado y va en .gitignore
+  (ver MIGRATE.md). Los cambios en desk/lifecycle son el renombre del grafo del ciclo
+  de vida, intencional. (4) El apply se corta con ''InboxNoteDoc not registered'':
+  store.yaml de tutor no registra InboxNoteDoc; agregarlo con deskops desk update
+  tras migrar el layout.'
 # conversation thread/message the note came from, e.g. #hilo/1234
 ---
 
