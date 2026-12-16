@@ -33,6 +33,44 @@
 - **Límite de memoria:** despachar y correr trabajos de la cola se frena si la máquina no tiene memoria libre
   suficiente.
 
+### Contrato entre deskops y el runtime (desde la reescritura)
+
+deskops prepara y registra; el runtime lanza, supervisa y cosecha. Lo que hoy hace deskops entre medio
+(lanzar el contenedor o el proceso, esperar, reintentar, integrar la rama, la cola de trabajos y el límite de
+memoria) pasa al runtime.
+
+**Lo que deskops entrega** al pedir un run, como una carpeta `runs/subagents/<run>/` commiteada:
+
+| Archivo | Qué es |
+|---|---|
+| `run.md` | El `RunDoc` con `outcome: in_progress`, `intent_at`, `task_id`, `role_id`, `kind`, `run_dir`. |
+| `prompt.md` | El prompt armado desde la vista de la tarea: la tarea, sus ritos, pills, átomos y archivos. |
+| `request.json` | `{task_id, role, agent, branch, worktree, runtime_profile, validation: [argv], limits: {max_turns, max_duration}}`. |
+
+El nombre del agente, la rama (`deskops/<agente>`) y la copia de trabajo siguen las reglas de
+[formato.md §7](formato.md#7-despacho).
+
+**Lo que el runtime devuelve**, escribiendo en la misma carpeta y sin tocar el resto del desk:
+
+| Archivo | Cuándo | Qué es |
+|---|---|---|
+| `started.json` | al ver al agente vivo | `{external_ref, dispatch_confirmed_at, pane_id}` |
+| `result.json` | al terminar | `{outcome: success\|failure\|aborted, ended_at, limits_exceeded_reason, branch_head, session_path, session_sha256}` |
+
+deskops lee esos dos archivos y completa el `RunDoc` (`deskops dispatch status <run>` o al cerrar). El cierre
+enlaza el run con los trailers de [formato.md](formato.md). Si `result.json` no aparece, el run queda
+`in_progress`: deskops no adivina, solo informa.
+
+**Qué decide cada uno:**
+
+| Decisión | Quién |
+|---|---|
+| Qué tarea, qué rol, qué prompt, qué validación | deskops |
+| Cuándo lanzar (memoria libre, un agente por tarea, reintentos, cola) | runtime |
+| Cómo correr el agente (contenedor, harness, modelo, flags) | runtime, desde el perfil |
+| Integrar la rama del agente | runtime, o una persona; deskops solo cierra la tarea con la evidencia |
+| Avanzar la tarea en el ciclo de vida | deskops, nunca el runtime |
+
 ## Otros repos (ecosistema)
 
 - **Registro de repos:** una lista canónica de los repos del ecosistema, con su ruta, su estado y qué rutas y
