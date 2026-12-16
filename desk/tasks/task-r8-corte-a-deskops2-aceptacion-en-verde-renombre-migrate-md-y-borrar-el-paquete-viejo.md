@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T00:51:56Z'
+  at: '2026-12-16T04:30:12Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo
 status: draft
 summary: ''
@@ -45,7 +45,7 @@ La suite de aceptación pasa entera con DESKOPS_IMPL=nuevo, deskops2 pasa a llam
 
 _State what is in scope and what is out of scope._
 
-Dentro: el corte, MIGRATE.md, avisos a las sesiones y repos consumidores. Fuera: migrar los repos consumidores (lo hace cada uno con MIGRATE.md).
+Dentro: el corte, MIGRATE.md, avisos a las sesiones y repos consumidores, y las operaciones de mantenimiento que ninguna otra tarea tiene y la aceptación pide: desk install (instalar skill y MCP en un repo) y doctor (salud del desk). Fuera: migrar los repos consumidores (lo hace cada uno con MIGRATE.md).
 
 ## Implementation Path
 
