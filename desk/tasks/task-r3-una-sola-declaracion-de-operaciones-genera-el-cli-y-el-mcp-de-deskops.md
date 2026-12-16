@@ -1,16 +1,18 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T00:51:46Z'
+  at: '2026-12-16T01:24:58Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-r3-una-sola-declaracion-de-operaciones-genera-el-cli-y-el-mcp-de-deskops
 status: draft
 summary: ''
 tags: []
 current_node: ritual-execution
 history: []
-references: []
+references:
+- sldb/docs/architecture/plugins.md
+- task-las-operaciones-de-deskops-son-una-interfaz-de-dominio-y-su-mcp-y-su-cli-salen-de-ella-sin-registros
 depends_on:
 - task-r2-nucleo-nuevo-de-deskops-tipos-reglas-ciclo-de-vida-y-ritos-como-datos
 pills: []
@@ -35,7 +37,7 @@ Hoy los 136 comandos están escritos tres veces (CLI, MCP, fachada) en 11.000 l�
 
 _Describe the concrete result this task must produce._
 
-Cada operación de deskops2 se declara una vez (nombre, parámetros tipados, si escribe, si es de uso diario) y de esa declaración salen el CLI y el servidor MCP con fastmcp; en 800 líneas o menos.
+deskops2 aplica sldb/docs/architecture/plugins.md §6 (JP 2026-12-15): sus operaciones son funciones de dominio con tipos y docstring en deskops2/operations/interface.py (con __all__), y una base MCP con FastMCP y una base CLI con cyclopts las recorren; ayuda desde el docstring; sldb plugins lint sobre la interfaz en verde. Todo en 800 líneas o menos, sin contar las funciones de dominio (R4, R5).
 
 ## Scope
 
@@ -47,7 +49,7 @@ Dentro: el mecanismo de declaración, la generación del CLI y del MCP, el forma
 
 _Outline the expected implementation route or affected surface._
 
-Seguir la taxonomía decidida el 2026-11-25 (sldb/desk/drawer/plans/pedidos-de-specir-y-graph-ui/); si sldb ya ofrece la declaración de comandos, usarla y no escribirla.
+Seguir el patrón del spike t266 (base MCP ~27 líneas, base CLI ~20, un bucle sobre interface.__all__). Resolver los dos detalles abiertos de §6: un render de salida para el CLI (no el repr de pydantic) y nombres iguales en ambas superficies (los del CLI de hoy: message send, review dispose…). Los comandos de instalación (init, bootstrap) quedan fuera de la interfaz. Reemplaza en deskops2 lo que pide task-las-operaciones-de-deskops-son-una-interfaz-de-dominio-y-su-mcp-y-su-cli-salen-de-ella-sin-registros para el paquete viejo.
 
 ## Validation
 
