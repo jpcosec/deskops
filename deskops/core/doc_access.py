@@ -25,7 +25,7 @@ import os
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -76,6 +76,7 @@ from deskops.core.models.validation import validated
 from deskops.core.paths import package_pythonpath
 from deskops.core.slugs import ascii_slug, slug_form  # noqa: F401  (slug_form lives in slugs; re-exported here)
 from deskops.core.specs import compile_artifact_spec, compile_task_spec
+from deskops.core.tag_vocabulary import dropped_tags
 from deskops.core.task_view import Task
 from deskops.core.util import _coerce_list as coerce_list
 from deskops.core.util import frontmatter
@@ -175,6 +176,8 @@ class DocumentRecord:
     kind: str
     doc_id: str
     path: Path
+    # Tags the edit asked for and the model's own tags took out (edit tags only).
+    dropped_tags: list[dict[str, str]] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -1193,12 +1196,16 @@ def edit_artifact_field(root: Path, subject: str, selector: str, field: str, raw
     if subject == "review" and field_name in {"verdict", "reason", "disposed_at", "disposed_by"}:
         raise ValueError("verdict is written by deskops review dispose (GC03); a new review is a new document")
     payload = read_doc(path, model)
-    payload[field_name] = strip_template_placeholders(
-        model, field_name, _parse_field_value(model, field_name, raw_value)
-    )
+    value = strip_template_placeholders(model, field_name, _parse_field_value(model, field_name, raw_value))
+    payload[field_name] = value
+    dropped: list[dict[str, str]] = []
+    if field_name == "tags" and isinstance(value, list):
+        dropped = dropped_tags(value, model)
     with desk_transaction(root):
         write_doc(root, path, model, payload)
-    return DocumentRecord(kind=kind, doc_id=str(payload.get("id", path.stem)), path=path)
+    return DocumentRecord(
+        kind=kind, doc_id=str(payload.get("id", path.stem)), path=path, dropped_tags=dropped
+    )
 
 
 def _legacy_board_task_paths(root: Path, tasks_dir: Path, board: Path) -> list[Path]:

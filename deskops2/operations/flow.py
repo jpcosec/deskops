@@ -13,6 +13,7 @@ from sldb.api import edges_from, take_transition
 
 from .. import models
 from ..documents import create, read, resolve, update_field
+from ..models._tags import dropped_tags
 from ..models.task_types import TASK_TYPE_MODELS, validate_task_draft
 from ._comun import _create_doc, _has_store, _validated
 from .interface import (
@@ -120,12 +121,21 @@ def edit_document(subject: str, selector: str, field: str, value: str, *, root: 
             fix=f"next {selector}",
         )
     parsed = _parse_value(row["model"], field, value)
+    dropped: list[dict[str, str]] = []
+    if field == "tags" and isinstance(parsed, list):
+        dropped = dropped_tags(parsed, getattr(models, row["model"], None))
     try:
         update_field(root, f"{row['model']}:{row['name']}", field, parsed)
     except Exception as exc:  # noqa: BLE001
         message = _namespace_hint(exc)
         raise OperationError(message) from exc
-    return {"document": row["name"], "model": row["model"], "field": field, "updated": True}
+    return {
+        "document": row["name"],
+        "model": row["model"],
+        "field": field,
+        "updated": True,
+        "dropped_tags": dropped,
+    }
 
 
 @_operation(writes=True, cli=("add", "pill"))

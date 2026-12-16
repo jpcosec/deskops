@@ -285,6 +285,7 @@ def _edit_subject_commands() -> list[Command]:
                 A("field", help="Model field name to update; hyphens are accepted for underscores."),
                 A("value", help="New field value, parsed like an SLDB field value."),
                 ROOT_ARG,
+                OUTPUT_FORMAT_ARG,
             ),
             handler="deskops.surfaces.cli.commands.operations:OperationsCLI",
             mutates=True,

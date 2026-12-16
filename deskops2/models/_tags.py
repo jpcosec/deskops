@@ -55,3 +55,26 @@ def check_tag_namespace(name: str, examples: list[str]) -> str:
         if match is None or match.group("namespace") != name:
             raise ValueError(f"Example '{item}' must use namespace '{name}'.")
     return name
+
+
+DERIVED_REASON = "derived from the model's own tags"
+
+
+def dropped_tags(tags: Iterable[str], model: type | None) -> list[dict[str, str]]:
+    """The requested ``tags`` that :func:`canonical_tags` would not keep, each with its reason."""
+    requested = list(tags)
+    remaining = canonical_tags(requested, model)
+    model_tags = model_semantic_tags(model) if model is not None else []
+    dropped: list[dict[str, str]] = []
+    for tag in requested:
+        if tag in remaining:
+            remaining.remove(tag)
+            continue
+        if isinstance(tag, str) and _CLASS_NAME.match(tag):
+            reason = "the name of a model class"
+        elif isinstance(tag, str) and _restates(tag, model_tags):
+            reason = DERIVED_REASON
+        else:
+            reason = "repeated"
+        dropped.append({"tag": str(tag), "reason": reason})
+    return dropped

@@ -168,9 +168,22 @@ class OperationsCLI:
         except (FileNotFoundError, ValueError) as exc:
             print(f"Error: {exc}")
             return 1
-        print(f"Updated {record.kind} {record.doc_id} field {args.field.replace('-', '_')}")
-        print(f"Path: {record.path}")
-        return 0
+        field_name = args.field.replace("-", "_")
+        payload = {
+            "kind": record.kind,
+            "doc_id": record.doc_id,
+            "field": field_name,
+            "path": str(record.path),
+            "dropped_tags": record.dropped_tags,
+        }
+
+        def _text(_data: Any) -> str:
+            lines = [f"Updated {record.kind} {record.doc_id} field {field_name}", f"Path: {record.path}"]
+            for item in record.dropped_tags:
+                lines.append(f"Dropped tag {item['tag']!r}: {item['reason']}")
+            return "\n".join(lines)
+
+        return render(payload, args.format, _text)
 
     def _bind_pill(self, args: Any, root: Path, operations: DeskopsOperations) -> int:
         try:

@@ -24,6 +24,7 @@ from collections.abc import Iterable
 from sldb.api import model_semantic_tags
 
 _CLASS_NAME = re.compile(r"^[A-Z][A-Za-z0-9]*Doc$")
+DERIVED_REASON = "derived from the model's own tags"
 
 
 def is_class_name(tag: str) -> bool:
@@ -61,3 +62,30 @@ def canonical_tags(tags: Iterable[str], model: type | None) -> list[str]:
             continue
         kept.append(tag)
     return kept
+
+
+
+
+
+def dropped_tags(tags: Iterable[str], model: type | None) -> list[dict[str, str]]:
+    """The requested ``tags`` that :func:`canonical_tags` would not keep, each with its reason.
+
+    A restatement of the model's own tags gets ``DERIVED_REASON``; a class name or a repeat gets
+    its own reason. Order follows the request.
+    """
+    requested = list(tags)
+    remaining = list(canonical_tags(requested, model))
+    model_tags = model_semantic_tags(model) if model is not None else []
+    dropped: list[dict[str, str]] = []
+    for tag in requested:
+        if tag in remaining:
+            remaining.remove(tag)
+            continue
+        if isinstance(tag, str) and is_class_name(tag):
+            reason = "the name of a model class"
+        elif isinstance(tag, str) and restates_model_tag(tag, model_tags):
+            reason = DERIVED_REASON
+        else:
+            reason = "repeated"
+        dropped.append({"tag": str(tag), "reason": reason})
+    return dropped
