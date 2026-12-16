@@ -11,11 +11,10 @@ contrastar, conserva el comportamiento histórico: la nota se escribe sin commit
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from deskops.runtime.git import _git
-
-ENTREGA_PATHS = ("desk/inbox", ".sldb/store.yaml")
 
 
 def _refuse(root: Path, reason: str) -> ValueError:
@@ -60,12 +59,17 @@ def _check_fresh(root: Path, branch: str) -> None:
         )
 
 
-def verificar_checkout(repo_root: Path) -> Path | None:
-    """Guarda previa a escribir: repo git limpio, en una rama, al día y con identidad.
+def _relative(top: Path, path: Path) -> str:
+    return os.path.relpath(path.resolve(), top)
 
-    Devuelve la raíz git del destino, o None cuando no es un repo git con
-    origin. Ante un checkout git con origin que no cumple, levanta ValueError
-    nombrándolo, sin escribir nada.
+
+def verificar_checkout(repo_root: Path, entrega: list[Path]) -> Path | None:
+    """Guarda previa a escribir: repo git limpio en ``entrega``, en una rama, al día y con identidad.
+
+    ``entrega`` son las rutas que esta entrega va a escribir y commitear (la
+    nota nueva y el store). Devuelve la raíz git del destino, o None cuando no
+    es un repo git con origin. Ante un checkout git con origin que no cumple,
+    levanta ValueError nombrándolo, sin escribir nada.
     """
     root = repo_root.resolve()
     top = git_root(root)
@@ -76,10 +80,11 @@ def verificar_checkout(repo_root: Path) -> Path | None:
         raise _refuse(root, "está en HEAD detached; commitear allí perdería la nota.")
     if _upstream_ref(root, branch) is None:
         return None
-    # Sucio = cambios sin commitear en lo que esta entrega commitea (el inbox y
-    # el store del desk). El resto del checkout es trabajo de otra sesión: no
-    # bloquea, porque el commit lleva solo la nota y su track.
-    status = _git(root, "status", "--porcelain", "-uno", "--", *ENTREGA_PATHS)
+    # Sucio = cambios sin commitear en las rutas que esta entrega escribe. El
+    # resto del checkout (otras notas del inbox incluidas) es trabajo de otra
+    # sesión: no bloquea, porque el commit lleva solo esas rutas.
+    rutas = [_relative(top, path) for path in entrega]
+    status = _git(root, "status", "--porcelain", "-uno", "--", *rutas)
     if status.returncode != 0:
         raise _refuse(root, f"no se pudo leer su estado git: {status.stderr.strip()}")
     if status.stdout.strip():
@@ -99,8 +104,8 @@ def verificar_checkout(repo_root: Path) -> Path | None:
 def commitear_nota(root: Path, paths: list[Path], stem: str, target_project: str) -> str:
     """Commitea en ``root`` la nota y su track; devuelve el sha del commit.
 
-    Solo stagea ``paths`` (la nota y el store destino): el checkout estaba
-    limpio al verificar, así que todo cambio dentro de esas rutas es de esta entrega.
+    Solo stagea y commitea ``paths`` (la nota y el store destino), con rutas
+    explícitas: cambios ajenos en otras rutas, o en el index, quedan intactos.
     """
     _git(root, "add", "-A", "--", *[str(path) for path in paths])
     staged = _git(root, "diff", "--cached", "--quiet")

@@ -95,16 +95,20 @@ class MessageCLI:
     def _deliver_note(self, args: Any) -> int:
         self._resolve_unowned(args)
         target_project, desk_root = self._resolve_target(args)
-        # Un destino git solo recibe la nota si está limpio y al día con su
-        # origin, y la nota queda commiteada allí; si no, no se escribe nada.
-        git_checkout = verificar_checkout(desk_root.parent)
         inbox_dir = desk_root / "inbox"
-        inbox_dir.mkdir(parents=True, exist_ok=True)
 
         created_at = datetime.now()
         title = args.title.strip() if args.title else self._derive_title(args.message)
         slug = self._slug(title)
         path = inbox_dir / f"{created_at.strftime('%Y%m%d-%H%M%S')}-{args.kind}-{slug}.md"
+        context = self._note_store_context(args, desk_root)
+        store_yaml = context[0] / "store.yaml" if context is not None else None
+        # Un destino git solo recibe la nota si las rutas que esta entrega escribe
+        # están limpias y al día con su origin; la nota queda commiteada allí. Otras
+        # rutas sucias (otras notas del inbox, código) son de otra sesión y no bloquean.
+        entrega = [path] + ([store_yaml] if store_yaml is not None else [])
+        git_checkout = verificar_checkout(desk_root.parent, entrega)
+        inbox_dir.mkdir(parents=True, exist_ok=True)
         sender_project = self._sender_project(args)
         payload = {
             "kind": args.kind,
@@ -130,7 +134,6 @@ class MessageCLI:
         # models in a package this process cannot import, which must not turn a
         # delivered note into a reported failure, so a tracking error is caught inside
         # the block and the delivered note stays.
-        context = self._note_store_context(args, desk_root)
         tracked_name = None
         if context is None:
             doc_access.write_doc(desk_root.parent, path, InboxNoteDoc, payload)
@@ -163,7 +166,6 @@ class MessageCLI:
         }
         self._wake_after_delivery(desk_root, path.stem)
         if git_checkout is not None:
-            store_yaml = context[0] / "store.yaml" if context is not None else None
             paths = [path] + ([store_yaml] if store_yaml is not None and store_yaml.is_file() else [])
             result["commit"] = commitear_nota(git_checkout, paths, path.stem, target_project)
         return self._print_delivery_result(result, args.format)

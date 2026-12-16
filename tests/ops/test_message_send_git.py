@@ -163,3 +163,30 @@ def test_message_send_to_a_fresh_repo_without_commits_writes_the_note(tmp_path: 
 
     assert result.returncode == 0, result.stderr or result.stdout
     assert len(_notes(target)) == 1
+
+
+def test_message_send_delivers_when_an_unrelated_inbox_note_is_deleted_uncommitted(tmp_path: Path) -> None:
+    """Caso de la alerta de antonia-lab: una nota ajena borrada sin commitear no bloquea la entrega.
+
+    La nota nueva se escribe y commitea sola, con su ruta explícita; la borrada
+    queda como estaba (sin commitear) y no entra en el commit.
+    """
+    sender, target, _origin = _setup_target_with_origin(tmp_path)
+    first = _send(sender, target, "Nota previa")
+    assert first.returncode == 0, first.stderr or first.stdout
+    (previous,) = _notes(target)
+    previous.unlink()
+    assert _git(target, "status", "--porcelain", "--", f"desk/inbox/{previous.name}").stdout.startswith(" D")
+
+    result = _send(sender, target, "Entrega con nota ajena borrada")
+
+    assert result.returncode == 0, result.stderr or result.stdout
+    (note,) = _notes(target)
+    assert note != previous
+    committed = set(_git(target, "show", "--name-only", "--format=", "HEAD").stdout.split())
+    assert f"desk/inbox/{note.name}" in committed
+    assert f"desk/inbox/{previous.name}" not in committed
+    assert committed <= {f"desk/inbox/{note.name}", ".sldb/store.yaml"}
+    assert "Entrega con nota ajena borrada" in _git(target, "show", f"HEAD:desk/inbox/{note.name}").stdout
+    status = _git(target, "status", "--porcelain").stdout
+    assert f"D desk/inbox/{previous.name}" in status
