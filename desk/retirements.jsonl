@@ -222,3 +222,4 @@
 {"path": "desk/inbox/inbox-note-nombres-de-tarea-con-acentos-git-cita-las-rutas-y-el-hook-de-wt-las-rechaza.md", "reason": "nota ya cerrada: el estado closed dejó de existir (de3a9f4be)", "refs": ["de3a9f4be"]}
 {"path": "desk/inbox/20261216-135625-unclear-por-qu-un-agente-de-mepu-trabaj-fuera-del-desk-o-lo-us-mal-16-12.md", "reason": "llegó vacía; reemplazada por 20261216-135651 con el contenido", "refs": []}
 {"path": "desk/inbox/20261216-134720-suggestion-los-ids-de-nodo-de-sldb-pasan-de-sldb-a-direcciones-canonicas-ad04.md", "reason": "hecho en d1860528d: lifecycle.py usa sldb.api.kind/bare/doc_node_id; ni deskops ni deskops2 arman ids sldb:// a mano", "refs": []}
+{"path": "desk/inbox/20261216-140500-alert-bug-message-send-se-niega-a-entregar-si-el-checkout-destino-tiene-cambios-sin-commitear.md", "reason": "arreglado en 1540abd04: la guarda mira solo las rutas de la entrega", "refs": []}
