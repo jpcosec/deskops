@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T00:51:52Z'
+  at: '2026-12-16T10:35:05Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-r6-vistas-de-deskops2-como-viewdoc-de-sldb
 status: draft
 summary: ''
@@ -47,7 +47,7 @@ Dentro: las cinco vistas, la revision (ETag) y errors. Fuera: la UI de graph_ui 
 
 _Outline the expected implementation route or affected surface._
 
-Si a sldb le falta algo para expresar una vista, pedirlo en su inbox antes de escribirlo en deskops.
+Las vistas corren sobre ViewDoc con run_view (d2ff5b5c7). Pendiente: (1) el ETag de la vista task y de cada nota del inbox es la version por fila de run_view (sldb ebac2ad6e, el content_hash que apply_batch compara en expected_version), no la revision del resultado, que se mueve al editar el ViewDoc; (2) la vista agents lee los RunDoc que escribe R7, no runs/subagents/index.jsonl (sldb no lee fuentes que no son documentos); (3) cuando sldb cierre sus tareas de e82951179 (vecinos con campos, campos calculados por prefijo de tag y orden declarado, secciones anidadas), mover owner/host, estado de evidencias, orden de gates y fases al ViewDoc y bajar Python a ~220 líneas. Si a sldb le falta algo más, pedirlo en su inbox.
 
 ## Validation
 
