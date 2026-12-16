@@ -19,11 +19,12 @@ __all__ = ["transitions_from_v1"]
 def transitions_from_v1(root: Path, node: str, *, manual: bool = False) -> list[lifecycle.Transition]:
     """``lifecycle.transitions_from`` as it was: the index composed with the linked stores. Manual edges
     (``attributes.manual``) are not normal-advance transitions."""
-    from sldb.api import edges_from
+    from sldb.api import bare, edges_from
 
     found: list[lifecycle.Transition] = []
     for edge in edges_from(root / ".sldb", lifecycle.ritual_export_id(node)):
-        if edge.metadata.get("origin") != "relation_doc" or not edge.target.rsplit("/", 1)[-1].startswith("RitualDoc:"):
+        target = bare(edge.target)  # [alias:]RitualDoc:<id> (AD04 ids: st/RitualDoc/<id>)
+        if edge.metadata.get("origin") != "relation_doc" or target.rsplit(":", 2)[-2:-1] != ["RitualDoc"]:
             continue
         attributes = edge.metadata.get("attributes") or {}
         if bool(attributes.get("manual")) != manual:
@@ -32,7 +33,7 @@ def transitions_from_v1(root: Path, node: str, *, manual: bool = False) -> list[
             lifecycle.Transition(
                 relation_type=edge.relation,
                 source=node,
-                target=edge.target.rsplit(":", 1)[-1],
+                target=target.rsplit(":", 1)[-1],
                 condition=str(edge.metadata.get("condition") or ""),
                 sets=dict(attributes.get("sets") or {}),
                 terminal=bool(attributes.get("terminal")),
