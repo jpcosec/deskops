@@ -385,3 +385,4 @@
 {"task_id": "task-deskops-se-instala-en-claude-code-y-otros-clientes-con-fastmcp-install", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-e2-pluginizacion-las-operaciones-como-herramientas-mcp-sobre-sldb-cli-generado-y-docs-que-salen-de-a", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-las-operaciones-de-deskops-son-una-interfaz-de-dominio-y-su-mcp-y-su-cli-salen-de-ella-sin-registros", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
+{"task_id": "task-r2-nucleo-nuevo-de-deskops-tipos-reglas-ciclo-de-vida-y-ritos-como-datos", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}

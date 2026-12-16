@@ -1620,7 +1620,6 @@ include:
   paths:
   - desk/tasks/task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada.md
   - desk/tasks/task-r1-suite-de-aceptacion-de-deskops-independiente-de-la-implementacion.md
-  - desk/tasks/task-r2-nucleo-nuevo-de-deskops-tipos-reglas-ciclo-de-vida-y-ritos-como-datos.md
   - desk/tasks/task-r3-una-sola-declaracion-de-operaciones-genera-el-cli-y-el-mcp-de-deskops.md
   - desk/tasks/task-r4-operaciones-del-flujo-en-deskops2-crear-editar-avanzar-revisar-y-cerrar.md
   - desk/tasks/task-r5-conocimiento-y-comunicacion-en-deskops2-atomos-dominios-cajon-inbox-mensajes-y-registro.md
