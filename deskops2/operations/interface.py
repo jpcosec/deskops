@@ -25,7 +25,37 @@ from ..desk import init_desk
 from ..documents import create, read, resolve
 from ..models.task_types import TASK_TYPE_MODELS
 
-__all__ = ["init", "add_task", "show_task", "list_tasks", "next_task", "advance_task"]
+__all__ = [
+    "init",
+    "add_task",
+    "show_task",
+    "list_tasks",
+    "next_task",
+    "advance_task",
+    "atoms_add_namespace",
+    "atoms_citations",
+    "atoms_create",
+    "atoms_crossroad",
+    "atoms_delete",
+    "atoms_merge",
+    "atoms_proto",
+    "atoms_split",
+    "atoms_tree",
+    "atoms_type",
+    "atoms_validate",
+    "drawer_remove",
+    "issue_close",
+    "issue_list",
+    "message_ack",
+    "message_list",
+    "message_read",
+    "message_send",
+    "message_wake",
+    "owner",
+    "repo_register",
+    "repo_remove",
+    "repo_whoami",
+]
 
 _TASK_MODELS = {model.__name__ for model in TASK_TYPE_MODELS.values()}
 
@@ -49,6 +79,26 @@ def _operation(
         return fn
 
     return wrap
+
+
+# R5 lives in the family modules and is imported here (after ``_operation`` exists:
+# those modules import ``_operation`` and ``OperationError`` back from this one).
+from .atomos import (  # noqa: E402
+    atoms_add_namespace,
+    atoms_citations,
+    atoms_create,
+    atoms_crossroad,
+    atoms_delete,
+    atoms_merge,
+    atoms_proto,
+    atoms_split,
+    atoms_tree,
+    atoms_type,
+    atoms_validate,
+)
+from .cajon import drawer_remove, issue_close, issue_list  # noqa: E402
+from .mensajes import message_ack, message_list, message_read, message_send, message_wake  # noqa: E402
+from .registro import owner, repo_register, repo_remove, repo_whoami  # noqa: E402
 
 
 def _slug(title: str) -> str:

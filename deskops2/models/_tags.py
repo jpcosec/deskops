@@ -8,6 +8,8 @@ from collections.abc import Iterable
 from sldb.api import model_semantic_tags
 
 _CLASS_NAME = re.compile(r"^[A-Z][A-Za-z0-9]*Doc$")
+_NAMESPACE_PATTERN = re.compile(r"^[a-z][a-z0-9_-]*$")
+_EXAMPLE_PATTERN = re.compile(r"(?P<namespace>[a-z][a-z0-9_-]*):[a-z0-9][a-z0-9_.-]*$")
 
 
 def _norm(value: str) -> str:
@@ -38,3 +40,18 @@ def canonical_tags(tags: Iterable[str], model: type | None) -> list[str]:
             continue
         kept.append(tag)
     return kept
+
+
+def check_tag_namespace(name: str, examples: list[str]) -> str:
+    """A declared atom tag namespace: a lowercase slug, with examples using it.
+
+    Raises ``ValueError`` with the refusal text; the operation lets it through,
+    so the CLI reports it exactly as a domain error.
+    """
+    if not _NAMESPACE_PATTERN.fullmatch(name):
+        raise ValueError("Namespace must match ^[a-z][a-z0-9_-]*$.")
+    for item in examples:
+        match = _EXAMPLE_PATTERN.fullmatch(item)
+        if match is None or match.group("namespace") != name:
+            raise ValueError(f"Example '{item}' must use namespace '{name}'.")
+    return name

@@ -62,11 +62,38 @@ def test_added_function_appears_in_cli_and_mcp_without_touching_the_bases(capsys
 
 def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
     tools = _tools(build_mcp())
-    assert set(tools) == {"add_task", "show_task", "list_tasks", "next_task", "advance_task"}
+    assert set(tools) == {
+        "add_task",
+        "show_task",
+        "list_tasks",
+        "next_task",
+        "advance_task",
+        "atoms_citations",
+        "atoms_create",
+        "atoms_crossroad",
+        "atoms_delete",
+        "atoms_merge",
+        "atoms_proto",
+        "atoms_split",
+        "atoms_tree",
+        "atoms_type",
+        "atoms_validate",
+        "drawer_remove",
+        "issue_close",
+        "issue_list",
+        "message_ack",
+        "message_list",
+        "message_read",
+        "message_send",
+        "message_wake",
+    }
     assert "init" not in tools  # install-time: CLI only, by its own declaration
-    for name in ("show_task", "list_tasks", "next_task"):
+    for name in ("show_task", "list_tasks", "next_task", "atoms_tree", "atoms_validate", "issue_list",
+               "message_list", "message_read", "message_wake"):
         assert tools[name].annotations.read_only_hint is True, name  # type: ignore[attr-defined]
-    for name in ("add_task", "advance_task"):
+    for name in ("add_task", "advance_task", "atoms_citations", "atoms_create", "atoms_crossroad", "atoms_delete",
+                 "atoms_merge", "atoms_proto", "atoms_split", "atoms_type", "drawer_remove", "issue_close",
+                 "message_ack", "message_send"):
         assert tools[name].annotations.read_only_hint is False, name  # type: ignore[attr-defined]
 
 
