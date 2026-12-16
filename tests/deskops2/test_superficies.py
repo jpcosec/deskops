@@ -109,11 +109,12 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "show_task",
         "status",
         "view",
+        "view_flow",
     }
     assert "ui" not in tools  # serves the UI: CLI only
     assert "init" not in tools  # install-time: CLI only, by its own declaration
     for name in ("show_task", "list_atoms", "list_tasks", "next_task", "review_status", "atoms_validate",
-                 "message_list", "message_read", "runs_list", "view", "desk_list", "comment_list"):
+                 "message_list", "message_read", "runs_list", "view", "view_flow", "desk_list", "comment_list"):
         assert tools[name].annotations.read_only_hint is True, name  # type: ignore[attr-defined]
     for name in (
         "add_task", "advance_task", "edit_document", "add_pill", "bind_pill",

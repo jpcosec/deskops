@@ -202,6 +202,7 @@ from .closeout import (  # noqa: E402
 from .comentarios import comment_add, comment_list, comment_resolve  # noqa: E402
 from .despacho import dispatch_prepare, dispatch_start, dispatch_status, runs_list, runs_register  # noqa: E402
 from .flow import add_pill, add_task, advance_task, bind_pill, edit_document  # noqa: E402
+from .flujo import view_flow  # noqa: E402
 from .mantenimiento import bootstrap, desk_install, desk_update, doctor, status  # noqa: E402
 from .review import (  # noqa: E402
     review_bundle,
@@ -241,6 +242,7 @@ __all__ += [
     "runs_register",
     "runs_list",
     "view",
+    "view_flow",
     "desk_list",
     "promote_inbox_to_drawer_task",
     "ui",

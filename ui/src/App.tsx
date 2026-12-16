@@ -24,6 +24,7 @@ import {
   CheckBadgeIcon,
   RectangleStackIcon,
   UserGroupIcon,
+  ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import {themes, defaultThemeSlug} from './astryx-themes';
 import {useApi, useView, type Agents, type Board, type Desks, type UiConfig} from './api';
@@ -33,12 +34,13 @@ import {TareaView} from './screens/Tarea';
 import {DrawerView} from './screens/Drawer';
 import {InboxView} from './screens/Inbox';
 import {FasesView} from './screens/Fases';
+import {FlujoView} from './screens/Flujo';
 import {RevisionView} from './screens/Revision';
 import {AgentesView} from './screens/Agentes';
 import {ApuntarDialog} from './screens/Apuntar';
 import {ApuntarContext} from './screens/shared';
 
-type View = 'board' | 'tarea' | 'drawer' | 'inbox' | 'fases' | 'revision' | 'agentes';
+type View = 'board' | 'tarea' | 'drawer' | 'inbox' | 'fases' | 'flujo' | 'revision' | 'agentes';
 
 const NAV: {key: View; label: string; icon: typeof Squares2X2Icon; count?: keyof ReturnType<typeof navCounts>}[] = [
   {key: 'board', label: 'Board', icon: Squares2X2Icon, count: 'tasks'},
@@ -46,6 +48,7 @@ const NAV: {key: View; label: string; icon: typeof Squares2X2Icon; count?: keyof
   {key: 'drawer', label: 'Drawer', icon: ArchiveBoxIcon, count: 'drawer'},
   {key: 'inbox', label: 'Inbox', icon: InboxIcon, count: 'inbox'},
   {key: 'fases', label: 'Fases', icon: ChartBarIcon},
+  {key: 'flujo', label: 'Flujo', icon: ArrowPathIcon},
   {key: 'revision', label: 'Revisión', icon: CheckBadgeIcon},
   {key: 'agentes', label: 'Agentes', icon: UserGroupIcon, count: 'workers'},
 ];
@@ -96,6 +99,7 @@ export function App() {
       case 'drawer': return <DrawerView {...common} />;
       case 'inbox': return <InboxView {...common} onWritten={refresh} />;
       case 'fases': return <FasesView {...common} />;
+      case 'flujo': return <FlujoView {...common} />;
       case 'revision': return <RevisionView taskId={taskId} {...common} />;
       case 'agentes': return <AgentesView open={open} {...common} />;
     }
