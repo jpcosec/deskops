@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
-from sldb.api import store_exists
+from sldb.api import bare, doc_node_id, kind, store_exists
 
 from deskops.core.paths import package_pythonpath
 from deskops.core.util import frontmatter, markdown_body
@@ -323,7 +323,7 @@ def transition_of(node: str, edge: Any) -> Transition:
     return Transition(
         relation_type=edge.relation,
         source=node,
-        target=edge.target.rsplit(":", 1)[-1],
+        target=bare(edge.target).rsplit(":", 1)[-1],
         condition=str(edge.metadata.get("condition") or ""),
         sets=dict(effects.get("sets") or {}),
         terminal=bool(effects.get("terminal")),
@@ -335,12 +335,11 @@ def transition_of(node: str, edge: Any) -> Transition:
 
 
 def is_lifecycle_edge(edge: Any) -> bool:
-    """An authored edge (a RelationDoc) whose target is a ritual (`sldb://document/RitualDoc:<id>`,
-    qualified `<alias>:RitualDoc:<id>` when it lives in a linked store)."""
-    if edge.metadata.get("origin") != "relation_doc":
+    """An authored edge (a RelationDoc) whose target is a ritual (`st/RitualDoc/<id>`, qualified
+    `<alias>:st/RitualDoc/<id>` when it lives in a linked store)."""
+    if edge.metadata.get("origin") != "relation_doc" or kind(edge.target) != "document":
         return False
-    bare = edge.target.rsplit("/", 1)[-1]
-    return bare.rsplit(":", 2)[-2:-1] == [RITUAL_MODEL]
+    return bare(edge.target).rsplit(":", 2)[-2:-1] == [RITUAL_MODEL]
 
 
 def _lifecycle_edges(node: str, edges: list[Any], *, manual: bool = False) -> list[Transition]:
@@ -364,7 +363,7 @@ def _source_ids(root: Path, node: str) -> list[str]:
         linked = [
             f"{link['name']}:{local}"
             for link in store_links(_store(root))
-            if index.node(f"sldb://document/{link['name']}:{local}") is not None
+            if index.node(doc_node_id(f"{link['name']}:{local}")) is not None
         ]
     except Exception:  # noqa: BLE001 - a broken linked index must not hide the local graph
         return [local]

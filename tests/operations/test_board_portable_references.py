@@ -85,7 +85,7 @@ def test_linked_board_context_belongs_to_provider_despite_consumer_path_collisio
         ref for ref in unresolved if ref.source == "provider:BoardDoc:Board" and ref.field in {"pills", "rituals"}
     ]
     edges = edges_from(consumer / ".sldb", "provider:BoardDoc:Board", relation="contains")
-    assert {edge.target for edge in edges} == {f"sldb://document/provider:{model}:{name}" for model, name, _ in CONTEXT}
+    assert {edge.target for edge in edges} == {f"provider:st/{model}/{name}" for model, name, _ in CONTEXT}
     assert len(edges) == len(CONTEXT)
 
 

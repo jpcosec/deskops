@@ -226,7 +226,7 @@ def test_sldb_edges_show_links_the_review_to_the_task_by_subject(lifecycle_desk:
     assert any(
         edge["relation"] == "references"
         and edge.get("field") == "subject"
-        and edge["target"] == "sldb://document/TaskCodeDoc:task-x"
+        and edge["target"] == "st/TaskCodeDoc/task-x"
         for edge in edges
     ), edges
 
