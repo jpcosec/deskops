@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:27:55Z'
+  at: '2026-12-16T16:40:25Z'
   authority: generated
   via: save_document_payload
 id: task-el-runner-de-revisiones-lanza-al-revisor-con-stdin-devnull-cuando-la-entrada-va-por-archivo
@@ -10,13 +10,13 @@ summary: ''
 tags: []
 current_node: ''
 history: []
-references:
-- desk/inbox/20261122-224522-suggestion-review-preflight-bundle-se-cuelga-con-el-stdin-abierto-pi-print-espera-reportado-por-mepu.md
+references: []
 depends_on: []
 pills: []
 files:
 - deskops/services/review.py
 - tests/test_review_command.py
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

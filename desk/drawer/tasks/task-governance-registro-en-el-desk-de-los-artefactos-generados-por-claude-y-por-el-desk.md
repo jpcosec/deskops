@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:28:46Z'
+  at: '2026-12-16T16:39:18Z'
   authority: generated
   via: save_document_payload
 id: task-governance-registro-en-el-desk-de-los-artefactos-generados-por-claude-y-por-el-desk
@@ -10,11 +10,11 @@ summary: ''
 tags: []
 current_node: ''
 history: []
-references:
-- desk/inbox/20261120-194028-suggestion-registro-de-artefactos-generados-por-claude-y-por-el-desk.md
+references: []
 depends_on: []
 pills: []
 files: []
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

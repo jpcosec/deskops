@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:28:11Z'
+  at: '2026-12-16T16:38:42Z'
   authority: generated
   via: save_document_payload
 id: task-governance-documento-de-pr-en-desk-prs-y-deskops-pr-check-en-ci
@@ -10,11 +10,11 @@ summary: ''
 tags: []
 current_node: ''
 history: []
-references:
-- desk/inbox/20261120-193937-suggestion-documento-de-pr-en-desk-prs-y-pr-check-en-ci.md
+references: []
 depends_on: []
 pills: []
 files: []
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

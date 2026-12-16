@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:28:27Z'
+  at: '2026-12-16T16:39:05Z'
   authority: generated
   via: save_document_payload
 id: task-governance-levantamiento-de-que-puede-juzgar-jev-typesafe-en-el-workflow-de-deskops
@@ -10,11 +10,11 @@ summary: ''
 tags: []
 current_node: ''
 history: []
-references:
-- desk/inbox/20261120-194010-suggestion-levantamiento-de-qu-puede-hacer-jev-typesafe-en-deskops.md
+references: []
 depends_on: []
 pills: []
 files: []
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

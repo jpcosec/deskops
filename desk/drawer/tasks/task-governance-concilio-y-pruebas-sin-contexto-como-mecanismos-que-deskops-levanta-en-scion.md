@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:28:08Z'
+  at: '2026-12-16T16:39:10Z'
   authority: generated
   via: save_document_payload
 id: task-governance-concilio-y-pruebas-sin-contexto-como-mecanismos-que-deskops-levanta-en-scion
@@ -10,11 +10,11 @@ summary: ''
 tags: []
 current_node: ''
 history: []
-references:
-- desk/inbox/20261120-194016-suggestion-concilio-y-pruebas-sin-contexto-como-mecanismos-que-deskops-levanta.md
+references: []
 depends_on: []
 pills: []
 files: []
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

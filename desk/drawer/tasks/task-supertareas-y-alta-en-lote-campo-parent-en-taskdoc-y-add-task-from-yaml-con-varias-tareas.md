@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:29:40Z'
+  at: '2026-12-16T16:36:03Z'
   authority: generated
   via: save_document_payload
 id: task-supertareas-y-alta-en-lote-campo-parent-en-taskdoc-y-add-task-from-yaml-con-varias-tareas
@@ -13,12 +13,11 @@ tags:
 - host:robocop2
 current_node: ''
 history: []
-references:
-- desk/inbox/20261115-194440-unclear-supertareas-y-alta-en-lote.md
-- desk/inbox/20261115-195317-unclear-correcci-n-s-hay-supertareas-task-aggregate.md
+references: []
 depends_on: []
 pills: []
 files: []
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

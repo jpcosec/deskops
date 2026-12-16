@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:28:17Z'
+  at: '2026-12-16T16:38:48Z'
   authority: generated
   via: save_document_payload
 id: task-governance-el-cierre-de-la-tarea-ocurre-dentro-del-pr-y-deskops-reconcile-lo-cruza-con-github
@@ -10,11 +10,11 @@ summary: ''
 tags: []
 current_node: ''
 history: []
-references:
-- desk/inbox/20261120-193943-suggestion-cierre-de-la-tarea-dentro-del-pr-y-reconcile-contra-github.md
+references: []
 depends_on: []
 pills: []
 files: []
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

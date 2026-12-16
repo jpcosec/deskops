@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:27:36Z'
+  at: '2026-12-16T16:40:41Z'
   authority: generated
   via: save_document_payload
 id: task-deskops-trae-un-roledoc-desk-identity-instalable-en-cualquier-desk-y-runtime-template-lo-materializa
@@ -10,8 +10,7 @@ summary: ''
 tags: []
 current_node: ''
 history: []
-references:
-- desk/inbox/20261122-234447-suggestion-roledoc-de-identidad-de-desk-desk-identity-y-su-traduccion-a-agente-scion.md
+references: []
 depends_on:
 - task-el-runtime-profile-traduce-los-tools-del-roledoc-al-vocabulario-de-claude-y-el-alias-de-modelo-sale
 pills: []
@@ -27,6 +26,7 @@ files:
 - tests/fixtures/golden/help/deskops_runtime_template.txt
 - tests/fixtures/golden/scaffold/init.json
 - tests/fixtures/golden/scaffold/update.json
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

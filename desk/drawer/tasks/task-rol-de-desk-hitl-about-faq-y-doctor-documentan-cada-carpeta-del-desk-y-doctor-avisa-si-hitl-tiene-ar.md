@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:29:37Z'
+  at: '2026-12-16T16:35:52Z'
   authority: generated
   via: save_document_payload
 id: task-rol-de-desk-hitl-about-faq-y-doctor-documentan-cada-carpeta-del-desk-y-doctor-avisa-si-hitl-tiene-ar
@@ -13,11 +13,11 @@ tags:
 - host:robocop2
 current_node: ''
 history: []
-references:
-- desk/inbox/20261115-194443-unclear-rol-de-desk-hitl-y-carpetas-no-modeladas.md
+references: []
 depends_on: []
 pills: []
 files: []
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

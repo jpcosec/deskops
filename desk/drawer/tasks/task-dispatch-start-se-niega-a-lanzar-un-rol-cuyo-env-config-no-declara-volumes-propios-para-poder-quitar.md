@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:27:43Z'
+  at: '2026-12-16T16:40:48Z'
   authority: generated
   via: save_document_payload
 id: task-dispatch-start-se-niega-a-lanzar-un-rol-cuyo-env-config-no-declara-volumes-propios-para-poder-quitar
@@ -10,8 +10,7 @@ summary: ''
 tags: []
 current_node: ''
 history: []
-references:
-- desk/inbox/20261122-234509-suggestion-seguridad-todo-agente-claude-del-broker-recibe-sldb-1-y-dev-shm-en-escritura-sea-del-proyecto-que-sea.md
+references: []
 depends_on:
 - task-runtime-template-de-scion-image-resources-y-volumes-van-en-un-archivo-config-y-el-tipo-de-hijo-sale
 pills: []
@@ -19,6 +18,7 @@ files:
 - deskops/dispatch.py
 - docs/operator-manual.md
 - tests/test_dispatch.py
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

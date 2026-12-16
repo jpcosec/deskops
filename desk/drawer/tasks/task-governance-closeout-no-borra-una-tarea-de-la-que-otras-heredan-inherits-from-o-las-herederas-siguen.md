@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:28:04Z'
+  at: '2026-12-16T16:39:59Z'
   authority: generated
   via: save_document_payload
 id: task-governance-closeout-no-borra-una-tarea-de-la-que-otras-heredan-inherits-from-o-las-herederas-siguen
@@ -10,11 +10,11 @@ summary: ''
 tags: []
 current_node: ''
 history: []
-references:
-- desk/inbox/20261122-132316-suggestion-closeout-borra-una-tarea-aunque-otras-hereden-de-ella-inherits-from-y-esas-dejan-de-cargar.md
+references: []
 depends_on: []
 pills: []
 files: []
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false

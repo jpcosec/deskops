@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-24T18:27:30Z'
+  at: '2026-12-16T16:40:17Z'
   authority: generated
   via: save_document_payload
 id: task-deskops-list-tasks-y-deskops-next-filtran-por-maquina-con-host-tag-host-valor-y-la-salida-de-list-ta
@@ -10,13 +10,13 @@ summary: ''
 tags: []
 current_node: ''
 history: []
-references:
-- desk/inbox/20261122-214748-unclear-de-ftcourier-a-la-tarea-le-falta-un-campo-para-decir-en-qu-m-quina-y-con-qu-ejecutor-corre.md
+references: []
 depends_on: []
 pills: []
 files:
 - deskops/services/tasks.py
 - tests/test_cli.py
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
