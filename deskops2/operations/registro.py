@@ -15,7 +15,6 @@ from ..models import RepositoryDoc
 from ._comun import (
     UNKNOWN_IDENTITY,
     _config,
-    _delete_doc,
     _ecosystem_registry_dir,
     _has_store,
     _missing_repo_message,
@@ -90,23 +89,6 @@ def repo_register(
         tx.write_file(_rel(root_path, output), (render_payload(RepositoryDoc, data) + "\n").encode("utf-8"))
         tx.track(_rel(root_path, output), "RepositoryDoc", f"repo-{repo_id}")
     return [f"Wrote {output}", f"Tracked 'repo-{repo_id}'"]
-
-
-@_operation(writes=True, cli=("repo", "remove"), surfaces=("cli",))
-def repo_remove(selector: str, *, root: str = ".") -> str:
-    """Remove a repository from the ecosystem registry so it can be registered again."""
-    root_path = Path(root).resolve()
-    entries = _registry_entries(root_path / "desk", root_path)
-    matches = [entry for entry in entries if selector in {entry["id"], entry["source"].stem, f"repo-{entry['id']}"}]
-    if not matches:
-        known = ", ".join(sorted(entry["id"] for entry in entries)) or "(none)"
-        raise OperationError(f"Repository '{selector}' is not registered. Registered ids: {known}")
-    if len(matches) > 1:
-        raise OperationError(
-            f"Repository selector '{selector}' is ambiguous: " + ", ".join(str(item["source"]) for item in matches)
-        )
-    _delete_doc(root_path, matches[0]["source"])
-    return str(matches[0]["source"])
 
 
 def _whoami(root: Path) -> str:

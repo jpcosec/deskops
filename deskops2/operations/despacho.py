@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import shlex
+import socket
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,7 +16,7 @@ from sldb.api import document_contract_hash, indexed_documents
 
 from .. import models
 from ..documents import create, read, resolve, update_field
-from ._comun import _config
+from ._comun import _config, _frontmatter
 from .interface import OperationError, _operation, _store, _task_row
 
 _RESULT_FIELDS = {
@@ -388,6 +389,116 @@ def _mapped_status_fields(filename: str, fields: dict[str, str], payload: dict[s
                 raise OperationError(f"result.json has invalid outcome {value!r}")
             mapped[field] = value
     return mapped
+
+
+RUN_INDEX = "runs/subagents/index.jsonl"
+RUNS_DIR = "runs/subagents"
+RUN_OUTCOMES = ("in_progress", "success", "failure", "aborted")
+
+
+def _read_run_index(root: Path) -> list[dict[str, Any]]:
+    """Every entry of ``runs/subagents/index.jsonl`` in file order ([] when absent)."""
+    index = root / RUN_INDEX
+    if not index.is_file():
+        return []
+    entries = []
+    for number, line in enumerate(index.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError as exc:
+            raise OperationError(f"{RUN_INDEX}:{number}: run index line does not parse: {exc}") from exc
+        if not isinstance(entry, dict):
+            raise OperationError(f"{RUN_INDEX}:{number}: run index entry is not an object")
+        entries.append(entry)
+    return entries
+
+
+def _resolve_run_task(root: Path, selector: str) -> str:
+    """The canonical id of the task ``selector`` names (from its file; no store needed)."""
+    tasks = root / "desk" / "tasks"
+    if tasks.is_dir():
+        for path in sorted(tasks.glob("*.md")):
+            if path.name == "Board.md":
+                continue
+            try:
+                task_id = str(_frontmatter(path).get("id") or path.stem)
+            except Exception:  # noqa: BLE001 - an unreadable neighbour file does not hide a valid task
+                continue
+            if selector in {path.stem, task_id}:
+                return task_id
+    raise OperationError(f"task not found: {selector}")
+
+
+def _resolve_run_dir(root: Path, run_dir: str, task_id: str) -> Path:
+    """The run evidence dir under ``runs/subagents/``, created when missing."""
+    if run_dir.strip():
+        resolved = Path(run_dir.strip())
+        if not resolved.is_absolute():
+            resolved = root / resolved
+        resolved = resolved.resolve()
+        if not resolved.is_relative_to((root / RUNS_DIR).resolve()):
+            raise OperationError(f"run dir must live under runs/subagents/: {run_dir}")
+    else:
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        slug = re.sub(r"[^a-z0-9]+", "-", task_id.lower()).strip("-") or "run"
+        resolved = (root / RUNS_DIR / f"{stamp}-{slug}").resolve()
+    resolved.mkdir(parents=True, exist_ok=True)
+    return resolved
+
+
+@_operation(writes=True, cli=("runs", "register"))
+def runs_register(
+    *,
+    task: str,
+    run_dir: str = "",
+    run_id: str = "",
+    mode: str = "external",
+    host: str = "",
+    outcome: str = "in_progress",
+    started_at: str = "",
+    root: str = ".",
+) -> dict[str, Any]:
+    """Append one run launched outside dispatch to runs/subagents/index.jsonl."""
+    root_path = Path(root).resolve()
+    if outcome not in RUN_OUTCOMES:
+        raise OperationError(f"unknown outcome {outcome!r}: expected one of {', '.join(RUN_OUTCOMES)}")
+    canonical_task = _resolve_run_task(root_path, task)
+    resolved_dir = _resolve_run_dir(root_path, run_dir, canonical_task)
+    rel_run_dir = resolved_dir.relative_to(root_path).as_posix()
+    resolved_run_id = run_id.strip() or f"run-{resolved_dir.name}"
+    entries = _read_run_index(root_path)
+    if any(entry.get("run_id") == resolved_run_id and entry.get("run_dir") == rel_run_dir for entry in entries):
+        raise OperationError(f"run already registered: {resolved_run_id} ({rel_run_dir})")
+    entry: dict[str, Any] = {
+        "task_id": canonical_task,
+        "run_id": resolved_run_id,
+        "run_dir": rel_run_dir,
+        "commit": None,
+        "session_sha256": None,
+        "mode": mode.strip() or "external",
+        "host": host.strip() or socket.gethostname(),
+        "outcome": outcome,
+        "started_at": started_at.strip() or _now(),
+    }
+    index = root_path / RUN_INDEX
+    index.parent.mkdir(parents=True, exist_ok=True)
+    with index.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(entry) + "\n")
+    return {"run": entry}
+
+
+@_operation(cli=("runs", "list"))
+def runs_list(*, task: str = "", host: str = "", root: str = ".") -> dict[str, Any]:
+    """List the run index of this checkout, newest first."""
+    entries = _read_run_index(Path(root).resolve())
+    if task.strip():
+        entries = [entry for entry in entries if entry.get("task_id") == task.strip()]
+    if host.strip():
+        entries = [entry for entry in entries if entry.get("host") == host.strip()]
+    runs = list(reversed(entries))
+    return {"runs": runs, "runs_total": len(runs)}
 
 
 @_operation(writes=True, cli=("dispatch", "status"))

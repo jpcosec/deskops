@@ -1,36 +1,18 @@
-"""R5 drawer and issues: removing deferred entries and closing issue files."""
+"""R5 drawer: removing deferred entries."""
 
 from __future__ import annotations
 
-import re
-from datetime import date
 from pathlib import Path
-from typing import Literal
-
-from sldb.api import frontmatter_mapping
 
 from ._comun import (
     _delete_doc,
     _frontmatter,
     _inbound,
     _rel,
-    _select_file,
     _split,
     _store_tx,
-    _tracked_map,
-    _write_file,
 )
 from .interface import OperationError, _operation
-
-_KNOWN_STATUSES = frozenset(
-    {"open", "closed", "resolved", "done", "fixed", "verified", "implemented", "wontfix", "blocked", "pending", "wip",
-     "in-progress", "in_progress", "archived"}
-)
-_CLOSED_STATUSES = frozenset({"closed", "resolved", "done", "fixed", "verified", "implemented", "wontfix", "archived"})
-_FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
-_STATUS_SECTION_RE = re.compile(r"(?m)^##[ \t]+Status[ \t]*\r?\n")
-_STATUS_LINE_RE = re.compile(r"(?m)^Status:[ \t]*(.*)$", re.IGNORECASE)
-_HEADING_RE = re.compile(r"(?m)^#{1,2}[ \t]+\S")
 
 
 def _drawer_files(drawer: Path) -> list[Path]:
@@ -231,155 +213,3 @@ def drawer_remove(
     if clean_refs := [item.strip() for item in ref or [] if item.strip()]:
         messages.append(f"Refs: {', '.join(clean_refs)}")
     return [*messages, *_dangling_lines(rel, dangling)]
-
-
-def _body_offset(text: str) -> int:
-    """Where the body starts: after the frontmatter block, or 0 without one."""
-    match = _FRONTMATTER_RE.match(text)
-    return match.end() if match is not None else 0
-
-
-def _normalize_status(value: object) -> str | None:
-    if value is None:
-        return None
-    token = str(value).strip().strip("\"'").split()
-    if not token:
-        return None
-    word = token[0].strip().lower().rstrip(":")
-    return word if word in _KNOWN_STATUSES else None
-
-
-def _issue_status(text: str) -> str | None:
-    """The normalized status word: frontmatter ``status:``, ``## Status``, or a ``Status:`` line."""
-    mapping = frontmatter_mapping(text) or {}
-    for key, value in mapping.items():
-        if str(key).lower() == "status" and (found := _normalize_status(value)) is not None:
-            return found
-    match = _STATUS_SECTION_RE.search(text)
-    if match is not None:
-        following = _HEADING_RE.search(text[match.end() :])
-        body = text[match.end() : match.end() + following.start() if following is not None else len(text)]
-        for line in body.splitlines():
-            if line.strip():
-                return _normalize_status(line)
-        return None
-    body = text[_body_offset(text) :]
-    boundary = re.search(r"(?m)^##[ \t]+\S", body)
-    for status_match in _STATUS_LINE_RE.finditer(body[: boundary.start()] if boundary is not None else body):
-        if (found := _normalize_status(status_match.group(1))) is not None:
-            return found
-    return None
-
-
-def _issue_id(text: str, path: Path) -> str:
-    for key, value in (frontmatter_mapping(text) or {}).items():
-        if str(key).lower() == "id" and str(value).strip():
-            return str(value).strip()
-    for line in text.splitlines():
-        if match := re.match(r"^ID:[ \t]*(\S+)", line):
-            return match.group(1).strip()
-    return path.stem
-
-
-def _issue_title(text: str) -> str:
-    for key, value in (frontmatter_mapping(text) or {}).items():
-        if str(key).lower() == "title" and str(value).strip():
-            return str(value).strip()
-    match = re.search(r"(?m)^#[ \t]+(.+?)[ \t]*$", text)
-    return match.group(1).strip() if match is not None else ""
-
-
-def _read_issue(root: Path, path: Path) -> tuple[str, str, str]:
-    """``(id, status, title)`` of one issue; an unreadable status names the file."""
-    text = path.read_text(encoding="utf-8")
-    status = _issue_status(text)
-    if status is None:
-        raise OperationError(
-            f"No recognizable status in issue file {_rel(root, path)}; "
-            "expected frontmatter 'status:', a '## Status' section, or a 'Status:' line."
-        )
-    return _issue_id(text, path), status, _issue_title(text)
-
-
-def _set_issue_status(text: str) -> str:
-    """Set every status representation present in ``text`` to ``closed``."""
-    if (match := _FRONTMATTER_RE.match(text)) is not None:
-        block, count = re.subn(r"(?mi)^(status:[ \t]*).*$", r"\g<1>closed", match.group(1), count=1)
-        if count:
-            text = text[: match.start(1)] + block + text[match.end(1) :]
-    if (match := _STATUS_SECTION_RE.search(text)) is not None:
-        following = _HEADING_RE.search(text[match.end() :])
-        end = match.end() + following.start() if following is not None else len(text)
-        lines = text[match.end() : end].splitlines(keepends=True)
-        for index, line in enumerate(lines):
-            if line.strip():
-                lines[index] = "closed" + line[len(line.rstrip("\r\n")) :]
-                break
-        text = text[: match.end()] + "".join(lines) + text[end:]
-    offset = _body_offset(text)
-    body = text[offset:]
-    boundary = re.search(r"(?m)^##[ \t]+\S", body)
-    limit = boundary.start() if boundary is not None else len(body)
-    region, count = re.subn(r"(?mi)^(status:[ \t]*).*$", r"\g<1>closed", body[:limit], count=1)
-    return text[:offset] + region + body[limit:] if count else text
-
-
-def _append_resolution(text: str, reason: str, refs: list[str], today: str) -> str:
-    block = ["## Resolution", "", f"Closed: {today}", f"Reason: {reason}", f"Refs: {', '.join(refs)}"]
-    if text and not text.endswith("\n"):
-        text += "\n"
-    if text and not text.endswith("\n\n"):
-        text += "\n"
-    return text + "\n".join(block) + "\n"
-
-
-@_operation(cli=("issue", "list"))
-def issue_list(*, status: Literal["open", "closed", "all"] = "all", root: str = ".") -> list[str]:
-    """List desk issues with id, status and title."""
-    root_path = Path(root).resolve()
-    desk = root_path / "desk"
-    paths: list[Path] = []
-    for directory in (desk / "issues", desk / "drawer" / "issues"):
-        if directory.is_dir():
-            paths.extend(directory.rglob("issue-*.md"))
-    records = [_read_issue(root_path, path) for path in sorted(set(paths))]
-    if status != "all":
-        closed = status == "closed"
-        records = [record for record in records if (record[1] in _CLOSED_STATUSES) == closed]
-    if not records:
-        return ["No issues found."]
-    return [f"{issue_id} | {issue_status} | {title}" for issue_id, issue_status, title in records]
-
-
-@_operation(writes=True, cli=("issue", "close"))
-def issue_close(
-    selector: str, *, reason: str, ref: list[str] | None = None, force: bool = False, root: str = "."
-) -> list[str]:
-    """Close one issue with its reason, keeping the file as the trace."""
-    root_path = Path(root).resolve()
-    desk = root_path / "desk"
-    path = _select_file([desk / "issues", desk / "drawer" / "issues"], "issue-*.md", selector, "issue")
-    issue_id, status, _ = _read_issue(root_path, path)
-    if status in _CLOSED_STATUSES and not force:
-        raise OperationError(
-            f"Issue {issue_id} is already closed ({status}): {_rel(root_path, path)}. Use --force to close it again."
-        )
-    why = " ".join((reason or "").split())
-    if not why:
-        raise OperationError("Closing an issue needs a non-empty --reason.")
-    refs = [str(item).strip() for item in ref or [] if str(item).strip()]
-    updated = _append_resolution(
-        _set_issue_status(path.read_text(encoding="utf-8")), why, refs, date.today().isoformat()
-    )
-    rel = _rel(root_path, path)
-    with _store_tx(root_path) as tx:
-        if tx is not None and rel in (tracked := _tracked_map(root_path)):
-            model, name = tracked[rel]
-            tx.untrack(name)
-            _write_file(path, updated)
-            tx.track(rel, model, name)
-        else:
-            if tx is not None:
-                tx.record(rel)
-            _write_file(path, updated)
-    return [f"Closed issue {issue_id}", f"Path: {path}"]

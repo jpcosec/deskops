@@ -1,4 +1,4 @@
-"""deskops2 knowledge and communication (R5): atoms, drawer, issues, messages, registry.
+"""deskops2 knowledge and communication (R5): atoms, drawer, messages, registry.
 
 In-process CLI runs (``build_app``) against throwaway desks: each family once,
 through the generated command names. Setup documents go through ``deskops2.create``
@@ -62,10 +62,10 @@ def _atom(title: str, answer: str = "Answer.", **extra) -> str:
 
 def test_interface_declares_the_r5_operations() -> None:
     for name in (
-        "atoms_create", "atoms_split", "atoms_merge", "atoms_delete", "atoms_validate", "atoms_citations",
-        "atoms_proto", "atoms_crossroad", "atoms_tree", "atoms_type", "atoms_add_namespace", "drawer_remove",
-        "issue_list", "issue_close", "message_send", "message_list", "message_read", "message_ack",
-        "message_wake", "repo_register", "repo_remove", "repo_whoami", "owner",
+        "atoms_create", "atoms_merge", "atoms_delete", "atoms_validate", "atoms_citations",
+        "atoms_add_namespace", "drawer_remove",
+        "message_send", "message_list", "message_read", "message_ack",
+        "repo_register", "repo_whoami", "owner",
     ):
         assert name in interface.__all__
 
@@ -74,7 +74,7 @@ def test_cli_groups_by_r5_nouns(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
         build_app()(["--help"])
     out = capsys.readouterr().out
-    for group in ("atoms", "drawer", "issue", "message", "repo", "owner"):
+    for group in ("atoms", "drawer", "message", "repo", "owner"):
         assert group in out
 
 
@@ -117,7 +117,7 @@ def test_atoms_validate_all_reports_errors(desk: Path, capsys: pytest.CaptureFix
     assert "provenance is not resolvable: docs/missing.md" in err
 
 
-def test_atoms_create_split_and_citations(desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_atoms_create_and_citations(desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _ok("init", ".")
     capsys.readouterr()
     import subprocess
@@ -133,28 +133,13 @@ def test_atoms_create_split_and_citations(desk: Path, capsys: pytest.CaptureFixt
     assert "Created atom atom-from-diagram" in out
     assert "Source kind: diagram" in out
 
-    out = _run(
-        capsys, "atoms", "split", "atom-from-diagram", "--into", "atom-part", "--answer", "A --> B",
-    )
-    assert "Split atom atom-from-diagram into atom-part" in out
-
     out = _run(capsys, "atoms", "citations")
     assert "Citations:" in out
 
 
-def test_atoms_domain_tree_and_namespace(desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_atoms_add_namespace(desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _ok("init", ".")
     capsys.readouterr()
-    _run(capsys, "atoms", "crossroad", "shop", "--title", "Shop", "--content", "The shop.")
-    _run(capsys, "atoms", "crossroad", "shop.cart", "--title", "Cart", "--content", "Carts.")
-    _run(capsys, "atoms", "proto", "proto-cart", "--title", "Cart", "--tag", "domain:shop.cart")
-    out = _run(capsys, "atoms", "tree", "--format", "json")
-    assert json.loads(out)["roots"][0]["children"][0]["items"][0]["id"] == "proto-cart"
-    out = _run(
-        capsys, "atoms", "type", "proto-cart", "--model", "AtomDoc", "--content-field", "answer",
-        "--data", '{"five_wh_one_plus": "what"}',
-    )
-    assert "Typed protoatom proto-cart as AtomDoc atom-cart" in out
     out = _run(
         capsys, "atoms", "add-namespace", "ruta-critica", "--meaning", "Prioridad",
         "--use-when", "Bloquea el hito", "--do-not-use-when", "General",
@@ -163,23 +148,13 @@ def test_atoms_domain_tree_and_namespace(desk: Path, capsys: pytest.CaptureFixtu
     assert "ruta-critica" in (desk / ".sldb" / "store.yaml").read_text(encoding="utf-8")
 
 
-def test_drawer_remove_and_issues(desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_drawer_remove(desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _ok("init", ".")
     capsys.readouterr()
     (desk / "desk" / "drawer" / "tasks").mkdir(parents=True)
     (desk / "desk" / "drawer" / "tasks" / "task-old.md").write_text("# Old\n", encoding="utf-8")
     out = _run(capsys, "drawer", "remove", "task-old")
     assert "Removed drawer entry desk/drawer/tasks/task-old.md" in out
-
-    (desk / "desk" / "drawer" / "issues").mkdir(parents=True)
-    (desk / "desk" / "drawer" / "issues" / "issue-demo.md").write_text(
-        "# Demo\n\n## Status\n\nopen\n", encoding="utf-8"
-    )
-    out = _run(capsys, "issue", "list")
-    assert "issue-demo | open | Demo" in out
-    out = _run(capsys, "issue", "close", "issue-demo", "--reason", "Done")
-    assert "Closed issue issue-demo" in out
-    assert "## Resolution" in (desk / "desk" / "drawer" / "issues" / "issue-demo.md").read_text(encoding="utf-8")
 
 
 def test_messages_send_list_read_ack(desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -199,9 +174,6 @@ def test_messages_send_list_read_ack(desk: Path, capsys: pytest.CaptureFixture[s
     text = (desk / "desk" / "inbox" / f"{note}.md").read_text(encoding="utf-8")
     assert "status: closed" in text and "ack_reason: seen" in text
 
-    out = _run(capsys, "message", "wake")
-    assert "sin identity" in out
-
 
 def test_registry_and_owner(desk: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _ok("init", ".")
@@ -212,5 +184,3 @@ def test_registry_and_owner(desk: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert out.strip() == "proj"
     out = _run(capsys, "owner", "cocina")
     assert out.strip() == "proj"
-    out = _run(capsys, "repo", "remove", "proj")
-    assert "repo-proj.md" in out

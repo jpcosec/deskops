@@ -3,9 +3,11 @@
 Registration is a loop over ``interface.__all__``: grouping by the first CLI word
 (the noun), help from each function's docstring, parameters from its signature.
 This module owns only the output render (readable text, or JSON with
-``--format json``; never a pydantic repr) and the domain-error shape: message on
-stderr, exit 1, and a ``deskops2: <command that fixes it>`` line when the error
-carries one.
+``--format json``; never a pydantic repr) and the domain-error shape: text
+errors go to stderr with exit 1 (plus a ``deskops2: <command that fixes it>``
+line when the error carries one); with ``--format json`` the machine envelope
+``{"ok": false, "error": {...}}`` goes to stdout so it stays parseable, and the
+nonzero exit code signals the failure.
 """
 
 from __future__ import annotations
@@ -83,12 +85,12 @@ def render_result(result: Any, output_format: str = "text") -> None:
 
 
 def _fail(exc: Exception, output_format: str) -> None:
-    """A domain error: stderr, exit 1, and the fix line when the error names one."""
+    """A domain error: exit 1; text on stderr, the JSON envelope on stdout (parseable output)."""
     fix = getattr(exc, "fix", None)
     message = str(exc) or exc.__class__.__name__
     if output_format == "json":
-        body = {"error": message, **({"fix": fix} if fix else {})}
-        print(json.dumps(body, ensure_ascii=False, default=str), file=sys.stderr)
+        body = {"ok": False, "error": {"code": 1, "type": type(exc).__name__, "message": message}}
+        print(json.dumps(body, ensure_ascii=False, default=str))
     else:
         print(f"Error: {message}", file=sys.stderr)
         if fix:

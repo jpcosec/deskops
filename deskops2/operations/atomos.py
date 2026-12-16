@@ -1,7 +1,6 @@
-"""R5 atoms: the knowledge units, their domain tree and their citations.
+"""R5 atoms: the knowledge units and their citations.
 
-Create, split, merge, delete, validate, citations, protoatoms, crossroads, the
-domain tree, typing into another model and tag-namespace declaration.
+Create, merge, delete, validate, citations and tag-namespace declaration.
 """
 
 from __future__ import annotations
@@ -19,11 +18,6 @@ from sldb.api import (
     DeclaredStore,
     RelationDoc,
     TagNamespace,
-    extract_payload,
-    indexed_payloads,
-    registered_models,
-    render_payload,
-    resolve_model_ref,
     select_documents,
     tag_check,
     tag_folder,
@@ -31,14 +25,12 @@ from sldb.api import (
     tag_tree,
 )
 
-from ..documents import _FOLDERS as _DOC_FOLDERS
 from ..models import ATOM_TYPE_MODELS, AtomDoc, CrossroadDoc, PillDoc, ProtoAtomDoc
 from ..models._tags import check_tag_namespace
-from ..models.atom import domain_paths
-from ..models.crossroad import CROSSROAD_PREFIX, crossroad_id
+from ..models.crossroad import CROSSROAD_PREFIX
 from ..models.protoatom import PROTO_PREFIX
-from ..models.registry import MODEL_REFS
 from ._comun import (
+    _candidate_files,
     _config,
     _create_doc,
     _delete_doc,
@@ -53,7 +45,6 @@ from ._comun import (
     _rewrite_doc,
     _rewrite_inbound,
     _select_file,
-    _split,
     _store,
     _store_tx,
     _tracked_map,
@@ -349,54 +340,39 @@ def add_atom(
     return [f"Created atom {atom_id}", f"Path: {path}"]
 
 
-@_operation(writes=True, cli=("atoms", "split"))
-def atoms_split(
-    atom: str,
-    *,
-    into: str,
-    answer: str,
-    question: str = "",
-    title: str = "",
-    tag: list[str] | None = None,
-    root: str = ".",
-) -> list[str]:
-    """Split one atom: move ``answer`` (part of its answer) into the new atom ``into``.
-
-    The moved text must occur in the atom's answer and leave something behind; the new
-    atom keeps the question and tags unless told otherwise, and points back at the source.
-    """
-    root_path = Path(root).resolve()
-    source_path = _select_file([_atoms_dir(root_path)], "atom-*.md", atom, "atom")
-    model = _atom_model(source_path)
-    payload = _payload(model, source_path)
-    source_id = str(payload.get("id") or source_path.stem)
-    moved = answer.strip()
-    if not moved:
-        raise OperationError("atoms split needs the --answer text to move into the new atom.")
-    source_answer = str(payload.get("answer") or "")
-    if moved not in source_answer:
-        raise OperationError(f"The --answer text is not in {source_id}'s answer; nothing to split.")
-    rest = re.sub(r"\n{3,}", "\n\n", source_answer.replace(moved, "", 1)).strip()
-    if not rest:
-        raise OperationError(f"Moving the whole answer is a rename, not a split: {source_id} would keep nothing.")
-    new_id = into.strip()
-    new_payload = _atom_payload(
-        new_id,
-        title,
-        question.strip() or str(payload.get("five_wh_one_plus") or ""),
-        moved,
-        list(tag) if tag is not None else list(payload.get("tags") or []),
-        f"{_rel(root_path, source_path)}::answer",
-        f"{payload.get('title') or source_id} (part)",
+def _atom_row(root: Path, path: Path, axis: str | None) -> dict[str, Any] | None:
+    """One atom file as a list row: its payload plus path and folder-axis values."""
+    try:
+        payload = _payload(_atom_model(path), path)
+    except OperationError:
+        return None
+    tags = list(payload.get("tags") or [])
+    values = (
+        sorted({tag.split(":", 1)[1] for tag in tags if tag.split(":", 1)[0] == axis}) if axis else []
     )
-    data = _validated(model, new_payload)
-    with _store_tx(root_path):
-        payload["answer"] = rest
-        _rewrite_doc(root_path, source_path, model, payload)
-        new_path = _create_doc(
-            root_path, model, new_id, data, _rel(root_path, _atom_doc_path(root_path, new_id, data["tags"]))
-        )
-    return [f"Split atom {source_id} into {new_id}", f"Source path: {source_path}", f"New path: {new_path}"]
+    return {**payload, "path": _rel(root, path), "axis_values": values}
+
+
+def _conv_listed(thread: str, ref: str) -> bool:
+    """Whether ``ref`` belongs to the ``thread`` conversation: equal to it or under ``<thread>/``."""
+    return bool(ref) and (ref == thread or ref.startswith(thread + "/"))
+
+
+@_operation(cli=("list", "atoms"))
+def list_atoms(*, conv: str = "", root: str = ".") -> dict[str, Any]:
+    """List atoms, optionally only those of one conversation thread."""
+    root_path = Path(root).resolve()
+    axis = _atom_axis(root_path)
+    thread = conv.strip()
+    atoms = []
+    for path in sorted(_candidate_files([_atoms_dir(root_path)], "atom-*.md")):
+        row = _atom_row(root_path, path, axis)
+        if row is None:
+            continue
+        if thread and not _conv_listed(thread, str(row.get("conversation_ref") or "").strip()):
+            continue
+        atoms.append(row)
+    return {"axis": axis, "atoms": atoms}
 
 
 def _merge_tags(target_tags: list[str], source_tags: list[str]) -> list[str]:
@@ -895,263 +871,6 @@ def atoms_citations(*, check: bool = False, write: bool = False, root: str = "."
     if check and broken:
         raise OperationError("\n".join(lines))
     return lines
-
-
-@_operation(writes=True, cli=("atoms", "proto"))
-def atoms_proto(
-    doc_id: str, *, title: str, content: str = "", tag: list[str] | None = None, root: str = "."
-) -> list[str]:
-    """Create a protoatom: a free atom with a title, content and tags."""
-    root_path = Path(root).resolve()
-    tag_list = list(tag or [])
-    data = _validated(ProtoAtomDoc, {"id": doc_id.strip(), "title": title, "content": content, "tags": tag_list})
-    atoms = _atoms_dir(root_path)
-    if any(atoms.rglob(f"{data['id']}.md")):
-        raise OperationError(f"Refusing to overwrite existing document {data['id']}.")
-    rel = _rel(root_path, _atom_doc_path(root_path, data["id"], tag_list))
-    path = _create_doc(root_path, ProtoAtomDoc, data["id"], data, rel)
-    return [f"Created protoatom {data['id']}", f"Path: {path}"]
-
-
-def _read_crossroads(atoms: Path) -> dict[str, str]:
-    """Written crossroad path -> id; an unreadable or invalid one does not count as written."""
-    found = {}
-    for file in sorted(atoms.rglob(f"{CROSSROAD_PREFIX}*.md")) if atoms.is_dir() else []:
-        try:
-            payload = dict(extract_payload(CrossroadDoc, file.read_text(encoding="utf-8")))
-            CrossroadDoc(**payload)
-        except Exception:
-            continue
-        found[str(payload["path"])] = str(payload["id"])
-    return found
-
-
-@_operation(writes=True, cli=("atoms", "crossroad"))
-def atoms_crossroad(path: str, *, title: str, content: str, root: str = ".") -> list[str]:
-    """Write the crossroad of a domain path: the mandatory parent that describes what hangs below it."""
-    root_path = Path(root).resolve()
-    data = _validated(CrossroadDoc, {"id": crossroad_id(path), "path": path, "title": title, "content": content})
-    written = _read_crossroads(_atoms_dir(root_path))
-    parts = path.split(".")
-    missing = [".".join(parts[:index]) for index in range(1, len(parts)) if ".".join(parts[:index]) not in written]
-    if missing:
-        commands = "; ".join(f"deskops2 atoms crossroad {item} --title ... --content ..." for item in missing)
-        raise OperationError(
-            f"Write the parent first: no written crossroad for {', '.join(missing)}. Every domain path "
-            f"needs a crossroad that describes its children; create them top-down: {commands}",
-            fix=f"atoms crossroad {missing[0]} --title ... --content ...",
-        )
-    if path in written:
-        raise OperationError(f"A crossroad for '{path}' already exists.")
-    doc_path = _create_doc(
-        root_path,
-        CrossroadDoc,
-        data["id"],
-        data,
-        _rel(root_path, _atom_doc_path(root_path, data["id"], [f"domain:{path}"])),
-    )
-    return [f"Created crossroad {data['id']}", f"Path: {doc_path}"]
-
-
-def _tree_documents(root: Path) -> dict[str, dict[str, Any]]:
-    """The crossroads, atoms and protoatoms as ``indexed_payloads`` rows (files when there is no store)."""
-    if _has_store(root):
-        return {
-            f"{row['model']}:{row['name']}": row
-            for base in ("CrossroadDoc", "AtomDoc", "ProtoAtomDoc")
-            for row in indexed_payloads(_store(root), base)
-        }
-    found: dict[str, dict[str, Any]] = {}
-    atoms = _atoms_dir(root)
-    for file in sorted(atoms.rglob("*.md")) if atoms.is_dir() else []:
-        if file.name.startswith(CROSSROAD_PREFIX):
-            continue
-        model = ProtoAtomDoc if file.name.startswith(PROTO_PREFIX) else AtomDoc
-        try:
-            payload = _payload(model, file)
-        except OperationError:
-            continue
-        found[f"{model.__name__}:{file.stem}"] = {
-            "model": model.__name__,
-            "name": file.stem,
-            "path": _rel(root, file),
-            "payload": payload,
-        }
-    return found
-
-
-def _tree_item(docs: dict[str, dict[str, Any]], ref: str, domain: str | None = None) -> dict[str, Any]:
-    row = docs[ref]
-    payload = row.get("payload") or {}
-    item = {
-        "id": payload.get("id") or row["name"],
-        "title": payload.get("title"),
-        "model": row["model"],
-        "typed_as": payload.get("typed_as"),
-    }
-    return {**item, "domain": domain} if domain is not None else item
-
-
-def _tree_node(docs: dict[str, dict[str, Any]], hanging: list[str], entry: dict[str, Any]) -> dict[str, Any]:
-    path = entry["tag"].removeprefix("domain:")
-    anchor = (docs.get(entry["document"] or "") or {}).get("payload") or {}
-    return {
-        "path": path,
-        "id": anchor.get("id"),
-        "title": anchor.get("title"),
-        "children": [_tree_node(docs, hanging, child) for child in entry["children"]],
-        "items": [_tree_item(docs, ref, path) for ref in entry["used_by"] if ref in hanging],
-    }
-
-
-def _tree_tags(docs: dict[str, dict[str, Any]], ref: str) -> list[str]:
-    return list((docs[ref].get("payload") or {}).get("tags") or [])
-
-
-def _domain_report(root: Path, docs: dict[str, dict[str, Any]], hanging: list[str]) -> dict[str, Any]:
-    """sldb's domain tag tree, or an orphans-only report when the namespace is undeclared."""
-    if _has_store(root) and "domain" in {item["name"] for item in tag_namespaces(_store(root))}:
-        return tag_tree(_store(root), "domain")
-    orphans = [
-        {"tag": f"domain:{path}", "used_by": [ref]}
-        for ref in hanging
-        for path in domain_paths(_tree_tags(docs, ref))
-    ]
-    return {"roots": [], "orphans": orphans}
-
-
-def _tree_unplaced(docs: dict[str, dict[str, Any]], hanging: list[str]) -> list[dict[str, Any]]:
-    """The hanging documents with no ``domain:`` tag, in path order."""
-    return [
-        _tree_item(docs, ref)
-        for ref in sorted(hanging, key=lambda ref: docs[ref]["path"])
-        if not domain_paths(_tree_tags(docs, ref))
-    ]
-
-
-@_operation(cli=("atoms", "tree"))
-def atoms_tree(*, root: str = ".") -> dict[str, Any]:
-    """Show the domain tree: crossroads and the documents hanging from them."""
-    root_path = Path(root).resolve()
-    docs = _tree_documents(root_path)
-    hanging = [ref for ref in docs if not ref.startswith("CrossroadDoc:")]
-    report = _domain_report(root_path, docs, hanging)
-    return {
-        "roots": [_tree_node(docs, hanging, entry) for entry in report["roots"]],
-        "orphans": [
-            _tree_item(docs, ref, orphan["tag"].removeprefix("domain:"))
-            for orphan in report["orphans"]
-            for ref in orphan["used_by"]
-            if ref in hanging
-        ],
-        "unplaced": _tree_unplaced(docs, hanging),
-    }
-
-
-def _resolve_type_model(root: Path, name: str) -> type:
-    """The sldb model ``name``: registered in the store, else a deskops2 model (no store)."""
-    if _has_store(root):
-        entry = next((model for model in registered_models(_store(root)) if model.name == name), None)
-        if entry is None:
-            raise OperationError(
-                f"Model '{name}' is not registered in {_store(root)}; register it before typing into it."
-            )
-        return resolve_model_ref(entry.model_ref, str(root))
-    if name in MODEL_REFS:
-        return resolve_model_ref(MODEL_REFS[name])
-    raise OperationError(f"Unknown model '{name}': there is no local store and it is not a deskops2 model.")
-
-
-def _typed_payload(
-    model: type, target_id: str, proto: dict[str, Any], content_field: str | None, data: dict[str, Any]
-) -> dict[str, Any]:
-    """The typed payload: id, title, tags and provenance carried over, content placed, ``data`` merged."""
-    fields = model.model_fields
-    carried = {
-        "id": target_id,
-        "title": proto.get("title"),
-        "tags": list(proto.get("tags") or []),
-        "provenance": proto.get("provenance"),
-    }
-    payload = {name: value for name, value in carried.items() if name in fields and value is not None}
-    content = str(proto.get("content") or "")
-    target = content_field or ("content" if "content" in fields else None)
-    if target is not None:
-        if target not in fields:
-            raise OperationError(f"{model.__name__} has no field '{target}' to receive the protoatom content.")
-        payload[target] = content
-    elif content.strip():
-        raise OperationError(
-            f"{model.__name__} has no 'content' field: pass --content-field to choose where the protoatom "
-            "content goes (for AtomDoc, answer)."
-        )
-    return {**payload, **data}
-
-
-def _find_protoatom(atoms: Path, doc_id: str) -> Path:
-    """The one ``proto-*.md`` file ``doc_id`` names exactly."""
-    matches = [path for path in atoms.rglob(f"{PROTO_PREFIX}*.md")] if atoms.is_dir() else []
-    exact, _ = _split(matches, doc_id)
-    if not exact:
-        raise OperationError(f"No protoatom '{doc_id}' under {atoms}.")
-    if len(exact) > 1:
-        raise OperationError(f"Protoatom selector '{doc_id}' is ambiguous: {', '.join(map(str, exact))}")
-    return exact[0]
-
-
-def _parse_type_data(data: str) -> dict[str, Any]:
-    """``--data`` as a JSON object (``{}`` when empty)."""
-    try:
-        extra = json.loads(data) if data.strip() else {}
-    except json.JSONDecodeError as exc:
-        raise OperationError(f"type --data is not valid JSON: {exc.msg}") from exc
-    if not isinstance(extra, dict):
-        raise OperationError("type --data must be a JSON object.")
-    return extra
-
-
-@_operation(writes=True, cli=("atoms", "type"))
-def atoms_type(
-    doc_id: str, *, model: str, id: str = "", content_field: str = "", data: str = "", root: str = "."
-) -> list[str]:
-    """Type a protoatom into another sldb model, keeping the protoatom as a redirect stub."""
-    root_path = Path(root).resolve()
-    proto_path = _find_protoatom(_atoms_dir(root_path), doc_id)
-    proto = _payload(ProtoAtomDoc, proto_path)
-    if proto.get("typed_as"):
-        raise OperationError(f"{proto['id']} was already typed as {proto['typed_as']}.")
-    model_cls = _resolve_type_model(root_path, model)
-    slug = str(proto["id"]).removeprefix(PROTO_PREFIX)
-    target_id = id.strip() or f"{model_cls.__name__.removesuffix('Doc').lower()}-{slug}"
-    typed = _typed_payload(model_cls, target_id, proto, content_field or None, _parse_type_data(data))
-    dumped = _validated(model_cls, typed)
-    stub = _validated(
-        ProtoAtomDoc,
-        {
-            **proto,
-            "typed_as": f"{model_cls.__name__}:{target_id}",
-            "content": (
-                f"Typed as {model_cls.__name__} {target_id}. This protoatom is kept as a redirect stub so its "
-                "id keeps resolving; its content now lives in the typed document."
-            ),
-        },
-    )
-    stub_text = render_payload(ProtoAtomDoc, stub) + "\n"
-    if model_cls.__name__ == "AtomDoc":
-        rel = _rel(root_path, _atom_doc_path(root_path, target_id, list(proto.get("tags") or [])))
-    else:
-        rel = f"{_DOC_FOLDERS.get(model_cls.__name__, f'typed/{model_cls.__name__}')}/{target_id}.md"
-    with _store_tx(root_path):
-        target_path = _create_doc(root_path, model_cls, target_id, dumped, rel)
-        with _store_tx(root_path) as tx:
-            if tx is not None:
-                tx.record(_rel(root_path, proto_path))
-            proto_path.write_text(stub_text, encoding="utf-8")
-    return [
-        f"Typed protoatom {proto['id']} as {model_cls.__name__} {target_id}",
-        f"Path: {target_path}",
-        f"Protoatom kept as redirect stub: {proto_path}",
-    ]
 
 
 @_operation(writes=True, cli=("atoms", "add-namespace"), surfaces=("cli",))

@@ -458,16 +458,3 @@ def message_ack(selector: str, *, reason: str = "", repo: str = "", root: str = 
         "tracked_name": tracked,
         "verified": True,
     }
-
-
-@_operation(cli=("message", "wake"))
-def message_wake(*, note: str = "", repo: str = "", root: str = ".") -> dict[str, Any]:
-    """Wake the desk's identity for a note (it fails when the memory gate blocks)."""
-    desk = _message_desk(Path(root).resolve(), repo)
-    notes = _note_files(desk)
-    name = note or (notes[0].stem if notes else "")
-    outcome = _wake_identity(desk.parent.resolve(), name)
-    result = {"note": name, "outcome": outcome or "sin identity"}
-    if outcome and outcome.startswith(("bloqueado", "fallo")):
-        raise OperationError(f"{name or '(sin nota)'}: {outcome}")
-    return result

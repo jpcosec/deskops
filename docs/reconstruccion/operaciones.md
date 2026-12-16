@@ -1,7 +1,7 @@
 # Operaciones: qué se puede hacer
 
 Las operaciones se agrupan por **intención**. Para cada intención dice qué entra, qué efecto observable deja y
-cómo falla. Al final hay un índice con los 136 comandos actuales, si escriben y si están en el MCP.
+cómo falla. Al final hay un índice con los 128 comandos actuales, si escriben y si están en el MCP.
 
 **Reglas que valen para todas:**
 
@@ -35,9 +35,8 @@ cómo falla. Al final hay un índice con los 136 comandos actuales, si escriben 
   ciclo de vida de una tarea.
 - **Ligar una pill** a una tarea.
 - **Átomos:** crear desde una fuente (una pill, un hallazgo del grafo, un diagrama) conservando la procedencia;
-  partir; fusionar uno en otro reescribiendo las referencias entrantes; borrar, solo si nadie lo referencia;
-  validar; reordenar en carpetas por el eje de tags; informar citas desde el código. **Protoátomos y dominios:**
-  capturar un protoátomo, escribir el cruce de un dominio, ver el árbol y tipar un protoátomo en otro modelo.
+  fusionar uno en otro reescribiendo las referencias entrantes; borrar, solo si nadie lo referencia;
+  validar; reordenar en carpetas por el eje de tags; informar citas desde el código.
 - **Declarar un espacio de nombres de tags**, con su significado y cuándo usarlo y cuándo no.
 - **Reemplazar texto** en un archivo del desk que no tiene verbo propio, y **retirar** un documento obsoleto con
   su motivo.
@@ -69,8 +68,7 @@ cómo falla. Al final hay un índice con los 136 comandos actuales, si escriben 
 - **Integrar** una tarea cerrada o una fase: en una copia limpia corre las compuertas y la suite completa, y
   empuja a la rama de integración (directo o con PR). Avanza la rama remota si mientras tanto solo entraron
   commits del desk.
-- **Cajón:** quitar un ítem (un archivo, un issue con sus adjuntos o un plan entero) con su motivo. **Issues:**
-  cerrar con motivo.
+- **Cajón:** quitar un ítem (un archivo, un issue con sus adjuntos o un plan entero) con su motivo.
 
 ## Despachar agentes
 
@@ -92,8 +90,6 @@ cómo falla. Al final hay un índice con los 136 comandos actuales, si escriben 
   tiene". La nota se escribe y se commitea en el repo destino, y si ese desk lo tiene configurado, se despierta
   su agente identidad.
 - **Listar, leer y reconocer** las notas recibidas. Reconocer pide un motivo.
-- **Despertar** a mano la identidad del desk por una nota (falla con un código propio si la memoria de la
-  máquina no alcanza).
 - **Promover una nota al cajón** como candidata (borra la nota). No es el camino para una nota que es trabajo:
   ese camino es crear la tarea, referenciar la nota y reconocerla.
 
@@ -105,7 +101,7 @@ cómo falla. Al final hay un índice con los 136 comandos actuales, si escriben 
 
 ## Ecosistema de repos
 
-- **Registrar** un repo en el registro del ecosistema (con su ruta explícita si hace falta), **quitarlo** y
+- **Registrar** un repo en el registro del ecosistema (con su ruta explícita si hace falta) y
   preguntar **quién soy**.
 
 ## Salud y mantenimiento
@@ -129,7 +125,7 @@ la plataforma aplica. No es código.
 ## Índice de comandos
 
 `Escribe` = cambia el desk o el repo. `MCP` = está expuesto como herramienta del MCP de uso diario: esta columna
-es la lista de los 83. Los demás son de administración o de instalación.
+es la lista de los 76. Los demás son de administración o de instalación.
 
 ### Orientarse y consultar
 
@@ -138,11 +134,9 @@ es la lista de los 83. Los demás son de administración o de instalación.
 | `deskops about` |  |  | Print a short overview of deskops and its first-use commands. |
 | `deskops atoms list` |  | sí | Deprecated alias for `deskops list atoms`; list all atoms. |
 | `deskops atoms show` |  | sí | Deprecated alias for `deskops show atom`; show an atom. |
-| `deskops atoms tree` |  | sí | Show the domain tree: crossroads and the documents hanging from them. |
 | `deskops faq` |  |  | Browse the first-use FAQ by question. |
 | `deskops graph missing` |  | sí | Report missing graph targets and dangling declared references. |
 | `deskops graph neighbors` |  | sí | Show incoming and outgoing neighbors for one graph node. |
-| `deskops issue list` |  | sí | List desk issues with id, status and title. |
 | `deskops list atoms` |  | sí | List atoms. |
 | `deskops list boards` |  | sí | List boards. |
 | `deskops list faq-docs` |  |  | List faq-docs. |
@@ -203,12 +197,9 @@ es la lista de los 83. Los demás son de administración o de instalación.
 | `deskops atoms add-namespace` | sí |  | Declare an atom tag namespace, with its meaning and use, in .sldb/store.yaml. |
 | `deskops atoms citations` | sí | sí | Scan the code -> atom citations of the versioned files: report broken citations and atoms no file cites, and record them in the graph. |
 | `deskops atoms create` | sí | sí | Create one atom from a pill, graph finding, or diagram source while preserving exact provenance. |
-| `deskops atoms crossroad` | sí | sí | Write the crossroad of a domain path: the mandatory parent that describes what hangs below it. |
 | `deskops atoms delete` | sí | sí | Delete one atom after checking inbound references. |
 | `deskops atoms merge` | sí | sí | Merge one source atom into an existing target atom while rewriting inbound references. |
-| `deskops atoms proto` | sí | sí | Create a protoatom: a free atom with a title, content and tags. |
 | `deskops atoms reorganize` | sí |  | Move atoms into folders derived from the configured atom_folder_axis tag namespace. Idempotent. |
-| `deskops atoms type` | sí | sí | Type a protoatom into another sldb model, keeping the protoatom as a redirect stub. |
 | `deskops atoms validate` |  | sí | Validate one atom or all atoms for lifecycle safety checks. |
 | `deskops bind pill` | sí | sí | Bind one pill to one task. |
 | `deskops config set` | sí |  | Set one dotted key in desk/config.local.json (--local) or desk/config.json (--shared), validated as a DeskConfig. |
@@ -258,7 +249,6 @@ es la lista de los 83. Los demás son de administración o de instalación.
 | `deskops closeout verify` | sí | sí | Check the closeout evidence the task declared and write its evidence receipts, without committing them; print a structured report. |
 | `deskops drawer remove` | sí | sí | Remove one drawer entry (a file, an issue with its assets, or a whole plan directory), its tracking, and its bullets on the drawer board. |
 | `deskops integrate` | sí |  | Run the gates of a closed task, or of every closed task in a Board phase (--phase), in a clean copy and push. |
-| `deskops issue close` | sí | sí | Close one issue with its reason, keeping the file as the trace. |
 | `deskops promote inbox-to-drawer-task` | sí | sí | Promote one inbox note into a deferred drawer task candidate. Warning: this deletes the source note, and it is not the path for notes that are work. A note that is work becomes a task with `deskops add task`, with references to the note, and then `deskops message ack <note>`. |
 
 ### Despachar agentes
@@ -284,7 +274,6 @@ es la lista de los 83. Los demás son de administración o de instalación.
 |---|---|---|---|
 | `deskops message ack` | sí | sí | Acknowledge one received message. |
 | `deskops message send` | sí | sí | Send a message to a project desk. |
-| `deskops message wake` |  | sí | Wake the desk's scion identity for a note (exit 3 when the memory gate blocks). |
 
 ### Cola de trabajos de la máquina
 
@@ -298,7 +287,6 @@ es la lista de los 83. Los demás son de administración o de instalación.
 | Comando | Escribe | MCP | Qué hace |
 |---|---|---|---|
 | `deskops repo register` | sí |  | Canonically register a repository in the ecosystem registry and track it in SLDB. |
-| `deskops repo remove` | sí |  | Remove a repository from the ecosystem registry so it can be registered again. |
 
 ### Salud y mantenimiento del desk
 

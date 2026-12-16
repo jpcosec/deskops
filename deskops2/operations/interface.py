@@ -30,30 +30,22 @@ __all__ = [
     "add_atom",
     "show_task",
     "list_tasks",
+    "list_atoms",
     "next_task",
     "advance_task",
     "atoms_add_namespace",
     "atoms_citations",
     "atoms_create",
-    "atoms_crossroad",
     "atoms_delete",
     "atoms_merge",
-    "atoms_proto",
-    "atoms_split",
-    "atoms_tree",
-    "atoms_type",
     "atoms_validate",
     "drawer_remove",
-    "issue_close",
-    "issue_list",
     "message_ack",
     "message_list",
     "message_read",
     "message_send",
-    "message_wake",
     "owner",
     "repo_register",
-    "repo_remove",
     "repo_whoami",
 ]
 
@@ -93,18 +85,14 @@ from .atomos import (  # noqa: E402
     atoms_add_namespace,
     atoms_citations,
     atoms_create,
-    atoms_crossroad,
     atoms_delete,
     atoms_merge,
-    atoms_proto,
-    atoms_split,
-    atoms_tree,
-    atoms_type,
     atoms_validate,
+    list_atoms,
 )
-from .cajon import drawer_remove, issue_close, issue_list  # noqa: E402
-from .mensajes import message_ack, message_list, message_read, message_send, message_wake  # noqa: E402
-from .registro import owner, repo_register, repo_remove, repo_whoami  # noqa: E402
+from .cajon import drawer_remove  # noqa: E402
+from .mensajes import message_ack, message_list, message_read, message_send  # noqa: E402
+from .registro import owner, repo_register, repo_whoami  # noqa: E402
 
 
 def _store(root: str) -> Path:
@@ -204,9 +192,9 @@ from .closeout import (  # noqa: E402
     closeout_supersede,
     closeout_verify,
 )
-from .despacho import dispatch_prepare, dispatch_start, dispatch_status  # noqa: E402
+from .despacho import dispatch_prepare, dispatch_start, dispatch_status, runs_list, runs_register  # noqa: E402
 from .flow import add_pill, add_task, advance_task, bind_pill, edit_document  # noqa: E402
-from .mantenimiento import desk_install, doctor, status  # noqa: E402
+from .mantenimiento import bootstrap, desk_install, desk_update, doctor, status  # noqa: E402
 from .review import (  # noqa: E402
     review_bundle,
     review_dispose,
@@ -238,8 +226,12 @@ __all__ += [
     "dispatch_prepare",
     "dispatch_start",
     "dispatch_status",
+    "runs_register",
+    "runs_list",
     "view",
     "desk_install",
+    "desk_update",
+    "bootstrap",
     "doctor",
     "status",
 ]

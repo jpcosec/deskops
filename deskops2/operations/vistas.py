@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from sldb.api import extract_payload
+from sldb.api import extract_payload, frontmatter_mapping
 
 from .. import models
 from ..documents import read
@@ -199,13 +199,33 @@ def _inbox_view(root_path: Path) -> dict[str, Any]:
     }
 
 
+def _file_board_ids(root_path: Path) -> set[str]:
+    """Task ids from the desk/tasks/ files (the board when the store view is unavailable)."""
+    tasks = root_path / "desk" / "tasks"
+    ids = set()
+    if not tasks.is_dir():
+        return ids
+    for path in sorted(tasks.glob("*.md")):
+        if path.name == "Board.md":
+            continue
+        try:
+            payload = frontmatter_mapping(path.read_text(encoding="utf-8")) or {}
+        except Exception:  # noqa: BLE001 - an unreadable task file does not break the view
+            continue
+        ids.add(str(payload.get("id") or path.stem))
+    return ids
+
+
 def _agents_view(root_path: Path, runs: int) -> dict[str, Any]:
     """Live Herdr workers and the newest runs of runs/subagents/index.jsonl."""
     errors: list[dict[str, str]] = []
     workers, workers_error = _workers()
     if workers is None:
         errors.append({"reference": "runtime workers", "cause": f"Herdr runtime unavailable: {workers_error}"})
-    board_ids = {row["name"] for row in _rows(_run(root_path, "agents"), "tasks")}
+    try:
+        board_ids = {row["name"] for row in _rows(_run(root_path, "agents"), "tasks")}
+    except Exception:  # noqa: BLE001 - without a store the board is its task files
+        board_ids = _file_board_ids(root_path)
     entries: list[dict[str, Any]] = []
     index = root_path / "runs" / "subagents" / "index.jsonl"
     if index.is_file():

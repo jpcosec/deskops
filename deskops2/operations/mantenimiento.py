@@ -5,17 +5,21 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from sldb.api import check_store, indexed_documents
+from sldb.api import check_store, indexed_documents, init_store, install_package
 
 from .. import models
-from ..desk import _declared, _seed_text
+from ..desk import _declared, _ensure_merge_driver, _merge_driver_missing, _seed_text
 from ..documents import read
+from ..models.registry import package_declaration
 from .interface import OperationError, _operation, _store
 
 
 def _install(root: Path) -> list[str]:
+    declared = _declared()
+    for folder in declared.folders:
+        (root / folder).mkdir(parents=True, exist_ok=True)
     written: list[str] = []
-    for seed in _declared().seeds:
+    for seed in declared.seeds:
         path = root / seed.path
         if path.exists():
             continue
@@ -39,6 +43,38 @@ def desk_install(path: str = ".") -> dict[str, Any]:
         "store": False,
         "message": "Desk scaffold ready; run 'deskops init' to create the store.",
     }
+
+
+@_operation(writes=True, surfaces=("cli",))
+def bootstrap() -> list[str]:
+    """Install or repair sldb and register the deskops models in the global store."""
+    global_store = Path.home() / ".sldb"
+    if not global_store.exists():
+        init_store(Path.home())
+    # The global store is a model registry, not a desk: models only, no view seeds.
+    try:
+        report = install_package(global_store, package_declaration().model_copy(update={"seeds": []}))
+    except Exception as exc:  # noqa: BLE001 - a failed registration is a domain refusal
+        raise OperationError(f"bootstrap could not register the deskops models in {global_store}: {exc}") from exc
+    if report.seeds_conflicts:
+        conflicts = ", ".join(report.seeds_conflicts)
+        raise OperationError(f"seed conflicts installing the deskops package in {global_store}: {conflicts}")
+    return [
+        *(f"Registering {name} in {global_store}..." for name in report.models_added),
+        "Global deskops model registry is ready.",
+    ]
+
+
+@_operation(writes=True, cli=("desk", "update"), surfaces=("cli",))
+def desk_update(*, apply: bool = False, root: str = ".") -> dict[str, Any]:
+    """Report the desk/store divergence; ``--apply`` repairs the merge-driver setup."""
+    root_path = Path(root).resolve()
+    missing = _merge_driver_missing(root_path)
+    repaired: list[str] = []
+    if apply and missing:
+        repaired = _ensure_merge_driver(root_path)
+        missing = _merge_driver_missing(root_path)
+    return {"root": str(root_path), "divergences": missing, "repaired": repaired, "changed": bool(repaired)}
 
 
 _REQUIRED_DESK_FILES = (

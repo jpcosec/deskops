@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +14,7 @@ from sldb.api import (
     StoreDeclaration,
     add_model,
     init_store,
+    install_merge_driver,
     install_package,
     is_model_registered,
     render_payload,
@@ -81,6 +84,66 @@ def _merge_declaration(root: Path, declared: StoreDeclaration) -> None:
         store.save_declaration(current.model_copy(update=update))
 
 
+def _git_toplevel(root: Path) -> Path | None:
+    """The git toplevel containing ``root`` (None outside git or without git)."""
+    try:
+        probed = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if probed.returncode != 0 or not probed.stdout.strip():
+        return None
+    return Path(probed.stdout.strip()).resolve()
+
+
+def _merge_driver_missing(root: Path) -> list[str]:
+    """The merge-driver pieces missing at ``root`` ([] outside git or when complete)."""
+    top = _git_toplevel(root)
+    if top is None:
+        return []
+    rel = (root / ".sldb").resolve().relative_to(top).as_posix()
+    wanted = [
+        f"{rel}/core/store_index.yaml merge=sldb",
+        f"{rel}/core/models/*.yaml merge=sldb",
+        f"{rel}/store.yaml merge=sldb",
+    ]
+    try:
+        present = (top / ".gitattributes").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        present = []
+    missing = [f".gitattributes lacks: {line}" for line in wanted if line not in present]
+    configured = subprocess.run(
+        ["git", "-C", str(root), "config", "--local", "--get", "merge.sldb.driver"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if not configured.stdout.strip():
+        missing.append("git config lacks: merge.sldb.driver")
+    return missing
+
+
+def _ensure_merge_driver(root: Path) -> list[str]:
+    """Install sldb's git merge driver for the store when its desk is a git repo.
+
+    Idempotent. Outside git it does nothing; a git failure is reported on stderr
+    and does not break the caller. Returns the .gitattributes lines and git config
+    keys it wrote.
+    """
+    if _git_toplevel(root) is None:
+        return []
+    try:
+        result = install_merge_driver(root / ".sldb")
+    except Exception as exc:  # noqa: BLE001 - a failed install warns, it never breaks init
+        print(f"Warning: could not install the sldb merge driver: {exc}", file=sys.stderr)
+        return []
+    return [*result.get("attributes", []), *result.get("config", [])]
+
+
 def init_desk(root: str | Path) -> Path:
     """Create the desk at ``root`` if missing parts; idempotent. Returns the resolved root."""
     root = Path(root).resolve()
@@ -97,4 +160,5 @@ def init_desk(root: str | Path) -> Path:
     from sldb.api import build_store  # track seeded documents under the declared include models
 
     build_store(store, apply=True, pythonpath=str(root))
+    _ensure_merge_driver(root)
     return root

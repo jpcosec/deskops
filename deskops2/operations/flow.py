@@ -14,6 +14,7 @@ from sldb.api import edges_from, take_transition
 from .. import models
 from ..documents import create, read, resolve, update_field
 from ..models.task_types import TASK_TYPE_MODELS, validate_task_draft
+from ._comun import _create_doc, _has_store, _validated
 from .interface import (
     OperationError,
     _finding_text,
@@ -160,6 +161,15 @@ def add_pill(
         "tags": tags or [],
         "pointers": [],
     }
+    root_path = Path(root).resolve()
+    if not _has_store(root_path):
+        try:
+            data = _validated(models.PillDoc, payload)
+        except Exception as exc:  # noqa: BLE001
+            raise OperationError(_namespace_hint(exc)) from exc
+        rel = f"desk/contexts/{identifier}.md"
+        _create_doc(root_path, models.PillDoc, identifier, data, rel)
+        return {"pill": identifier, "id": identifier, "path": rel}
     try:
         row = create(root, "PillDoc", payload)
     except Exception as exc:  # noqa: BLE001
