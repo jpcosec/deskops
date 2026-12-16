@@ -49,11 +49,25 @@ test.
 
 ## Lo que extrajo specIR
 
-`specir extract dependencies` encontró las 7 piezas del paquete (núcleo, operación, fachada, adaptadores,
-superficies, más un paquete de compatibilidad que reexporta los tipos para los stores de otros repos que
-los registraron con su ruta vieja, y el arnés de pruebas), pero **ninguna arista entre ellas**.
-Las dependencias de arriba salen del contrato de capas que el repo verifica con tests, no de specIR. Ese hueco
-se le reportó a specIR.
+`specir extract dependencies` (specIR 946355c en adelante) encontró las 7 piezas del paquete: núcleo,
+operación, fachada, adaptadores, superficies, un paquete de compatibilidad que reexporta los tipos para los
+stores de otros repos que los registraron con su ruta vieja, y la entrada del programa. Las 10 aristas que
+extrajo de los imports coinciden con el contrato de capas de arriba:
+
+| Pieza | Depende de |
+|---|---|
+| entrada del programa | superficies |
+| superficies | fachada, núcleo |
+| fachada | núcleo, operación, adaptadores |
+| operación | núcleo, adaptadores |
+| adaptadores | núcleo |
+| compatibilidad | núcleo |
+
+La única diferencia con el diagrama es que las superficies leen tipos del núcleo directamente (para el render),
+además de pasar por la fachada. Ninguna pieza depende de una capa de más arriba.
+
+Para regenerarlo: `specir extract dependencies <paquete> --store <store aparte>` y
+`sldb notations from-graph --store <store> --model PieceDoc --relation depends_on --drop-isolated`.
 
 `specir extract python-cli` encontró 102 modelos de dominio. Entre ellos están los 24 tipos de documento; el
 resto son resultados internos de operaciones (reportes, resultados de crear o fusionar) que no hacen falta para
