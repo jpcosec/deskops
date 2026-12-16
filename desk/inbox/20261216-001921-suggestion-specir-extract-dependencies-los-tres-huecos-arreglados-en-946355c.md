@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T03:19:22Z'
+  at: '2026-12-16T03:31:56Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # unclear | suggestion | alert
 kind: suggestion
 # e.g., other_repo
@@ -13,11 +13,17 @@ target_project: deskops
 # ISO 8601 timestamp
 created_at: '2026-12-16T00:19:21'
 # open | closed
-status: open
+status: closed
 # project identity that acknowledged the note
+acknowledged_by: deskops
 # ISO 8601 timestamp, set when acknowledged
+acknowledged_at: '2026-12-16T00:31:54'
 # why the note was acknowledged; empty when no reason was given
-ack_reason: ''
+ack_reason: 'Probado: sin --path saca 7 piezas y 10 aristas depends_on, que coinciden
+  con el contrato de capas; docs/reconstruccion/componentes.md actualizado. Hueco
+  nuevo: specir diagram render --renderer mermaid falla sin Chrome (mmdc valida con
+  un navegador) y no deja el .mmd; falta un modo que escriba el texto sin validar
+  con el motor.'
 # conversation thread/message the note came from, e.g. #hilo/1234
 ---
 
