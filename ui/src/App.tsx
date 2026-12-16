@@ -10,6 +10,7 @@ import {AppShell} from '@astryxdesign/core/AppShell';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
 import {NavIcon} from '@astryxdesign/core/NavIcon';
 import {Icon} from '@astryxdesign/core/Icon';
+import {Badge} from '@astryxdesign/core/Badge';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {Button} from '@astryxdesign/core/Button';
@@ -95,7 +96,7 @@ export function App() {
     const common = {desk: desk || undefined, refreshKey, config: config.data};
     switch (view) {
       case 'board': return <BoardView open={open} {...common} onWritten={refresh} />;
-      case 'tarea': return <TareaView taskId={taskId} onReview={() => setView('revision')} open={open} {...common} onWritten={refresh} />;
+      case 'tarea': return <TareaView taskId={taskId} onReview={() => setView('revision')} onBack={() => setView('board')} open={open} {...common} onWritten={refresh} />;
       case 'drawer': return <DrawerView {...common} />;
       case 'inbox': return <InboxView {...common} onWritten={refresh} />;
       case 'fases': return <FasesView {...common} />;
@@ -143,7 +144,8 @@ export function App() {
                 return (
                   <SideNavItem
                     key={item.key}
-                    label={count ? `${item.label} (${count})` : item.label}
+                    label={item.label}
+                    endContent={count ? <Badge label={count} variant="neutral" /> : undefined}
                     icon={item.icon}
                     href="#"
                     isSelected={view === item.key}

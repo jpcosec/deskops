@@ -4,15 +4,26 @@
 // navegables, átomos, referencias y archivos, y los enlaces a Workbench e Inspect.
 import {useState} from 'react';
 import {Card} from '@astryxdesign/core/Card';
-import {HStack, VStack} from '@astryxdesign/core/Stack';
+import {ClickableCard} from '@astryxdesign/core/ClickableCard';
+import {Layout, LayoutHeader, LayoutContent, LayoutPanel, VStack, HStack, StackItem} from '@astryxdesign/core/Layout';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Markdown} from '@astryxdesign/core/Markdown';
-import {Dialog} from '@astryxdesign/core/Dialog';
+import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
+import {LayoutFooter} from '@astryxdesign/core/Layout';
+import {Link} from '@astryxdesign/core/Link';
+import {Icon} from '@astryxdesign/core/Icon';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
+import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {StatusDot} from '@astryxdesign/core/StatusDot';
+import {Token} from '@astryxdesign/core/Token';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {ArrowLeftIcon} from '@heroicons/react/24/outline';
 import {faltaItems, cleanMd} from './falta';
 import {postJson, useView, type Receipt, type TaskView, type UiConfig} from '../api';
 import {
@@ -39,8 +50,8 @@ import {
   viewSuffix,
   workbenchHref,
 } from '../actions';
-import {CommentsPanel, currentSelection, type Anchor} from './Comentarios';
-import {ActionStatus, AtomList, ConfirmDialog, ExtLink, GateBoxes, List, Loading, NODE_LABEL, Page, PillList, ReferenceNotice, Section} from './shared';
+import {CommentsPanel, FieldWithPins, currentSelection, useComments, type Anchor, type Comments} from './Comentarios';
+import {ActionStatus, AtomList, ConfirmDialog, ExtLink, GateBoxes, Loading, NODE_LABEL, Page, PillList, ReferenceNotice, Section, List as List_} from './shared';
 import type {ScreenProps} from './Board';
 
 function Md({text}: {text?: string}) {
@@ -51,38 +62,48 @@ function Md({text}: {text?: string}) {
 type Status = {kind: 'pending' | 'ok' | 'error'; message: string} | null;
 type Decision = {receipt: Receipt; verdict: 'accepted' | 'rejected'} | null;
 
-/** Diálogo de decisión humana sobre un recibo: quién decide y por qué (el motivo es obligatorio al rechazar). */
+/** Diálogo de decisión humana sobre un recibo (DialogFormDialog): quién decide y por qué (el motivo es obligatorio al rechazar). */
 function DecisionDialog({decision, onCancel, onOk}: {decision: Decision; onCancel: () => void; onOk: (by: string, reason: string) => void}) {
   const [by, setBy] = useState(() => localStorage.getItem(WHO_KEY) ?? '');
   const [reason, setReason] = useState('');
   const reject = decision?.verdict === 'rejected';
   const ready = by.trim() !== '' && (!reject || reason.trim() !== '');
   return (
-    <Dialog isOpen={decision !== null} onOpenChange={(v: boolean) => { if (!v) onCancel(); }} width={460}>
-      <VStack gap={3} padding={2}>
-        <Text weight="semibold">{reject ? 'Rechazar' : 'Aceptar'} {decision?.receipt.kind}</Text>
-        <Text size="sm" color="secondary" style={{fontFamily: 'monospace', wordBreak: 'break-all'}}>{decision?.receipt.id}</Text>
-        <TextInput label="Tu nombre" value={by} onChange={setBy} />
-        <TextInput label={reject ? 'Motivo (obligatorio)' : 'Motivo (opcional)'} value={reason} onChange={setReason} />
-        <HStack gap={2}>
-          <span style={{flex: 1}} />
-          <Button label="Cancelar" variant="secondary" onClick={onCancel} />
-          <Button label={reject ? 'Rechazar' : 'Aceptar'} isDisabled={!ready} onClick={() => { localStorage.setItem(WHO_KEY, by.trim()); onOk(by, reason); }} />
-        </HStack>
-      </VStack>
+    <Dialog isOpen={decision !== null} onOpenChange={(v: boolean) => { if (!v) onCancel(); }} purpose="form" width={480}>
+      <Layout
+        header={<DialogHeader title={`${reject ? 'Rechazar' : 'Aceptar'} ${decision?.receipt.kind ?? ''}`} subtitle={decision?.receipt.id} onOpenChange={() => onCancel()} />}
+        content={
+          <LayoutContent>
+            <VStack gap={4}>
+              <TextInput label="Tu nombre" value={by} onChange={setBy} />
+              <TextInput label={reject ? 'Motivo (obligatorio)' : 'Motivo (opcional)'} value={reason} onChange={setReason} />
+            </VStack>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter>
+            <HStack gap={2} hAlign="end">
+              <Button label="Cancelar" variant="secondary" onClick={onCancel} />
+              <Button label={reject ? 'Rechazar' : 'Aceptar'} variant="primary" isDisabled={!ready} onClick={() => { localStorage.setItem(WHO_KEY, by.trim()); onOk(by, reason); }} />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
     </Dialog>
   );
 }
 
-export function TareaView({taskId, onReview, open, desk, refreshKey, config, onWritten}: {taskId: string | null; onReview?: () => void; open?: (id: string) => void} & ScreenProps & {onWritten?: () => void}) {
+export function TareaView({taskId, onReview, onBack, open, desk, refreshKey, config, onWritten}: {taskId: string | null; onReview?: () => void; onBack?: () => void; open?: (id: string) => void} & ScreenProps & {onWritten?: () => void}) {
   const state = useView<TaskView>(taskId ? viewSuffix('task', {desk, id: taskId, refresh: refreshKey}) : null);
   const [status, setStatus] = useState<Status>(null);
   const [confirming, setConfirming] = useState(false);
   const [decision, setDecision] = useState<Decision>(null);
   const [selection, setSelection] = useState<Anchor | null>(null);
+  const comments = useComments(taskId ?? '', desk, refreshKey ?? 0, () => setSelection(null));
+  const isNarrow = useMediaQuery('(max-width: 1024px)', true);
   if (!taskId) {
     return (
-      <Page title="Tarea" hint="Work Item Detail · elige una tarea en el Board">
+      <Page title="Tarea" hint="Elige una tarea en el Board">
         <Text color="secondary">Ninguna tarea seleccionada.</Text>
       </Page>
     );
@@ -124,7 +145,7 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
   const taskLink = (id: string) => (
     open
       ? <Button key={id} size="sm" label={id} variant="secondary" onClick={() => open(id)} />
-      : <Text key={id} size="sm" style={{fontFamily: 'monospace'}}>{id}</Text>
+      : <Text key={id} type="supporting">{id}</Text>
   );
 
   return (
@@ -137,131 +158,184 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
         const falta = faltaItems(task);
         const tstate = taskState(task);
         const waiting = pendingReceipts(task.receipts);
-        return (
-          <Page
-            title="Tarea"
-            hint={task.id}
-            actions={
-              <HStack gap={2} wrap="wrap">
-                <ExtLink href={workbenchHref(config, task.id)}>Workbench ↗</ExtLink>
-                <ExtLink href={inspectHref(config, task.id)}>Inspeccionar ↗</ExtLink>
-                {onReview && <Button label="Revisar" variant="secondary" onClick={onReview} />}
-                <Button
-                  label={gate ? `Avanzar a ${gate.target}` : 'Avanzar'}
-                  isDisabled={blockReason !== null || status?.kind === 'pending'}
-                  onClick={() => setConfirming(true)}
-                />
-              </HStack>
-            }>
+
+        const details = (
+          <VStack gap={10}>
             <VStack gap={4}>
-              <ActionStatus status={status} />
-              {blockReason && <Text color="secondary" size="sm">{blockReason}</Text>}
-              {task.on_board === false && <Text color="secondary" size="sm">Esta tarea no está en desk/tasks/Board.md.</Text>}
-              <ReferenceNotice errors={view.errors} label="esta tarea" />
-              <HStack gap={5} vAlign="start">
-                <VStack gap={5} width="66%" onMouseUp={() => setSelection(currentSelection())}>
-                  <VStack gap={1}>
-                    <HStack gap={2} vAlign="center">
-                      <Badge label={STATE_LABEL[tstate]} variant={STATE_VARIANT[tstate]} />
-                      {waiting.length > 0 && <Badge label={`Espera tu decisión (${waiting.length})`} variant="warning" />}
-                    </HStack>
-                    <Heading level={3}>{task.title}</Heading>
-                    <Text color="secondary" size="sm" style={{fontFamily: 'monospace'}}>{task.id}</Text>
-                  </VStack>
-                  <Banner status={falta.length ? 'warning' : 'success'} title={falta.length ? `Qué falta (${falta.length})` : 'No falta nada: lista para avanzar'}
-                    description={falta.length ? <VStack gap={1}>{falta.map((f, i) => <Text key={i} size="sm">• {f.text}</Text>)}</VStack> : undefined} />
-                  <Section title="Para qué"><div data-field="why"><Md text={task.why} /></div></Section>
-                  <Section title="Qué se entrega"><div data-field="goal"><Md text={task.goal} /></div></Section>
-                  <Section title="Alcance"><div data-field="scope"><Md text={task.scope} /></div></Section>
-                  <Section title="Cómo hacerlo"><div data-field="implementation_path"><Md text={task.implementation_path} /></div></Section>
-                  <Section title="Se valida con"><List items={task.validation} /></Section>
-                  <Section title="Está lista cuando"><div data-field="done_when"><Md text={task.done_when} /></div></Section>
-                  <Divider />
-                  <Section title="Herencia y dependencias">
-                    <VStack gap={2}>
-                      <HStack gap={2} wrap="wrap">
-                        <Text size="sm" color="secondary">hereda de:</Text>
-                        {(task.inherits_from ?? []).length ? (task.inherits_from ?? []).map(taskLink) : <Text size="sm">ninguna</Text>}
-                      </HStack>
-                      <HStack gap={2} wrap="wrap">
-                        <Text size="sm" color="secondary">depende de:</Text>
-                        {task.depends_on.length ? task.depends_on.map(taskLink) : <Text size="sm">ninguna</Text>}
-                      </HStack>
+              <Heading level={3}>Detalles</Heading>
+              <MetadataList>
+                <MetadataListItem label="Estado"><Badge label={STATE_LABEL[tstate]} variant={STATE_VARIANT[tstate]} /></MetadataListItem>
+                <MetadataListItem label="Ritual"><Text type="body">{NODE_LABEL[task.current_node] ?? task.current_node}</Text></MetadataListItem>
+                <MetadataListItem label="Status"><Text type="body">{task.status}</Text></MetadataListItem>
+                <MetadataListItem label="Tipo"><Text type="body">{task.task_type}</Text></MetadataListItem>
+                <MetadataListItem label="Gates"><Text type="body">{task.gates_holding}/{task.gates_total}</Text></MetadataListItem>
+                <MetadataListItem label="Evidencia"><Text type="body">{evHold}/{evTotal}</Text></MetadataListItem>
+                <MetadataListItem label="Tags">
+                  <HStack gap={1} wrap="wrap">
+                    {(task.tags ?? []).length ? (task.tags ?? []).map(tag => <Token key={tag} label={tag} size="sm" />) : <Text type="body">—</Text>}
+                  </HStack>
+                </MetadataListItem>
+                <MetadataListItem label="Revisión"><Text type="supporting" color="secondary">{shortRevision(view.revision)}</Text></MetadataListItem>
+              </MetadataList>
+            </VStack>
+            <VStack gap={4}>
+              <Heading level={3}>Elementos enlazados</Heading>
+              <VStack gap={1}>
+                {[...(task.inherits_from ?? []).map(id => ({id, rel: 'hereda de'})), ...task.depends_on.map(id => ({id, rel: 'depende de'}))].map(item => (
+                  <ClickableCard key={`${item.rel}-${item.id}`} label={`Abrir ${item.id}`} padding={3} onClick={() => open?.(item.id)}>
+                    <VStack gap={0}>
+                      <Text type="supporting" color="secondary">{item.rel}</Text>
+                      <Text type="body" weight="semibold">{item.id}</Text>
                     </VStack>
-                  </Section>
-                  <Section title={`Gates y evidencia · gates ${task.gates_holding}/${task.gates_total} · evidencia ${evHold}/${evTotal}`}><GateBoxes task={task} /></Section>
+                  </ClickableCard>
+                ))}
+                {!(task.inherits_from ?? []).length && !task.depends_on.length && <Text type="supporting" color="secondary">Sin herencia ni dependencias.</Text>}
+              </VStack>
+            </VStack>
+            <VStack gap={4}>
+              <Heading level={3}>Frontmatter</Heading>
+              <Text type="supporting" color="secondary" style={{fontFamily: 'monospace', whiteSpace: 'pre-wrap'}}>{frontmatterLines(task).join('\n')}</Text>
+            </VStack>
+          </VStack>
+        );
+
+        return (
+          <Layout
+            height="fill"
+            contentWidth={1260}
+            header={
+              <LayoutHeader padding={6} hasDivider>
+                <VStack gap={4}>
+                  <HStack gap={4} vAlign="start" hAlign="between" wrap="wrap">
+                    <VStack gap={2}>
+                      <HStack gap={4} vAlign="center" wrap="wrap">
+                        <Link href="#" type="supporting" color="secondary" onClick={(e: {preventDefault?: () => void}) => { e?.preventDefault?.(); onBack?.(); }}>
+                          <HStack as="span" gap={1} vAlign="center"><Icon icon={ArrowLeftIcon} size="sm" />Board</HStack>
+                        </Link>
+                        <Text type="supporting" color="secondary">{task.id}</Text>
+                      </HStack>
+                      <Heading level={1} maxLines={2}>{task.title}</Heading>
+                    </VStack>
+                    <HStack gap={2} vAlign="center" wrap="wrap">
+                      <ExtLink href={workbenchHref(config, task.id)}>Workbench ↗</ExtLink>
+                      <ExtLink href={inspectHref(config, task.id)}>Inspeccionar ↗</ExtLink>
+                      {onReview && <Button label="Revisar" variant="secondary" onClick={onReview} />}
+                      <Button
+                        label={gate ? `Avanzar a ${gate.target}` : 'Avanzar'}
+                        variant="primary"
+                        isDisabled={blockReason !== null || status?.kind === 'pending'}
+                        onClick={() => setConfirming(true)}
+                      />
+                    </HStack>
+                  </HStack>
+                  <HStack gap={2} vAlign="center" wrap="wrap">
+                    <StatusDot variant={tstate === 'trabada' ? 'error' : tstate === 'cerrada' ? 'success' : 'accent'} label={STATE_LABEL[tstate]} />
+                    <Badge label={STATE_LABEL[tstate]} variant={STATE_VARIANT[tstate]} />
+                    {waiting.length > 0 && <Badge label={`Espera tu decisión (${waiting.length})`} variant="warning" />}
+                    {blockReason && <Text type="supporting" color="secondary">{blockReason}</Text>}
+                  </HStack>
+                </VStack>
+              </LayoutHeader>
+            }
+            content={
+              <LayoutContent padding={6} role="main">
+                <VStack gap={6} onMouseUp={() => setSelection(currentSelection())}>
+                  <ActionStatus status={status} />
+                  {task.on_board === false && <Text type="supporting" color="secondary">Esta tarea no está en desk/tasks/Board.md.</Text>}
+                  <ReferenceNotice errors={view.errors} label="esta tarea" />
+                  <Banner status={falta.length ? 'warning' : 'success'} title={falta.length ? `Qué falta (${falta.length})` : 'No falta nada: lista para avanzar'}
+                    description={falta.length ? <VStack gap={1}>{falta.map((f, i) => <Text key={i} type="supporting">• {f.text}</Text>)}</VStack> : undefined} />
+                  {([
+                    ['why', 'Para qué', task.why], ['goal', 'Qué se entrega', task.goal], ['scope', 'Alcance', task.scope],
+                    ['implementation_path', 'Cómo hacerlo', task.implementation_path], ['done_when', 'Está lista cuando', task.done_when],
+                  ] as const).map(([field, title, text]) => (
+                    <Section key={field} title={title}>
+                      <FieldWithPins field={field} comments={comments}>
+                        <div data-field={field}><Md text={text} /></div>
+                      </FieldWithPins>
+                    </Section>
+                  ))}
+                  <Section title="Se valida con"><List_ items={task.validation} /></Section>
+                  <Divider />
+                  <VStack gap={4}>
+                    <Heading level={2}>Evidencia de cierre · {evHold} de {evTotal}</Heading>
+                    <ProgressBar label="Evidencia de cierre" isLabelHidden value={evHold} max={Math.max(evTotal, 1)} variant={evHold === evTotal && evTotal > 0 ? 'success' : 'accent'} />
+                    <List density="compact" hasDividers>
+                      {task.closeout.evidence.map(item => (
+                        <ListItem
+                          key={item.gate}
+                          label={item.gate}
+                          description={(item.findings ?? []).map(f => f.message).join(' · ') || undefined}
+                          startContent={<StatusDot variant={item.state === 'holds' ? 'success' : item.state === 'failing' ? 'error' : 'neutral'} label={item.state} />}
+                          endContent={<Badge label={item.state} variant={item.state === 'holds' ? 'success' : item.state === 'failing' ? 'error' : 'neutral'} />}
+                        />
+                      ))}
+                    </List>
+                  </VStack>
+                  <Divider />
+                  <Section title={`Gates · ${task.gates_holding}/${task.gates_total}`}><GateBoxes task={task} /></Section>
+                  <Divider />
+                  <VStack gap={4}>
+                    <Heading level={2}>Recibos de revisión</Heading>
+                    {(task.receipts ?? []).length === 0 ? (
+                      <Text color="secondary">Sin recibos.</Text>
+                    ) : (
+                      task.receipts.map(receipt => (
+                        <Card key={receipt.id} padding={3} variant="muted">
+                          <VStack gap={1}>
+                            <HStack gap={2} wrap="wrap" vAlign="center">
+                              <Badge label={receipt.kind} variant="neutral" />
+                              <Badge label={receipt.verdict} variant={receipt.verdict === 'accepted' ? 'success' : receipt.verdict === 'rejected' ? 'error' : 'neutral'} />
+                              <Badge label={receipt.anchor_state} variant={receipt.anchor_state === 'intact' ? 'neutral' : 'warning'} />
+                              <Text type="supporting" color="secondary">{receipt.created_at}</Text>
+                            </HStack>
+                            <Text type="supporting" style={{fontFamily: 'monospace', wordBreak: 'break-all'}}>{receiptLine(receipt)}</Text>
+                            {receipt.summary && <Text type="supporting" color="secondary">{receipt.summary}</Text>}
+                            {disposedLine(receipt) && <Text type="supporting">{disposedLine(receipt)}</Text>}
+                            {receipt.verdict === 'pending' && (
+                              <HStack gap={2}>
+                                <Button size="sm" label="Aceptar" isDisabled={status?.kind === 'pending'} onClick={() => setDecision({receipt, verdict: 'accepted'})} />
+                                <Button size="sm" variant="secondary" label="Rechazar" isDisabled={status?.kind === 'pending'} onClick={() => setDecision({receipt, verdict: 'rejected'})} />
+                              </HStack>
+                            )}
+                          </VStack>
+                        </Card>
+                      ))
+                    )}
+                  </VStack>
+                  <Divider />
                   <Section title="Píldoras"><PillList task={task} /></Section>
                   <Section title="Átomos"><AtomList task={task} /></Section>
                   <Section title="Referencias y archivos">
                     <VStack gap={2}>
                       <HStack gap={2} wrap="wrap">
-                        <Text size="sm" color="secondary">referencias:</Text>
-                        {task.references.length ? task.references.map(ref => <Badge key={ref} label={ref} variant="neutral" />) : <Text size="sm">ninguna</Text>}
+                        <Text type="supporting" color="secondary">referencias:</Text>
+                        {task.references.length ? task.references.map(ref => <Token key={ref} label={ref} size="sm" />) : <Text type="supporting">ninguna</Text>}
                       </HStack>
                       <HStack gap={2} wrap="wrap">
-                        <Text size="sm" color="secondary">archivos:</Text>
-                        {task.files.length ? task.files.map(file => <Badge key={file} label={file} variant="neutral" />) : <Text size="sm">ninguno</Text>}
+                        <Text type="supporting" color="secondary">archivos:</Text>
+                        {task.files.length ? task.files.map(file => <Token key={file} label={file} size="sm" />) : <Text type="supporting">ninguno</Text>}
                       </HStack>
                     </VStack>
                   </Section>
-                  <Section title="Historial del ciclo"><List items={task.history} /></Section>
+                  <Section title="Historial del ciclo"><List_ items={task.history} /></Section>
+                  <Divider />
+                  <CommentsPanel comments={comments} selection={selection} onClearSelection={() => setSelection(null)} />
+                  {isNarrow && (<><Divider />{details}</>)}
                 </VStack>
-                <VStack gap={4} width="34%">
-                  <Section title="Estado"><Text>{STATE_LABEL[tstate]} · {NODE_LABEL[task.current_node] ?? task.current_node} · {task.status}</Text></Section>
-                  <CommentsPanel taskId={task.id} desk={desk} refreshKey={refreshKey ?? 0} selection={selection} onClearSelection={() => setSelection(null)} />
-                  <Section title="Tipo"><Text>{task.task_type}</Text></Section>
-                  <Section title="Responsable y tags"><List items={task.tags ?? []} /></Section>
-                  <Section title="Evidencia declarada">
-                    <HStack gap={2} wrap="wrap">
-                      {task.closeout.evidence.map(item => (
-                        <Badge key={item.gate} label={`${item.gate}: ${item.state}`} variant={item.state === 'holds' ? 'success' : item.state === 'failing' ? 'error' : 'neutral'} />
-                      ))}
-                    </HStack>
-                  </Section>
-                  <Section title="Recibos de revisión">
-                    {(task.receipts ?? []).length === 0 ? (
-                      <Text color="secondary">Sin recibos.</Text>
-                    ) : (
-                      <VStack gap={2}>
-                        {task.receipts.map(receipt => (
-                          <Card key={receipt.id} padding={3}>
-                            <VStack gap={1}>
-                              <HStack gap={2} wrap="wrap">
-                                <Badge label={receipt.kind} variant="neutral" />
-                                <Badge label={receipt.verdict} variant={receipt.verdict === 'accepted' ? 'success' : receipt.verdict === 'rejected' ? 'error' : 'neutral'} />
-                                <Badge label={receipt.anchor_state} variant={receipt.anchor_state === 'intact' ? 'neutral' : 'warning'} />
-                                <Text size="sm" color="secondary">{receipt.created_at}</Text>
-                              </HStack>
-                              <Text size="sm" style={{fontFamily: 'monospace', wordBreak: 'break-all'}}>{receiptLine(receipt)}</Text>
-                              {receipt.summary && <Text size="sm" color="secondary">{receipt.summary}</Text>}
-                              {disposedLine(receipt) && <Text size="sm">{disposedLine(receipt)}</Text>}
-                              {receipt.verdict === 'pending' && (
-                                <HStack gap={2}>
-                                  <Button size="sm" label="Aceptar" isDisabled={status?.kind === 'pending'} onClick={() => setDecision({receipt, verdict: 'accepted'})} />
-                                  <Button size="sm" variant="secondary" label="Rechazar" isDisabled={status?.kind === 'pending'} onClick={() => setDecision({receipt, verdict: 'rejected'})} />
-                                </HStack>
-                              )}
-                            </VStack>
-                          </Card>
-                        ))}
-                      </VStack>
-                    )}
-                  </Section>
-                  <Section title="Frontmatter"><Text size="sm" style={{fontFamily: 'monospace', whiteSpace: 'pre-wrap'}}>{frontmatterLines(task).join('\n')}</Text></Section>
-                  <Text size="sm" color="secondary" style={{fontFamily: 'monospace'}}>revisión {shortRevision(view.revision)}</Text>
-                </VStack>
-              </HStack>
-              <DecisionDialog key={decision?.receipt.id ?? 'none'} decision={decision} onCancel={() => setDecision(null)} onOk={(by, reason) => void decide(by, reason)} />
-              <ConfirmDialog
-                open={confirming}
-                title="Avanzar tarea"
-                body={advanceConfirmBody(task, view.revision)}
-                okLabel="Avanzar"
-                onCancel={() => setConfirming(false)}
-                onOk={() => void advance(view)}
-              />
-            </VStack>
-          </Page>
+                <DecisionDialog key={decision?.receipt.id ?? 'none'} decision={decision} onCancel={() => setDecision(null)} onOk={(by, reason) => void decide(by, reason)} />
+                <ConfirmDialog
+                  open={confirming}
+                  title="Avanzar tarea"
+                  body={advanceConfirmBody(task, view.revision)}
+                  okLabel="Avanzar"
+                  onCancel={() => setConfirming(false)}
+                  onOk={() => void advance(view)}
+                />
+              </LayoutContent>
+            }
+            end={!isNarrow ? <LayoutPanel width={340} padding={6} role="complementary" hasDivider>{details}</LayoutPanel> : undefined}
+          />
         );
       }}
     </Loading>

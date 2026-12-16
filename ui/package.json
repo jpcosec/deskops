@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@astryxdesign/cli": "^0.7.17",
+    "@stylexjs/unplugin": "^0.19.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^6.0.3",

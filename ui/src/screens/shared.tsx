@@ -3,7 +3,14 @@ import {createContext, useContext, type ReactNode} from 'react';
 import {Card} from '@astryxdesign/core/Card';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Heading, Text} from '@astryxdesign/core/Text';
-import {Layout, LayoutContent, LayoutHeader} from '@astryxdesign/core/Layout';
+import {Layout, LayoutContent, LayoutHeader, LayoutPanel, StackItem} from '@astryxdesign/core/Layout';
+import {ResizeHandle, useResizable} from '@astryxdesign/core/Resizable';
+import {BottomSheet} from '@astryxdesign/core/BottomSheet';
+import {EmptyState} from '@astryxdesign/core/EmptyState';
+import {Skeleton} from '@astryxdesign/core/Skeleton';
+import {Icon} from '@astryxdesign/core/Icon';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {InboxIcon} from '@heroicons/react/24/outline';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {Button} from '@astryxdesign/core/Button';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -17,45 +24,87 @@ export const NODE_LABEL: Record<string, string> = {
   'ritual-closeout': 'Cierre',
 };
 
-export function Slot({width = '100%', height = 16}: {width?: number | string; height?: number}) {
-  return <Card variant="muted" padding={0} width={width} height={height} />;
-}
-
 /** El botón global "Apuntar" de la cabecera: App provee qué hace. */
 export const ApuntarContext = createContext<(() => void) | null>(null);
 
-export function Page({title, hint, actions, children}: {title: string; hint: string; actions?: ReactNode; children: ReactNode}) {
+/** Cabecera de pantalla con el marco de las plantillas (LayoutHeader con divisor, título nivel 1 y acciones a la derecha). */
+export function ScreenHeader({title, hint, actions}: {title: string; hint: string; actions?: ReactNode}) {
   const apuntar = useContext(ApuntarContext);
+  return (
+    <LayoutHeader hasDivider>
+      <HStack gap={3} vAlign="center" wrap="wrap">
+        <StackItem size="fill">
+          <VStack gap={0.5}>
+            <Heading level={1}>{title}</Heading>
+            <Text type="supporting" color="secondary">{hint}</Text>
+          </VStack>
+        </StackItem>
+        {actions}
+        {apuntar && <Button label="Apuntar" variant="secondary" size="sm" onClick={apuntar} />}
+      </HStack>
+    </LayoutHeader>
+  );
+}
+
+export function Page({title, hint, actions, children}: {title: string; hint: string; actions?: ReactNode; children: ReactNode}) {
   return (
     <Layout
       height="fill"
-      header={
-        <LayoutHeader hasDivider padding={4}>
-          <HStack gap={3} vAlign="center">
-            <VStack gap={1}>
-              <Heading level={2}>{title}</Heading>
-              <Text color="secondary">{hint}</Text>
-            </VStack>
-            <span style={{flex: 1}} />
-            {actions}
-            {apuntar && <Button label="Apuntar" variant="secondary" onClick={apuntar} />}
-          </HStack>
-        </LayoutHeader>
-      }
-      content={<LayoutContent padding={5}>{children}</LayoutContent>}
+      header={<ScreenHeader title={title} hint={hint} actions={actions} />}
+      content={<LayoutContent role="main" padding={6}>{children}</LayoutContent>}
     />
   );
 }
 
-/** Carga, error o contenido, con los huecos grises mientras llega el dato. */
+/**
+ * Marco de la plantilla incident-console: cabecera, lista a ancho completo y un inspector a la derecha
+ * con divisor arrastrable; en pantallas angostas el inspector se abre como BottomSheet.
+ */
+export function SplitPage({title, hint, actions, children, inspector, selectedId, onClose, inspectorLabel, emptyTitle, emptyDescription}: {
+  title: string; hint: string; actions?: ReactNode; children: ReactNode; inspector: ReactNode | null;
+  selectedId: string | null; onClose: () => void; inspectorLabel: string; emptyTitle: string; emptyDescription: string;
+}) {
+  const isNarrow = useMediaQuery('(max-width: 1024px)');
+  const panel = useResizable({defaultSize: 420, minSize: 340, maxSize: 640});
+  return (
+    <Layout
+      height="fill"
+      header={<ScreenHeader title={title} hint={hint} actions={actions} />}
+      content={
+        <LayoutContent role="main" padding={0}>
+          {children}
+          {isNarrow && inspector && (
+            <BottomSheet isOpen={selectedId !== null} onOpenChange={(open: boolean) => { if (!open) onClose(); }} label={inspectorLabel} padding={4}>
+              {inspector}
+            </BottomSheet>
+          )}
+        </LayoutContent>
+      }
+      end={
+        isNarrow ? undefined : (
+          <>
+            <ResizeHandle direction="horizontal" hasDivider isAlwaysVisible={false} resizable={panel.props} label="Cambiar el ancho del detalle" />
+            <LayoutPanel width={panel.size} padding={0} role="complementary" label={inspectorLabel}>
+              {inspector ? <VStack gap={4} padding={4}>{inspector}</VStack> : (
+                <EmptyState title={emptyTitle} description={emptyDescription} icon={<Icon icon={InboxIcon} size="lg" />} isCompact />
+              )}
+            </LayoutPanel>
+          </>
+        )
+      }
+    />
+  );
+}
+
+/** Carga, error o contenido; mientras llega el dato, Skeleton de Astryx. */
 export function Loading<T>({state, children}: {state: Loaded<T>; children: (data: T) => ReactNode}) {
-  if (state.error) return <Card padding={4}><Text color="secondary">No se pudo leer la vista: {state.error}</Text></Card>;
+  if (state.error) return <EmptyState isCompact title="No se pudo leer la vista" description={state.error} />;
   if (state.loading || !state.data) {
     return (
-      <VStack gap={2}>
-        <Slot width="60%" height={20} />
-        <Slot />
-        <Slot width="80%" />
+      <VStack gap={2} padding={6}>
+        <Skeleton height={20} width="60%" />
+        <Skeleton height={16} />
+        <Skeleton height={16} width="80%" />
       </VStack>
     );
   }

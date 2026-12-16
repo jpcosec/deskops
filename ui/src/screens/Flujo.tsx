@@ -4,12 +4,13 @@
 import {useEffect, useRef, useState} from 'react';
 import NavigatedViewer from 'bpmn-js/lib/NavigatedViewer';
 import 'bpmn-js/dist/assets/diagram-js.css';
-import {Card} from '@astryxdesign/core/Card';
-import {HStack, VStack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
+import {Layout, LayoutContent, VStack} from '@astryxdesign/core/Layout';
+import {Heading, Text} from '@astryxdesign/core/Text';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {Token} from '@astryxdesign/core/Token';
 import {useApi} from '../api';
 import type {ScreenProps} from './Board';
-import {Loading, Page} from './shared';
+import {Loading, ScreenHeader} from './shared';
 
 type OpenTask = {id: string; title: string; status: string};
 export type Flow = {
@@ -30,7 +31,7 @@ function Diagram({flow, onPick}: {flow: Flow; onPick: (ritual: string | null) =>
       if (!alive) return;
       const canvas = viewer.get('canvas') as {zoom: (v: string) => void; addMarker: (id: string, m: string) => void};
       const overlays = viewer.get('overlays') as {add: (id: string, o: unknown) => void};
-      canvas.zoom('fit-viewport');
+      requestAnimationFrame(() => { (canvas as unknown as {resized: () => void}).resized(); canvas.zoom('fit-viewport'); });
       const byElement = new Map(Object.entries(flow.elements).map(([ritual, id]) => [id, ritual]));
       for (const [ritual, tasks] of Object.entries(flow.tasks)) {
         const id = flow.elements[ritual];
@@ -57,7 +58,7 @@ function Diagram({flow, onPick}: {flow: Flow; onPick: (ritual: string | null) =>
         .bjs-powered-by { display: none; }
       `}</style>
       {error && <Text color="secondary">No se pudo dibujar el BPMN: {error}</Text>}
-      <div ref={host} data-testid="flujo-bpmn" style={{width: '100%', height: 380, border: '1px solid #d0d0d0', borderRadius: 8, background: '#fff'}} />
+      <div ref={host} data-testid="flujo-bpmn" style={{width: '100%', height: 420, borderBottom: '1px solid var(--color-border-default, #d0d0d0)', background: '#fff'}} />
     </>
   );
 }
@@ -69,31 +70,33 @@ export function FlujoView({desk, refreshKey}: ScreenProps) {
   const state = useApi<Flow>(`/api/flow${query.size ? `?${query}` : ''}`);
   const [picked, setPicked] = useState<string | null>(null);
   return (
-    <Page title="Flujo" hint="Ciclo de vida de una tarea · BPMN generado por specIR desde desk/lifecycle">
-      <Loading state={state}>
-        {flow => {
-          const total = Object.values(flow.tasks).reduce((n, list) => n + list.length, 0);
-          const shown = picked ? {[picked]: flow.tasks[picked] ?? []} : flow.tasks;
-          return (
-            <VStack gap={4}>
-              <Diagram flow={flow} onPick={setPicked} />
-              <Card padding={4}>
-                <VStack gap={2}>
-                  <Text weight="semibold">
-                    {total} tarea(s) abierta(s) en el ciclo{picked ? ` · ${picked}` : ''} (clic en un ritual filtra; clic fuera quita el filtro)
-                  </Text>
-                  {Object.entries(shown).map(([ritual, tasks]) => (
-                    <HStack key={ritual} gap={2}>
-                      <Text color="secondary" size="sm">{ritual}</Text>
-                      <Text size="sm">{tasks.map(t => t.id).join(', ') || '—'}</Text>
-                    </HStack>
-                  ))}
+    <Layout
+      height="fill"
+      header={<ScreenHeader title="Flujo" hint="Ciclo de vida de una tarea · BPMN generado por specIR desde desk/lifecycle" />}
+      content={
+        <LayoutContent role="main" padding={0}>
+          <Loading state={state}>
+            {flow => {
+              const total = Object.values(flow.tasks).reduce((n, list) => n + list.length, 0);
+              const shown = picked ? {[picked]: flow.tasks[picked] ?? []} : flow.tasks;
+              return (
+                <VStack gap={0}>
+                  <Diagram flow={flow} onPick={setPicked} />
+                  <VStack gap={3} padding={6}>
+                    <Heading level={3}>{total} tarea(s) abierta(s) en el ciclo{picked ? ` · ${picked}` : ''}</Heading>
+                    <Text type="supporting" color="secondary">Clic en un ritual filtra; clic fuera quita el filtro.</Text>
+                    <List density="compact" hasDividers>
+                      {Object.entries(shown).map(([ritual, tasks]) => (
+                        <ListItem key={ritual} label={ritual} description={tasks.map(t => t.id).join(', ') || '—'} endContent={<Token size="sm" label={String(tasks.length)} />} />
+                      ))}
+                    </List>
+                  </VStack>
                 </VStack>
-              </Card>
-            </VStack>
-          );
-        }}
-      </Loading>
-    </Page>
+              );
+            }}
+          </Loading>
+        </LayoutContent>
+      }
+    />
   );
 }
