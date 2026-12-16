@@ -22,7 +22,7 @@ Los marcados como administración quedan fuera del MCP (ver el motivo en `MCP_SU
 | `deskops message wake` | Wake the desk's scion identity for a note (exit 3 when the memory gate blocks). | `--note` `--root` `--desk-root` `--store` `--repo` `--pythonpath` `--format` | `deskops_message_wake` |
 | `deskops message list` | List received messages. | `--root` `--desk-root` `--store` `--repo` `--pythonpath` `--format` `--limit` | `deskops_message_list` |
 | `deskops message read` | Read one received message. | `--root` `--desk-root` `--store` `--repo` `--pythonpath` `--format` | `deskops_message_read` |
-| `deskops message ack` | Acknowledge one received message. | `--reason` `--root` `--desk-root` `--store` `--repo` `--pythonpath` `--format` | `deskops_message_ack` |
+| `deskops message ack` | Acknowledge one received message, deleting its note. | `--reason` `--root` `--desk-root` `--store` `--repo` `--pythonpath` `--format` | `deskops_message_ack` |
 | `deskops queue` | Enqueue and run heavy host jobs from the repo's runs/queue. | — | — grupo: requiere un subcomando |
 | `deskops queue add` | Enqueue one job of a kind declared in queue_jobs. | `--task` `--transition` `--root` | `deskops_queue_add` |
 | `deskops queue run` | Run at most one pending job (all of them with --all). | `--all` `--root` | — administración: proceso: ejecuta jobs pesados del host hasta vaciar la cola |

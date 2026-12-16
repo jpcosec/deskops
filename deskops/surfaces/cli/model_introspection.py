@@ -137,10 +137,12 @@ def _extract_enum_choices(model: type[BaseModel], field_name: str) -> tuple[str,
             return tuple(str(v) for v in members)
         return None
 
-    # Inline enum (rare)
+    # Inline enum (rare); a one-value Literal is a JSON-schema `const`
     enum = field_schema.get("enum")
     if enum is not None:
         return tuple(str(v) for v in enum)
+    if isinstance(field_schema.get("const"), str):
+        return (field_schema["const"],)
 
     return None
 
