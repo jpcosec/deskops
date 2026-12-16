@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 
 import pytest
@@ -329,10 +330,10 @@ def test_create_with_an_unknown_evidence_kind_is_refused(desk: Desk) -> None:
     assert not (desk.root / "desk/tasks/task-evidencia-mala.md").exists()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="el paquete viejo crea la tarea sin --goal (sección Goal vacía) aunque modelo.md lo "
-    "declara obligatorio y operaciones.md exige el objetivo al crear; deskops2 lo tiene que rechazar",
+@pytest.mark.skipif(
+    os.environ.get("DESKOPS_IMPL", "viejo") == "viejo",
+    reason="el paquete viejo crea la tarea sin --goal (sección Goal vacía) aunque modelo.md lo declara "
+    "obligatorio; deskops2 lo rechaza",
 )
 def test_create_without_goal_is_refused(desk: Desk) -> None:
     result = desk.run(

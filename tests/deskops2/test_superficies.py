@@ -63,10 +63,9 @@ def test_added_function_appears_in_cli_and_mcp_without_touching_the_bases(capsys
 def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
     tools = _tools(build_mcp())
     assert set(tools) == {
+        "add_atom",
+        "add_pill",
         "add_task",
-        "show_task",
-        "list_tasks",
-        "next_task",
         "advance_task",
         "atoms_citations",
         "atoms_create",
@@ -78,22 +77,55 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "atoms_tree",
         "atoms_type",
         "atoms_validate",
+        "bind_pill",
+        "closeout_commit",
+        "closeout_defer",
+        "closeout_resolved_by",
+        "closeout_retire",
+        "closeout_supersede",
+        "closeout_verify",
+        "dispatch_prepare",
+        "dispatch_start",
+        "dispatch_status",
+        "doctor",
         "drawer_remove",
+        "edit_document",
         "issue_close",
         "issue_list",
+        "list_tasks",
         "message_ack",
         "message_list",
         "message_read",
         "message_send",
         "message_wake",
+        "next_task",
+        "review_bundle",
+        "review_dispose",
+        "review_doc",
+        "review_node",
+        "review_preflight",
+        "review_record",
+        "review_status",
+        "show_task",
+        "status",
+        "view_agents",
+        "view_board",
+        "view_drawer",
+        "view_inbox",
+        "view_task",
     }
     assert "init" not in tools  # install-time: CLI only, by its own declaration
-    for name in ("show_task", "list_tasks", "next_task", "atoms_tree", "atoms_validate", "issue_list",
-               "message_list", "message_read", "message_wake"):
+    for name in ("show_task", "list_tasks", "next_task", "review_status", "atoms_tree", "atoms_validate",
+                 "issue_list", "message_list", "message_read", "message_wake", "view_agents", "view_board",
+                 "view_drawer", "view_inbox", "view_task"):
         assert tools[name].annotations.read_only_hint is True, name  # type: ignore[attr-defined]
-    for name in ("add_task", "advance_task", "atoms_citations", "atoms_create", "atoms_crossroad", "atoms_delete",
-                 "atoms_merge", "atoms_proto", "atoms_split", "atoms_type", "drawer_remove", "issue_close",
-                 "message_ack", "message_send"):
+    for name in (
+        "add_task", "advance_task", "edit_document", "add_pill", "bind_pill",
+        "closeout_commit", "closeout_verify", "review_preflight", "atoms_citations", "atoms_create",
+        "atoms_crossroad", "atoms_delete", "atoms_merge", "atoms_proto", "atoms_split", "atoms_type",
+        "drawer_remove", "issue_close", "message_ack", "message_send",
+        "dispatch_prepare", "dispatch_start", "dispatch_status", "doctor",
+    ):
         assert tools[name].annotations.read_only_hint is False, name  # type: ignore[attr-defined]
 
 

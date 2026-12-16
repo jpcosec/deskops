@@ -60,7 +60,7 @@ from ._comun import (
     _validated,
     _validation_lines,
 )
-from .interface import OperationError, _operation
+from .interface import OperationError, _operation, _slug
 
 TAG_MODELS = ["AtomDoc", "ProtoAtomDoc", "TaskDoc"]
 FLAT_NAMESPACES = ("host", "owner", "workspace", "artifact", "source")
@@ -126,6 +126,12 @@ def _atom_payload(
         "tags": tags,
         "provenance": provenance,
     }
+
+
+def _write_new_atom(root: Path, atom_id: str, payload: dict[str, Any], tags: list[str]) -> str:
+    """Validate and write a new atom document, returning its path."""
+    data = _validated(AtomDoc, payload)
+    return _create_doc(root, AtomDoc, atom_id, data, _rel(root, _atom_doc_path(root, atom_id, tags)))
 
 
 def _atom_from_pill(
@@ -287,8 +293,7 @@ def atoms_create(
     ]
     kind, selector_arg, builder = next((k, v, b) for k, v, b in sources if v)
     payload, selector, provenance = builder(root_path, atom_id, selector_arg, five_wh_one_plus, title, tag_list)
-    data = _validated(AtomDoc, payload)
-    path = _create_doc(root_path, AtomDoc, atom_id, data, _rel(root_path, _atom_doc_path(root_path, atom_id, tag_list)))
+    path = _write_new_atom(root_path, atom_id, payload, tag_list)
     return [
         f"Created atom {atom_id}",
         f"Path: {path}",
@@ -296,6 +301,52 @@ def atoms_create(
         f"Source selector: {selector}",
         f"Source provenance: {provenance}",
     ]
+
+
+def _atom_conversations(root: Path) -> dict[str, str]:
+    """``conversation_ref`` -> atom id of the atoms already on the desk."""
+    atoms = _atoms_dir(root)
+    found: dict[str, str] = {}
+    for path in sorted(atoms.rglob("atom-*.md")) if atoms.is_dir() else []:
+        try:
+            payload = _payload(AtomDoc, path)
+        except OperationError:
+            continue
+        conv = str(payload.get("conversation_ref") or "").strip()
+        if conv:
+            found.setdefault(conv, str(payload.get("id") or path.stem))
+    return found
+
+
+@_operation(writes=True, cli=("add", "atom"))
+def add_atom(
+    *,
+    title: str,
+    five_wh_one_plus: Literal["what", "why", "how", "how_not", "when", "where", "for_whom"],
+    answer: str,
+    conv: str = "",
+    tags: list[str] | None = None,
+    root: str = ".",
+) -> list[str]:
+    """Create one atom from its title and answer, refusing a repeated conversation reference."""
+    root_path = Path(root).resolve()
+    slug = _slug(title)
+    if not slug:
+        raise OperationError("add atom needs a --title with at least one letter or digit.")
+    atom_id = f"atom-{slug}"
+    ref = conv.strip()
+    if ref:
+        existing = _atom_conversations(root_path).get(ref)
+        if existing:
+            raise OperationError(f"ya existe {existing} con conversation_ref {ref}")
+    tag_list = list(tags or [])
+    payload = _atom_payload(atom_id, title, five_wh_one_plus, answer, tag_list, "", title)
+    if not payload["provenance"]:
+        del payload["provenance"]
+    if ref:
+        payload["conversation_ref"] = ref
+    path = _write_new_atom(root_path, atom_id, payload, tag_list)
+    return [f"Created atom {atom_id}", f"Path: {path}"]
 
 
 @_operation(writes=True, cli=("atoms", "split"))

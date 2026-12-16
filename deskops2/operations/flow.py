@@ -1,0 +1,496 @@
+"""R4 flow operations: task creation and advance, generic field edit, pills."""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+from sldb.api import edges_from, take_transition
+
+from .. import models
+from ..documents import create, read, resolve, update_field
+from ..models.task_types import TASK_TYPE_MODELS, validate_task_draft
+from .interface import (
+    OperationError,
+    _finding_text,
+    _namespace_hint,
+    _operation,
+    _slug,
+    _store,
+    _summary,
+    _task_row,
+)
+
+_LIFECYCLE_FIELDS = frozenset({"status", "current_node", "history", "task_type"})
+
+_SUBJECT_MODELS = {
+    "task": tuple(("TaskDoc", "__task__")),
+    "pill": ("PillDoc",),
+    "board": ("BoardDoc",),
+    "ritual": ("RitualDoc",),
+    "review": ("ReviewDoc",),
+    "atom": ("AtomDoc", "AtomAdrDoc", "ProtoAtomDoc", "CrossroadDoc"),
+    "adr": ("AtomAdrDoc",),
+    "materialization": ("MaterializationContractDoc",),
+    "role": ("RoleDoc",),
+    "runtime-profile": ("RuntimeProfileDoc",),
+    "repo": ("RepositoryDoc",),
+    "repository": ("RepositoryDoc",),
+    "step": ("StepDoc",),
+    "faq-doc": ("DeskFAQDoc",),
+    "inbox-note": ("InboxNoteDoc",),
+    "run": ("RunDoc",),
+}
+
+
+def _subject_row(root: str, subject: str, selector: str) -> dict[str, str]:
+    subjects = {
+        "task": ("__task__",),
+        "tasks": ("__task__",),
+        "pill": ("PillDoc",),
+        "pills": ("PillDoc",),
+        "board": ("BoardDoc",),
+        "boards": ("BoardDoc",),
+        "review": ("ReviewDoc",),
+        "reviews": ("ReviewDoc",),
+        "atom": ("AtomAdrDoc", "AtomDoc", "ProtoAtomDoc", "CrossroadDoc"),
+        "atoms": ("AtomAdrDoc", "AtomDoc", "ProtoAtomDoc", "CrossroadDoc"),
+        "adr": ("AtomAdrDoc",),
+        "adrs": ("AtomAdrDoc",),
+        "ritual": ("RitualDoc",),
+        "rituals": ("RitualDoc",),
+        "step": ("StepDoc",),
+        "steps": ("StepDoc",),
+        "role": ("RoleDoc",),
+        "roles": ("RoleDoc",),
+        "runtime-profile": ("RuntimeProfileDoc",),
+        "runtime-profiles": ("RuntimeProfileDoc",),
+        "repository": ("RepositoryDoc",),
+        "repositories": ("RepositoryDoc",),
+        "materialization": ("MaterializationContractDoc",),
+        "materializations": ("MaterializationContractDoc",),
+        "inbox-note": ("InboxNoteDoc",),
+        "inbox-notes": ("InboxNoteDoc",),
+        "run": ("RunDoc",),
+        "runs": ("RunDoc",),
+    }
+    models_for = subjects.get(subject.strip().lower())
+    if models_for is None:
+        raise OperationError(f"unknown document subject {subject!r}", fix="list tasks")
+    if models_for == ("__task__",):
+        return _task_row(root, selector)
+    try:
+        row = resolve(root, selector)
+    except LookupError as exc:
+        raise OperationError(str(exc)) from exc
+    if row["model"] not in models_for:
+        raise OperationError(f"{selector!r} is a {row['model']}, not a {subject}")
+    return row
+
+
+def _parse_value(model_name: str, field: str, raw: str) -> Any:
+    model = getattr(models, model_name, None)
+    fields = getattr(model, "model_fields", {})
+    if field not in fields:
+        raise OperationError(f"{model_name} has no field {field!r}")
+    annotation = fields[field].annotation
+    text = raw.strip()
+    if annotation is str or annotation == "str":
+        return raw
+    if text.startswith(("[", "{", '"')) or text in ("true", "false", "null") or re.fullmatch(r"-?\d+", text):
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            pass
+    return raw
+
+
+@_operation(writes=True, cli=("edit",))
+def edit_document(subject: str, selector: str, field: str, value: str, *, root: str = ".") -> dict[str, Any]:
+    """Edit one field of a document, validating the value against its type."""
+    row = _subject_row(root, subject, selector)
+    if row["model"].startswith("Task") and field in _LIFECYCLE_FIELDS:
+        raise OperationError(
+            f"edit {subject} cannot change lifecycle field {field!r}; only advance and closeout change it",
+            fix=f"next {selector}",
+        )
+    parsed = _parse_value(row["model"], field, value)
+    try:
+        update_field(root, f"{row['model']}:{row['name']}", field, parsed)
+    except Exception as exc:  # noqa: BLE001
+        message = _namespace_hint(exc)
+        raise OperationError(message) from exc
+    return {"document": row["name"], "model": row["model"], "field": field, "updated": True}
+
+
+@_operation(writes=True, cli=("add", "pill"))
+def add_pill(
+    *,
+    title: str,
+    what: str,
+    why: str,
+    when: str,
+    where: str,
+    how: str,
+    how_not: str,
+    root: str = ".",
+    pill_id: str = "",
+    summary: str = "",
+    tags: list[str] | None = None,
+) -> dict[str, Any]:
+    """Create a pill artifact from its guidance fields."""
+    identifier = pill_id.strip() or f"pill-{_slug(title)}"
+    payload = {
+        "id": identifier,
+        "title": title,
+        "status": "active",
+        "summary": summary,
+        "current_node": "",
+        "history": [],
+        "what": what,
+        "why": why,
+        "when": when,
+        "where": where,
+        "how": how,
+        "how_not": how_not,
+        "tags": tags or [],
+        "pointers": [],
+    }
+    try:
+        row = create(root, "PillDoc", payload)
+    except Exception as exc:  # noqa: BLE001
+        message = _namespace_hint(exc)
+        raise OperationError(message) from exc
+    return {"pill": row["name"], "id": identifier, "path": row["path"]}
+
+
+@_operation(writes=True, cli=("bind", "pill"))
+def bind_pill(task: str, pill: str, *, root: str = ".") -> dict[str, Any]:
+    """Bind one pill to one task."""
+    row = _task_row(root, task)
+    try:
+        pill_row = resolve(root, pill)
+    except LookupError as exc:
+        raise OperationError(str(exc)) from exc
+    if pill_row["model"] != "PillDoc":
+        raise OperationError(f"{pill!r} is a {pill_row['model']}, not a pill")
+    payload = read(root, f"{row['model']}:{row['name']}")
+    pills = [str(item) for item in (payload.get("pills") or [])]
+    pill_id = pill_row["name"]
+    if pill_id not in pills:
+        pills.append(pill_id)
+    try:
+        update_field(root, f"{row['model']}:{row['name']}", "pills", pills)
+    except Exception as exc:  # noqa: BLE001
+        raise OperationError(str(exc)) from exc
+    return {"task": row["name"], "pill": pill_id, "pills": pills}
+
+
+def _drawer_error(message: str) -> None:
+    print(f"Error: {message}", flush=True)
+    raise SystemExit(1)
+
+
+def _resolve_drawer(root: str, selector: str) -> str:
+    """Resolve a drawer-task selector to its repo-relative path, with old CLI error shape."""
+    base = Path(root).resolve() / "desk" / "drawer" / "tasks"
+    text = selector.strip()
+    if not text:
+        _drawer_error("Empty drawer selector")
+    files = sorted(base.glob("*.md")) if base.is_dir() else []
+    exact = [p for p in files if p.stem in (text, f"task-{text}")]
+    if len(exact) == 1:
+        return exact[0].relative_to(Path(root).resolve()).as_posix()
+    if len(exact) > 1:
+        _drawer_error(f"Ambiguous drawer selector {text!r}: " + ", ".join(p.name for p in exact))
+    prefixed = [p for p in files if p.stem.startswith(text) or p.stem.startswith(f"task-{text}")]
+    if len(prefixed) == 1:
+        return prefixed[0].relative_to(Path(root).resolve()).as_posix()
+    if len(prefixed) > 1:
+        _drawer_error(f"Ambiguous drawer selector {text!r}: " + ", ".join(p.name for p in prefixed))
+    _drawer_error(f"No drawer task matches selector {text!r}")
+
+
+_TASK_JSON_FIELDS = (
+    "title",
+    "why",
+    "goal",
+    "scope",
+    "implementation_path",
+    "done_when",
+    "validation",
+    "references",
+    "depends_on",
+    "files",
+    "pointers",
+    "tags",
+    "task_type",
+    "inherits_from",
+    "atoms",
+    "from_drawer",
+    "closeout_evidence",
+)
+
+
+def _parse_initial(initial: str) -> dict[str, Any]:
+    """The positional JSON payload as a mapping (empty when the CLI carried no payload)."""
+    if not initial.strip():
+        return {}
+    try:
+        parsed = json.loads(initial)
+    except json.JSONDecodeError as exc:
+        raise OperationError(f"initial task data is not valid JSON: {exc.msg}") from exc
+    if not isinstance(parsed, dict):
+        raise OperationError("initial task data must be a JSON object")
+    return parsed
+
+
+def _read_yaml_source(root: str, from_yaml: str) -> dict[str, Any]:
+    """The --from-yaml mapping (empty when no file was given)."""
+    if not from_yaml.strip():
+        return {}
+    yaml_path = Path(from_yaml)
+    if not yaml_path.is_absolute():
+        yaml_path = Path(root).resolve() / yaml_path
+    if not yaml_path.is_file():
+        raise OperationError(f"from-yaml file not found: {from_yaml}")
+    try:
+        loaded = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise OperationError(f"from-yaml is not valid YAML: {exc}") from exc
+    if not isinstance(loaded, dict):
+        raise OperationError("from-yaml must contain a mapping of task fields")
+    return loaded
+
+
+def _merge_source(given: dict[str, Any], mapping: dict[str, Any]) -> None:
+    """Layer one field mapping over the draft (later sources win; ``evidence`` aliases the field)."""
+    for key in _TASK_JSON_FIELDS:
+        if key in mapping:
+            given[key] = mapping[key]
+    if "id" in mapping:
+        given["id"] = mapping["id"]
+    if "evidence" in mapping:
+        given.setdefault("closeout_evidence", mapping["evidence"])
+
+
+_EXPLICIT_TASK_KEYS = (
+    "title",
+    "why",
+    "goal",
+    "scope",
+    "implementation_path",
+    "done_when",
+    "validation",
+    "references",
+    "depends_on",
+    "files",
+    "pointers",
+    "tags",
+    "inherits_from",
+    "atoms",
+    "from_drawer",
+)
+
+
+@dataclass
+class _TaskFields:
+    """The explicit add-task arguments travelling together; explicit values win over sources."""
+
+    title: str = ""
+    why: str = ""
+    goal: str = ""
+    scope: str = ""
+    implementation_path: str = ""
+    done_when: str = ""
+    validation: list[str] | None = None
+    references: list[str] | None = None
+    depends_on: list[str] | None = None
+    files: list[str] | None = None
+    pointers: list[str] | None = None
+    tags: list[str] | None = None
+    inherits_from: list[str] | None = None
+    atoms: list[str] | None = None
+    from_drawer: str = ""
+    task_type: str = "task.code"
+    evidence: list[str] | None = None
+    inherit_acceptance_context: bool = False
+
+    def apply(self, given: dict[str, Any]) -> None:
+        for key in _EXPLICIT_TASK_KEYS:
+            value = getattr(self, key)
+            if value not in (None, "", []):
+                given[key] = value
+        if self.evidence:
+            given["closeout_evidence"] = self.evidence
+        if self.task_type != "task.code" or "task_type" not in given:
+            given["task_type"] = self.task_type
+        if self.inherit_acceptance_context:
+            given["inherit_acceptance_context"] = True
+
+
+_TASK_PAYLOAD_DEFAULTS: tuple[tuple[str, Any], ...] = (
+    ("why", "Not provided."),
+    ("implementation_path", ""),
+    ("done_when", ""),
+    ("validation", []),
+    ("references", []),
+    ("depends_on", []),
+    ("files", []),
+    ("pointers", []),
+    ("tags", []),
+    ("inherits_from", []),
+    ("atoms", []),
+    ("from_drawer", ""),
+    ("closeout_evidence", []),
+)
+
+
+def _task_payload(task_id: str, given: dict[str, Any], kind: str) -> dict[str, Any]:
+    """The validated draft as a creation payload: required fields plus defaulted optionals."""
+    payload = {
+        "id": task_id,
+        "title": given["title"],
+        "goal": given["goal"],
+        "scope": given["scope"],
+        "task_type": kind,
+        "inherit_acceptance_context": bool(given.get("inherit_acceptance_context", False)),
+    }
+    for key, default in _TASK_PAYLOAD_DEFAULTS:
+        payload[key] = given.get(key) or (list(default) if isinstance(default, list) else default)
+    return payload
+
+
+@_operation(writes=True, cli=("add", "task"))
+def add_task(
+    initial: str = "",
+    *,
+    root: str = ".",
+    title: str = "",
+    why: str = "",
+    goal: str = "",
+    scope: str = "",
+    implementation_path: str = "",
+    done_when: str = "",
+    validation: list[str] | None = None,
+    references: list[str] | None = None,
+    depends_on: list[str] | None = None,
+    files: list[str] | None = None,
+    pointers: list[str] | None = None,
+    tags: list[str] | None = None,
+    task_type: str = "task.code",
+    evidence: list[str] | None = None,
+    inherits_from: list[str] | None = None,
+    atoms: list[str] | None = None,
+    inherit_acceptance_context: bool = False,
+    from_drawer: str = "",
+    from_yaml: str = "",
+) -> dict[str, Any]:
+    """Create a task on the board from its title, goal and scope.
+
+    ``initial`` may carry a JSON object with task fields (the CLI's positional
+    payload); explicit arguments win over it. The task type fixes how it closes.
+    """
+    given: dict[str, Any] = {}
+    _merge_source(given, _parse_initial(initial))
+    _merge_source(given, _read_yaml_source(root, from_yaml))
+    _TaskFields(
+        title=title,
+        why=why,
+        goal=goal,
+        scope=scope,
+        implementation_path=implementation_path,
+        done_when=done_when,
+        validation=validation,
+        references=references,
+        depends_on=depends_on,
+        files=files,
+        pointers=pointers,
+        tags=tags,
+        inherits_from=inherits_from,
+        atoms=atoms,
+        from_drawer=from_drawer,
+        task_type=task_type,
+        evidence=evidence,
+        inherit_acceptance_context=inherit_acceptance_context,
+    ).apply(given)
+    if str(given.get("from_drawer") or "").strip():
+        given["from_drawer"] = _resolve_drawer(root, str(given["from_drawer"]))
+    try:
+        kind = validate_task_draft(given)
+    except ValueError as exc:
+        raise OperationError(str(exc)) from exc
+    model = TASK_TYPE_MODELS[kind]
+    task_id = str(given.get("id") or f"task-{_slug(str(given['title']))}")
+    try:
+        row = create(root, model.__name__, _task_payload(task_id, given, kind))
+    except Exception as exc:  # noqa: BLE001
+        message = _namespace_hint(exc)
+        if message != str(exc):
+            raise OperationError(message) from exc
+        raise
+    return _summary(root, row)
+
+
+def _is_manual_back(edge: Any) -> bool:
+    attributes = (edge.metadata or {}).get("attributes", {})
+    return bool(attributes.get("manual")) and not attributes.get("terminal")
+
+
+def _manual_back_relation(store: Path, node: str, task: str) -> str:
+    """The manual way back from ``node``; the refusal points at what to read instead."""
+    manual = [edge.relation for edge in edges_from(store, f"RitualDoc:{node}") if _is_manual_back(edge)]
+    if not manual:
+        raise OperationError(f"there is no manual way back from {node}", fix=f"next {task}")
+    return manual[0]
+
+
+def _blocked_detail(taken: Any) -> str:
+    """Why a task cannot advance: the rules' findings, else what the lifecycle still waits for."""
+    blocked = "; ".join(_finding_text(finding) for finding in taken.findings)
+    if blocked:
+        return blocked
+    waiting = ", ".join(str(item.get("relation")) for item in taken.waiting)
+    if waiting:
+        return f"no transition out of {taken.source} holds yet (waiting: {waiting})"
+    return f"no transition out of {taken.source} applies"
+
+
+@_operation(writes=True, cli=("advance", "task"))
+def advance_task(task: str, *, back: bool = False, reason: str = "", root: str = ".") -> dict[str, Any]:
+    """Advance a task through its lifecycle, or take it back with ``back`` and a ``reason``."""
+    if reason and not back:
+        raise OperationError("--reason only goes with --back.", fix=f'advance task {task} --back --reason "<why>"')
+    if back and not reason.strip():
+        raise OperationError(
+            '--back needs --reason "<text>" (why the task goes back).',
+            fix=f'advance task {task} --back --reason "<why>"',
+        )
+    row = _task_row(root, task)
+    data = read(root, f"{row['model']}:{row['name']}")
+    relation: str | None = None
+    note: str | None = None
+    if back:
+        relation = _manual_back_relation(_store(root), str(data.get("current_node") or ""), task)
+        note = reason.strip()
+    taken = take_transition(
+        _store(root),
+        f"{row['model']}:{row['name']}",
+        relation=relation,
+        note=note,
+        pythonpath=str(Path(root).resolve()),
+    )
+    if not taken.taken:
+        raise OperationError(_blocked_detail(taken), fix=f"next {task}")
+    return {
+        "task": row["name"],
+        "status": read(root, f"{row['model']}:{row['name']}").get("status", ""),
+        "current_node": taken.target,
+        "relation": taken.relation,
+        "taken": True,
+    }
+

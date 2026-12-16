@@ -1,0 +1,616 @@
+"""R4 closeout operations: verify, commit, supersede, resolved-by, retire, defer."""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from sldb.api import build_store, render_payload, take_transition
+
+from .. import models
+from ..documents import create, read
+from .interface import OperationError, _finding_text, _operation, _store, _task_row
+
+_URL = re.compile(r"^https?://\S+$")
+_COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+
+_FLOOR = {
+    "task.code": ["tests", "commit", "atom", "materialization"],
+    "task.docs": ["commit", "document"],
+    "task.debug": ["tests", "commit", "atom", "materialization"],
+    "task.refactor": ["tests", "commit", "atom", "materialization"],
+    "task.decision": ["commit", "document"],
+    "task.aggregate": ["commit"],
+    "task.external": ["external"],
+}
+_ORDER = ["tests", "commit", "atom", "materialization", "document", "external"]
+
+
+def _now() -> str:
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
+
+
+def _git(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *argv], cwd=root, capture_output=True, text=True)
+
+
+def _in_head(root: Path, rel: str) -> bool:
+    return _git(root, "cat-file", "-e", f"HEAD:{rel}").returncode == 0
+
+
+def _staged_under(root: Path, rel: str) -> bool:
+    result = _git(root, "diff", "--cached", "--name-only", "--", rel)
+    return result.returncode == 0 and bool(result.stdout.strip())
+
+
+def _is_ancestor(root: Path, ref: str) -> bool:
+    if not _COMMIT.fullmatch(ref.strip()):
+        return False
+    return _git(root, "merge-base", "--is-ancestor", ref, "HEAD").returncode == 0
+
+
+def _ref_resolves(root: Path, ref: str) -> bool:
+    text = ref.strip()
+    if not text:
+        return False
+    if (root / text).exists():
+        return True
+    if _is_ancestor(root, text):
+        return True
+    if _URL.fullmatch(text):
+        return True
+    return False
+
+
+def _rebuild(root: Path) -> None:
+    try:
+        build_store(root / ".sldb", apply=True, pythonpath=str(root))
+    except Exception:  # noqa: BLE001 - the files are the truth; a stale index is rebuilt next time
+        pass
+
+
+def _declared_floor(task_type: str) -> list[str]:
+    return list(_FLOOR.get(task_type or "task.code", _FLOOR["task.code"]))
+
+
+def _order_kinds(kinds: list[str]) -> list[str]:
+    seen: list[str] = []
+    for kind in [*_ORDER, *kinds]:
+        if kind in kinds and kind not in seen:
+            seen.append(kind)
+    return seen
+
+
+@dataclass(frozen=True)
+class _EvidenceScan:
+    """Everything one evidence finder may look at: the repo, the task payload and its refs."""
+
+    root: Path
+    refs: list[str]
+    both: list[str]
+    payload: dict[str, Any]
+
+
+_TEST_SUFFIXES = ("_test.py", ".test.ts", ".test.jsx", ".spec.ts", ".test.js")
+
+
+def _as_repo_path(root: Path, ref: str) -> Path:
+    path = Path(ref)
+    return path if path.is_absolute() else root / path
+
+
+def _looks_like_test(ref: str, name: str) -> bool:
+    return "/tests/" in f"/{ref.lstrip('./')}" or name.startswith("test_") or name.endswith(_TEST_SUFFIXES)
+
+
+def _is_test_file(root: Path, ref: str) -> bool:
+    path = _as_repo_path(root, ref)
+    return path.is_file() and _looks_like_test(ref, path.name)
+
+
+def _is_atom_ref(root: Path, ref: str) -> bool:
+    return (root / ref).is_file() and "desk/atoms/" in ref
+
+
+def _is_materialization_ref(root: Path, ref: str) -> bool:
+    return (root / ref).is_file() and "desk/atoms/" not in ref and "desk/materializations/" in ref
+
+
+def _tests_from_validation(scan: _EvidenceScan) -> list[str]:
+    for item in scan.payload.get("validation") or []:
+        for token in str(item).replace("=", " ").split():
+            if (scan.root / token).is_file() and (
+                token.startswith("tests/") or Path(token).name.startswith("test_")
+            ):
+                return [token]
+    return []
+
+
+def _found_commits(scan: _EvidenceScan) -> list[str]:
+    return [ref for ref in scan.refs if _is_ancestor(scan.root, ref)]
+
+
+def _found_documents(scan: _EvidenceScan) -> list[str]:
+    return [
+        ref
+        for ref in scan.both
+        if not _URL.fullmatch(ref) and not _COMMIT.fullmatch(ref) and _as_repo_path(scan.root, ref).is_file()
+    ]
+
+
+def _found_externals(scan: _EvidenceScan) -> list[str]:
+    return [ref for ref in scan.refs if _URL.fullmatch(ref)]
+
+
+def _found_tests(scan: _EvidenceScan) -> list[str]:
+    named = [ref for ref in scan.both if _is_test_file(scan.root, ref)]
+    return named or _tests_from_validation(scan)
+
+
+def _found_atoms(scan: _EvidenceScan) -> list[str]:
+    named = [str(item) for item in (scan.payload.get("atoms") or [])]
+    return [*named, *(ref for ref in scan.both if _is_atom_ref(scan.root, ref))]
+
+
+def _found_materializations(scan: _EvidenceScan) -> list[str]:
+    return [ref for ref in scan.both if _is_materialization_ref(scan.root, ref)]
+
+
+_EVIDENCE_FINDERS: dict[str, Callable[[_EvidenceScan], list[str]]] = {
+    "commit": _found_commits,
+    "document": _found_documents,
+    "external": _found_externals,
+    "tests": _found_tests,
+    "atom": _found_atoms,
+    "materialization": _found_materializations,
+}
+
+
+def _scan_evidence(root: Path, payload: dict[str, Any]) -> _EvidenceScan:
+    refs = [str(item) for item in (payload.get("references") or [])]
+    files = [str(item) for item in (payload.get("files") or [])]
+    return _EvidenceScan(root=root, refs=refs, both=[item for item in [*refs, *files] if item], payload=payload)
+
+
+def _evidence_found(root: Path, payload: dict[str, Any], declared: list[str]) -> dict[str, list[str]]:
+    """The declared evidence kinds with what the repo holds for each (unknown kinds stay empty)."""
+    scan = _scan_evidence(root, payload)
+    return {kind: _EVIDENCE_FINDERS[kind](scan) if kind in _EVIDENCE_FINDERS else [] for kind in declared}
+
+
+def _evidence_receipt(
+    root: Path,
+    *,
+    row: dict[str, str],
+    task_id: str,
+    kind: str,
+    items: list[str],
+    accepted: bool,
+) -> None:
+    review_dir = root / "desk" / "reviews" / task_id
+    n = len(list(review_dir.glob(f"evidence-{kind}-*.md"))) + 1 if review_dir.is_dir() else 1
+    review_id = f"review-{task_id}-evidence-{kind}-{n}"
+    now = _now()
+    verdict = "accepted" if accepted else "rejected"
+    reason = "verified" if accepted else "not found"
+    payload: dict[str, Any] = {
+        "id": review_id,
+        "title": f"Closeout evidence {kind} of {task_id}",
+        "kind": "evidence",
+        "fact": kind,
+        "value": "\n".join(items),
+        "subject": f"doc:{row['model']}:{task_id}",
+        "subject_ref": "",
+        "engine": "deskops-closeout",
+        "actor": "deskops",
+        "run_dir": "",
+        "input_sha256": "",
+        "contract_sha256": "",
+        "output_sha256": "",
+        "verdict": verdict,
+        "reason": reason,
+        "created_at": now,
+        "disposed_at": now,
+        "disposed_by": "deskops",
+        "summary": f"closeout verify checked {kind}: " + (", ".join(items) if items else "(nothing found)"),
+        "disposition": f"Verdict {verdict}: {reason}",
+        "tags": [],
+    }
+    path = review_dir / f"evidence-{kind}-{n}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    create(root, "ReviewDoc", payload, path=path.relative_to(root).as_posix())
+
+
+@_operation(writes=True, cli=("closeout", "verify"))
+def closeout_verify(*, task: str, root: str = ".") -> dict[str, Any]:
+    """Check declared closeout evidence, write evidence receipts, and print the report."""
+    root_path = Path(root).resolve()
+    row = _task_row(root, task)
+    task_id = row["name"]
+    payload = read(root, f"{row['model']}:{row['name']}")
+    floor = _declared_floor(str(payload.get("task_type") or "task.code"))
+    extras = [str(item) for item in (payload.get("closeout_evidence") or []) if str(item) not in floor]
+    declared = _order_kinds([*floor, *extras])
+    items_by_kind = _evidence_found(root_path, payload, declared)
+    for kind in declared:
+        _evidence_receipt(
+            root_path,
+            row=row,
+            task_id=task_id,
+            kind=kind,
+            items=items_by_kind.get(kind, []),
+            accepted=bool(items_by_kind.get(kind)),
+        )
+    found = [kind for kind in declared if items_by_kind.get(kind)]
+
+    def _required_ok(kind: str) -> bool:
+        if kind in {"atom", "materialization"}:
+            return bool(items_by_kind.get("atom") or items_by_kind.get("materialization"))
+        return bool(items_by_kind.get(kind))
+
+    ok = all(_required_ok(kind) for kind in floor)
+    summary = (
+        f"esta tarea declaró {', '.join(declared) or 'nada'}; "
+        f"encontré {', '.join(found) or 'nada'}"
+    )
+    report = {
+        "task_id": task_id,
+        "ok": ok,
+        "declared": declared,
+        "found": found,
+        "summary": summary,
+        "alerts": [],
+        "findings": [],
+    }
+    if not ok:
+        print(summary, file=sys.stderr)
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    raise SystemExit(0 if ok else 1)
+
+
+def _retire_closed_review_dirs(root: Path, keep: str) -> list[str]:
+    removed: list[str] = []
+    reviews = root / "desk" / "reviews"
+    if not reviews.is_dir():
+        return removed
+    for directory in sorted(reviews.iterdir()):
+        if not directory.is_dir() or directory.name == keep:
+            continue
+        if not directory.name.startswith("task-"):
+            continue
+        if (root / "desk" / "tasks" / f"{directory.name}.md").exists():
+            continue
+        if (root / "desk" / "drawer" / "tasks" / f"{directory.name}.md").exists():
+            continue
+        shutil.rmtree(directory)
+        removed.append(directory.relative_to(root).as_posix())
+    return removed
+
+
+def _commit(root: Path, paths: list[str], message: str) -> str:
+    ordered = list(dict.fromkeys(paths))
+    stageable: list[str] = []
+    for rel in ordered:
+        p = root / rel
+        if p.exists():
+            _git(root, "add", "-A", "--", rel)
+            stageable.append(rel)
+        elif _in_head(root, rel) or _staged_under(root, rel):
+            _git(root, "add", "-A", "--", rel)
+            stageable.append(rel)
+    known = [rel for rel in stageable if _staged_under(root, rel)]
+    if not known:
+        raise OperationError("nothing to commit for the closeout")
+    result = _git(root, "commit", "-m", message, "--", *known)
+    if result.returncode != 0:
+        raise OperationError(result.stderr.strip() or result.stdout.strip() or "git commit failed")
+    return _git(root, "rev-parse", "HEAD").stdout.strip()
+
+
+def _trailers(task_id: str, mode: str, reason: str, refs: list[str], **extra: Any) -> str:
+    lines = [
+        f"Task-Id: {task_id}",
+        f"Closeout-Mode: {mode}",
+        f"Closeout-Reason: {reason}",
+        *[f"Closeout-Ref: {ref}" for ref in refs],
+    ]
+    for key, value in extra.items():
+        label = "-".join(part.capitalize() for part in key.split("_"))
+        if isinstance(value, list):
+            lines.extend(f"{label}: {item}" for item in value)
+        elif value:
+            lines.append(f"{label}: {value}")
+    return "\n".join(lines)
+
+
+def _record_task(root: Path, rel: str, task_id: str) -> None:
+    """Commit a task's pending body before closing it, so the closing commit records its history."""
+    if not (root / rel).is_file():
+        return
+    status = _git(root, "status", "--porcelain", "--", rel)
+    if not status.stdout.strip():
+        return
+    _git(root, "add", "--", rel)
+    result = _git(root, "commit", "-m", f"record: {task_id}", "--", rel)
+    if result.returncode != 0:
+        raise OperationError(result.stderr.strip() or result.stdout.strip() or "git record commit failed")
+
+
+def _delete_for_close(root: Path, row: dict[str, str], *, paths: list[str] | None = None) -> list[str]:
+    rel = row["path"]
+    task_id = row["name"]
+    _record_task(root, rel, task_id)
+    if (root / rel).exists():
+        (root / rel).unlink()
+    removed = _retire_closed_review_dirs(root, keep=task_id)
+    commit_paths = [rel, *removed, *list(paths or [])]
+    reviews_rel = f"desk/reviews/{task_id}"
+    if (root / reviews_rel).is_dir():
+        commit_paths.append(reviews_rel)
+    return commit_paths
+
+
+def _cleaned_list(values: list[str] | None) -> list[str]:
+    """A repeated CLI flag as plain strings, blanks dropped."""
+    return [str(item).strip() for item in (values or []) if str(item).strip()]
+
+
+def _require_reason(reason: str, message: str) -> str:
+    """The mode's --reason, stripped; the refusal carries the mode's own message."""
+    clean = reason.strip()
+    if not clean:
+        raise OperationError(message)
+    return clean
+
+
+def _require_refs(
+    root: Path, raw: list[str] | None, hint: str, resolves: Callable[[Path, str], bool]
+) -> list[str]:
+    """The mode's --ref flags, each resolving by its own rule; the refusal names what does not."""
+    refs = _cleaned_list(raw)
+    unresolved = [item for item in refs if not resolves(root, item)]
+    if unresolved:
+        raise OperationError(f"Unresolvable --ref: {', '.join(unresolved)} ({hint})")
+    return refs
+
+
+def _ancestor_or_url(root: Path, ref: str) -> bool:
+    return _is_ancestor(root, ref) or bool(_URL.fullmatch(ref))
+
+
+_MISSING_COMMIT_REF = "Resolved-by needs at least one --ref naming a commit that is HEAD or an ancestor"
+
+
+def _require_commit_refs(root: Path, raw: list[str] | None) -> list[str]:
+    """Resolved-by refs: at least one, each a commit or URL, one of them an ancestor commit."""
+    refs = _cleaned_list(raw)
+    if not refs:
+        raise OperationError(_MISSING_COMMIT_REF)
+    _require_refs(root, refs, "need a commit that is HEAD or an ancestor", _ancestor_or_url)
+    if not any(_is_ancestor(root, item) for item in refs):
+        raise OperationError(_MISSING_COMMIT_REF)
+    return refs
+
+
+def _require_authorized_by(authorized_by: str | None) -> str:
+    if authorized_by is None:
+        return ""
+    clean = authorized_by.strip()
+    if not clean:
+        raise OperationError("--authorized-by needs a non-empty name")
+    return clean
+
+
+def _require_resolved_tests(root: Path, tests: list[str]) -> None:
+    for item in tests:
+        if not (root / item).is_file() and not _COMMIT.fullmatch(item):
+            raise OperationError(f"Unresolvable --test: {item}")
+
+
+def _require_task_evidence(
+    floor: list[str], tests: list[str], validations: list[str], authorized: str
+) -> None:
+    if "tests" in floor and not tests and not validations and not authorized:
+        raise OperationError("Resolved-by needs --test (or --validation) for this task type")
+
+
+def _resolved_by_body(
+    task_id: str, reason: str, refs: list[str], tests: list[str], validations: list[str], authorized: str
+) -> str:
+    body = _trailers(
+        task_id,
+        "resolved-by",
+        reason,
+        refs,
+        closeout_test=tests,
+        closeout_validation=[*validations],
+    )
+    if authorized:
+        body += f"\nCloseout-Authorized-By: {authorized}\nCloseout-Review: none (manual authorized close)"
+    return body
+
+
+@_operation(writes=True, cli=("closeout", "commit"))
+def closeout_commit(
+    extra_paths: list[str] | None = None,
+    *,
+    task: str,
+    root: str = ".",
+    no_run: bool = False,
+    reason: str = "",
+    paths: list[str] | None = None,
+) -> dict[str, Any]:
+    """Verify the task's declared evidence, then create the tool-made closing commit."""
+    root_path = Path(root).resolve()
+    row = _task_row(root, task)
+    task_id = row["name"]
+    taken = take_transition(
+        _store(root),
+        f"{row['model']}:{row['name']}",
+        relation="task_completes",
+        pythonpath=str(root_path),
+        dry_run=True,
+    )
+    if not taken.taken:
+        blocked = "; ".join(_finding_text(finding) for finding in taken.findings) or (
+            f"task {task_id} is not at ritual-closeout or its closeout gate is not satisfied"
+        )
+        raise OperationError(blocked, fix=f"closeout verify --task {task_id}")
+    all_paths = [*(paths or []), *(extra_paths or [])]
+    commit_paths = _delete_for_close(root_path, row, paths=all_paths)
+    clean_reason = reason.strip() or "closed"
+    message = (
+        f"closeout: {task_id}\n\n"
+        + _trailers(
+            task_id,
+            "manual",
+            clean_reason,
+            [],
+            reviews_path=f"desk/reviews/{task_id}",
+        )
+        + "\n"
+    )
+    commit = _commit(root_path, commit_paths, message)
+    _rebuild(root_path)
+    return {"task": task_id, "commit": commit, "mode": "manual"}
+
+
+@_operation(writes=True, cli=("closeout", "supersede"))
+def closeout_supersede(
+    extra_paths: list[str] | None = None,
+    *,
+    task: str,
+    reason: str,
+    ref: list[str] | None = None,
+    root: str = ".",
+    paths: list[str] | None = None,
+    message: str = "",
+) -> dict[str, Any]:
+    """Close a task whose subject no longer exists, with a reason and a resolvable ref."""
+    root_path = Path(root).resolve()
+    clean_reason = _require_reason(reason, "Supersede needs a non-empty --reason")
+    refs = _require_refs(root_path, ref, "need an ancestor commit or an existing path", _ref_resolves)
+    row = _task_row(root, task)
+    task_id = row["name"]
+    commit_paths = _delete_for_close(root_path, row, paths=[*(paths or []), *(extra_paths or [])])
+    subject = message.strip() or f"closeout: {task_id}"
+    body = _trailers(task_id, "superseded", clean_reason, refs)
+    commit = _commit(root_path, commit_paths, f"{subject}\n\n{body}\n")
+    _rebuild(root_path)
+    return {"task": task_id, "commit": commit, "mode": "superseded"}
+
+
+@_operation(writes=True, cli=("closeout", "resolved-by"))
+def closeout_resolved_by(
+    extra_paths: list[str] | None = None,
+    *,
+    task: str,
+    reason: str,
+    ref: list[str] | None = None,
+    root: str = ".",
+    test: list[str] | None = None,
+    validation: list[str] | None = None,
+    authorized_by: str | None = None,
+    paths: list[str] | None = None,
+    message: str = "",
+) -> dict[str, Any]:
+    """Close a task whose work already entered the history, naming an ancestor commit and a test."""
+    root_path = Path(root).resolve()
+    clean_reason = _require_reason(reason, "Resolved-by needs a non-empty --reason")
+    authorized = _require_authorized_by(authorized_by)
+    refs = _require_commit_refs(root_path, ref)
+    tests = _cleaned_list(test)
+    validations = _cleaned_list(validation)
+    _require_resolved_tests(root_path, tests)
+    row = _task_row(root_path, task)
+    task_id = row["name"]
+    payload = read(root_path, f"{row['model']}:{row['name']}")
+    floor = _declared_floor(str(payload.get("task_type") or "task.code"))
+    _require_task_evidence(floor, tests, validations, authorized)
+    commit_paths = _delete_for_close(root_path, row, paths=[*(paths or []), *(extra_paths or [])])
+    subject = message.strip() or f"closeout: {task_id}"
+    body = _resolved_by_body(task_id, clean_reason, refs, tests, validations, authorized)
+    commit = _commit(root_path, commit_paths, f"{subject}\n\n{body}\n")
+    _rebuild(root_path)
+    return {"task": task_id, "commit": commit, "mode": "resolved-by"}
+
+
+@_operation(writes=True, cli=("closeout", "retire"))
+def closeout_retire(
+    extra_paths: list[str] | None = None,
+    *,
+    task: str,
+    reason: str,
+    ref: list[str] | None = None,
+    root: str = ".",
+    paths: list[str] | None = None,
+) -> dict[str, Any]:
+    """Remove a task that was already resolved before the ritual lifecycle."""
+    root_path = Path(root).resolve()
+    clean_reason = _require_reason(
+        reason, "Retire needs a non-empty --reason saying why the task is already resolved"
+    )
+    refs = _require_refs(root_path, ref, "need a commit that is HEAD or an ancestor", _is_ancestor)
+    row = _task_row(root_path, task)
+    task_id = row["name"]
+    commit_paths = _delete_for_close(root_path, row, paths=[*(paths or []), *(extra_paths or [])])
+    body = _trailers(task_id, "legacy-resolved", clean_reason, refs)
+    commit = _commit(root_path, commit_paths, f"closeout: {task_id}\n\n{body}\n")
+    _rebuild(root_path)
+    return {"task": task_id, "commit": commit, "mode": "legacy-resolved"}
+
+
+@_operation(writes=True, cli=("closeout", "defer"))
+def closeout_defer(
+    extra_paths: list[str] | None = None,
+    *,
+    task: str,
+    reason: str,
+    ref: list[str] | None = None,
+    root: str = ".",
+    paths: list[str] | None = None,
+    message: str = "",
+) -> dict[str, Any]:
+    """Defer a task to the drawer in one commit, naming a reason and any refs."""
+    root_path = Path(root).resolve()
+    clean_reason = _require_reason(reason, "Defer needs a non-empty --reason saying why the task is deferred")
+    refs = _require_refs(root_path, ref, "need an ancestor commit or an existing path", _ref_resolves)
+    row = _task_row(root_path, task)
+    task_id = row["name"]
+    payload = read(root_path, f"{row['model']}:{row['name']}")
+    payload["id"] = task_id
+    payload["status"] = "deferred"
+    payload["current_node"] = ""
+    payload["history"] = []
+    payload["from_drawer"] = ""
+    model_cls = getattr(models, row["model"])
+    try:
+        validated = model_cls(**payload)
+        markdown = render_payload(model_cls, validated.model_dump(mode="json", exclude_none=True))
+    except Exception as exc:  # noqa: BLE001
+        raise OperationError(f"Task {task_id} cannot be deferred as a drawer task: {exc}") from exc
+    old_rel = row["path"]
+    target_rel = f"desk/drawer/tasks/{task_id}.md"
+    target = root_path / target_rel
+    if target.exists():
+        raise OperationError(f"Drawer task already exists: {target_rel}")
+    _record_task(root_path, old_rel, task_id)
+    if (root_path / old_rel).exists():
+        (root_path / old_rel).unlink()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(markdown.rstrip() + "\n", encoding="utf-8")
+    removed = _retire_closed_review_dirs(root_path, keep=task_id)
+    commit_paths = [old_rel, target_rel, *removed, *list(paths or []), *list(extra_paths or [])]
+    subject = message.strip() or f"desk(drawer): defer {task_id} [skip ci]"
+    body = _trailers(task_id, "deferred", clean_reason, refs, drawer_path=target_rel)
+    commit = _commit(root_path, commit_paths, f"{subject}\n\n{body}\n")
+    _rebuild(root_path)
+    return {"task": task_id, "commit": commit, "mode": "deferred", "path": target_rel}

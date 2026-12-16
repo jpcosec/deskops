@@ -13,21 +13,21 @@ defaults to read-only on both surfaces, its CLI name derived from its Python nam
 
 from __future__ import annotations
 
-import json
 import re
 import unicodedata
 from pathlib import Path
 from typing import Any
 
-from sldb.api import edges_from, indexed_documents, take_transition
+from sldb.api import indexed_documents, take_transition
 
 from ..desk import init_desk
-from ..documents import create, read, resolve
+from ..documents import read, resolve
 from ..models.task_types import TASK_TYPE_MODELS
 
 __all__ = [
     "init",
     "add_task",
+    "add_atom",
     "show_task",
     "list_tasks",
     "next_task",
@@ -81,9 +81,15 @@ def _operation(
     return wrap
 
 
+def _slug(title: str) -> str:
+    plain = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+
+
 # R5 lives in the family modules and is imported here (after ``_operation`` exists:
 # those modules import ``_operation`` and ``OperationError`` back from this one).
 from .atomos import (  # noqa: E402
+    add_atom,
     atoms_add_namespace,
     atoms_citations,
     atoms_create,
@@ -101,13 +107,17 @@ from .mensajes import message_ack, message_list, message_read, message_send, mes
 from .registro import owner, repo_register, repo_remove, repo_whoami  # noqa: E402
 
 
-def _slug(title: str) -> str:
-    plain = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
-    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
-
-
 def _store(root: str) -> Path:
     return Path(root).resolve() / ".sldb"
+
+
+def _namespace_hint(exc: Exception) -> str:
+    text = str(exc)
+    match = re.search(r"tag_namespace:([^:]+):", text)
+    if not match:
+        return text
+    namespace = match.group(1)
+    return f"{text}; declaralo con: deskops atoms add-namespace {namespace}"
 
 
 def _finding_text(finding: dict[str, Any]) -> str:
@@ -140,129 +150,6 @@ def _summary(root: str, row: dict[str, str]) -> dict[str, Any]:
 def init(root: str = ".") -> dict[str, Any]:
     """Initialize the desk at ``root`` (install-time: CLI only, never an MCP tool)."""
     return {"root": str(init_desk(root)), "initialized": True}
-
-
-_TASK_JSON_FIELDS = (
-    "title",
-    "why",
-    "goal",
-    "scope",
-    "implementation_path",
-    "done_when",
-    "validation",
-    "references",
-    "depends_on",
-    "files",
-    "pointers",
-    "tags",
-    "task_type",
-    "inherits_from",
-    "atoms",
-    "from_drawer",
-    "closeout_evidence",
-)
-
-
-@_operation(writes=True, cli=("add", "task"))
-def add_task(
-    initial: str = "",
-    *,
-    root: str = ".",
-    title: str = "",
-    why: str = "",
-    goal: str = "",
-    scope: str = "",
-    implementation_path: str = "",
-    done_when: str = "",
-    validation: list[str] | None = None,
-    references: list[str] | None = None,
-    depends_on: list[str] | None = None,
-    files: list[str] | None = None,
-    pointers: list[str] | None = None,
-    tags: list[str] | None = None,
-    task_type: str = "task.code",
-    evidence: list[str] | None = None,
-    inherits_from: list[str] | None = None,
-    atoms: list[str] | None = None,
-    inherit_acceptance_context: bool = False,
-    from_drawer: str = "",
-) -> dict[str, Any]:
-    """Create a task on the board from its title, goal and scope.
-
-    ``initial`` may carry a JSON object with task fields (the CLI's positional
-    payload); explicit arguments win over it. The task type fixes how it closes.
-    """
-    given: dict[str, Any] = {}
-    if initial.strip():
-        try:
-            parsed = json.loads(initial)
-        except json.JSONDecodeError as exc:
-            raise OperationError(f"initial task data is not valid JSON: {exc.msg}") from exc
-        if not isinstance(parsed, dict):
-            raise OperationError("initial task data must be a JSON object")
-        given = {key: parsed[key] for key in _TASK_JSON_FIELDS if key in parsed}
-        if "evidence" in parsed:
-            given.setdefault("closeout_evidence", parsed["evidence"])
-    explicit = {
-        "title": title,
-        "why": why,
-        "goal": goal,
-        "scope": scope,
-        "implementation_path": implementation_path,
-        "done_when": done_when,
-        "validation": validation,
-        "references": references,
-        "depends_on": depends_on,
-        "files": files,
-        "pointers": pointers,
-        "tags": tags,
-        "inherits_from": inherits_from,
-        "atoms": atoms,
-        "from_drawer": from_drawer,
-    }
-    for key, value in explicit.items():
-        if value not in (None, "", []):
-            given[key] = value
-    if evidence:
-        given["closeout_evidence"] = evidence
-    if task_type != "task.code" or "task_type" not in given:
-        given["task_type"] = task_type
-    if inherit_acceptance_context:
-        given["inherit_acceptance_context"] = True
-
-    for field in ("title", "goal", "scope"):
-        if not str(given.get(field) or "").strip():
-            raise OperationError(f"add task requires a {field}: pass --{field.replace('_', '-')}")
-    kind = str(given.get("task_type") or "task.code")
-    model = TASK_TYPE_MODELS.get(kind)
-    if model is None:
-        raise OperationError(
-            f"{kind!r} is not a registered task type (registered: {', '.join(sorted(TASK_TYPE_MODELS))})"
-        )
-    task_id = f"task-{_slug(str(given['title']))}"
-    payload = {
-        "id": task_id,
-        "title": given["title"],
-        "why": given.get("why") or "Not provided.",
-        "goal": given["goal"],
-        "scope": given["scope"],
-        "implementation_path": given.get("implementation_path") or "",
-        "done_when": given.get("done_when") or "",
-        "validation": given.get("validation") or [],
-        "references": given.get("references") or [],
-        "depends_on": given.get("depends_on") or [],
-        "files": given.get("files") or [],
-        "pointers": given.get("pointers") or [],
-        "tags": given.get("tags") or [],
-        "task_type": kind,
-        "inherits_from": given.get("inherits_from") or [],
-        "atoms": given.get("atoms") or [],
-        "inherit_acceptance_context": bool(given.get("inherit_acceptance_context", False)),
-        "from_drawer": given.get("from_drawer") or "",
-        "closeout_evidence": given.get("closeout_evidence") or [],
-    }
-    row = create(root, model.__name__, payload)
-    return _summary(root, row)
 
 
 @_operation(cli=("show", "task"))
@@ -308,54 +195,55 @@ def next_task(task: str, *, root: str = ".") -> dict[str, Any]:
     }
 
 
-@_operation(writes=True, cli=("advance", "task"))
-def advance_task(task: str, *, back: bool = False, reason: str = "", root: str = ".") -> dict[str, Any]:
-    """Advance a task through its lifecycle, or take it back with ``back`` and a ``reason``."""
-    if reason and not back:
-        raise OperationError("--reason only goes with --back.", fix=f'advance task {task} --back --reason "<why>"')
-    if back and not reason.strip():
-        raise OperationError(
-            '--back needs --reason "<text>" (why the task goes back).',
-            fix=f'advance task {task} --back --reason "<why>"',
-        )
-    row = _task_row(root, task)
-    data = read(root, f"{row['model']}:{row['name']}")
-    relation: str | None = None
-    note: str | None = None
-    if back:
-        node = str(data.get("current_node") or "")
-        manual = [
-            edge
-            for edge in edges_from(_store(root), f"RitualDoc:{node}")
-            if (edge.metadata or {}).get("attributes", {}).get("manual")
-            and not (edge.metadata or {}).get("attributes", {}).get("terminal")
-        ]
-        if not manual:
-            raise OperationError(f"there is no manual way back from {node}", fix=f"next {task}")
-        relation = manual[0].relation
-        note = reason.strip()
-    taken = take_transition(
-        _store(root),
-        f"{row['model']}:{row['name']}",
-        relation=relation,
-        note=note,
-        pythonpath=str(Path(root).resolve()),
-    )
-    if not taken.taken:
-        blocked = "; ".join(_finding_text(finding) for finding in taken.findings)
-        waiting = ", ".join(str(item.get("relation")) for item in taken.waiting)
-        if not blocked:
-            blocked = (
-                f"no transition out of {taken.source} holds yet (waiting: {waiting})"
-                if waiting
-                else f"no transition out of {taken.source} applies"
-            )
-        detail = blocked
-        raise OperationError(detail, fix=f"next {task}")
-    return {
-        "task": row["name"],
-        "status": read(root, f"{row['model']}:{row['name']}").get("status", ""),
-        "current_node": taken.target,
-        "relation": taken.relation,
-        "taken": True,
-    }
+# R4 workflow operations live in focused modules; imported after the shared helpers above.
+from .closeout import (  # noqa: E402
+    closeout_commit,
+    closeout_defer,
+    closeout_resolved_by,
+    closeout_retire,
+    closeout_supersede,
+    closeout_verify,
+)
+from .despacho import dispatch_prepare, dispatch_start, dispatch_status  # noqa: E402
+from .flow import add_pill, add_task, advance_task, bind_pill, edit_document  # noqa: E402
+from .mantenimiento import desk_install, doctor, status  # noqa: E402
+from .review import (  # noqa: E402
+    review_bundle,
+    review_dispose,
+    review_doc,
+    review_node,
+    review_preflight,
+    review_record,
+    review_status,
+)
+from .vistas import view_agents, view_board, view_drawer, view_inbox, view_task  # noqa: E402
+
+__all__ += [
+    "add_pill",
+    "bind_pill",
+    "edit_document",
+    "review_bundle",
+    "review_dispose",
+    "review_doc",
+    "review_node",
+    "review_preflight",
+    "review_record",
+    "review_status",
+    "closeout_verify",
+    "closeout_commit",
+    "closeout_supersede",
+    "closeout_resolved_by",
+    "closeout_retire",
+    "closeout_defer",
+    "dispatch_prepare",
+    "dispatch_start",
+    "dispatch_status",
+    "view_agents",
+    "view_board",
+    "view_drawer",
+    "view_inbox",
+    "view_task",
+    "desk_install",
+    "doctor",
+    "status",
+]

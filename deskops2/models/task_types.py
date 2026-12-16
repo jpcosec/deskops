@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -88,3 +88,23 @@ def declared_evidence_list(value: object) -> list[str]:
     else:
         items = [str(value)]
     return [item.strip() for item in items if item.strip()]
+
+
+REQUIRED_TASK_FIELDS = ("title", "goal", "scope")
+
+
+def validate_task_draft(given: dict[str, Any]) -> str:
+    """Complete a creation draft (a drawer draft's goal/scope default to its title) and return
+    its registered task type; raises ValueError with the operation's refusal when it cannot."""
+    for field in REQUIRED_TASK_FIELDS:
+        if not str(given.get(field) or "").strip():
+            if field != "title" and given.get("from_drawer"):
+                given[field] = str(given.get("title") or "")
+                continue
+            raise ValueError(f"add task requires a {field}: pass --{field.replace('_', '-')}")
+    kind = str(given.get("task_type") or "task.code")
+    if kind not in TASK_TYPE_MODELS:
+        raise ValueError(
+            f"{kind!r} is not a registered task type (registered: {', '.join(sorted(TASK_TYPE_MODELS))})"
+        )
+    return kind

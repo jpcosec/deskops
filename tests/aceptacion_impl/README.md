@@ -20,9 +20,7 @@ Correr: `DESKOPS_IMPL=viejo python -m pytest -q -n 4 --timeout 300 tests/aceptac
 
 ## xfail conocidos (bug real del paquete viejo)
 
-| Test | Motivo |
-|---|---|
-| `test_spec_reconstruccion.py::test_create_without_goal_is_refused` | `strict`: el paquete viejo crea una tarea sin `--goal` (sección Goal vacía) aunque `modelo.md` lo declara obligatorio. |
+Ninguno.
 
 ## Cobertura por sección de la especificación
 
