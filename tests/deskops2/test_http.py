@@ -119,3 +119,22 @@ def test_domain_errors_use_the_cli_envelope_and_verbs_are_enforced(served: tuple
     assert _json(base + "/api/no/such")[0] == 404
     assert _json(base + "/api/view?vista=task")[1]["ok"] is False
     assert (root / "desk").is_dir()
+
+
+def test_a_person_accepts_a_pending_review_by_post_and_a_stale_version_is_a_conflict(
+    served: tuple[str, Path],
+) -> None:
+    base, root = served
+    interface.review_record("task-probar-el-flujo", kind="bundle", operator="maquina", root=str(root))
+    task = "&task=task-probar-el-flujo"
+    receipt = _json(f"{base}/api/view?vista=task{task}")[1]["task"]["receipts"][0]
+    assert receipt["verdict"] == "pending" and receipt["disposed_by"] == "" and len(receipt["revision"]) == 64
+    body = {"review": receipt["id"], "verdict": "accepted", "reason": "ok", "by": "Ana"}
+    stale = _json(base + "/api/review/dispose", {**body, "version": "0" * 64})
+    assert stale[0] == 409 and stale[1]["error"]["type"] == "StaleVersion"
+    assert _json(f"{base}/api/view?vista=task{task}")[1]["task"]["receipts"][0]["verdict"] == "pending"
+    status, done = _json(base + "/api/review/dispose", {**body, "version": receipt["revision"]})
+    assert (status, done["verdict"], done["disposed_by"]) == (200, "accepted", "Ana")
+    after = _json(f"{base}/api/view?vista=task{task}")[1]["task"]["receipts"][0]
+    assert (after["verdict"], after["disposed_by"], after["reason"]) == ("accepted", "Ana", "ok")
+    assert after["disposed_at"]

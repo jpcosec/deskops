@@ -95,3 +95,25 @@ describe('errores de deskops y recibos', () => {
     expect(drawerTitle({id: 'task-a', markdown: 'sin heading'})).toBe('task-a');
   });
 });
+
+import {disposeBody, disposedLine, pendingReceipts, taskState} from '../src/actions';
+
+describe('estados y decisión humana', () => {
+  it('deriva el estado humano', () => {
+    expect(taskState({status: 'draft', current_node: 'ritual-execution', gates: []})).toBe('borrador');
+    expect(taskState({status: 'active', current_node: 'ritual-execution', gates: []})).toBe('ejecucion');
+    expect(taskState({status: 'active', current_node: 'ritual-testing', gates: []})).toBe('pruebas');
+    expect(taskState({status: 'ready_for_closeout', current_node: 'ritual-closeout', gates: []})).toBe('cierre');
+    expect(taskState({status: 'closed', current_node: 'complete', gates: []})).toBe('cerrada');
+    expect(taskState({status: 'blocked', current_node: 'ritual-testing', gates: []})).toBe('trabada');
+  });
+  it('arma el cuerpo de la decisión con la version del recibo', () => {
+    const receipt = {id: 'review-x-bundle-1', revision: 'abc'};
+    expect(disposeBody(receipt, 'accepted', ' ok ', ' Ana ')).toEqual({review: 'review-x-bundle-1', verdict: 'accepted', reason: 'ok', by: 'Ana', version: 'abc'});
+  });
+  it('lista pendientes y dice quién decidió', () => {
+    const base = {id: 'r', kind: 'bundle', anchor_state: 'intact', created_at: ''};
+    expect(pendingReceipts([{...base, verdict: 'pending'}, {...base, verdict: 'accepted'}])).toHaveLength(1);
+    expect(disposedLine({...base, verdict: 'accepted', disposed_by: 'Ana', disposed_at: '2026-12-16T10:30:00+00:00'})).toContain('Aceptado por Ana el 2026-12-16 10:30');
+  });
+});

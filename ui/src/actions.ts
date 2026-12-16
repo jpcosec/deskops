@@ -179,3 +179,42 @@ export function drawerTitle(item: DrawerItem): string {
   if (heading) return heading.slice(2);
   return item.title || item.id;
 }
+
+/** Estado humano de una tarea, derivado de status, current_node y gates. */
+export type TaskState = 'borrador' | 'ejecucion' | 'pruebas' | 'cierre' | 'cerrada' | 'trabada';
+export const TASK_STATES: TaskState[] = ['borrador', 'ejecucion', 'pruebas', 'cierre', 'cerrada', 'trabada'];
+export const STATE_LABEL: Record<TaskState, string> = {
+  borrador: 'Borrador', ejecucion: 'En ejecución', pruebas: 'En pruebas', cierre: 'En cierre', cerrada: 'Cerrada', trabada: 'Trabada',
+};
+export const STATE_VARIANT: Record<TaskState, 'neutral' | 'info' | 'warning' | 'success' | 'error'> = {
+  borrador: 'neutral', ejecucion: 'info', pruebas: 'warning', cierre: 'warning', cerrada: 'success', trabada: 'error',
+};
+
+/** Trabada = el status lo dice (`blocked`) o un gate falla con error y la tarea ya salió de borrador. */
+export function taskState(task: Pick<Card, 'status' | 'current_node' | 'gates'>): TaskState {
+  const status = task.status;
+  if (status === 'closed' || status === 'complete' || task.current_node === 'complete') return 'cerrada';
+  if (status === 'blocked') return 'trabada';
+  if (status === 'draft') return 'borrador';
+  if (task.current_node === 'ritual-testing') return 'pruebas';
+  if (task.current_node === 'ritual-closeout' || status === 'ready_for_closeout') return 'cierre';
+  return 'ejecucion';
+}
+
+/** Recibos que esperan una decisión de una persona: veredicto pendiente. */
+export function pendingReceipts(receipts: Receipt[] | undefined): Receipt[] {
+  return (receipts ?? []).filter(receipt => receipt.verdict === 'pending');
+}
+
+/** Cuerpo de POST /api/review/dispose: la persona acepta o rechaza un recibo (version = revision del recibo). */
+export function disposeBody(receipt: Pick<Receipt, 'id' | 'revision'>, verdict: 'accepted' | 'rejected', reason: string, by: string) {
+  return {review: receipt.id, verdict, reason: reason.trim(), by: by.trim() || 'humano', version: receipt.revision ?? ''};
+}
+export const DISPOSE_PATH = '/api/review/dispose';
+
+/** Quién y cuándo decidió un recibo, o null si sigue pendiente. */
+export function disposedLine(receipt: Receipt): string | null {
+  if (!receipt.disposed_at) return null;
+  const verb = receipt.verdict === 'accepted' ? 'Aceptado' : receipt.verdict === 'rejected' ? 'Rechazado' : 'Decidido';
+  return `${verb} por ${receipt.disposed_by || '—'} el ${receipt.disposed_at.replace('T', ' ').slice(0, 16)}${receipt.reason ? ` · ${receipt.reason}` : ''}`;
+}

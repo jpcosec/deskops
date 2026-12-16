@@ -11,10 +11,19 @@ import {Button} from '@astryxdesign/core/Button';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Markdown} from '@astryxdesign/core/Markdown';
+import {Dialog} from '@astryxdesign/core/Dialog';
+import {TextInput} from '@astryxdesign/core/TextInput';
 import {faltaItems, cleanMd} from './falta';
-import {postJson, useView, type TaskView, type UiConfig} from '../api';
+import {postJson, useView, type Receipt, type TaskView, type UiConfig} from '../api';
 import {
   ADVANCE_PATH,
+  DISPOSE_PATH,
+  STATE_LABEL,
+  STATE_VARIANT,
+  disposeBody,
+  disposedLine,
+  pendingReceipts,
+  taskState,
   advanceBlockReason,
   advanceBody,
   advanceConfirmBody,
@@ -38,11 +47,37 @@ function Md({text}: {text?: string}) {
 }
 
 type Status = {kind: 'pending' | 'ok' | 'error'; message: string} | null;
+type Decision = {receipt: Receipt; verdict: 'accepted' | 'rejected'} | null;
+const WHO_KEY = 'deskops-ui-quien';
+
+/** Diálogo de decisión humana sobre un recibo: quién decide y por qué (el motivo es obligatorio al rechazar). */
+function DecisionDialog({decision, onCancel, onOk}: {decision: Decision; onCancel: () => void; onOk: (by: string, reason: string) => void}) {
+  const [by, setBy] = useState(() => localStorage.getItem(WHO_KEY) ?? '');
+  const [reason, setReason] = useState('');
+  const reject = decision?.verdict === 'rejected';
+  const ready = by.trim() !== '' && (!reject || reason.trim() !== '');
+  return (
+    <Dialog isOpen={decision !== null} onOpenChange={(v: boolean) => { if (!v) onCancel(); }} width={460}>
+      <VStack gap={3} padding={2}>
+        <Text weight="semibold">{reject ? 'Rechazar' : 'Aceptar'} {decision?.receipt.kind}</Text>
+        <Text size="sm" color="secondary" style={{fontFamily: 'monospace', wordBreak: 'break-all'}}>{decision?.receipt.id}</Text>
+        <TextInput label="Tu nombre" value={by} onChange={setBy} />
+        <TextInput label={reject ? 'Motivo (obligatorio)' : 'Motivo (opcional)'} value={reason} onChange={setReason} />
+        <HStack gap={2}>
+          <span style={{flex: 1}} />
+          <Button label="Cancelar" variant="secondary" onClick={onCancel} />
+          <Button label={reject ? 'Rechazar' : 'Aceptar'} isDisabled={!ready} onClick={() => { localStorage.setItem(WHO_KEY, by.trim()); onOk(by, reason); }} />
+        </HStack>
+      </VStack>
+    </Dialog>
+  );
+}
 
 export function TareaView({taskId, onReview, open, desk, refreshKey, config, onWritten}: {taskId: string | null; onReview?: () => void; open?: (id: string) => void} & ScreenProps & {onWritten?: () => void}) {
   const state = useView<TaskView>(taskId ? viewSuffix('task', {desk, id: taskId, refresh: refreshKey}) : null);
   const [status, setStatus] = useState<Status>(null);
   const [confirming, setConfirming] = useState(false);
+  const [decision, setDecision] = useState<Decision>(null);
   if (!taskId) {
     return (
       <Page title="Tarea" hint="Work Item Detail · elige una tarea en el Board">
@@ -65,6 +100,25 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
     setStatus({kind: 'error', message: formatActionError(code, body)});
   };
 
+  const decide = async (by: string, reason: string) => {
+    if (!decision) return;
+    const {receipt, verdict} = decision;
+    setDecision(null);
+    setStatus({kind: 'pending', message: 'Guardando la decisión…'});
+    const text = reason.trim() || (verdict === 'accepted' ? 'Aceptado desde la UI' : '');
+    const {status: code, body} = await postJson(postPath(DISPOSE_PATH, desk), disposeBody(receipt, verdict, text, by));
+    if (code === 200) {
+      setStatus({kind: 'ok', message: `${verdict === 'accepted' ? 'Aceptado' : 'Rechazado'}: ${receipt.id}.`});
+    } else if (code === 409) {
+      setStatus({kind: 'error', message: `${formatActionError(code, body)} Se recargó la tarea; revisa y vuelve a decidir.`});
+    } else {
+      setStatus({kind: 'error', message: formatActionError(code, body)});
+      return;
+    }
+    state.reload();
+    onWritten?.();
+  };
+
   const taskLink = (id: string) => (
     open
       ? <Button key={id} size="sm" label={id} variant="secondary" onClick={() => open(id)} />
@@ -79,6 +133,8 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
         const blockReason = advanceBlockReason(task);
         const [evHold, evTotal] = evidenceCount(task);
         const falta = faltaItems(task);
+        const tstate = taskState(task);
+        const waiting = pendingReceipts(task.receipts);
         return (
           <Page
             title="Tarea"
@@ -103,6 +159,10 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
               <HStack gap={5} vAlign="start">
                 <VStack gap={5} width="66%">
                   <VStack gap={1}>
+                    <HStack gap={2} vAlign="center">
+                      <Badge label={STATE_LABEL[tstate]} variant={STATE_VARIANT[tstate]} />
+                      {waiting.length > 0 && <Badge label={`Espera tu decisión (${waiting.length})`} variant="warning" />}
+                    </HStack>
                     <Heading level={3}>{task.title}</Heading>
                     <Text color="secondary" size="sm" style={{fontFamily: 'monospace'}}>{task.id}</Text>
                   </VStack>
@@ -145,7 +205,7 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
                   <Section title="Historial del ciclo"><List items={task.history} /></Section>
                 </VStack>
                 <VStack gap={4} width="34%">
-                  <Section title="Nodo actual"><Text>{NODE_LABEL[task.current_node] ?? task.current_node} · {task.status}</Text></Section>
+                  <Section title="Estado"><Text>{STATE_LABEL[tstate]} · {NODE_LABEL[task.current_node] ?? task.current_node} · {task.status}</Text></Section>
                   <Section title="Tipo"><Text>{task.task_type}</Text></Section>
                   <Section title="Responsable y tags"><List items={task.tags ?? []} /></Section>
                   <Section title="Evidencia declarada">
@@ -165,11 +225,19 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
                             <VStack gap={1}>
                               <HStack gap={2} wrap="wrap">
                                 <Badge label={receipt.kind} variant="neutral" />
-                                <Badge label={receipt.verdict} variant={receipt.verdict === 'accepted' ? 'success' : 'neutral'} />
+                                <Badge label={receipt.verdict} variant={receipt.verdict === 'accepted' ? 'success' : receipt.verdict === 'rejected' ? 'error' : 'neutral'} />
                                 <Badge label={receipt.anchor_state} variant={receipt.anchor_state === 'intact' ? 'neutral' : 'warning'} />
                                 <Text size="sm" color="secondary">{receipt.created_at}</Text>
                               </HStack>
                               <Text size="sm" style={{fontFamily: 'monospace', wordBreak: 'break-all'}}>{receiptLine(receipt)}</Text>
+                              {receipt.summary && <Text size="sm" color="secondary">{receipt.summary}</Text>}
+                              {disposedLine(receipt) && <Text size="sm">{disposedLine(receipt)}</Text>}
+                              {receipt.verdict === 'pending' && (
+                                <HStack gap={2}>
+                                  <Button size="sm" label="Aceptar" isDisabled={status?.kind === 'pending'} onClick={() => setDecision({receipt, verdict: 'accepted'})} />
+                                  <Button size="sm" variant="secondary" label="Rechazar" isDisabled={status?.kind === 'pending'} onClick={() => setDecision({receipt, verdict: 'rejected'})} />
+                                </HStack>
+                              )}
                             </VStack>
                           </Card>
                         ))}
@@ -180,6 +248,7 @@ export function TareaView({taskId, onReview, open, desk, refreshKey, config, onW
                   <Text size="sm" color="secondary" style={{fontFamily: 'monospace'}}>revisión {shortRevision(view.revision)}</Text>
                 </VStack>
               </HStack>
+              <DecisionDialog key={decision?.receipt.id ?? 'none'} decision={decision} onCancel={() => setDecision(null)} onOk={(by, reason) => void decide(by, reason)} />
               <ConfirmDialog
                 open={confirming}
                 title="Avanzar tarea"

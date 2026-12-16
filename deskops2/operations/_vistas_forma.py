@@ -8,6 +8,7 @@ through ``OperationError``).
 
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 from typing import Any
@@ -317,16 +318,22 @@ def _detail_sections(detail: dict[str, Any], fields: dict[str, Any]) -> None:
         detail[key] = _items(fields.get(key))
 
 
-def _receipt_items(result: dict[str, Any]) -> list[dict[str, Any]]:
-    """The task's receipts by creation time, with the anchor state sldb derives."""
+def _receipt_items(result: dict[str, Any], root_path: Path) -> list[dict[str, Any]]:
+    """The task's receipts by creation time, with the anchor state sldb derives, who disposed of
+    each and its ``revision`` (sha256 of its bytes: the ``version`` ``review_dispose`` guards on)."""
     receipts = []
     for item in _rows(result, "receipts"):
         item_fields = item["fields"]
+        file = root_path / item["path"]
         receipts.append({
             "id": _field(item_fields, "id", item["name"]), "kind": _field(item_fields, "kind"),
             "verdict": _field(item_fields, "verdict"),
             "anchor_state": _field(item_fields, "subject__anchor_state", "intact"),
             "created_at": _field(item_fields, "created_at"),
+            "engine": _field(item_fields, "engine"), "summary": _field(item_fields, "summary"),
+            "reason": _field(item_fields, "reason"),
+            "disposed_by": _field(item_fields, "disposed_by"), "disposed_at": _field(item_fields, "disposed_at"),
+            "revision": hashlib.sha256(file.read_bytes()).hexdigest() if file.is_file() else "",
         })
     return sorted(receipts, key=lambda item: (item["created_at"], item["id"]))
 

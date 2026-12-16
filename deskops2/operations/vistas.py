@@ -171,7 +171,7 @@ def _task_view(task: str, root_path: Path) -> dict[str, Any]:
     detail = _card(root_path, found, lookup, board_pills)
     _detail_sections(detail, fields)
     detail["on_board"] = found["path"].startswith("desk/tasks/")
-    detail["receipts"] = _receipt_items(result)
+    detail["receipts"] = _receipt_items(result, root_path)
     node = str(_field(fields, "current_node"))
     next_report = _next_report(result, node)
     return {

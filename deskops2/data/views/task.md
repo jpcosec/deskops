@@ -75,6 +75,12 @@ sections:
   - subject
   - subject__anchor_state
   - created_at
+  - engine
+  - actor
+  - reason
+  - summary
+  - disposed_at
+  - disposed_by
   edges: []
   group_by: ''
   group_order: []

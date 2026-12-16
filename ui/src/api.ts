@@ -24,7 +24,10 @@ export type Board = {
   phases: {id: string; complete: boolean; tasks: {id: string; title: string; complete: boolean}[]}[];
   errors: {reference: string; cause: string}[];
 };
-export type Receipt = {id: string; kind: string; verdict: string; anchor_state: string; created_at: string};
+export type Receipt = {
+  id: string; kind: string; verdict: string; anchor_state: string; created_at: string;
+  engine?: string; summary?: string; reason?: string; disposed_by?: string; disposed_at?: string; revision?: string;
+};
 export type TaskDetail = Card & {
   why: string; goal: string; scope: string; implementation_path: string; validation: string[]; done_when: string;
   references: string[]; files: string[]; depends_on: string[]; history: string[]; receipts: Receipt[];

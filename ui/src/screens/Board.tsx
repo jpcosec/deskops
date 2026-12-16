@@ -14,7 +14,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useView, type Board, type Card as TaskCard, type UiConfig} from '../api';
 import {filterCards, tagOptions} from '../filter';
-import {evidenceCount, holdingGate, viewSuffix} from '../actions';
+import {STATE_LABEL, STATE_VARIANT, TASK_STATES, evidenceCount, holdingGate, taskState, viewSuffix, type TaskState} from '../actions';
 import {Loading, NODE_LABEL, Page, ReferenceNotice} from './shared';
 import {faltaItems, oneLine} from './falta';
 
@@ -52,7 +52,8 @@ function TaskCardView({card, onOpen}: {card: TaskCard; onOpen: () => void}) {
       <VStack gap={3}>
         <HStack gap={2} vAlign="start">
           <Text weight="semibold" style={{flex: 1}}>{card.title}</Text>
-          {blocked && <Badge label="Trabada" variant="error" />}
+          <Badge label={STATE_LABEL[taskState(card)]} variant={STATE_VARIANT[taskState(card)]} />
+          {blocked && taskState(card) !== 'trabada' && <Badge label="Gate con error" variant="warning" />}
           {gate && <Badge label="Lista" variant="success" />}
         </HStack>
         <Text size="sm" color="secondary" style={{display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden'}}>
@@ -84,14 +85,15 @@ export function BoardView({open, desk, refreshKey}: {open: (id: string) => void}
   const state = useView<Board>(viewSuffix('board', {desk, refresh: refreshKey}));
   const [active, setActive] = useState<string[]>([]);
   const [query, setQuery] = useState('');
+  const [stateFilter, setStateFilter] = useState<TaskState | null>(null);
   return (
     <Page title="Board" hint="Qué se está haciendo, en qué va y qué falta">
       <Loading state={state}>
         {board => {
           const cards = board.columns.flatMap(column => column.tasks);
           const q = query.trim().toLowerCase();
-          const visible = (card: TaskCard) => filterCards([card], active).length > 0 && (!q || `${card.title} ${card.id}`.toLowerCase().includes(q));
-          const stuck = cards.filter(card => card.gates.some(g => !g.holds && (g.findings ?? []).some(f => f.level === 'error')));
+          const visible = (card: TaskCard) => filterCards([card], active).length > 0 && (!stateFilter || taskState(card) === stateFilter) && (!q || `${card.title} ${card.id}`.toLowerCase().includes(q));
+          const stuck = cards.filter(card => taskState(card) === 'trabada');
           return (
             <VStack gap={4}>
               <HStack gap={3} vAlign="center" wrap="wrap">
@@ -99,6 +101,13 @@ export function BoardView({open, desk, refreshKey}: {open: (id: string) => void}
                 <Badge label={`${stuck.length} trabadas`} variant={stuck.length ? 'warning' : 'neutral'} />
                 <span style={{flex: 1}} />
                 <Filter cards={cards} active={active} setActive={setActive} query={query} setQuery={setQuery} />
+              </HStack>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <Text size="sm" color="secondary">Estado:</Text>
+                {TASK_STATES.map(st => {
+                  const n = cards.filter(card => taskState(card) === st).length;
+                  return <Button key={st} size="sm" label={`${STATE_LABEL[st]} ${n}`} variant={stateFilter === st ? 'primary' : 'secondary'} onClick={() => setStateFilter(stateFilter === st ? null : st)} />;
+                })}
               </HStack>
               {board.errors.length > 0 && (
                 <Banner status="error" title={`${board.errors.length} errores en el Board`}>

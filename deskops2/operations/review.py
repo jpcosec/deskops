@@ -14,7 +14,7 @@ from sldb.api import document_contract_hash, frontmatter_mapping, transaction
 
 from .. import models
 from ..documents import create, read, resolve
-from .interface import OperationError, _operation, _store, _task_row
+from .interface import OperationError, StaleVersion, _operation, _store, _task_row
 
 _ENGINE = "runtime-pi-deepseek-flash"
 _MODEL_KINDS = ("preflight", "bundle", "reproduction", "goldens", "owner")
@@ -358,8 +358,15 @@ def review_record(
 
 
 @_operation(writes=True, cli=("review", "dispose"))
-def review_dispose(review: str, *, verdict: str, reason: str = "", root: str = ".") -> dict[str, Any]:
-    """Write the verdict on one pending review receipt."""
+def review_dispose(
+    review: str, *, verdict: str, reason: str = "", by: str = "", version: str = "", root: str = "."
+) -> dict[str, Any]:
+    """Write the verdict on one pending review receipt.
+
+    ``by`` is who disposes (a person from the UI: it is recorded as ``disposed_by``; empty keeps
+    the receipt's own actor). ``version`` is the receipt's ``revision`` (sha256 of its bytes) as
+    the caller read it: if the receipt changed since, the verdict is refused (stale version).
+    """
     if verdict not in {"accepted", "rejected", "incomplete"}:
         raise OperationError("verdict must be accepted, rejected, or incomplete")
     if verdict in {"accepted", "rejected"} and not reason.strip():
@@ -370,11 +377,13 @@ def review_dispose(review: str, *, verdict: str, reason: str = "", root: str = "
         raise OperationError(str(exc)) from exc
     if row["model"] != "ReviewDoc":
         raise OperationError(f"{review!r} is a {row['model']}, not a review receipt")
+    if version and _sha((Path(root).resolve() / row["path"]).read_bytes()) != version:
+        raise StaleVersion(f"{row['name']} changed since it was read; read it again.", fix=f"show review {row['name']}")
     payload = read(root, f"{row['model']}:{row['name']}")
     if str(payload.get("verdict") or "pending") != "pending":
         raise OperationError(f"review {row['name']} already has verdict {payload.get('verdict')!r}")
     now = _now()
-    actor = str(payload.get("actor") or "deskops")
+    actor = by.strip() or str(payload.get("actor") or "deskops")
     payload["verdict"] = verdict
     payload["reason"] = reason
     payload["disposed_at"] = now
