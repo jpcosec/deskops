@@ -389,3 +389,4 @@
 {"task_id": "task-r1-suite-de-aceptacion-de-deskops-independiente-de-la-implementacion", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-r3-una-sola-declaracion-de-operaciones-genera-el-cli-y-el-mcp-de-deskops", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-migrar-los-repos-que-consumen-deskops-a-la-version-refactorizada", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
+{"task_id": "task-r4-operaciones-del-flujo-en-deskops2-crear-editar-avanzar-revisar-y-cerrar", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
