@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T06:00:55Z'
+  at: '2026-12-16T09:00:49Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # unclear | suggestion | alert
 kind: alert
 # e.g., other_repo
@@ -13,11 +13,20 @@ target_project: deskops
 # ISO 8601 timestamp
 created_at: '2026-12-16T03:00:55'
 # open | closed
-status: open
+status: closed
 # project identity that acknowledged the note
+acknowledged_by: deskops
 # ISO 8601 timestamp, set when acknowledged
+acknowledged_at: '2026-12-16T06:00:49'
 # why the note was acknowledged; empty when no reason was given
-ack_reason: ''
+ack_reason: 'No es de deskops: el .sldb/store.yaml de tutor_apoe declara las 47 ramas
+  desk/atoms/branches/atom-branch-*.md con ''model: AtomDoc'' (líneas ~250 en adelante),
+  agregadas por el commit propio da8acb1 del 2026-11-15. sldb las valida como AtomDoc
+  porque así están declaradas, y por eso ''Invalid documents (not written)''. Arreglo
+  en tutor_apoe: sacar esas rutas del include de AtomDoc y declararlas bajo el modelo
+  de rama que usen (el de knowledge_models, que además falta registrar: el aviso model-missing
+  de KnowledgeAtomDoc). deskops no decide el modelo por node_type: el include del
+  store manda.'
 # conversation thread/message the note came from, e.g. #hilo/1234
 ---
 
