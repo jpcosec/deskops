@@ -945,6 +945,39 @@ def test_reap_integrates_when_runs_subagents_is_gitignored(env: Env) -> None:
     assert not worktree.exists()
 
 
+def _executor_with_submodule(env: Env) -> Path:
+    # ftcourier 2026-11-30: git refuses `worktree remove` for any worktree with submodules.
+    shared = env.root.parent / "shared"
+    shared.mkdir()
+    _git(shared, "init", "-q", "-b", "main")
+    (shared / "seed.txt").write_text("seed\n")
+    _git(shared, "add", "seed.txt")
+    _git(shared, "-c", "user.email=a@b", "-c", "user.name=A", "commit", "-q", "-m", "seed")
+    _git(env.root, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(shared), "shared")
+    _git(env.root, "add", ".sldb", "desk")
+    _git(env.root, "-c", "user.email=a@b", "-c", "user.name=A", "commit", "-q", "-m", "desk con submódulo")
+    name = _start_executor(env)
+    worktree = env.root / ".worktrees" / name
+    _git(worktree, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "-q")
+    _commit_in(worktree, "mine.txt", "m")
+    _finished(env, name)
+    return worktree
+
+
+def test_reap_removes_a_clean_worktree_with_submodules(env: Env) -> None:
+    worktree = _executor_with_submodule(env)
+    result = env.cli("dispatch", "reap", "--task", TASK)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not worktree.exists()
+
+
+def test_reap_keeps_a_worktree_with_submodules_and_uncommitted_changes(env: Env) -> None:
+    worktree = _executor_with_submodule(env)
+    (worktree / "mine.txt").write_text("cambio sin commitear\n")
+    env.cli("dispatch", "reap", "--task", TASK)
+    assert worktree.exists()
+
+
 def test_reap_names_the_files_when_local_changes_block_the_pick(env: Env) -> None:
     _git(env.root, "add", ".sldb", "desk")
     _git(env.root, "commit", "-q", "-m", "desk")
