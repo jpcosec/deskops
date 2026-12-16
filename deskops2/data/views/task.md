@@ -10,6 +10,9 @@ params:
 - name: id
   required: true
   default: null
+- name: needle
+  required: true
+  default: null
 sections:
 - key: board
   select:
@@ -45,6 +48,41 @@ sections:
   - relation: tasks
     direction: in
     as: boards
+  group_by: ''
+  group_order: []
+  rules: []
+  transitions:
+    from_field: current_node
+    from_model: RitualDoc
+    relation:
+    - task_hands_to_testing
+    - task_hands_to_closeout
+    - task_returns_to_execution
+    - task_completes
+- key: receipts
+  select:
+    model: ReviewDoc
+    where: '{needle} in subject'
+  fields:
+  - id
+  - kind
+  - verdict
+  - subject
+  - subject__anchor_state
+  - created_at
+  edges: []
+  group_by: ''
+  group_order: []
+  rules: []
+  transitions: null
+- key: rituals
+  select:
+    model: RitualDoc
+  fields:
+  - next_actions
+  - steps
+  - advance_when
+  edges: []
   group_by: ''
   group_order: []
   rules: []

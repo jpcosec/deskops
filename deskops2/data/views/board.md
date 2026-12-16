@@ -37,6 +37,10 @@ sections:
   - task_type
   - phase
   - closeout_evidence
+  - files
+  - validation
+  - atoms
+  - references
   - pills__effective
   - atoms__effective
   - references__effective
@@ -65,6 +69,17 @@ sections:
     - task_hands_to_closeout
     - task_returns_to_execution
     - task_completes
+- key: rituals
+  select:
+    model: RitualDoc
+  fields:
+  - purpose
+  - trigger
+  edges: []
+  group_by: ''
+  group_order: []
+  rules: []
+  transitions: null
 - key: pills
   select:
     model: PillDoc

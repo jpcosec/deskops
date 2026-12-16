@@ -216,7 +216,7 @@ from .review import (  # noqa: E402
     review_record,
     review_status,
 )
-from .vistas import view_agents, view_board, view_drawer, view_inbox, view_task  # noqa: E402
+from .vistas import view  # noqa: E402
 
 __all__ += [
     "add_pill",
@@ -238,11 +238,7 @@ __all__ += [
     "dispatch_prepare",
     "dispatch_start",
     "dispatch_status",
-    "view_agents",
-    "view_board",
-    "view_drawer",
-    "view_inbox",
-    "view_task",
+    "view",
     "desk_install",
     "doctor",
     "status",
