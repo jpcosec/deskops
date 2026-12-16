@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T00:35:31Z'
+  at: '2026-12-16T01:00:33Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # unclear | suggestion | alert
 kind: alert
 # e.g., other_repo
@@ -13,11 +13,15 @@ target_project: deskops
 # ISO 8601 timestamp
 created_at: '2026-12-15T21:35:31'
 # open | closed
-status: open
+status: closed
 # project identity that acknowledged the note
+acknowledged_by: deskops
 # ISO 8601 timestamp, set when acknowledged
+acknowledged_at: '2026-12-15T22:00:33'
 # why the note was acknowledged; empty when no reason was given
-ack_reason: ''
+ack_reason: 'No es un bug: el cierre siguiente retira del desk los recibos de tareas
+  ya cerradas (decisión de JP 2026-12-13); git los conserva en su commit de cierre.
+  Corregido en docs/reconstruccion/formato.md.'
 # conversation thread/message the note came from, e.g. #hilo/1234
 ---
 

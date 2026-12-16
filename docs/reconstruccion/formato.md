@@ -14,7 +14,7 @@ punta: inicializar, crear una tarea, revisarla, avanzarla, cerrarla y diferir ot
 | `desk/lifecycle/` | El grafo del ciclo de vida: tipos de transición (`type-<verbo>.md`), transiciones (`<rito>-<verbo>.md`) y reglas (`rule-<nombre>.md`). | sí |
 | `desk/contexts/` | Pills. | sí |
 | `desk/atoms/` | Átomos, planos o en carpetas por el eje de tags configurado. | sí |
-| `desk/reviews/<tarea>/` | Recibos de una tarea: `<kind>-<n>.md` y `evidence-<fact>-<n>.md`. Quedan al cerrar la tarea. | sí |
+| `desk/reviews/<tarea>/` | Recibos de una tarea: `<kind>-<n>.md` y `evidence-<fact>-<n>.md`. El commit de cierre los incluye; el **siguiente** cierre de cualquier tarea (commit, defer, supersede…) borra del desk las carpetas de tareas ya cerradas, y git las conserva en su commit de cierre (decisión de JP, 2026-12-13). | sí |
 | `desk/inbox/` | Notas recibidas. | sí |
 | `desk/drawer/` | Cajón: `tasks/` (tareas diferidas), `plans/<plan>/` (planes con `dag.yaml`), `issues/` y notas sueltas. | sí |
 | `desk/roles/`, `desk/runtimes/` | Roles y perfiles de runtime. | sí |
@@ -27,7 +27,7 @@ punta: inicializar, crear una tarea, revisarla, avanzarla, cerrarla y diferir ot
 | `.sldb/core/` | El índice derivado (SQLite). Se reconstruye desde los archivos. | no |
 
 Una tarea **cerrada se borra** de `desk/tasks/` en su commit de cierre: sigue existiendo en la historia de git.
-Sus recibos quedan en `desk/reviews/<tarea>/`. Una tarea **diferida se mueve** a `desk/drawer/tasks/` con
+Sus recibos quedan en `desk/reviews/<tarea>/` hasta el cierre siguiente, que los saca del desk. Una tarea **diferida se mueve** a `desk/drawer/tasks/` con
 `status: deferred` y `current_node` vacío: sigue siendo una tarea, fuera del ciclo de vida. El resto del cajón
 son archivos libres.
 

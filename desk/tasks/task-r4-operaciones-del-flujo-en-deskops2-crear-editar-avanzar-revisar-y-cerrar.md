@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T00:51:48Z'
+  at: '2026-12-16T01:00:31Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-r4-operaciones-del-flujo-en-deskops2-crear-editar-avanzar-revisar-y-cerrar
 status: draft
 summary: ''
@@ -47,7 +47,7 @@ Dentro: lo de ciclo-de-vida.md y la sección de operaciones de crear, mover, rev
 
 _Outline the expected implementation route or affected surface._
 
-El cierre verifica la evidencia y escribe recibos; las compuertas las evalúa sldb. El commit de cierre agrega solo lo que escribió el cierre (también defer: no repetir el bug del 2026-12-15).
+El cierre verifica la evidencia y escribe recibos; las compuertas las evalúa sldb. El commit de cierre agrega solo lo que escribió el cierre, más el retiro de las carpetas de recibos de tareas cerradas antes (formato.md §1).
 
 ## Validation
 
