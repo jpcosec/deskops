@@ -862,7 +862,6 @@ def inbox_view(root: Path) -> dict[str, Any]:
                 "target": str(detail.get("target_project") or ""),
                 "date": date,
                 "status": status,
-                "acknowledged": status == "closed",
                 "acknowledged_by": detail.get("acknowledged_by"),
                 "acknowledged_at": detail.get("acknowledged_at"),
                 "body": body,
@@ -876,7 +875,7 @@ def inbox_view(root: Path) -> dict[str, Any]:
         "root": str(root),
         "notes": notes,
         "count": len(notes),
-        "open": sum(1 for note in notes if not note["acknowledged"]),
+        "open": len(notes),
         "errors": errors,
     }
 
@@ -941,7 +940,7 @@ def _render_inbox_text(view: dict[str, Any]) -> list[str]:
     for note in view["notes"]:
         alert = " [alert]" if note.get("kind") == "alert" else ""
         lines.append(
-            f"{note['id']} [{'ack' if note['acknowledged'] else 'open'}]{alert} {note['sender']} -> "
+            f"{note['id']} [open]{alert} {note['sender']} -> "
             f"{note['target']}: {note['title']}"
         )
     return lines

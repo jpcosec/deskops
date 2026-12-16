@@ -1,11 +1,10 @@
 {
   "id": "<stamp>-suggestion-golden-message-json",
   "path": "<target>/desk/inbox/<stamp>-suggestion-golden-message-json.md",
-  "status": "closed",
+  "status": "deleted",
   "target_project": "target-repo",
   "acknowledged_by": "target-repo",
   "acknowledged_at": "<ts>",
   "ack_reason": "",
-  "tracked_name": "<stamp>-suggestion-golden-message-json",
   "verified": true
 }

@@ -702,6 +702,7 @@ _SURFACE_EXPORTS: dict[str, tuple[str, str | None]] = {
     "queue": ("deskops.runtime.queue", None),
     "read_store_check": ("deskops.ops.doctor_findings", "read_store_check"),
     "REPORT_DERIVED_NAME": ("deskops.ops.graph.self_reflection", "REPORT_DERIVED_NAME"),
+    "record_retirement": ("deskops.core.retire", "record_retirement"),
     "record_scion_run": ("deskops.runtime.scion", "record_scion_run"),
     "REGISTER": ("deskops.ops.doctor_findings", "REGISTER"),
     "register_local_task_type_models": ("deskops.ops.migrations.task_migrations", "register_local_task_type_models"),

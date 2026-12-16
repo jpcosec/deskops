@@ -91,14 +91,19 @@ def test_message_list_shows_the_received_note(desk: Desk) -> None:
     assert "Listed title" in result.stdout
 
 
-def test_message_ack_closes_the_note_with_its_reason(desk: Desk) -> None:
+def test_message_ack_deletes_the_note_and_records_its_reason(desk: Desk) -> None:
     note = _send_message(desk, "Ack title")
 
     desk.run("message", "ack", note.stem, "--reason", "visto en aceptación")
 
-    text = note.read_text(encoding="utf-8")
-    assert "status: closed" in text
-    assert "ack_reason: visto en aceptación" in text
+    assert not note.exists()
+    relative = f"desk/inbox/{note.name}"
+    assert f" D {relative}" in desk.git("status", "--porcelain").splitlines() or not desk.git(
+        "ls-files", "--", relative
+    )
+    retirements = desk.text("desk/retirements.jsonl")
+    assert relative in retirements and "visto en aceptación" in retirements
+    assert note.stem not in desk.run("message", "list").stdout
 
 
 # ------------------------------------------------------------------ drawer

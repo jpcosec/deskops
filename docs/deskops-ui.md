@@ -192,7 +192,7 @@ extra con `in_lifecycle: false` y además en `errors`.
 ```
 
 - Mismo orden y misma lectura del frontmatter que `deskops message list` (más nuevas
-  primero); `acknowledged` es `status == "closed"`, que es lo que escribe `message ack`.
+  primero); una nota acusada se borra, así que toda nota listada está abierta (no hay `acknowledged`).
 - `date` sale del sello `YYYYMMDD-HHMMSS` del nombre de archivo; sin sello, `null` y aviso.
 - `body` es el campo `body` del `InboxNoteDoc`.
 - `revision` = `sha256(bytes del archivo de la nota)`: la guarda de las acciones del inbox

@@ -8,9 +8,9 @@
 ;; Domain relations derived from model fields
 (relation has-template "Original StructuredNLDoc __template__ string attached to class A." {:kind :property})
 (relation semantic-facet "Compiled semantic facet token attached to class A." {:kind :property})
-(relation ack-reason "Why the inbox note was acknowledged, recorded by `deskops message ack --reason`; empty when none was given." {:kind :property})
-(relation acknowledged-at "Timestamp for when the inbox note was acknowledged and closed." {:kind :property})
-(relation acknowledged-by "Project identity that acknowledged and closed the inbox note." {:kind :property})
+(relation ack-reason "Why the inbox note was acknowledged, recorded by `deskops message ack --reason` in `desk/retirements.jsonl`; empty when none was given." {:kind :property})
+(relation acknowledged-at "Timestamp for when the inbox note was acknowledged." {:kind :property})
+(relation acknowledged-by "Project identity that acknowledged the inbox note." {:kind :property})
 (relation action "What the step should do." {:kind :property})
 (relation actor "Identity that ran or disposed of the review (deskops/identity.py)." {:kind :property})
 (relation advance-when "What must hold for a task to leave this ritual by `deskops advance`; when empty, `next` prints the ritual's completion instead." {:kind :property})
@@ -175,7 +175,7 @@
 (semantic-facet deskops.onto/DeskFAQDoc "workspace:docs")
 (semantic-facet deskops.onto/DeskFAQDoc "workspace:faq")
 (rdf/type deskops.onto/InboxNoteDoc rdfs/Class)
-(has-template deskops.onto/InboxNoteDoc "---\n# unclear | suggestion | alert\nkind: ⸢rev•kind⸥\n# e.g., other_repo\nsender_project: ⸢optrev•sender_project⸥\n# e.g., target_repo\ntarget_project: ⸢optrev•target_project⸥\n# ISO 8601 timestamp\ncreated_at: ⸢rev•created_at⸥\n# open | closed\nstatus: ⸢rev•status⸥\n# project identity that acknowledged the note\nacknowledged_by: ⸢optrev•acknowledged_by⸥\n# ISO 8601 timestamp, set when acknowledged\nacknowledged_at: ⸢optrev•acknowledged_at⸥\n# why the note was acknowledged; empty when no reason was given\nack_reason: ⸢optrev•ack_reason⸥\n# conversation thread/message the note came from, e.g. #hilo/1234\nconversation_ref: ⸢optrev•conversation_ref⸥\n---\n\n# ⸢rev•title⸥\n\n_Describe the incoming message with enough evidence to triage._\n\n⸢rev,markdown•body⸥\n")
+(has-template deskops.onto/InboxNoteDoc "---\n# unclear | suggestion | alert\nkind: ⸢rev•kind⸥\n# e.g., other_repo\nsender_project: ⸢optrev•sender_project⸥\n# e.g., target_repo\ntarget_project: ⸢optrev•target_project⸥\n# ISO 8601 timestamp\ncreated_at: ⸢rev•created_at⸥\n# open: the note is deleted on ack, never closed\nstatus: ⸢rev•status⸥\n# project identity that acknowledged the note\nacknowledged_by: ⸢optrev•acknowledged_by⸥\n# ISO 8601 timestamp, set when acknowledged\nacknowledged_at: ⸢optrev•acknowledged_at⸥\n# why the note was acknowledged; empty when no reason was given\nack_reason: ⸢optrev•ack_reason⸥\n# conversation thread/message the note came from, e.g. #hilo/1234\nconversation_ref: ⸢optrev•conversation_ref⸥\n---\n\n# ⸢rev•title⸥\n\n_Describe the incoming message with enough evidence to triage._\n\n⸢rev,markdown•body⸥\n")
 (semantic-facet deskops.onto/InboxNoteDoc "type:desk")
 (semantic-facet deskops.onto/InboxNoteDoc "type:inbox-note")
 (semantic-facet deskops.onto/InboxNoteDoc "workspace:desk")
@@ -381,7 +381,7 @@
                 {sh/path deskops.onto/created-at sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/kind sh/minCount 1 sh/maxCount 1 sh/in ["alert" "suggestion" "unclear"]}
                 {sh/path deskops.onto/sender-project sh/maxCount 1}
-                {sh/path deskops.onto/status sh/minCount 1 sh/maxCount 1 sh/in ["closed" "open"]}
+                {sh/path deskops.onto/status sh/minCount 1 sh/maxCount 1 sh/in ["open"]}
                 {sh/path deskops.onto/target-project sh/maxCount 1}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/MaterializationContractDocShape

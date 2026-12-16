@@ -170,9 +170,9 @@ def test_messages_send_list_read_ack(desk: Path, capsys: pytest.CaptureFixture[s
     out = _run(capsys, "message", "read", note)
     assert "Body here." in out
     out = _run(capsys, "message", "ack", note, "--reason", "seen", "--format", "json")
-    assert json.loads(out)["status"] == "closed"
-    text = (desk / "desk" / "inbox" / f"{note}.md").read_text(encoding="utf-8")
-    assert "status: closed" in text and "ack_reason: seen" in text
+    assert json.loads(out)["status"] == "deleted"
+    assert not (desk / "desk" / "inbox" / f"{note}.md").exists()
+    assert '"reason": "seen"' in (desk / "desk" / "retirements.jsonl").read_text(encoding="utf-8")
 
 
 def test_registry_and_owner(desk: Path, capsys: pytest.CaptureFixture[str]) -> None:

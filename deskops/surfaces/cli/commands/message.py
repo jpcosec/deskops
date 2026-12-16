@@ -19,7 +19,6 @@ from sldb.api import (
     transaction,
     validate_document,
 )
-from sldb.api import render_payload as render_model_markdown
 from sldb.api import store_project_root as project_root
 
 from deskops.core.config import DeskConfig
@@ -34,6 +33,7 @@ from deskops.operations import (
     find_local_store,
     find_registered_desk,
     load_ecosystem_registry,
+    record_retirement,
     resolve_registered_repo_by_root,
     verificar_checkout,
 )
@@ -230,46 +230,43 @@ class MessageCLI:
                 type_name="DomainError",
             )
 
-        # The index entry as it is before the note is read: its source hash guards the update.
+        # The index entry as it is before the ack: it decides delete vs. unlink below.
         context = self._note_store_context(args, desk_root)
         entry = doc_access.index_entry(context[1], note) if context is not None else None
-        payload = extract_payload(InboxNoteDoc, note.read_text(encoding="utf-8"))
-        if payload.get("status") == "closed":
-            raise ValueError(f"Message '{note.stem}' is already acknowledged.")
+        try:
+            payload = extract_payload(InboxNoteDoc, note.read_text(encoding="utf-8"))
+        except Exception:
+            # A note the model cannot read (a stale `status: closed` note, say) still
+            # acks: the ack deletes it, and only needs its target for the report.
+            payload = {}
 
         acknowledged_at = datetime.now().isoformat(timespec="seconds")
-        payload["status"] = "closed"
-        payload["target_project"] = payload.get("target_project") or target_project
-        payload["acknowledged_by"] = target_project
-        payload["acknowledged_at"] = acknowledged_at
         ack_reason = (getattr(args, "reason", None) or "").strip()
-        payload["ack_reason"] = ack_reason
-        rendered = render_model_markdown(InboxNoteDoc, payload) + "\n"
-        tracked_name = None
         if context is None:
-            doc_access.write_doc(desk_root.parent, note, InboxNoteDoc, payload)
+            root = desk_root.parent
+            record_retirement(root, doc_access.relative_path(root, note), ack_reason, [], transaction=None)
+            note.unlink(missing_ok=True)
             self._warn_no_store(desk_root, note)
         else:
-            # The ack is an update of the tracked note, guarded, in the store's transaction;
-            # a note the store does not track yet is written and tracked in the same block,
-            # so a tracking failure leaves the note as it was.
+            # The ack deletes the note and untracks it in the store's transaction, with its
+            # retirements line in the same commit; a failure leaves the note as it was.
             store_path, root = context
+            relative = doc_access.relative_path(root, note)
             with transaction(store_path, args.pythonpath) as tx:
+                record_retirement(root, relative, ack_reason, [], transaction=tx)
                 if entry is not None:
-                    doc_access.update_tracked_doc(tx, root, note, entry, payload)
-                    tracked_name = entry.name
+                    tx.delete(relative)
                 else:
-                    tx.write_file(note, rendered.encode("utf-8"))
-                    tracked_name = self._track_note(tx, args, note, store_path)
+                    tx.record(relative)
+                    note.unlink(missing_ok=True)
         result = {
             "id": note.stem,
             "path": str(note),
-            "status": "closed",
-            "target_project": payload["target_project"],
+            "status": "deleted",
+            "target_project": payload.get("target_project") or target_project,
             "acknowledged_by": target_project,
             "acknowledged_at": acknowledged_at,
             "ack_reason": ack_reason,
-            "tracked_name": tracked_name,
             "verified": True,
         }
         return self._print_ack_result(result, args.format)
@@ -483,16 +480,13 @@ class MessageCLI:
     def _print_ack_result(self, payload: dict[str, Any], fmt: str) -> int:
         def text(data: dict[str, Any]) -> str:
             lines = [
-                f"Acknowledged {data['id']} as {data['status']} "
-                f"by {data['acknowledged_by']} at {data['acknowledged_at']}",
+                f"Acknowledged {data['id']} by {data['acknowledged_by']} at {data['acknowledged_at']} "
+                "(note deleted)",
                 f"Path: {data['path']}",
             ]
             if data.get("ack_reason"):
                 lines.append(f"Ack reason: {data['ack_reason']}")
-            if data.get("tracked_name"):
-                lines.append(f"Tracked '{data['tracked_name']}'")
-            else:
-                lines.append("Not tracked in the target store (see the warning above).")
+            lines.append("Recorded in desk/retirements.jsonl.")
             return "\n".join(lines)
 
         return render(payload, fmt, text)

@@ -189,13 +189,13 @@ def _inbox_view(root_path: Path) -> dict[str, Any]:
             "id": path.stem, "path": rel, "kind": data.get("kind") or "",
             "title": data.get("title") or _heading(text), "sender": data.get("sender_project"),
             "target": data.get("target_project"), "date": date, "status": data.get("status") or "",
-            "acknowledged": data.get("status") == "closed", "acknowledged_by": data.get("acknowledged_by"),
+            "acknowledged_by": data.get("acknowledged_by"),
             "acknowledged_at": data.get("acknowledged_at"), "body": data.get("body") or "",
             "revision": hashlib.sha256(raw).hexdigest(),
         })
     return {
         "view": "inbox", "contract": CONTRACT, "root": str(root_path), "count": len(notes),
-        "open": sum(1 for note in notes if not note["acknowledged"]), "notes": notes, "errors": errors,
+        "open": len(notes), "notes": notes, "errors": errors,
     }
 
 

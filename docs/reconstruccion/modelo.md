@@ -411,10 +411,10 @@ una tarea que la referencia y después se reconoce.
 | `sender_project` |  | string o null | Project that sent the inbox message, resolved from the repo registry when possible. |
 | `target_project` |  | string o null | Project the inbox note targets, resolved from the shared desk identity contract. |
 | `created_at` | sí | string | Timestamp for when the inbox note was created. |
-| `status` | sí | enum[open,closed] | Whether the inbox note is still open or already handled. |
-| `acknowledged_by` |  | string o null | Project identity that acknowledged and closed the inbox note. |
-| `acknowledged_at` |  | string o null | Timestamp for when the inbox note was acknowledged and closed. |
-| `ack_reason` |  | string | Why the inbox note was acknowledged, recorded by `deskops message ack --reason`; empty when none was given. |
+| `status` | sí | enum[open] | The inbox note is always open: `deskops message ack` deletes it instead of closing it. |
+| `acknowledged_by` |  | string o null | Project identity that acknowledged the inbox note. |
+| `acknowledged_at` |  | string o null | Timestamp for when the inbox note was acknowledged. |
+| `ack_reason` |  | string | Why the inbox note was acknowledged, recorded by `deskops message ack --reason` in `desk/retirements.jsonl`; empty when none was given. |
 | `conversation_ref` |  | string o null | Optional conversation reference in the form "<thread>/<message id>" or just "<thread>" (e.g. "#acuerdos-sldb1/1234"); empty is not written. |
 | `title` | sí | string | Inbox note title shown as the H1 heading. |
 | `body` | sí | string | Markdown body describing the question or suggestion in detail. |

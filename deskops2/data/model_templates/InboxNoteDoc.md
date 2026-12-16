@@ -7,7 +7,7 @@ sender_project: ⸢optrev•sender_project⸥
 target_project: ⸢optrev•target_project⸥
 # ISO 8601 timestamp
 created_at: ⸢rev•created_at⸥
-# open | closed
+# open: the note is deleted on ack, never closed
 status: ⸢rev•status⸥
 # project identity that acknowledged the note
 acknowledged_by: ⸢optrev•acknowledged_by⸥

@@ -861,13 +861,13 @@ read/ack selector: filename, stem, or unique slug fragment.
         ),
         Command(
             path=("message", "ack"),
-            help="Acknowledge one received message.",
+            help="Acknowledge one received message, deleting its note.",
             args=(
                 A("selector", help="Message filename, stem, or unique slug fragment"),
                 A(
                     "--reason",
                     default="",
-                    help="Why the message is acknowledged; stored in the note's ack_reason field",
+                    help="Why the message is acknowledged; recorded in desk/retirements.jsonl when the note is deleted",
                 ),
                 *_message_target_args(root_arg=ROOT_ARG_MESSAGE),
             ),

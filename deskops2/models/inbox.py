@@ -1,4 +1,4 @@
-"""``InboxNoteDoc``: a cross-desk inbox note and its acknowledgement state."""
+"""``InboxNoteDoc``: a cross-desk inbox note, always open (ack deletes it)."""
 
 from typing import Literal
 
@@ -30,17 +30,19 @@ class InboxNoteDoc(StructuredNLDoc):
         default=None, description="Project the inbox note targets, resolved from the shared desk identity contract."
     )
     created_at: str = Field(description="Timestamp for when the inbox note was created.")
-    status: Literal["open", "closed"] = Field(description="Whether the inbox note is still open or already handled.")
+    status: Literal["open"] = Field(
+        description="The inbox note is always open: `deskops message ack` deletes it instead of closing it."
+    )
     acknowledged_by: str | None = Field(
-        default=None, description="Project identity that acknowledged and closed the inbox note."
+        default=None, description="Project identity that acknowledged the inbox note."
     )
     acknowledged_at: str | None = Field(
-        default=None, description="Timestamp for when the inbox note was acknowledged and closed."
+        default=None, description="Timestamp for when the inbox note was acknowledged."
     )
     ack_reason: str = Field(
         default="",
-        description="Why the inbox note was acknowledged, recorded by `deskops message ack --reason`; empty when "
-        "none was given.",
+        description="Why the inbox note was acknowledged, recorded by `deskops message ack --reason` in "
+        "`desk/retirements.jsonl`; empty when none was given.",
     )
 
     conversation_ref: str | None = Field(

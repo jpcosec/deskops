@@ -1,4 +1,4 @@
-"""``InboxNoteDoc``: a cross-desk inbox note and its acknowledgement state."""
+"""``InboxNoteDoc``: a cross-desk inbox note, always open (ack deletes it)."""
 
 from typing import Literal
 
@@ -27,7 +27,7 @@ sender_project: ⸢optrev•sender_project⸥
 target_project: ⸢optrev•target_project⸥
 # ISO 8601 timestamp
 created_at: ⸢rev•created_at⸥
-# open | closed
+# open: the note is deleted on ack, never closed
 status: ⸢rev•status⸥
 # project identity that acknowledged the note
 acknowledged_by: ⸢optrev•acknowledged_by⸥
@@ -56,17 +56,19 @@ _Describe the incoming message with enough evidence to triage._
         default=None, description="Project the inbox note targets, resolved from the shared desk identity contract."
     )
     created_at: str = Field(description="Timestamp for when the inbox note was created.")
-    status: Literal["open", "closed"] = Field(description="Whether the inbox note is still open or already handled.")
+    status: Literal["open"] = Field(
+        description="The inbox note is always open: `deskops message ack` deletes it instead of closing it."
+    )
     acknowledged_by: str | None = Field(
-        default=None, description="Project identity that acknowledged and closed the inbox note."
+        default=None, description="Project identity that acknowledged the inbox note."
     )
     acknowledged_at: str | None = Field(
-        default=None, description="Timestamp for when the inbox note was acknowledged and closed."
+        default=None, description="Timestamp for when the inbox note was acknowledged."
     )
     ack_reason: str = Field(
         default="",
-        description="Why the inbox note was acknowledged, recorded by `deskops message ack --reason`; empty when "
-        "none was given.",
+        description="Why the inbox note was acknowledged, recorded by `deskops message ack --reason` in "
+        "`desk/retirements.jsonl`; empty when none was given.",
     )
 
     conversation_ref: str | None = Field(

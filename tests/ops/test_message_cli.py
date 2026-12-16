@@ -260,7 +260,7 @@ def test_message_send_list_read_ack_roundtrip(tmp_path: Path, monkeypatch, capsy
         == 0
     )
     acked = json.loads(capsys.readouterr().out)
-    assert acked["status"] == "closed"
+    assert acked["status"] == "deleted"
     assert acked["acknowledged_by"] == "target-repo"
 
 
@@ -317,9 +317,8 @@ def test_message_send_and_ack_to_a_desk_without_store(tmp_path: Path) -> None:
         "json",
     )
     assert acked.returncode == 0, acked.stderr or acked.stdout
-    text = note.read_text(encoding="utf-8")
-    assert "status: closed" in text
-    assert "Leido en un desk sin store" in text
+    assert not note.exists()
+    assert "Leido en un desk sin store" in (target / "desk" / "retirements.jsonl").read_text(encoding="utf-8")
 
 
 def test_message_list_reports_empty_inbox(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -366,9 +365,10 @@ def test_message_ack_refreshes_note_tracked_in_target_repo_store(tmp_path: Path)
     )
     assert result.returncode == 0, result.stderr or result.stdout
     acked = json.loads(result.stdout)
-    assert acked["status"] == "closed"
+    assert acked["status"] == "deleted"
     assert acked["acknowledged_by"] == "repo-b"
-    assert doc_status(repo_b / ".sldb", note.stem).status == "ok"
+    assert not note.exists()
+    assert doc_status(repo_b / ".sldb", note.stem).status == "missing"
     check = _sldb_stores_check(repo_b / ".sldb")
     assert check.returncode == 0, check.stderr or check.stdout
     assert "PASS" in check.stdout
@@ -382,15 +382,17 @@ def test_message_ack_restores_note_when_tracking_fails(tmp_path: Path, monkeypat
     note, _ = _deliver(repo_a, repo_b, "Restored when tracking fails")
     original = note.read_bytes()
 
-    def failing_save(*_args, **_kwargs):
-        raise SLDBStoreError("simulated refresh failure")
+    def failing_delete(*_args, **_kwargs):
+        raise SLDBStoreError("simulated delete failure")
 
-    # The ack is `Transaction.update` of the tracked note: the store's save step fails.
-    monkeypatch.setattr("sldb.stores.documents.transaction_ops.save_document_payload", failing_save)
+    # The ack is `Transaction.delete` of the tracked note: the store's delete step fails.
+    monkeypatch.setattr("sldb.stores.documents.transaction_ops.delete_document", failing_delete)
     monkeypatch.chdir(repo_b)
 
     assert main(["message", "ack", note.stem, "--root", str(repo_b)]) == 1
     assert note.read_bytes() == original
+    log = repo_b / "desk" / "retirements.jsonl"
+    assert not log.exists() or note.stem not in log.read_text(encoding="utf-8")
     assert doc_status(repo_b / ".sldb", note.stem).status == "ok"
     check = _sldb_stores_check(repo_b / ".sldb")
     assert check.returncode == 0, check.stderr or check.stdout
@@ -407,22 +409,17 @@ def test_message_ack_reason_is_stored_and_shown_by_read(tmp_path: Path) -> None:
     result = _cli(repo_b, "message", "ack", note.stem, "--root", str(repo_b), "--reason", reason, "--format", "json")
     assert result.returncode == 0, result.stderr or result.stdout
     acked = json.loads(result.stdout)
-    assert acked["status"] == "closed"
+    assert acked["status"] == "deleted"
     assert acked["ack_reason"] == reason
-    assert "ack_reason: 'Ya resuelto: la tarea X cubre esto'" in note.read_text(encoding="utf-8")
-    assert doc_status(repo_b / ".sldb", note.stem).status == "ok"
+    assert not note.exists()
+    retired = [json.loads(line) for line in (repo_b / "desk" / "retirements.jsonl").read_text("utf-8").splitlines()]
+    assert {"path": f"desk/inbox/{note.name}", "reason": reason, "refs": []} in retired
+    assert doc_status(repo_b / ".sldb", note.stem).status == "missing"
     check = _sldb_stores_check(repo_b / ".sldb")
     assert check.returncode == 0, check.stderr or check.stdout
 
     read_json = _cli(repo_b, "message", "read", note.stem, "--root", str(repo_b), "--format", "json")
-    assert read_json.returncode == 0, read_json.stderr or read_json.stdout
-    assert json.loads(read_json.stdout)["ack_reason"] == reason
-
-    read_text = _cli(repo_b, "message", "read", note.stem, "--root", str(repo_b))
-    assert read_text.returncode == 0, read_text.stderr or read_text.stdout
-    lines = read_text.stdout.splitlines()
-    ack_at = next(i for i, line in enumerate(lines) if line.startswith("acknowledged_at: "))
-    assert lines[ack_at + 1] == f"Ack reason: {reason}"
+    assert read_json.returncode != 0
 
 
 def test_message_ack_without_reason_leaves_ack_reason_empty(tmp_path: Path) -> None:
@@ -432,15 +429,11 @@ def test_message_ack_without_reason_leaves_ack_reason_empty(tmp_path: Path) -> N
     result = _cli(repo_b, "message", "ack", note.stem, "--root", str(repo_b), "--format", "json")
     assert result.returncode == 0, result.stderr or result.stdout
     acked = json.loads(result.stdout)
-    assert acked["status"] == "closed"
+    assert acked["status"] == "deleted"
     assert acked["acknowledged_by"] == "repo-b"
     assert acked["ack_reason"] == ""
-
-    read_json = _cli(repo_b, "message", "read", note.stem, "--root", str(repo_b), "--format", "json")
-    assert json.loads(read_json.stdout)["ack_reason"] == ""
-    read_text = _cli(repo_b, "message", "read", note.stem, "--root", str(repo_b))
-    assert read_text.returncode == 0, read_text.stderr or read_text.stdout
-    assert "Ack reason" not in read_text.stdout
+    assert not note.exists()
+    assert "Unknown message" in _cli(repo_b, "message", "read", note.stem, "--root", str(repo_b)).stdout
 
 
 OLD_NOTE = """---
@@ -475,8 +468,8 @@ def test_message_old_note_without_ack_reason_still_reads_and_acks(tmp_path: Path
     acked = _cli(repo, "message", "ack", note.stem, "--root", str(repo), "--reason", "Aviso leido", "--format", "json")
     assert acked.returncode == 0, acked.stderr or acked.stdout
     assert json.loads(acked.stdout)["ack_reason"] == "Aviso leido"
-    reread = _cli(repo, "message", "read", note.stem, "--root", str(repo), "--format", "json")
-    assert json.loads(reread.stdout)["ack_reason"] == "Aviso leido"
+    assert not note.exists()
+    assert "Aviso leido" in (repo / "desk" / "retirements.jsonl").read_text(encoding="utf-8")
 
     # An old note acked without --reason, as before ack_reason existed.
     plain = inbox / "20260101-000001-suggestion-old-plain.md"
@@ -543,7 +536,7 @@ def test_message_ack_rejects_a_fragment_that_matches_two_notes(tmp_path: Path) -
     exact = _cli(repo_b, "message", "ack", first.stem, "--root", str(repo_b))
 
     assert exact.returncode == 0, exact.stdout + exact.stderr
-    assert "status: closed" in first.read_text(encoding="utf-8")
+    assert not first.exists()
     assert "status: open" in second.read_text(encoding="utf-8")
 
 

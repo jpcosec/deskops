@@ -41,6 +41,7 @@ from ._comun import (
     _inbound,
     _payload,
     _raw_payload,
+    _record_retirement,
     _rel,
     _rewrite_doc,
     _rewrite_inbound,
@@ -58,7 +59,6 @@ FLAT_NAMESPACES = ("host", "owner", "workspace", "artifact", "source")
 CITED_BY = "cited_by"
 CITATIONS_DIR = "desk/citations"
 CITED_BY_TYPE_NAME = "type-cited_by"
-RETIREMENTS_LOG = "desk/retirements.jsonl"
 _CITED_ATOM_ID = re.compile(r"^atom-[a-z0-9-]+$")
 _COMMENT_CITATION = re.compile(r"# Atom: (\S+)")
 
@@ -489,17 +489,6 @@ def _delete_reason(reason: str, refs: list[str] | None) -> tuple[str, tuple[str,
             "atoms delete --reason needs at least one --ref naming what replaces or resolves the atom."
         )
     return clean_reason, clean_refs
-
-
-def _record_retirement(root: Path, rel: str, reason: str, refs: tuple[str, ...]) -> None:
-    """Append ``(path, reason, refs)`` to ``desk/retirements.jsonl`` (rollback-safe)."""
-    with _store_tx(root) as tx:
-        if tx is not None:
-            tx.record(RETIREMENTS_LOG)
-        log = root / RETIREMENTS_LOG
-        log.parent.mkdir(parents=True, exist_ok=True)
-        with log.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps({"path": rel, "reason": reason, "refs": list(refs)}) + "\n")
 
 
 @_operation(writes=True, cli=("atoms", "delete"))

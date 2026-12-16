@@ -4,7 +4,6 @@
   "errors": [],
   "notes": [
     {
-      "acknowledged": false,
       "acknowledged_at": null,
       "acknowledged_by": null,
       "body": "Question body",

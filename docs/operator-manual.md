@@ -549,8 +549,9 @@ plural names and `show` uses singular names.
 Átomo: `atom-message-is-the-cross-desk-transport-verb`
 
 `deskops message` is the canonical cross-desk surface. Files are written to the
-target desk's `desk/inbox/` as timestamped Markdown notes. Acknowledging closes
-the note but keeps the file as the trace.
+target desk's `desk/inbox/` as timestamped Markdown notes. Acknowledging deletes
+the note (file and tracking) in the same commit; `--reason` and the path go to
+`desk/retirements.jsonl`.
 
 ```bash runnable
 deskops message send "Please clarify the manual example." \

@@ -43,6 +43,7 @@ _DATA = Path(__file__).resolve().parents[1] / "data"
 UNKNOWN_IDENTITY = "unknown-project"
 ECOSYSTEM_REGISTRY_ENV = "DESKOPS_ECOSYSTEM_REGISTRY"
 DEFAULT_ECOSYSTEM_REGISTRY = "~/setup/desk/registry"
+RETIREMENTS_LOG = "desk/retirements.jsonl"
 
 
 def _store(root: Path) -> Path:
@@ -259,6 +260,17 @@ def _delete_doc(root: Path, path: Path) -> None:
             tx.record(rel)
         if path.exists():
             path.unlink()
+
+
+def _record_retirement(root: Path, rel: str, reason: str, refs: tuple[str, ...]) -> None:
+    """Append ``(path, reason, refs)`` to ``desk/retirements.jsonl`` (rollback-safe)."""
+    with _store_tx(root) as tx:
+        if tx is not None:
+            tx.record(RETIREMENTS_LOG)
+        log = root / RETIREMENTS_LOG
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"path": rel, "reason": reason, "refs": list(refs)}, ensure_ascii=False) + "\n")
 
 
 @lru_cache(maxsize=1)

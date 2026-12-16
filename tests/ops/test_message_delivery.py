@@ -227,7 +227,7 @@ def test_ack_falls_back_to_config_when_registry_lacks_itself(tmp_path: Path) -> 
 
     assert result.returncode == 0, result.stderr or result.stdout
     payload = json.loads(result.stdout)
-    assert payload["status"] == "closed"
+    assert payload["status"] == "deleted"
     assert payload["acknowledged_by"] == "graph-repo"
     assert payload["target_project"] == "graph-repo"
 

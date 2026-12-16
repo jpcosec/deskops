@@ -272,7 +272,7 @@ es la lista de los 76. Los demás son de administración o de instalación.
 
 | Comando | Escribe | MCP | Qué hace |
 |---|---|---|---|
-| `deskops message ack` | sí | sí | Acknowledge one received message. |
+| `deskops message ack` | sí | sí | Acknowledge one received message: deletes the note (file and tracking) and records path and reason in `desk/retirements.jsonl`; no `closed` state. |
 | `deskops message send` | sí | sí | Send a message to a project desk. |
 
 ### Cola de trabajos de la máquina

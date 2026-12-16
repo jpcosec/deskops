@@ -620,14 +620,11 @@ def test_inbox_ack_flips_status_and_records_metadata(tmp_path: Path, monkeypatch
 
     captured = capsys.readouterr()
     payload = json.loads(captured.out)
-    note_text = note.read_text(encoding="utf-8")
     assert result == 0
-    assert payload["status"] == "closed"
+    assert payload["status"] == "deleted"
     assert payload["acknowledged_by"] == "target-repo"
     assert payload["target_project"] == "target-repo"
-    assert "status: closed" in note_text
-    assert "acknowledged_by: target-repo" in note_text
-    assert "acknowledged_at:" in note_text
+    assert not note.exists()
 
 
 def test_cli_delegates_desk_command_without_bootstrap(monkeypatch) -> None:

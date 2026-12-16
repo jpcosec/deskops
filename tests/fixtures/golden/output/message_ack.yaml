@@ -1,10 +1,9 @@
 id: <stamp>-suggestion-golden-message-yaml
 path: <target>/desk/inbox/<stamp>-suggestion-golden-message-yaml.md
-status: closed
+status: deleted
 target_project: target-repo
 acknowledged_by: target-repo
 acknowledged_at: '<ts>'
 ack_reason: ''
-tracked_name: <stamp>-suggestion-golden-message-yaml
 verified: true
 

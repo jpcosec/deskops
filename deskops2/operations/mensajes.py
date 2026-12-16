@@ -20,18 +20,20 @@ from sldb.api import (
 from ..models import InboxNoteDoc
 from ._comun import (
     _config,
+    _delete_doc,
     _ecosystem_registry_dir,
     _git,
     _has_store,
     _identity,
     _missing_repo_message,
+    _record_retirement,
     _registry_entries,
     _rel,
     _sender_root,
     _slug,
     _split,
     _store,
-    _tracked_map,
+    _store_tx,
     _validated,
     _write_file,
 )
@@ -421,40 +423,28 @@ def message_read(selector: str, *, repo: str = "", root: str = ".") -> dict[str,
 
 @_operation(writes=True, cli=("message", "ack"))
 def message_ack(selector: str, *, reason: str = "", repo: str = "", root: str = ".") -> dict[str, Any]:
-    """Acknowledge one received message."""
+    """Acknowledge one received message, deleting its note and recording the reason."""
     root_path = Path(root).resolve()
     desk = _message_desk(root_path, repo)
     target_root = desk.parent.resolve()
     target_project = _identity(target_root)
     note = _resolve_note(desk, selector)
     payload, _ = _note_payload(note)
-    if payload.get("status") == "closed":
-        raise OperationError(f"Message '{note.stem}' is already acknowledged.")
     acknowledged_at = datetime.now().isoformat(timespec="seconds")
-    payload["status"] = "closed"
-    payload["target_project"] = payload.get("target_project") or target_project
-    payload["acknowledged_by"] = target_project
-    payload["acknowledged_at"] = acknowledged_at
-    payload["ack_reason"] = (reason or "").strip()
-    data = _validated(InboxNoteDoc, payload)
+    clean_reason = (reason or "").strip()
     rel = _rel(target_root, note)
-    tracked: str | None = None
-    if _has_store(target_root) and rel in _tracked_map(target_root):
-        with transaction(_store(target_root), pythonpath=str(target_root)) as tx:
-            tx.update(rel, data)
-        tracked = note.stem
-    else:
-        _write_file(note, render_payload(InboxNoteDoc, data) + "\n")
-        if _has_store(target_root):
-            tracked = _track_note(target_root, rel, note.stem)
+    # The ack deletes the note and untracks it in the store's transaction, with its
+    # retirements line in the same commit; a failure leaves the note as it was.
+    with _store_tx(target_root):
+        _record_retirement(target_root, rel, clean_reason, ())
+        _delete_doc(target_root, note)
     return {
         "id": note.stem,
         "path": str(note),
-        "status": "closed",
-        "target_project": data["target_project"],
+        "status": "deleted",
+        "target_project": payload.get("target_project") or target_project,
         "acknowledged_by": target_project,
         "acknowledged_at": acknowledged_at,
-        "ack_reason": data["ack_reason"],
-        "tracked_name": tracked,
+        "ack_reason": clean_reason,
         "verified": True,
     }
