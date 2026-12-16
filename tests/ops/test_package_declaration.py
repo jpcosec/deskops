@@ -14,7 +14,7 @@ from importlib.metadata import entry_points
 from pathlib import Path
 
 import sldb.api as api
-from sldb.api.packages.discovery import discover_packages, normalize_plugin
+from sldb.api import discover_packages, normalize_plugin
 from sldb.store.io import load_store_index
 
 from deskops.core.models.registry import MODEL_REFS, PLUGIN, VIEW_MODEL_REF, package_declaration, view_seeds

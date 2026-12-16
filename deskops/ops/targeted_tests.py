@@ -8,7 +8,7 @@ hook) wants to know whether the files it touched break their own tests.
 
 - a changed test file covers itself;
 - a changed module covers the tests that import it (the code->test edges come
-  from ``sldb.api.code.code_facts`` over the tests and the changed modules —
+  from ``sldb.api.code_facts`` over the tests and the changed modules —
   ``attrs.imports``/``attrs.nested_imports`` of each module fact, relative
   imports resolved against the importing module — so deskops parses no Python
   itself and no stored graph has to be built first), the test file named after

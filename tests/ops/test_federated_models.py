@@ -102,7 +102,8 @@ def test_store_declared_with_legacy_deskops_models_ref_still_loads(tmp_path: Pat
     plus `path: deskops/models/<file>.py`) keeps loading through the `deskops.models`
     shim, unrewritten: bootstrap does not auto-migrate it (see MIGRATE.md)."""
     from sldb.api import load_registered_model
-    from sldb.api.stores.store_declaration import load_declaration, save_declaration
+    from sldb.api import load_store_declaration as load_declaration
+    from sldb.api import save_store_declaration as save_declaration
 
     from deskops.core.models import TaskDoc
 
