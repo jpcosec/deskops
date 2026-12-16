@@ -150,7 +150,7 @@ def axis_folder(value: str) -> Path:
 # The desk's namespaces live in ``.sldb/store.yaml`` (``tag_namespaces``, with SKOS notes for
 # who tags), and sldb checks them as the rule family ``builtin:tag_namespace:<name>``
 # (docs/architecture/tags.md in sldb). ``sync_tag_declaration`` rewrites the declaration only
-# when it differs, and moves a legacy ``desk/atoms/tag-namespaces.yaml`` into it.
+# when it differs, and merges a legacy ``desk/atoms/tag-namespaces.yaml`` into it (the file stays).
 
 #: The models whose tags the family checks: atoms and protoatoms (the protoatom exists to hang
 #: from a domain). Tasks, pills and the rest carry namespaces the store does not declare.
@@ -223,9 +223,10 @@ def _tag_namespace(name: str, base: Any, legacy: dict, is_domain: bool) -> Any:
 
 
 def sync_tag_declaration(root: Path, *, apply: bool = True) -> bool:
-    """Whether the store's tag declaration is pending (it differs from what it must declare, or a
-    legacy ``tag-namespaces.yaml`` is still there); with ``apply``, write it (sldb's
-    ``save_declaration``) and delete the legacy file. Idempotent."""
+    """Whether the store's tag declaration is pending (it differs from what it must declare);
+    with ``apply``, write it (sldb's ``save_declaration``). Idempotent. A legacy
+    ``tag-namespaces.yaml`` is merged and kept: a repo may build from it (tutor_apoe's
+    ``tutor kb build``, 2026-12-15), and deskops does not delete files it does not manage."""
     from sldb.api import DeclaredStore
 
     root = Path(root)
@@ -235,18 +236,11 @@ def sync_tag_declaration(root: Path, *, apply: bool = True) -> bool:
     store = DeclaredStore.at(store_dir)
     current = store.load_declaration() if store.declaration_path().is_file() else None
     namespaces, models = wanted_tag_declaration(root, current.tag_namespaces if current is not None else None)
-    legacy = root / LEGACY_REGISTRY
-    if (
-        current is not None
-        and current.tag_namespaces == namespaces
-        and current.tag_models == models
-        and not legacy.is_file()
-    ):
+    if current is not None and current.tag_namespaces == namespaces and current.tag_models == models:
         return False
     if apply:
         base = current if current is not None else store.declare()
         store.save_declaration(base.model_copy(update={"tag_namespaces": namespaces, "tag_models": models}))
-        legacy.unlink(missing_ok=True)
     return True
 
 

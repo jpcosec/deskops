@@ -141,7 +141,7 @@ class DomainTree:
         findings = tag_findings(self.root)
         unwritten = self._crossroads_without_parent()
         records: list[dict[str, Any]] = []
-        for path in sorted(self.atoms_dir.rglob("*.md")):
+        for path in self._desk_atom_files():
             found = findings.get(str(path), {"namespace": [], "anchor": []})
             if path.name.startswith(CROSSROAD_PREFIX):
                 doc_id, errors = self._check_crossroad(path, unwritten)
@@ -151,6 +151,14 @@ class DomainTree:
                 doc_id, errors = path.stem, list(found["anchor"])
             records.append({"id": doc_id, "path": str(path), "errors": errors})
         return records
+
+    def _desk_atom_files(self) -> list[Path]:
+        """Atoms, crossroads and protoatoms under desk/atoms, by their file prefix: a repo's own
+        documents there (tutor_apoe's ``branch-*`` taxonomy nodes) have other models."""
+        if not self.atoms_dir.is_dir():
+            return []
+        prefixes = ("atom-", CROSSROAD_PREFIX, PROTO_PREFIX)
+        return sorted(path for path in self.atoms_dir.rglob("*.md") if path.name.startswith(prefixes))
 
     def _crossroads_without_parent(self) -> dict[str, list[str]]:
         """Crossroad path -> the ancestor paths without a written crossroad (``tag_tree``: an
@@ -259,7 +267,7 @@ class DomainTree:
     def _documents_without_store(self) -> dict[str, dict[str, Any]]:
         """The atoms and protoatoms of a desk without a store, as ``indexed_payloads`` rows."""
         found: dict[str, dict[str, Any]] = {}
-        for file in sorted(self.atoms_dir.rglob("*.md")) if self.atoms_dir.is_dir() else []:
+        for file in self._desk_atom_files():
             if file.name.startswith(CROSSROAD_PREFIX):
                 continue
             model = ProtoAtomDoc if file.name.startswith(PROTO_PREFIX) else AtomDoc

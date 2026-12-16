@@ -149,6 +149,23 @@ def test_atoms_validate_all_reports_slug_and_provenance_errors(desk: Desk) -> No
     assert "provenance is not resolvable: docs/missing-source.md" in out
 
 
+def test_atoms_validate_all_skips_a_repos_own_documents_under_desk_atoms(desk: Desk) -> None:
+    # tutor_apoe 2026-12-15: its taxonomy nodes live in desk/atoms/branches/branch-*.md with
+    # their own model; only atom-*.md files are atoms.
+    branches = desk.root / "desk" / "atoms" / "branches"
+    branches.mkdir(parents=True)
+    (branches / "branch-uno.md").write_text(
+        "---\nid: branch-uno\nnode_type: branch\nparent_id: root\n---\n\n# Rama uno\n", encoding="utf-8"
+    )
+    atom_id = _add_atom(desk, "Valid atom next to branches")
+
+    result = desk.run("atoms", "validate", "--all")
+
+    out = result.stdout + result.stderr
+    assert "branch-uno" not in out
+    assert atom_id in out
+
+
 def _referencing_task(desk: Desk, atom_id: str) -> Path:
     task_path = desk.root / "desk" / "tasks" / "task-ref.md"
     task_path.write_text(f"# Ref\n\nReferences atom:{atom_id} from a task.\n", encoding="utf-8")

@@ -539,13 +539,10 @@ class AtomsService:
         atoms_dir = self.desk_root / "atoms"
         if not atoms_dir.exists():
             return []
-        return sorted(
-            path
-            for path in atoms_dir.rglob("*.md")
-            if path.name != "tag-namespaces.yaml"
-            # Crossroads and protoatoms have their own models: see deskops.domain_tree.
-            and not path.name.startswith(("crossroad-", "proto-"))
-        )
+        # An atom's id must be ``atom-<slug>`` and its file is named by it, so only ``atom-*.md``
+        # files are atoms. Crossroads, protoatoms and a repo's own documents under desk/atoms/
+        # (tutor_apoe's ``branch-*`` nodes, 2026-12-15) have other models.
+        return sorted(path for path in atoms_dir.rglob("atom-*.md") if path.is_file())
 
     def _build_atom_from_pill(
         self,

@@ -386,7 +386,7 @@ class DeskCLI:
         # track yet, each with its declared model (deskops/data/desk_declaration.yaml).
         ctx.untracked_docs = pending_desk_includes(ctx.root) if ctx.desk_dir.exists() else []
         # The store declares the desk's tag namespaces for sldb's tag family; a legacy
-        # desk/atoms/tag-namespaces.yaml moves into it (deskops.core.atom_tags.sync_tag_declaration).
+        # desk/atoms/tag-namespaces.yaml is merged into it and kept (deskops.core.atom_tags.sync_tag_declaration).
         ctx.tag_declaration_pending = bool(
             ctx.desk_dir.exists() and not ctx.missing_store and sync_tag_declaration(ctx.root, apply=False)
         )
@@ -459,8 +459,8 @@ class DeskCLI:
             print(f"- Untracked desk documents: {', '.join(path for _model, path in ctx.untracked_docs)}")
         if ctx.tag_declaration_pending:
             print(
-                "- Tag namespace declaration: .sldb/store.yaml is not up to date (or desk/atoms/tag-namespaces.yaml "
-                "is still there)"
+                "- Tag namespace declaration: .sldb/store.yaml is not up to date (a legacy "
+                "desk/atoms/tag-namespaces.yaml is merged into it and kept)"
             )
         if ctx.graph_declaration_pending:
             print("- Desk graph declaration: .sldb/store.yaml differs from the package's project_graph")
@@ -561,8 +561,8 @@ class DeskCLI:
             print("Declared the tag namespaces in .sldb/store.yaml.")
         if declared_tags and legacy_tags:
             print(
-                f"Moved {LEGACY_TAG_REGISTRY.as_posix()} into .sldb/store.yaml (tag_namespaces) and deleted it: "
-                "commit the deletion; a restored copy is moved again by the next update."
+                f"Merged {LEGACY_TAG_REGISTRY.as_posix()} into .sldb/store.yaml (tag_namespaces); the file is "
+                "kept and its notes keep winning on each update."
             )
         if declare_desk_graph(ctx.root):
             print("Declared the desk graph (project_graph) in .sldb/store.yaml.")

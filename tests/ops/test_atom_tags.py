@@ -150,7 +150,8 @@ def test_a_new_desk_declares_the_package_namespaces_with_their_notes(tmp_path: P
 
 def test_desk_update_moves_a_legacy_registry_into_store_yaml(tmp_path: Path, capsys) -> None:
     """A desk with the old registry file: its entries become SKOS notes in the declaration
-    (the file's notes win) and the file goes; a second run finds nothing to do."""
+    (the file's notes win) and the file stays, because a repo may build from it (tutor_apoe,
+    2026-12-15); a second run finds nothing to do."""
     from sldb.api import tag_namespaces
 
     from deskops.core.atom_tags import sync_tag_declaration
@@ -169,7 +170,7 @@ def test_desk_update_moves_a_legacy_registry_into_store_yaml(tmp_path: Path, cap
     declared = {item["name"]: item for item in tag_namespaces(tmp_path / ".sldb")}
     assert declared["topic"]["definition"] == "Local meaning." and declared["topic"]["examples"] == ["topic:x"]
     assert declared["recipe"]["definition"] == "A recipe."
-    assert not registry.exists()
+    assert registry.exists()
     assert sync_tag_declaration(tmp_path, apply=False) is False
 
 
@@ -240,9 +241,9 @@ def test_desk_update_reports_no_divergence_after_declaring_host(tmp_path: Path, 
     )
 
 
-def test_desk_update_apply_says_it_moved_and_deleted_the_legacy_registry(tmp_path: Path, capsys) -> None:
-    """The deletion of the legacy file is the migration, and `desk update --apply` says so:
-    a reader who only sees the file gone would restore it (inbox note from mepu, 2026-12-14)."""
+def test_desk_update_apply_says_it_merged_and_kept_the_legacy_registry(tmp_path: Path, capsys) -> None:
+    """`desk update --apply` merges the legacy file and says it kept it: deskops does not delete a
+    file a repo may build from (tutor_apoe, 2026-12-15; mepu asked for the message, 2026-12-14)."""
     from deskops.surfaces.cli.main import CLI
 
     cli = CLI()
@@ -252,7 +253,7 @@ def test_desk_update_apply_says_it_moved_and_deleted_the_legacy_registry(tmp_pat
     capsys.readouterr()
     assert cli.run(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
     out = capsys.readouterr().out
-    assert "Moved desk/atoms/tag-namespaces.yaml into .sldb/store.yaml (tag_namespaces) and deleted it" in out
-    assert not registry.exists()
+    assert "Merged desk/atoms/tag-namespaces.yaml into .sldb/store.yaml (tag_namespaces); the file is kept" in out
+    assert registry.exists()
     assert cli.run(["desk", "update", "--root", str(tmp_path), "--apply"]) == 0
-    assert "Moved desk/atoms/tag-namespaces.yaml" not in capsys.readouterr().out
+    assert "Merged desk/atoms/tag-namespaces.yaml" not in capsys.readouterr().out
