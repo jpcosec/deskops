@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -160,7 +161,8 @@ def _verify_checkout(repo_root: Path) -> Path | None:
     upstream = _upstream_ref(root, branch)
     if upstream is None:
         return None
-    status = _git(root, "status", "--porcelain", "-uno", "--", "desk/inbox", ".sldb/store.yaml")
+    # store.yaml may be dirty from another session: the commit carries only this note's lines.
+    status = _git(root, "status", "--porcelain", "-uno", "--", "desk/inbox")
     if status.returncode != 0:
         raise _refuse_note(root, f"no se pudo leer su estado git: {status.stderr.strip()}")
     if status.stdout.strip():
@@ -187,18 +189,79 @@ def _verify_checkout(repo_root: Path) -> Path | None:
     return top
 
 
-def _commit_note(top: Path, paths: list[Path], stem: str, target: str) -> str:
-    """Commit only ``paths`` (the note and its track) in the target checkout; the new sha."""
-    _git(top, "add", "-A", "--", *[str(path) for path in paths])
-    if _git(top, "diff", "--cached", "--quiet").returncode == 0:
-        raise _refuse_note(top, "la nota no dejó cambios para commitear.")
-    committed = _git(
-        top, "commit", "-q", "-m", f"desk: nota {stem} para {target} [skip ci]", "--", *[str(path) for path in paths]
-    )
-    if committed.returncode != 0:
-        detail = (committed.stderr or committed.stdout).strip()
-        raise _refuse_note(top, f"no se pudo commitear la nota ({detail or 'commit falló'}).")
-    return _git(top, "rev-parse", "HEAD").stdout.strip()
+def _commit_note(top: Path, paths: list[Path], stem: str, target: str, store_before: str | None = None) -> str:
+    """Commit the note and only its own store lines, with a private index; the new sha."""
+    note, *rest = paths
+    try:
+        return _commit_only_note(
+            top, note, rest[0] if rest else None, store_before, f"desk: nota {stem} para {target} [skip ci]", _git
+        )
+    except ValueError as exc:
+        raise _refuse_note(top, str(exc)) from exc
+
+
+def _store_with_only(top: Path, store: Path, before: str, git) -> str | None:
+    """HEAD's store plus only what this delivery changed (``before`` -> worktree).
+
+    Another session may have ``store.yaml`` modified without committing; a
+    three-way merge carries this note's tracking and nothing of that session.
+    """
+    store_rel = os.path.relpath(store.resolve(), top)
+    head = git(top, "show", f"HEAD:{store_rel}")
+    if head.returncode != 0:
+        return None
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ours, base, theirs = (Path(tmp) / name for name in ("head", "before", "after"))
+        ours.write_text(head.stdout, encoding="utf-8")
+        base.write_text(before, encoding="utf-8")
+        theirs.write_text(store.read_text(encoding="utf-8"), encoding="utf-8")
+        merged = subprocess.run(
+            ["git", "merge-file", "-p", str(ours), str(base), str(theirs)], capture_output=True, text=True, check=False
+        )
+    if merged.returncode != 0:
+        raise ValueError("el store.yaml sin commitear choca con el seguimiento de la nota; commitéalo antes de enviar.")
+    return merged.stdout
+
+
+def _commit_only_note(top: Path, note: Path, store: Path | None, before: str | None, message: str, git) -> str:
+    """Commit the note and its own store lines with a private index; the new sha.
+
+    The checkout's index and the rest of a dirty ``store.yaml`` stay as they were,
+    so another session's uncommitted work neither blocks the note nor leaks into it.
+    """
+    import tempfile
+
+    old = git(top, "rev-parse", "HEAD").stdout.strip()
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index"), "LC_ALL": "C"}
+
+        def run(*argv: str, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                ["git", *argv], cwd=top, env=env, input=stdin, capture_output=True, text=True, check=False
+            )
+
+        run("read-tree", "HEAD")
+        rels = [os.path.relpath(note.resolve(), top)]
+        run("add", "--", rels[0])
+        if store is not None and store.is_file():
+            store_rel = os.path.relpath(store.resolve(), top)
+            content = None if before is None else _store_with_only(top, store, before, git)
+            if content is None:
+                run("add", "--", store_rel)
+            else:
+                blob = run("hash-object", "-w", "--stdin", "--path", store_rel, stdin=content).stdout.strip()
+                run("update-index", "--add", "--cacheinfo", f"100644,{blob},{store_rel}")
+            rels.append(store_rel)
+        tree = run("write-tree").stdout.strip()
+        if tree == git(top, "rev-parse", "HEAD^{tree}").stdout.strip():
+            raise ValueError("la nota no dejó cambios para commitear.")
+        sha = run("commit-tree", tree, "-p", old, "-m", message).stdout.strip()
+    if not sha or git(top, "update-ref", "-m", message, "HEAD", sha, old).returncode != 0:
+        raise ValueError("no se pudo commitear la nota (HEAD cambió durante la entrega).")
+    git(top, "reset", "-q", "--", *rels)
+    return sha
 
 
 def _memory_block(config: dict[str, Any]) -> str | None:
@@ -365,6 +428,8 @@ def message_send(
     target_root = desk.parent.resolve()
     target_project = _identity(target_root)
     top = _verify_checkout(target_root)
+    store_file = target_root / ".sldb" / "store.yaml"
+    store_before = store_file.read_text(encoding="utf-8") if store_file.is_file() else None
     inbox = desk / "inbox"
     inbox.mkdir(parents=True, exist_ok=True)
     now = datetime.now()
@@ -410,7 +475,7 @@ def message_send(
     if top is not None:
         store_yaml = target_root / ".sldb" / "store.yaml"
         others = [store_yaml] if store_yaml.is_file() else []
-        result["commit"] = _commit_note(top, [path, *others], stem, target_project)
+        result["commit"] = _commit_note(top, [path, *others], stem, target_project, store_before)
     return result
 
 

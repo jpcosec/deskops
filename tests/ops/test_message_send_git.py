@@ -23,9 +23,7 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 def _cli(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-m", "deskops", *args], cwd=cwd, capture_output=True, text=True
-    )
+    return subprocess.run([sys.executable, "-m", "deskops", *args], cwd=cwd, capture_output=True, text=True)
 
 
 def _send(sender: Path, target: Path, title: str) -> subprocess.CompletedProcess[str]:
@@ -104,18 +102,22 @@ def test_message_send_with_target_behind_origin_fails_and_writes_nothing(tmp_pat
     assert _git(target, "status", "--porcelain").stdout == ""
 
 
-def test_message_send_with_a_dirty_store_fails_and_writes_nothing(tmp_path: Path) -> None:
+def test_message_send_with_a_dirty_store_commits_only_its_own_track(tmp_path: Path) -> None:
     sender, target, _origin = _setup_target_with_origin(tmp_path)
     store = target / ".sldb" / "store.yaml"
-    store.write_text(store.read_text(encoding="utf-8") + "# cambio sin commitear\n", encoding="utf-8")
+    store.write_text(
+        store.read_text(encoding="utf-8").replace("policy: {}", "policy: {otra_sesion: true}"), encoding="utf-8"
+    )
 
     result = _send(sender, target, "Store sucio")
 
-    assert result.returncode != 0, result.stdout + result.stderr
-    output = result.stdout + result.stderr
-    assert str(target.resolve()) in output
-    assert "sin commitear" in output
-    assert _notes(target) == []
+    assert result.returncode == 0, result.stderr or result.stdout
+    (note,) = _notes(target)
+    committed_store = _git(target, "show", "HEAD:.sldb/store.yaml").stdout
+    assert f"desk/inbox/{note.name}" in _git(target, "show", "--name-only", "--format=", "HEAD").stdout
+    assert "otra_sesion" not in committed_store
+    pending = _git(target, "diff", "HEAD", "--", ".sldb/store.yaml").stdout
+    assert "+policy: {otra_sesion: true}" in pending and note.stem not in pending
 
 
 def test_message_send_commits_only_the_note_when_other_files_are_dirty(tmp_path: Path) -> None:

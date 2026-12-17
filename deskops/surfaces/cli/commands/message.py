@@ -106,8 +106,11 @@ class MessageCLI:
         # Un destino git solo recibe la nota si las rutas que esta entrega escribe
         # están limpias y al día con su origin; la nota queda commiteada allí. Otras
         # rutas sucias (otras notas del inbox, código) son de otra sesión y no bloquean.
-        entrega = [path] + ([store_yaml] if store_yaml is not None else [])
-        git_checkout = verificar_checkout(desk_root.parent, entrega)
+        # store.yaml no se exige limpio: el commit lleva solo las líneas de esta nota.
+        git_checkout = verificar_checkout(desk_root.parent, [path])
+        store_before = (
+            store_yaml.read_text(encoding="utf-8") if store_yaml is not None and store_yaml.is_file() else None
+        )
         inbox_dir.mkdir(parents=True, exist_ok=True)
         sender_project = self._sender_project(args)
         payload = {
@@ -167,7 +170,7 @@ class MessageCLI:
         self._wake_after_delivery(desk_root, path.stem)
         if git_checkout is not None:
             paths = [path] + ([store_yaml] if store_yaml is not None and store_yaml.is_file() else [])
-            result["commit"] = commitear_nota(git_checkout, paths, path.stem, target_project)
+            result["commit"] = commitear_nota(git_checkout, paths, path.stem, target_project, store_before)
         return self._print_delivery_result(result, args.format)
 
     @staticmethod
@@ -482,8 +485,7 @@ class MessageCLI:
     def _print_ack_result(self, payload: dict[str, Any], fmt: str) -> int:
         def text(data: dict[str, Any]) -> str:
             lines = [
-                f"Acknowledged {data['id']} by {data['acknowledged_by']} at {data['acknowledged_at']} "
-                "(note deleted)",
+                f"Acknowledged {data['id']} by {data['acknowledged_by']} at {data['acknowledged_at']} (note deleted)",
                 f"Path: {data['path']}",
             ]
             if data.get("ack_reason"):
