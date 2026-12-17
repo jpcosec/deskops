@@ -130,3 +130,22 @@ ambigüedades y un plan sin ejecutar. El coordinador compara eso con la intenci�
 revisión queda como recibo atado al hash exacto de lo que se leyó. Si la entrada cambia, el recibo deja de
 valer, y una comprobación sin modelo dice qué recibos quedaron viejos. Un revisor barato que falla no se
 reemplaza por uno experto para conseguir la aprobación.
+
+## Decisiones abiertas (2026-12-16)
+
+Propuestas conversadas con JP, sin decidir ni implementar.
+
+### Quién comprueba que algo está cumplido y quién mueve los estados
+- **Hoy:** nada se mueve solo. Una persona o un agente llama a `deskops advance`; sldb evalúa la condición de la transición y la regla del tipo; `closeout verify` calcula la evidencia; el preflight lo emite un agente como recibo. Sin esa llamada la tarea se queda quieta, y por eso el 70% de los cierres son a posteriori (`resolved-by`).
+- **Hooks:** ya existen como comandos declarados en la transición, que corren después de tomarla (el desk real tiene uno que avisa al coordinador y encola al tester). Sirven para reaccionar, no para decidir.
+- **Propuesta:** que el sistema se mueva solo con el stream de eventos de escritura de sldb (capacidad 10 de [plataforma.md](plataforma.md)) más un oyente que vuelva a evaluar las compuertas cuando cambia algo de lo que dependen.
+- **Juicios no deterministas con Jev:** "¿el diff cumple el `done_when`?", "¿la tarea es ambigua?", "¿el documento sigue diciendo lo que dice su átomo?". Un juicio tipado con probabilidad, más barato que un agente completo: con confianza alta alimenta la compuerta, con confianza baja pasa a una persona. Respeta el átomo `atom-automatic-routines-vs-llm-tasks` (lo determinista a tests y compuertas, el juicio a un modelo). Falta leer la documentación de Jev.
+
+### Especializar flujos y crear nuevos
+- **Hoy es un monolito:** un solo grafo de ciclo de vida para todo el desk; sus documentos son semillas administradas que `desk update --apply` reescribe (un repo que cambia su flujo lo pierde); los tipos de tarea son clases de Python; solo las reglas de activación y cierre son datos.
+- **Propuesta:** un flujo es un conjunto de documentos (estados, transiciones, reglas, hooks) declarado con los modelos de specIR (`StateDoc`, `PolicyDoc`), con herencia entre flujos. Especializar es declarar un flujo que extiende otro y cambia solo lo suyo (como `task.refactor` sobre `task.code`). Crear uno nuevo es escribir documentos, sin Python. Las semillas dan el flujo base y nunca pisan lo que el repo declaró.
+- Sigue la regla del workspace: un estándar es una notación, no código; un flujo también es contenido.
+
+### Quién revisa y corrige los documentos
+- **Hoy:** las tareas se revisan (preflight antes de activarse); los documentos y los átomos no los revisa nadie de forma sistemática. `deskops drift check` existe y no dispara nada; el 82% de los contratos de materialización de deskops y sldb apunta a archivos que no existen; los átomos se reescribieron para calzar con el código sin revisión.
+- **Propuesta:** con el conocimiento en specIR, specIR detecta la deriva (documento contra átomo, átomo contra código) y manda una nota al inbox de deskops, que se vuelve una tarea `task.docs` con su flujo. Corrige quien toma la tarea; Jev puede hacer el primer filtro.

@@ -88,3 +88,17 @@ enlaza el run con los trailers de [formato.md](formato.md). Si `result.json` no 
 - **Tests dirigidos:** a partir del diff de git, elegir y correr solo los tests de lo que cambió. Deja un recibo.
 - **Suites en otros lenguajes:** un repo cuya suite no es Python declara su evidencia de tests con un test que
   corre esa suite, o con patrones de archivos de test en la configuración.
+
+## Decisiones abiertas (2026-12-16)
+
+Propuestas conversadas con JP, sin decidir ni implementar. El principio común: **deskops declara, el sistema externo ejecuta, y el resultado vuelve como evento**, no como algo que deskops sale a preguntar ni que una persona cierra a mano.
+
+### Git
+- **Hoy:** git es la autoridad (árbol más historia). Cada tarea cierra con su propio commit, con trailers de tarea y modo de cierre, y el archivo de la tarea se borra porque el pasado queda en git. El desk se edita directo en `main`; el código va en worktrees y entra con squash.
+- **Lo que falla:** solo el 24% de los commits de los últimos 60 días está ligado a una tarea. Git y el desk están conectados en una sola dirección (la tarea apunta al commit).
+- **Propuesta:** que un commit sin tarea, o un PR integrado, genere un evento que deskops vea (una tarea que se cierra sola, o una nota que pide tarea), en vez de un `resolved-by` a mano.
+
+### Scion
+- **Hoy:** el contrato está en `atom-scion-coordinator-progresses-authorized-work`: despacho con nombre determinista y etiquetas (tarea, huella del contrato, rol, intento), un RunDoc antes de lanzar, tester independiente, cierre por deskops.
+- **Lo que falla:** el ciclo no se cierra. 570 de 629 RunDoc quedaron "en curso" para siempre; R7 espera que `setup` defina el contrato del runtime.
+- **Propuesta:** deskops declara qué hay que correr; scion lo corre; el estado de la corrida (corriendo, esperando, trabada, terminada) vuelve como evento y actualiza el RunDoc.
