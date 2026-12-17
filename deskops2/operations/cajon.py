@@ -197,7 +197,19 @@ def _dangling_lines(rel: str, dangling: list[str]) -> list[str]:
 def drawer_remove(
     selector: str, *, force: bool = False, reason: str = "", ref: list[str] | None = None, root: str = "."
 ) -> list[str]:
-    """Remove one drawer entry (a file, an issue with its assets, or a whole plan directory)."""
+    """Remove one drawer entry: a plan directory, an issue with its assets, or a file.
+
+    A plan path (or plan directory name) removes the whole ``desk/drawer/plans/<plan>/`` tree
+    and its board bullets. A drawer file selector may be an explicit path inside the drawer,
+    an exact filename or stem (``.md``, or ``.yml``/``.yaml`` outside ``plans/``), or a
+    unique fragment; it is deleted with its board bullets, its orphaned
+    ``desk/drawer/issues/assets/<stem>/`` directory when no other desk document mentions its
+    assets, and, when a task records it in ``from_drawer``, only with ``force``. All changes
+    happen in the store transaction. Returns report lines, appending trimmed ``reason`` and
+    ``refs`` lines when given and ``alert: ... still referenced`` lines for remaining
+    inbound references. Raises ``OperationError`` on ambiguous/unknown selectors or a
+    refusal without ``force``.
+    """
     root_path = Path(root).resolve()
     drawer = root_path / "desk" / "drawer"
     board = drawer / "tasks" / "Board.md"

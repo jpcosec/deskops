@@ -230,7 +230,13 @@ def _store_tx(root: Path):
 
 
 def _create_doc(root: Path, model: type, name: str, payload: dict[str, Any], rel: str) -> Path:
-    """A new tracked document; without a store, the rendered file alone."""
+    """Create a new document tracked in the store, inside the store transaction.
+
+    Refuses to overwrite an existing file (``OperationError``). Runs in ``_store_tx`` so an
+    enclosing transaction rolls the creation back on failure; with a store it creates the
+    document under ``model.__name__``, ``name`` and ``rel``, and without a store it writes
+    the rendered file alone. Returns the document path.
+    """
     path = root / rel
     if path.exists():
         raise OperationError(f"Refusing to overwrite existing document: {path}")
@@ -367,7 +373,14 @@ def _ecosystem_registry_dir() -> Path:
 
 
 def _registry_entries(desk_root: Path, eco_root: Path) -> list[dict[str, Any]]:
-    """The ``repo-*.md`` entries of one registry: id, source file and resolved repo root."""
+    """Read one ``repo-*.md`` registry: id, source file and resolved repo root per entry.
+
+    ``desk_root`` supplies the ``registry/`` directory and ``eco_root`` resolves relative
+    repo paths (absolute paths expand ``~``). Returns ``[]`` when the registry directory is
+    absent. The same reader serves a desk's local registry and the ecosystem registry used
+    by cross-desk lookups; raises ``SLDBStoreError`` when two entries share an id or a
+    resolved root.
+    """
     registry = desk_root / "registry"
     if not registry.is_dir():
         return []

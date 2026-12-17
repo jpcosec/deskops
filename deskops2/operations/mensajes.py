@@ -299,7 +299,14 @@ def _fill_markers(part: str, markers: dict[str, str]) -> str:
 
 
 def _wake_identity(root: Path, note: str) -> str | None:
-    """Wake the desk identity: None (nothing to wake), ``despertado``, ``fallo:`` or ``bloqueado:``."""
+    """Wake the desk identity for a delivered note when its config enables ``identity.wake``.
+
+    Returns ``None`` when ``wake`` is not enabled, ``bloqueado: <reason>`` when free memory or
+    memory pressure blocks a job, ``despertado`` when the configured command exits 0, and
+    ``fallo: <reason>`` on timeout (``WAKE_TIMEOUT`` seconds), OS error or nonzero exit code.
+    The command parts get ``{agent}``, ``{project}`` and ``{note}`` filled from the identity
+    config and the note stem.
+    """
     identity = _config(root).get("identity") or {}
     if not identity.get("wake"):
         return None
@@ -418,7 +425,19 @@ def message_send(
     conv: str = "",
     root: str = ".",
 ) -> dict[str, Any]:
-    """Send a message to a project desk: written and committed in the target checkout."""
+    """Send a message to a project desk: the note is written and committed in the target checkout.
+
+    ``to`` names a registered repo (resolved through registries, catalog or store links);
+    ``unowned`` maps to the sender config's ``unowned_target`` and raises ``OperationError``
+    when unset. The target checkout, when a git repo with an upstream, must be on a branch,
+    clean in ``desk/inbox``, have git identity configured and not be behind its upstream
+    (refusals raise ``OperationError``). The note payload is validated as ``InboxNoteDoc``;
+    ``conv``, when non-blank, is stored trimmed as ``conversation_ref`` (no format is
+    enforced here). The note is created in the target store or written as a file, then the
+    identity wake is attempted. Returns a dict with sender/target ids, path, tracked name,
+    ``verified`` (tracked in the store), wake outcome and, when the target is a git checkout,
+    the commit sha. Raises ``OperationError`` or store errors on refusal.
+    """
     root_path = Path(root).resolve()
     if to == "unowned":
         to = str(_config(_sender_root()).get("unowned_target") or "")
@@ -499,8 +518,11 @@ def message_ack(
 ) -> dict[str, Any]:
     """Acknowledge one received message, deleting its note and recording the reason.
 
-    ``version`` is the note's ``revision`` (sha256 of its bytes) as the caller read it: a note
-    that changed since is refused.
+    Resolves the note (unknown or ambiguous selectors raise ``OperationError``); ``version``,
+    when given, is the sha256 of the bytes read and a changed note raises ``StaleVersion``.
+    In the store transaction it records the retirement with the trimmed reason and
+    deletes/untracks the note. Returns the deleted note id and path, target project,
+    ``acknowledged_by``, timestamp, ``ack_reason`` and ``verified: True``.
     """
     root_path = Path(root).resolve()
     desk = _message_desk(root_path, repo)

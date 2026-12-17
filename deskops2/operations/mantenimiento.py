@@ -178,7 +178,16 @@ def _health(root: Path) -> tuple[list[str], list[str], list[str]]:
 
 @_operation(writes=True, cli=("doctor",))
 def doctor(*, root: str = ".", repair: bool = False) -> dict[str, Any]:
-    """Detect broken desk structure and documents; ``--repair`` scaffolds what is missing."""
+    """Diagnose desk structure and documents; ``repair`` repairs what it can.
+
+    Without a ``desk/`` directory returns ``ok: False`` with an error. Otherwise runs the
+    health checks (missing required desk files, store validity and document readability, and
+    tracked ``Board.md``), collecting separate ``errors``, ``alerts`` and ``fixed`` lists.
+    With ``repair`` and errors it initializes a missing ``.sldb`` store, reruns the checks and
+    appends further fixes. ``ok`` is true when there are no errors. Raises
+    ``OperationError`` (nonzero CLI exit) when there are errors and ``repair`` is not set;
+    with ``repair`` returns the result dict (including ``message``) even if errors remain.
+    """
     root_path = Path(root).resolve()
     if not (root_path / "desk").exists():
         return {

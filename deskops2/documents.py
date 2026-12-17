@@ -60,7 +60,13 @@ def _with_artifact_defaults(model_name: str, payload: dict[str, Any]) -> dict[st
 
 
 def resolve(root: str | Path, selector: str) -> dict[str, str]:
-    """The indexed document ``selector`` names: exact id, ``Tipo:id``, or a unique prefix."""
+    """The indexed document ``selector`` names: exact id, ``Tipo:id``, or a unique prefix.
+
+    Scans the store's indexed documents (``indexed_documents``). When ``selector`` has a
+    known model name before ``:``, returns that model's document with the exact name or
+    raises ``LookupError``. Otherwise resolves an exact name match, then a unique name
+    prefix; multiple exact matches, an ambiguous prefix or no match raise ``LookupError``.
+    """
     rows = indexed_documents(_store(root))
     model_name, sep, name = selector.partition(":")
     if sep and hasattr(models, model_name):

@@ -145,7 +145,14 @@ def _ensure_merge_driver(root: Path) -> list[str]:
 
 
 def init_desk(root: str | Path) -> Path:
-    """Create the desk at ``root`` if missing parts; idempotent. Returns the resolved root."""
+    """Create the desk at ``root`` from the packaged declaration, idempotent; returns the root.
+
+    Creates the ``.sldb`` store when missing, installs the packaged package declaration,
+    registers ``RuleDoc`` if absent, merges packaged tag namespaces, tag models, includes and
+    project graph into the store declaration, scaffolds declared folders and if-missing seeds,
+    tracks seeded documents with sldb's ``build_store`` and ensures the sldb git merge driver
+    when inside a git repo.
+    """
     root = Path(root).resolve()
     store = root / ".sldb"
     if not store.exists():

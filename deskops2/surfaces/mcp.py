@@ -19,7 +19,14 @@ __all__ = ["build_mcp", "main"]
 
 
 def build_mcp(module: Any = None, name: str = "deskops2") -> FastMCP:
-    """A FastMCP server with one tool per function in ``module.__all__`` that declares MCP."""
+    """A FastMCP server with one tool per exported operation that declares the MCP surface.
+
+    Walks ``module.__all__`` (the operations interface by default) and registers each
+    function as a tool unless its ``__operation__`` declaration excludes ``"mcp"``
+    (install-time operations declare ``surfaces=("cli",)``). Tool annotations mark
+    non-writing operations read-only and idempotent, writing ones not; ``destructiveHint``
+    is always false.
+    """
     module = module if module is not None else _interface
     server = FastMCP(name)
     for op_name in module.__all__:

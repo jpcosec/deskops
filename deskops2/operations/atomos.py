@@ -92,7 +92,14 @@ def _atom_axis(root: Path) -> str | None:
 
 
 def _atom_doc_path(root: Path, doc_id: str, tags: list[str]) -> Path:
-    """Where an atom lives: flat, or under its folder-axis value when one is configured."""
+    """Path of an atom document: flat, or nested under its folder-axis value folders.
+
+    With a configured ``atom_folder_axis`` namespace, the single ``<axis>:<value>`` tag of
+    ``tags`` picks the folder, with dot-separated value segments nested as directories via
+    sldb's ``tag_folder``. Raises ``OperationError`` when several axis values are present or
+    (through ``_atom_axis``) when the configured axis is not a registered tag namespace; a
+    value that cannot name a folder (blank segment or slash) raises ``ValueError``.
+    """
     base = _atoms_dir(root)
     axis = _atom_axis(root)
     values = sorted({tag.split(":", 1)[1] for tag in tags if tag.split(":", 1)[0] == axis}) if axis else []
@@ -271,7 +278,16 @@ def atoms_create(
     from_diagram: str = "",
     root: str = ".",
 ) -> list[str]:
-    """Create one atom from a pill, graph finding, or diagram source while preserving exact provenance."""
+    """Create one atom from a pill, graph finding, or diagram source, preserving provenance.
+
+    Exactly one of ``from_pill``, ``from_graph`` or ``from_diagram`` is required; anything else
+    raises ``OperationError``. The source builder supplies the answer and a provenance string
+    (pill ``path::field``, graph source selector with path/locator provenance, or diagram path,
+    with ``::mermaid:1`` for a Markdown mermaid block), and the atom is validated and written
+    as a new tracked document. Returns report lines with the id, path, source kind, selector
+    and provenance. Raises ``OperationError`` when the source is missing, ambiguous, empty,
+    unsupported for the question or lacks provenance.
+    """
     root_path = Path(root).resolve()
     if len([flag for flag in (from_pill, from_graph, from_diagram) if flag]) != 1:
         raise OperationError("Atom create requires exactly one source: --from-pill, --from-graph, or --from-diagram.")
@@ -319,7 +335,14 @@ def add_atom(
     tags: list[str] | None = None,
     root: str = ".",
 ) -> list[str]:
-    """Create one atom from its title and answer, refusing a repeated conversation reference."""
+    """Create one atom from its title and answer, refusing a repeated conversation reference.
+
+    The id is ``atom-`` plus the slug of ``title``; an empty slug raises ``OperationError``.
+    ``conv``, when given, is trimmed and stored as ``conversation_ref`` (no format is enforced
+    here) after checking no existing atom on the desk already uses it; a duplicate raises
+    ``OperationError``. Validates and writes the atom as a new tracked document and returns
+    its id and path lines.
+    """
     root_path = Path(root).resolve()
     slug = _slug(title)
     if not slug:
@@ -360,7 +383,14 @@ def _conv_listed(thread: str, ref: str) -> bool:
 
 @_operation(cli=("list", "atoms"))
 def list_atoms(*, conv: str = "", root: str = ".") -> dict[str, Any]:
-    """List atoms, optionally only those of one conversation thread."""
+    """List atoms, optionally only those whose conversation reference belongs to ``conv``.
+
+    Each row is the atom payload plus its desk-relative ``path`` and sorted ``axis_values``
+    for the configured folder-axis namespace (empty when flat); unreadable atom files are
+    skipped. With ``conv``, keeps only atoms whose ``conversation_ref`` equals the thread or
+    starts with ``<thread>/``. Returns ``{"axis": ..., "atoms": [...]}``; raises
+    ``OperationError`` when the configured atom folder axis is not a registered namespace.
+    """
     root_path = Path(root).resolve()
     axis = _atom_axis(root_path)
     thread = conv.strip()
@@ -427,7 +457,17 @@ def _merge_conflicts(source: dict[str, Any], target: dict[str, Any]) -> list[str
 
 @_operation(writes=True, cli=("atoms", "merge"))
 def atoms_merge(doc_id: str, *, into: str, force: bool = False, root: str = ".") -> list[str]:
-    """Merge one source atom into an existing target atom while rewriting inbound references."""
+    """Merge one source atom into an existing target atom, rewriting inbound references.
+
+    Validates both atoms and refuses conflicting ``five_wh_one_plus`` values unless ``force``.
+    In one store transaction it rewrites inbound references from the source to the target
+    (excluding the target), merges the source tags into the target, merges the source answer
+    into the target answer (adding a ``### Merged from`` appendix with the source's original
+    question and provenance when both answers differ), and rewrites the source as a redirect
+    stub pointing to the target so its old id stays traceable. Returns report lines including
+    rewritten locations and any forced ambiguities. With ``force`` the target semantics win
+    and the original provenance is preserved only in the merged appendix.
+    """
     root_path = Path(root).resolve()
     atoms = _atoms_dir(root_path)
     source_path = _select_file([atoms], "atom-*.md", doc_id, "atom")
@@ -495,7 +535,15 @@ def _delete_reason(reason: str, refs: list[str] | None) -> tuple[str, tuple[str,
 def atoms_delete(
     doc_id: str, *, force: bool = False, reason: str = "", ref: list[str] | None = None, root: str = "."
 ) -> list[str]:
-    """Delete one atom after checking inbound references."""
+    """Delete one atom after checking inbound references.
+
+    ``reason`` and ``ref`` come together: a half-given retirement is refused, and every ref
+    must be an existing path or an ancestor commit of HEAD. Inbound references block deletion
+    unless ``force`` is set. Deletes the atom from the store and files; when ``reason`` is
+    given, records the retirement (path, reason, refs) in ``desk/retirements.jsonl``. Raises
+    ``OperationError`` on invalid reason/ref pairs, unresolvable refs or inbound references
+    without ``force``; returns report lines.
+    """
     root_path = Path(root).resolve()
     clean_reason, clean_refs = _delete_reason(reason, ref)
     if clean_refs:
@@ -667,7 +715,15 @@ def _with_domain_records(
 
 @_operation(cli=("atoms", "validate"))
 def atoms_validate(atom: str = "", *, all: bool = False, root: str = ".") -> list[str]:
-    """Validate one atom or all atoms for lifecycle safety checks."""
+    """Validate one atom (by selector) or every atom and related domain records.
+
+    Each atom is checked through its model, filename/id match, tag-namespace findings and
+    provenance resolvability. With ``all``, crossroad documents must exist for domain paths
+    (unwritten domain crossroads are reported) and protoatom ``typed_as`` targets must
+    resolve; unanchored domain tags are reported on the atom that carries them. Raises
+    ``OperationError`` with the full report when any record has errors, else returns the
+    report lines.
+    """
     root_path = Path(root).resolve()
     findings = _tag_findings(root_path)
     records = [

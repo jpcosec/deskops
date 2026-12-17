@@ -47,7 +47,16 @@ def repo_register(
     owns_topics: str = "",
     root: str = ".",
 ) -> list[str]:
-    """Register a repository in the ecosystem registry and track it in SLDB."""
+    """Register a repository in this desk's registry and track it in SLDB.
+
+    Requires a repository path as positional ``path`` or ``path_option`` (relative paths
+    resolve under ``root``, ``~`` expands), a desk store, and a slug id from ``id`` or
+    ``name``. Refuses an existing ``desk/registry/repo-<id>.md``, a root already registered
+    under another entry, and validation failures, with actionable ``OperationError``
+    messages. Writes the ``RepositoryDoc`` (name, id, relative path, active status,
+    description, tags, ``owns_paths``, ``owns_topics``) and tracks it as ``repo-<id>`` in one
+    store transaction; returns the written path and tracked name lines.
+    """
     root_path = Path(root).resolve()
     given = path_option or path
     if not given:
@@ -92,7 +101,14 @@ def repo_register(
 
 
 def _whoami(root: Path) -> str:
-    """The canonical identity of the repo at ``root``: config checked against the registry."""
+    """Canonical identity of the repo at ``root``: config checked against its registry.
+
+    Reads ``project_identity`` from desk config (``unknown-project`` raises
+    ``SLDBStoreError``) and the local registry entries. With no entries it returns the
+    claimed id; otherwise the id must exist in the registry, ``root`` must sit under a
+    registered root, and the claimed id must match that root's entry, or ``SLDBStoreError``
+    explains the mismatch (with the missing-repo fix when unknown).
+    """
     entries = _registry_entries(root / "desk", root)
     claimed = str(_config(root).get("project_identity") or UNKNOWN_IDENTITY).strip() or UNKNOWN_IDENTITY
     by_root = next(
@@ -120,7 +136,14 @@ def _whoami(root: Path) -> str:
 
 @_operation(writes=True, cli=("repo", "whoami"), surfaces=("cli",))
 def repo_whoami(*, set: str = "", root: str = ".") -> str:
-    """Print the canonical project identity for the current repository."""
+    """Print or change the canonical project identity for the current repository.
+
+    With ``set``, validates it as a lowercase slug, requires ``desk/config.json`` to be a JSON
+    object, writes ``project_identity`` (keeping other keys) and returns
+    ``project_identity: <old> -> <new>`` without checking the registry. Without ``set``
+    returns the identity resolved by ``_whoami`` against the registry, converting
+    ``SLDBStoreError`` into ``OperationError``.
+    """
     root_path = Path(root).resolve()
     if set:
         if not _IDENTITY_SLUG.match(set):
@@ -205,7 +228,14 @@ def _owner_by_pattern(owners: dict[str, dict[str, Any]], rel: str | None) -> lis
 
 @_operation(cli=("owner",), surfaces=("cli",))
 def owner(target: str, *, root: str = ".") -> str:
-    """Print the id of the repo that owns a path or a topic."""
+    """Print the id of the repo that owns a path or a topic.
+
+    Loads ecosystem registry entries, then this desk's local registry entries (local wins by
+    id). Tries ``owns_paths`` glob patterns relative to the ecosystem root (longest pattern
+    wins); if none match and ``target`` looks like a path, uses the deepest registered repo
+    root containing it; else matches ``owns_topics``. Raises ``OperationError`` with the
+    sorted ids when several repos match, or ``sin dueno`` when none does.
+    """
     root_path = Path(root).resolve()
     entries, owners = _owner_entries(root_path)
     eco_root = _ecosystem_registry_dir().parent.parent

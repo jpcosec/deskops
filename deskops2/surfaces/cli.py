@@ -136,7 +136,14 @@ def _wrap(fn: Any) -> Any:
 
 
 def build_app(module: Any = None) -> cyclopts.App:
-    """A cyclopts app with one command per function in ``module.__all__``, grouped by noun."""
+    """Build the CLI from the operations module's exported functions, not from models.
+
+    Walks ``module.__all__`` (``operations.interface`` by default), skips functions whose
+    ``__operation__`` declaration excludes ``"cli"``, derives each command's words from its
+    declaration or Python name (``cli_words``), and registers single-word commands at the
+    top level or groups multi-word ones under a noun sub-app. Each command is wrapped to
+    accept ``--format`` and to render results or report errors.
+    """
     module = module if module is not None else _interface
     app = cyclopts.App(name="deskops2", help="deskops2: the desk workflow operations.")
     groups: dict[str, cyclopts.App] = {}

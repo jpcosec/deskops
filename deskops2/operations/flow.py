@@ -271,7 +271,11 @@ def _parse_initial(initial: str) -> dict[str, Any]:
 
 
 def _read_yaml_source(root: str, from_yaml: str) -> dict[str, Any]:
-    """The --from-yaml mapping (empty when no file was given)."""
+    """Read an optional YAML task-field source (empty mapping when ``from_yaml`` is blank).
+
+    A relative path resolves under ``root``. Raises ``OperationError`` when the file does not
+    exist, is not valid YAML, or does not hold a mapping.
+    """
     if not from_yaml.strip():
         return {}
     yaml_path = Path(from_yaml)
