@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from sldb.api import extract_payload
+from sldb.api import extract_payload, frontmatter_mapping
 
 from .. import models
 from ..documents import read
