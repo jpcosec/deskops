@@ -1185,6 +1185,20 @@ include:
     name: review-atom-la-superficie-es-un-contrato-de-editores-texto-y-grafo-son-sus-dos-casos-owner-1
   - path: desk/reviews/atom-specir-cumple-capacidades-no-reproduce-el-codigo-de-spec2viz/owner-1.md
     name: review-atom-specir-cumple-capacidades-no-reproduce-el-codigo-de-spec2viz-owner-1
+  - path: desk/reviews/task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy/preflight-1.md
+    name: review-task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy-preflight-1
+  - path: desk/reviews/task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy/preflight-2.md
+    name: review-task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy-preflight-2
+  - path: desk/reviews/task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy/bundle-1.md
+    name: review-task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy-bundle-1
+  - path: desk/reviews/task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy/goldens-1.md
+    name: review-task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy-goldens-1
+  - path: desk/reviews/task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy/evidence-tests-1.md
+    name: review-task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy-evidence-tests-1
+  - path: desk/reviews/task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy/evidence-commit-1.md
+    name: review-task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy-evidence-commit-1
+  - path: desk/reviews/task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy/evidence-atom-1.md
+    name: review-task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy-evidence-atom-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1230,9 +1244,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskRefactorDoc
-  paths:
-  - desk/tasks/task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy.md
 graph_backend: networkx
 policy: {}
 project_graph:
