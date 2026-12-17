@@ -1225,22 +1225,6 @@ include:
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-4.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-4
-  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/preflight-1.md
-    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-preflight-1
-  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/preflight-2.md
-    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-preflight-2
-  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/bundle-1.md
-    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-bundle-1
-  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/evidence-tests-1.md
-    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-evidence-tests-1
-  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/evidence-commit-1.md
-    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-evidence-commit-1
-  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/evidence-atom-1.md
-    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-evidence-atom-1
-  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/evidence-tests-2.md
-    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-evidence-tests-2
-  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/evidence-atom-2.md
-    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-evidence-atom-2
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md

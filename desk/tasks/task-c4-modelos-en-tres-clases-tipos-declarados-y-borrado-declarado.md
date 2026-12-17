@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T14:55:59Z'
+  at: '2026-12-17T18:41:40Z'
   authority: generated
   via: save_document_payload
 id: task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado
@@ -30,7 +30,7 @@ from_drawer: desk/drawer/plans/cambio-del-repo/README.md
 
 _Explain why this task exists or the business driver behind it._
 
-Regla de JP (2026-12-16): un desk tiene documentos de declaración, de ejecución y generados; un documento de ejecución termina borrado y ese borrado queda en git; los tipos de tarea se extienden declarándolos, no escribiendo Python.
+ Hueco visto el 17-12: closeout borra la tarea pero deja sus recibos (preflight, bundle, evidence-*) en desk/reviews/<tarea>/, huérfanos con alertas anchors/doc_lost; hoy se borran a mano.
 
 ## Goal
 
