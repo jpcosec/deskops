@@ -7,7 +7,6 @@ import json
 import re
 import shlex
 import socket
-import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -16,7 +15,7 @@ from sldb.api import document_contract_hash, indexed_documents
 
 from .. import models
 from ..documents import create, read, resolve, update_field
-from ._comun import _config, _frontmatter
+from ._comun import _config, _frontmatter, _git, _now
 from .interface import OperationError, _operation, _store, _task_row
 
 _RESULT_FIELDS = {
@@ -33,20 +32,8 @@ _STARTED_FIELDS = {
 }
 
 
-def _now() -> str:
-    return datetime.now(UTC).replace(microsecond=0).isoformat()
-
-
-def _git(root: Path, *argv: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *argv], cwd=root, capture_output=True, text=True)
-
-
-def _git_repo(root: Path) -> bool:
-    return _git(root, "rev-parse", "--git-dir").returncode == 0
-
-
 def _commit(root: Path, paths: list[str], message: str) -> str:
-    if not _git_repo(root):
+    if _git(root, "rev-parse", "--git-dir").returncode != 0:
         return ""
     known: list[str] = []
     for rel in dict.fromkeys(paths):
@@ -68,10 +55,6 @@ def _commit(root: Path, paths: list[str], message: str) -> str:
     if done.returncode != 0:
         raise OperationError(done.stderr.strip() or done.stdout.strip() or "git commit failed")
     return _git(root, "rev-parse", "HEAD").stdout.strip()
-
-
-def _slug(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "agent"
 
 
 def _agent_name(root: Path, task_row: dict[str, str], role: str) -> str:
@@ -124,9 +107,7 @@ def _profile_matching_kind(root: Path, kind: str) -> tuple[str, str] | None:
     return None
 
 
-def _resolve_runtime_profile(
-    root: Path, role_cfg: dict[str, Any], kind: str, runtime: str
-) -> tuple[str, str]:
+def _resolve_runtime_profile(root: Path, role_cfg: dict[str, Any], kind: str, runtime: str) -> tuple[str, str]:
     """(profile id, kind): the configured profile, else the one matching the kind."""
     configured = str(role_cfg.get("runtime_profile") or "")
     if configured:

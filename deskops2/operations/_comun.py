@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -64,6 +65,10 @@ def _rel(root: Path, path: Path | str) -> str:
 
 def _slug(text: str, fallback: str = "note") -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or fallback
+
+
+def _now() -> str:
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
