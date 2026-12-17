@@ -1325,18 +1325,6 @@ include:
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-4.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-4
-  - path: desk/reviews/task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a/preflight-1.md
-    name: review-task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a-preflight-1
-  - path: desk/reviews/task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a/preflight-2.md
-    name: review-task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a-preflight-2
-  - path: desk/reviews/task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a/bundle-1.md
-    name: review-task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a-bundle-1
-  - path: desk/reviews/task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a/evidence-tests-1.md
-    name: review-task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a-evidence-tests-1
-  - path: desk/reviews/task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a/evidence-commit-1.md
-    name: review-task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a-evidence-commit-1
-  - path: desk/reviews/task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a/evidence-atom-1.md
-    name: review-task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a-evidence-atom-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
