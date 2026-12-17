@@ -1225,18 +1225,12 @@ include:
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-4.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-4
-  - path: desk/reviews/task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo/preflight-1.md
-    name: review-task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo-preflight-1
-  - path: desk/reviews/task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo/preflight-2.md
-    name: review-task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo-preflight-2
-  - path: desk/reviews/task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo/preflight-3.md
-    name: review-task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo-preflight-3
-  - path: desk/reviews/task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo/preflight-4.md
-    name: review-task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo-preflight-4
-  - path: desk/reviews/task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo/bundle-1.md
-    name: review-task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo-bundle-1
-  - path: desk/reviews/task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo/goldens-1.md
-    name: review-task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo-goldens-1
+  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/preflight-1.md
+    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-preflight-1
+  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/preflight-2.md
+    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-preflight-2
+  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/bundle-1.md
+    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-bundle-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1273,6 +1267,7 @@ include:
   - desk/tasks/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana.md
   - desk/tasks/task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev.md
   - desk/tasks/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados.md
+  - desk/tasks/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor.md
 - model: AtomAdrDoc
   paths:
   - desk/atoms/atom-sldb-absorbe-kgdb-un-sustrato-con-dos-capas-internas.md
