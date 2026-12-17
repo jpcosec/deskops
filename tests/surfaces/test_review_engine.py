@@ -28,9 +28,10 @@ class FakeRunner:
 def service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[ReviewService, FakeRunner]:
     runner = FakeRunner()
     svc = ReviewService(tmp_path, runner=runner)
+    prompt = {"system_prompt_flag": "--append-system-prompt", "system_prompt": "revisor"}
     engines = {
-        "engine-a": {"binary": "pi", "extra_args": ["--provider", "local", "--model", "qwen36"]},
-        "engine-b": {"binary": "pi", "extra_args": ["--model", "other"]},
+        "engine-a": {"binary": "pi", "extra_args": ["--provider", "local", "--model", "qwen36"], **prompt},
+        "engine-b": {"binary": "pi", "extra_args": ["--model", "other"], **prompt},
     }
     monkeypatch.setattr(svc, "_load_engine", lambda engine_id: engines[engine_id])
     monkeypatch.setattr(svc, "_write_review", lambda **_: ("review-x", tmp_path / "review-x.md"))
@@ -76,6 +77,28 @@ def test_same_text_same_engine_is_unchanged_the_second_time(service: tuple[Revie
     assert _review(svc, "engine-a", 2)["state"] == "reviewed"
     assert _review(svc, "engine-a", 2)["state"] == "unchanged"
     assert len(runner.calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("missing_key", "profile"),
+    [
+        ("system_prompt_flag", {"system_prompt": "revisor"}),
+        ("system_prompt", {"system_prompt_flag": "--x", "system_prompt": "  "}),
+    ],
+)
+def test_pi_profile_without_system_prompt_is_refused_before_the_model_runs(
+    service: tuple[ReviewService, FakeRunner],
+    monkeypatch: pytest.MonkeyPatch,
+    missing_key: str,
+    profile: dict[str, str],
+) -> None:
+    svc, runner = service
+    engine = {"id": "runtime-x", "binary": "pi", "extra_args": ["--model", "m"], **profile}
+    monkeypatch.setattr(svc, "_load_engine", lambda engine_id: engine)
+    with pytest.raises(DomainError, match="runtime-x") as info:
+        _review(svc, "engine-a", 1)
+    assert missing_key in str(info.value)
+    assert runner.calls == []
 
 
 def test_cap_counts_per_engine(service: tuple[ReviewService, FakeRunner]) -> None:

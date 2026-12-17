@@ -826,9 +826,18 @@ def test_claude_profile_without_model_is_refused(tmp_path: Path) -> None:
 def test_pi_profile_argv_is_unchanged(tmp_path: Path) -> None:
     from deskops.core.review import ReviewService
 
-    engine = {"id": "runtime-pi", "kind": "pi", "binary": "pi", "extra_args": ["--no-tools", "--print"]}
+    engine = {
+        "id": "runtime-pi",
+        "kind": "pi",
+        "binary": "pi",
+        "extra_args": ["--no-tools", "--print"],
+        "system_prompt_flag": "--append-system-prompt",
+        "system_prompt": "revisor",
+    }
     command = ReviewService(tmp_path)._command(engine, tmp_path / "input.md", b"x")
-    assert command["argv"] == ["pi", "--no-tools", "--print", f"@{tmp_path / 'input.md'}"]
+    assert command["argv"] == [
+        "pi", "--no-tools", "--print", "--append-system-prompt", "revisor", f"@{tmp_path / 'input.md'}",
+    ]
     assert command["stdin"] is None and command["input_delivery"] == "file"
 
 

@@ -216,12 +216,22 @@ class ReviewService:
             f"seed it with `deskops init` / `deskops desk update --apply` or write it by hand."
         )
 
-    def _argv(self, engine: dict[str, Any], input_path: Path) -> list[str]:
-        """The pi argv: the profile's static args, its fixed system prompt and the input as ``@<path>``."""
+    def _argv(self, engine: dict[str, Any], input_path: Path, engine_id: str = "") -> list[str]:
+        """The pi argv: the profile's static args, its fixed system prompt and the input as ``@<path>``.
+
+        A profile without ``system_prompt_flag`` or ``system_prompt`` (empty or blank counts as missing)
+        is refused before the model runs: without them the reviewer never sees the instructions.
+        """
+        missing = [key for key in ("system_prompt_flag", "system_prompt") if not str(engine.get(key) or "").strip()]
+        if missing:
+            profile = engine.get("id") or engine_id
+            raise DomainError(
+                f"RuntimeProfileDoc '{profile}': falta {missing[0]}; "
+                f"sin {missing[0]} el revisor no recibe las instrucciones"
+            )
         argv = [str(engine.get("binary") or "pi")]
         argv += [str(item) for item in (engine.get("extra_args") or [])]
-        if engine.get("system_prompt_flag") and engine.get("system_prompt"):
-            argv += [str(engine["system_prompt_flag"]), str(engine["system_prompt"])]
+        argv += [str(engine["system_prompt_flag"]), str(engine["system_prompt"])]
         argv.append(f"@{input_path}")
         return argv
 
@@ -247,7 +257,9 @@ class ReviewService:
                 argv += list(flag)
         return argv
 
-    def _command(self, engine: dict[str, Any], input_path: Path, input_data: bytes) -> dict[str, Any]:
+    def _command(
+        self, engine: dict[str, Any], input_path: Path, input_data: bytes, engine_id: str = ""
+    ) -> dict[str, Any]:
         """Argv, stdin and manifest facts (binary, model, isolation flags) for one review call."""
         binary = str(engine.get("binary") or "pi")
         if _is_claude(engine):
@@ -262,7 +274,7 @@ class ReviewService:
                 "isolation_flags": [item for flag in CLAUDE_ISOLATION for item in flag],
                 "selection_reason": CLAUDE_SELECTION,
             }
-        argv = self._argv(engine, input_path)
+        argv = self._argv(engine, input_path, engine_id)
         extra = [str(item) for item in (engine.get("extra_args") or [])]
         return {
             "argv": argv,
@@ -756,7 +768,7 @@ class ReviewService:
 
         (attempt_dir / "input.md").write_bytes(input_data)
         engine = self._load_engine(engine_id)
-        command = self._command(engine, attempt_dir / "input.md", input_data)
+        command = self._command(engine, attempt_dir / "input.md", input_data, engine_id)
         argv = command["argv"]
         start = _now()
         if self._runner is None:
