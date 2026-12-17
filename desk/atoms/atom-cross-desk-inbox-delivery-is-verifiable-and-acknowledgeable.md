@@ -1,12 +1,18 @@
 ---
+sldb:
+  by: agent
+  at: '2026-12-17T20:04:53Z'
+  authority: generated
+  via: save_document_payload
 id: atom-cross-desk-inbox-delivery-is-verifiable-and-acknowledgeable
 title: Cross-desk inbox delivery is verifiable and acknowledgeable
 five_wh_one_plus: what
 tags: []
+pointers: []
 ---
 
 # Cross-desk inbox delivery is verifiable and acknowledgeable
 
 ## Answer
 
-Cross-desk messaging resolves the target through the canonical identity resolver, writes a structured delivery result (sender, target, path, tracked_name, verified), and supports acknowledgement: deskops message send/list/read plus deskops message ack <selector> closes the note and records target_project, acknowledged_by and acknowledged_at. deskops inbox remains a deprecated alias.
+La entrega de una nota a otro desk es verificable: message send devuelve un resultado estructurado con el commit en el repo de destino. message ack atiende la nota: la borra y anota el motivo en desk/retirements.jsonl, así que el borrado y su razón quedan en git. Un documento de ejecución termina borrado; la nota no se guarda cerrada.

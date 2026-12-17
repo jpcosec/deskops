@@ -233,3 +233,5 @@
 {"path": "desk/inbox/20261217-151313-suggestion-c3-instala-el-paquete-specir.md", "reason": "", "refs": []}
 {"path": "desk/inbox/20261217-151418-alert-c3-usa-python-m-specir-install-no-install-package.md", "reason": "", "refs": []}
 {"path": "desk/inbox/20261217-111433-suggestion-hydra-como-est-ndar-para-describir-apis-en-todos-nuestros-sistemas.md", "reason": "", "refs": []}
+{"path": "desk/atoms/atom-graph-export-y-self-reflection-escriben-su-salida-derivada-en-sldb-cache.md", "reason": "JP 17-12: .sldb_cache ya no existe; lo derivado vive en el índice del store (la SQLite de .sldb/core).", "refs": ["deskops/ops/graph/self_reflection.py"]}
+{"path": "desk/atoms/atom-deskops-imports-sldb-cli-helpers-from-their-current-modules.md", "reason": "JP 17-12: deskops entra a sldb solo por sldb.api; no importa sldb.cli.", "refs": ["tests/arquitectura"]}

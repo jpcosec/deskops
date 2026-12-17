@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T04:30:12Z'
+  at: '2026-12-17T20:05:29Z'
   authority: generated
   via: save_document_payload
 id: task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo
@@ -45,7 +45,7 @@ La suite de aceptación pasa entera con DESKOPS_IMPL=nuevo, deskops2 pasa a llam
 
 _State what is in scope and what is out of scope._
 
-Dentro: el corte, MIGRATE.md, avisos a las sesiones y repos consumidores, y las operaciones de mantenimiento que ninguna otra tarea tiene y la aceptación pide: desk install (instalar skill y MCP en un repo) y doctor (salud del desk). Fuera: migrar los repos consumidores (lo hace cada uno con MIGRATE.md).
+Dentro: el corte, MIGRATE.md, avisos a las sesiones y repos consumidores, y las operaciones de mantenimiento que ninguna otra tarea tiene y la aceptación pide: desk install (instalar skill y MCP en un repo) y doctor (salud del desk). Fuera: migrar los repos consumidores (lo hace cada uno con MIGRATE.md). Al borrar el paquete viejo se retira también atom-build-neighbours-de-absolute-paths-resuelve-el-registro-con-resolve-registered-root (decisión de JP del 17-12: deskops2 no tiene build_neighbours).
 
 ## Implementation Path
 

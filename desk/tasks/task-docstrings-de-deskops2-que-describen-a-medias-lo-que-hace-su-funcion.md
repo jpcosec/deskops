@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T19:56:59Z'
+  at: '2026-12-17T19:58:04Z'
   authority: generated
   via: save_document_payload
 id: task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_hands_to_testing
 references: []
 depends_on: []
 pills: []
