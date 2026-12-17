@@ -1325,6 +1325,10 @@ include:
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-4.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-4
+  - path: desk/reviews/task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion/preflight-1.md
+    name: review-task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion-preflight-1
+  - path: desk/reviews/task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion/preflight-2.md
+    name: review-task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion-preflight-2
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1705,6 +1709,9 @@ include:
   - desk/spec/policy-task.decision.md
   - desk/spec/policy-task.aggregate.md
   - desk/spec/policy-task.external.md
+- model: TaskDocsDoc
+  paths:
+  - desk/tasks/task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion.md
 graph_backend: networkx
 policy: {}
 seeds:
