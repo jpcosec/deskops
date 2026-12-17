@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T14:52:46Z'
+  at: '2026-12-17T14:56:08Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-c5-el-conocimiento-pasa-a-specir-repo-por-repo
 status: draft
 summary: ''
@@ -29,25 +29,25 @@ from_drawer: desk/drawer/plans/cambio-del-repo/README.md
 
 _Explain why this task exists or the business driver behind it._
 
-Decisión de JP 2026-12-16: specIR es dueño de átomos, ADR, crossroads, specs y materializaciones; deskops queda como workflow.
+Decisión de JP (2026-12-16): specIR es dueño del conocimiento estable (átomos, ADR, protoátomos, crossroads, materializaciones) y deskops queda como workflow.
 
 ## Goal
 
 _Describe the concrete result this task must produce._
 
-Los modelos de conocimiento viven en specIR; los stores consumidores migran con alias temporales que se borran al final.
+Los modelos AtomDoc, AtomAdrDoc, ProtoAtomDoc, CrossroadDoc y MaterializationContractDoc viven en el paquete specir y no en deskops; los stores que los usan apuntan a specir.
 
 ## Scope
 
 _State what is in scope and what is out of scope._
 
-Según docs/reconstruccion/a-specir.md. Bloqueada hasta que specIR declare sus modelos. Los 98 átomos que describen código no se migran. MIGRATE.md por repo.
+Dentro: mover esos cinco modelos a specir; en deskops dejar alias de import temporales; migrar los stores de deskops, sldb, specir y UIs/graph_ui (rutas hermanas en /home/jp/proyectos/SLDB_1) y el de mepu (su ruta sale de `deskops repo list`); un MIGRATE.md en la raíz de cada repo con los pasos que siguió; al final borrar los alias. No se migran los átomos clasificados como 'describe código' en docs/reconstruccion/spec-recuperado.md sección 1: se borran. Precondición: el inbox de specir tiene respondida la nota 'Spec de las responsabilidades que pasan de deskops a specIR'; si no, bloqueada.
 
 ## Implementation Path
 
 _Outline the expected implementation route or affected surface._
 
-
+["Verificar la precondición en specir/desk/inbox", "specir declara los cinco modelos con los mismos campos", "Alias en deskops y migración store por store, un commit y un MIGRATE.md por repo", "Borrar los átomos 'describe código'", "Borrar los alias"]
 
 ## Validation
 
@@ -60,4 +60,4 @@ _List the checks required before this task can close._
 
 _Name the observable condition that makes the task complete._
 
-deskops no define modelos de conocimiento y los cinco stores consumidores están migrados y sin alias.
+grep de 'class AtomDoc' en deskops no encuentra nada; sldb stores check pasa sin errores nuevos en los cinco stores; cada uno de los cinco repos tiene su MIGRATE.md commiteado.
