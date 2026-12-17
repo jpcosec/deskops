@@ -1237,6 +1237,8 @@ include:
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-3
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/bundle-2.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
+  - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-4.md
+    name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-4
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md

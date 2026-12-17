@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T15:04:12Z'
+  at: '2026-12-17T15:06:03Z'
   authority: generated
   via: save_document_payload
 id: task-r6-vistas-de-deskops2-como-viewdoc-de-sldb
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_hands_to_testing
 references: []
 depends_on:
 - task-r4-operaciones-del-flujo-en-deskops2-crear-editar-avanzar-revisar-y-cerrar
