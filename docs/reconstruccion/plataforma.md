@@ -76,3 +76,29 @@ Columnas:
 - Si se elige desde cero, se pueden simplificar el lenguaje de predicados (las compuertas usan pocas formas:
   `all`/`any` sobre relaciones, igualdades, `has`, `nonempty`) y las anclas a código (que solo usan las citas de
   átomos).
+
+## Lo que deskops necesita de la plataforma, desde su rol (2026-12-16)
+
+La tabla de arriba sale de lo que el código de deskops usa hoy, así que solo cubre lo que ya existe. Si se
+parte del rol (deskops es la capa de orquestación y workflow; el conocimiento, átomos y specs, pasa a specIR),
+la plataforma debe dar trece capacidades. Las siete primeras deskops ya las usa; de la 8 a la 13 es donde falta
+algo de sldb o donde deskops no usa lo que sldb ya tiene.
+
+| # | Capacidad | Para qué la necesita el workflow | Estado en sldb |
+|---|---|---|---|
+| 1 | Documentos tipados | tareas, revisiones, corridas, notas como Markdown validado por modelo | existe, en uso |
+| 2 | Store con índice y consultas | encontrar documentos por tipo y filtrarlos | existe, en uso |
+| 3 | Transacciones | varias escrituras que entran juntas o no entran | existe, en uso |
+| 4 | Máquina de estados con reglas | ciclo de vida como estados y transiciones, compuertas como reglas | existe, en uso (`take_transition`) |
+| 5 | Huella del contrato | una revisión vence sola si la tarea cambia | existe, en uso (`document_contract_hash`) |
+| 6 | Vistas | board, inbox y tarea como consultas que leen igual CLI, MCP y UI | existe, en uso (`run_view`) |
+| 7 | Federación | mensajes entre repos y registro de repos | existe, en uso |
+| 8 | Procedencia y actor en cada escritura y transición | saber si escribió o decidió una persona o un agente, y cuál | existe a medias: `sldb.by/at/via/authority` (`provenance.md`); deskops no lo llena |
+| 9 | Reglas sobre el actor y su rol | "solo el dueño acepta una decisión", "el tester no es quien ejecutó" | sin verificar en el lenguaje de reglas |
+| 10 | Eventos de escritura | que la UI y el coordinador se enteren cuando un agente cambia algo | decidido el 14-12 (`write-event-stream.md`), sin construir |
+| 11 | Concurrencia por versión y edición por campos | editar en la UI sin pisar a otro | existe en parte (versión por fila); el contrato de editor `sldb/surface` está aceptado y sin ejecutar |
+| 12 | Anclaje de comentarios que sobrevive a ediciones | comentarios en la tarea que no quedan colgando | el anclaje existe (`anchoring.md`); el reanclado no |
+| 13 | Evidencia y veredictos como documentos, con lo que se vio | preflight y cierre auditables: qué leyó el revisor, qué comando corrió | diseño sin decidir (`evidence-model-family.md`) |
+
+Las capacidades de conocimiento (tags y namespaces, grafo de referencias, anclaje al código) dejan de ser
+requisitos de deskops y pasan a specIR (`desk/drawer/plans/conocimiento-a-specir/`).
