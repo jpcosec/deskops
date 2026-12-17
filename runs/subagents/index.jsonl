@@ -392,3 +392,4 @@
 {"task_id": "task-r4-operaciones-del-flujo-en-deskops2-crear-editar-avanzar-revisar-y-cerrar", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-r5-conocimiento-y-comunicacion-en-deskops2-atomos-dominios-cajon-inbox-mensajes-y-registro", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-limpiar-desk-de-ruido-recibos-de-tareas-cerradas-directorios-vacios-y-campos-legacy", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
+{"task_id": "task-r7-deskops2-delega-el-despacho-de-agentes-a-scion-y-paseo", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
