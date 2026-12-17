@@ -1303,10 +1303,6 @@ include:
     name: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-preflight-1
   - path: desk/reviews/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana/preflight-1.md
     name: review-task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana-preflight-1
-  - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/preflight-1.md
-    name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-preflight-1
-  - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/preflight-2.md
-    name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-preflight-2
   - path: desk/reviews/task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev/preflight-2.md
     name: review-task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev-preflight-2
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
@@ -1317,10 +1313,6 @@ include:
     name: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-preflight-2
   - path: desk/reviews/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado/preflight-2.md
     name: review-task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado-preflight-2
-  - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/preflight-3.md
-    name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-preflight-3
-  - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/preflight-4.md
-    name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-preflight-4
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-1.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-1
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-2.md
@@ -1333,12 +1325,6 @@ include:
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-4.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-4
-  - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/evidence-commit-1.md
-    name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-evidence-commit-1
-  - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/evidence-document-1.md
-    name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-evidence-document-1
-  - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/evidence-document-2.md
-    name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-evidence-document-2
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
