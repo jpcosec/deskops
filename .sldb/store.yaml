@@ -1333,6 +1333,12 @@ include:
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-4.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-4
+  - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/evidence-commit-1.md
+    name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-evidence-commit-1
+  - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/evidence-document-1.md
+    name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-evidence-document-1
+  - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/evidence-document-2.md
+    name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-evidence-document-2
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1399,9 +1405,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskDocsDoc
-  paths:
-  - desk/tasks/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir.md
 - model: TaskRefactorDoc
   paths:
   - desk/tasks/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado.md
