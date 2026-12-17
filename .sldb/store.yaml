@@ -1686,6 +1686,36 @@ include:
 - model: CatalogCompositionDoc
   paths:
   - specir/catalog-composition.md
+- model: DomainEntityDoc
+  paths:
+  - desk/spec/entity-taskdoc.md
+  - desk/spec/entity-ritualdoc.md
+  - desk/spec/entity-roledoc.md
+  - desk/spec/entity-runtimeprofiledoc.md
+  - desk/spec/entity-repositorydoc.md
+  - desk/spec/entity-reviewdoc.md
+  - desk/spec/entity-rundoc.md
+  - desk/spec/entity-pilldoc.md
+  - desk/spec/entity-inboxnotedoc.md
+  - desk/spec/entity-comentario.md
+  - desk/spec/entity-pregunta-a-una-persona.md
+  - desk/spec/entity-decision-liviana.md
+  - desk/spec/entity-boarddoc.md
+- model: StateDoc
+  paths:
+  - desk/spec/state-ritual-execution.md
+  - desk/spec/state-ritual-testing.md
+  - desk/spec/state-ritual-closeout.md
+  - desk/spec/state-closed.md
+- model: PolicyDoc
+  paths:
+  - desk/spec/policy-task.code.md
+  - desk/spec/policy-task.debug.md
+  - desk/spec/policy-task.refactor.md
+  - desk/spec/policy-task.docs.md
+  - desk/spec/policy-task.decision.md
+  - desk/spec/policy-task.aggregate.md
+  - desk/spec/policy-task.external.md
 graph_backend: networkx
 policy: {}
 seeds:
