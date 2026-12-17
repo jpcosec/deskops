@@ -1380,6 +1380,7 @@ include:
   - desk/tasks/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana.md
   - desk/tasks/task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev.md
   - desk/tasks/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados.md
+  - desk/tasks/task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a.md
 - model: AtomAdrDoc
   paths:
   - desk/atoms/atom-sldb-absorbe-kgdb-un-sustrato-con-dos-capas-internas.md
