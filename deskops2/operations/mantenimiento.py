@@ -74,7 +74,27 @@ def desk_update(*, apply: bool = False, root: str = ".") -> dict[str, Any]:
     if apply and missing:
         repaired = _ensure_merge_driver(root_path)
         missing = _merge_driver_missing(root_path)
-    return {"root": str(root_path), "divergences": missing, "repaired": repaired, "changed": bool(repaired)}
+    drifted = _drifted_lifecycle(root_path)
+    if apply:
+        for path, text in drifted:
+            (root_path / path).write_text(text, encoding="utf-8")
+            repaired.append(path)
+        drifted = []
+    divergences = [*missing, *(f"{path} differs from the deskops package" for path, _ in drifted)]
+    return {"root": str(root_path), "divergences": divergences, "repaired": repaired, "changed": bool(repaired)}
+
+
+def _drifted_lifecycle(root: Path) -> list[tuple[str, str]]:
+    """Lifecycle seeds the package owns whose desk copy was edited; a deleted copy stays deleted."""
+    drifted = []
+    for seed in _declared().seeds:
+        path = root / seed.path
+        if not seed.path.startswith("desk/lifecycle/") or not path.is_file():
+            continue
+        text = _seed_text(seed, root.name)
+        if path.read_text(encoding="utf-8") != text:
+            drifted.append((seed.path, text))
+    return drifted
 
 
 _REQUIRED_DESK_FILES = (

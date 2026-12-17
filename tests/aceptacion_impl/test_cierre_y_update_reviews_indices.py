@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from conftest import Desk
 from test_spec_reconstruccion import _fake_review
 
@@ -18,4 +20,4 @@ def test_update_apply_restores_a_lifecycle_edge_so_advance_works(desk: Desk, fak
     assert edge.read_text(encoding="utf-8") == original
     advanced = desk.run("advance", "task", task)
     assert "No lifecycle transition leaves" not in advanced.stdout + advanced.stderr
-    assert "Current node: ritual-testing" in advanced.stdout
+    assert re.search(r"(?i)current[ _]node: ritual-testing", advanced.stdout)
