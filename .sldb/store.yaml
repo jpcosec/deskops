@@ -1325,10 +1325,6 @@ include:
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-4.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-4
-  - path: desk/reviews/task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion/evidence-document-2.md
-    name: review-task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion-evidence-document-2
-  - desk/reviews/task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion/evidence-commit-1.md
-  - desk/reviews/task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion/evidence-document-1.md
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
