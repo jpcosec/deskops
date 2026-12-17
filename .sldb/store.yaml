@@ -1227,6 +1227,16 @@ include:
     name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-preflight-3
   - path: desk/reviews/task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir/preflight-4.md
     name: review-task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir-preflight-4
+  - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-1.md
+    name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-1
+  - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-2.md
+    name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-2
+  - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/bundle-1.md
+    name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-1
+  - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-3.md
+    name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-3
+  - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/bundle-2.md
+    name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
