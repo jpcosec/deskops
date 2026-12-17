@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T23:17:53Z'
+  at: '2026-12-17T23:22:30Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_hands_to_testing
 references: []
 depends_on: []
 pills: []
@@ -46,16 +47,16 @@ deskops2/operations (mensajes, cierre, cajón) y sus tests de aceptación. No to
 
 _Outline the expected implementation route or affected surface._
 
-
+Repo /home/jp/proyectos/SLDB_1/deskops. 1) deskops2/operations/mensajes.py, message_send: si body.strip() está vacío, OperationError('el cuerpo de la nota está vacío; escribe el mensaje') antes de tocar el desk destino. 2) deskops2/operations/closeout.py, closeout_commit: cuando la transición task_completes no se toma, el fix del OperationError nombra closeout verify, closeout resolved-by y closeout supersede (con una línea de cuándo usar cada una). 3) deskops2/operations/cajon.py, promote_inbox_to_drawer_task: parámetro inherits_from (str, opcional); si viene, la tarea creada lleva inherits_from: [<id>] y la tarea madre debe existir (OperationError si no). Tests nuevos en tests/aceptacion_impl/test_pedidos_mepu.py: test_nota_vacia_se_rechaza, test_closeout_en_draft_sugiere_resolved_by, test_promote_con_inherits_from.
 
 ## Validation
 
 _List the checks required before this task can close._
 
-- DESKOPS_IMPL=nuevo python -m pytest -q tests/aceptacion_impl -k 'vacia or resolved_by or inherits_from'
+- DESKOPS_IMPL=nuevo python -m pytest -q tests/aceptacion_impl/test_pedidos_mepu.py
 
 ## Done When
 
 _Name the observable condition that makes the task complete._
 
-Los tres casos tienen un test de aceptación en verde con DESKOPS_IMPL=nuevo.
+tests/aceptacion_impl/test_pedidos_mepu.py tiene los tres tests y pasan con DESKOPS_IMPL=nuevo.
