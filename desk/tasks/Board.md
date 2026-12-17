@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T03:30:27Z'
+  at: '2026-12-17T13:11:27Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,11 +9,7 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks:
-- desk/tasks/task-el-board-es-una-vista-calculada-sobre-las-tareas-y-deja-de-ser-un-documento-que-reescriben-todas-las.md
-- desk/tasks/task-e3-responsabilidades-a-sldb-deskops-deja-de-envolver-sldb-y-declara-su-workflow-como-dato-que-sldb-e.md
-- desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md
-- desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md
+tasks: []
 # List of pill-xxx paths
 pills:
 - pill-001-task-closure-commit
