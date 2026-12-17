@@ -1231,6 +1231,16 @@ include:
     name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-preflight-2
   - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/bundle-1.md
     name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-bundle-1
+  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/evidence-tests-1.md
+    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-evidence-tests-1
+  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/evidence-commit-1.md
+    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-evidence-commit-1
+  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/evidence-atom-1.md
+    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-evidence-atom-1
+  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/evidence-tests-2.md
+    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-evidence-tests-2
+  - path: desk/reviews/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor/evidence-atom-2.md
+    name: review-task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor-evidence-atom-2
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1267,7 +1277,6 @@ include:
   - desk/tasks/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana.md
   - desk/tasks/task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev.md
   - desk/tasks/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados.md
-  - desk/tasks/task-review-anota-el-modelo-real-y-cuenta-intentos-por-motor.md
 - model: AtomAdrDoc
   paths:
   - desk/atoms/atom-sldb-absorbe-kgdb-un-sustrato-con-dos-capas-internas.md
