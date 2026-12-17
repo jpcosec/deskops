@@ -1325,16 +1325,6 @@ include:
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-4.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-4
-  - path: desk/reviews/task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema/preflight-1.md
-    name: review-task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema-preflight-1
-  - path: desk/reviews/task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema/bundle-1.md
-    name: review-task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema-bundle-1
-  - path: desk/reviews/task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema/evidence-tests-1.md
-    name: review-task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema-evidence-tests-1
-  - path: desk/reviews/task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema/evidence-commit-1.md
-    name: review-task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema-evidence-commit-1
-  - path: desk/reviews/task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema/evidence-atom-1.md
-    name: review-task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema-evidence-atom-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
