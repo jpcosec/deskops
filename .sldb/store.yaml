@@ -1325,18 +1325,6 @@ include:
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-bundle-2
   - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/preflight-4.md
     name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-preflight-4
-  - path: desk/reviews/task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir/preflight-1.md
-    name: review-task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir-preflight-1
-  - path: desk/reviews/task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir/preflight-2.md
-    name: review-task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir-preflight-2
-  - path: desk/reviews/task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir/bundle-1.md
-    name: review-task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir-bundle-1
-  - path: desk/reviews/task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir/evidence-tests-1.md
-    name: review-task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir-evidence-tests-1
-  - path: desk/reviews/task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir/evidence-commit-1.md
-    name: review-task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir-evidence-commit-1
-  - path: desk/reviews/task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir/evidence-atom-1.md
-    name: review-task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir-evidence-atom-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
