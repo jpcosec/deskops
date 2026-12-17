@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import Desk
+from conftest import IMPL, Desk
 
 URL = "https://example.com/tarea-externa"
 
@@ -151,7 +151,11 @@ def test_closeout_commit_closes_with_a_trailers_commit(desk: Desk, fake_pi_env: 
     assert f"closeout: {task_id}" in message
     assert f"Task-Id: {task_id}" in message
     assert "Closeout-Mode: manual" in message
-    assert task_id not in desk.run("view", "board", "--format", "json").stdout
+    board = json.loads(desk.run("view", "board", "--format", "json").stdout)
+    open_ids = {card["id"] for column in board["columns"] for card in column.get("tasks") or []}
+    assert task_id not in open_ids
+    if IMPL == "nuevo":  # el board de deskops2 lista los cierres recientes (la UI los muestra)
+        assert task_id in {item["id"] for item in board["recent_closures"]}
 
 
 # ------------------------------------------------------------------ closeout supersede

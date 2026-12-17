@@ -438,6 +438,8 @@ def message_send(
     ``verified`` (tracked in the store), wake outcome and, when the target is a git checkout,
     the commit sha. Raises ``OperationError`` or store errors on refusal.
     """
+    if not body.strip():
+        raise OperationError("el cuerpo de la nota está vacío; escribe el mensaje")
     root_path = Path(root).resolve()
     if to == "unowned":
         to = str(_config(_sender_root()).get("unowned_target") or "")

@@ -233,15 +233,26 @@ def drawer_remove(
     return [*messages, *_dangling_lines(rel, dangling)]
 
 
+def _parent_task(root: str, selector: str) -> str:
+    """The name of the existing task ``selector`` names ('' when blank)."""
+    if not selector.strip():
+        return ""
+    from .interface import _task_row  # interface imports this module at load time
+
+    return _task_row(root, selector.strip())["name"]
+
+
 @_operation(writes=True, cli=("promote", "inbox-to-drawer-task"))
 def promote_inbox_to_drawer_task(
-    selector: str, *, title: str = "", version: str = "", root: str = "."
+    selector: str, *, title: str = "", version: str = "", inherits_from: str = "", root: str = "."
 ) -> dict[str, Any]:
     """Turn one inbox note into a deferred drawer task candidate and delete the note.
 
     ``version`` is the note's ``revision`` (sha256 of its bytes) as the caller read it.
+    ``inherits_from``, when given, names an existing task the new drawer task inherits from.
     """
     root_path = Path(root).resolve()
+    parent = _parent_task(root, inherits_from)
     note = _resolve_note(root_path / "desk", selector)
     check_note_version(note, version)
     payload, text = _note_payload(note)
@@ -262,6 +273,7 @@ def promote_inbox_to_drawer_task(
             "validation": [],
             "done_when": "The message is resolved, answered, or promoted into active work.",
             "tags": ["source:inbox"],
+            **({"inherits_from": [parent]} if parent else {}),
         },
     )
     with _store_tx(root_path):

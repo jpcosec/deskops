@@ -463,7 +463,11 @@ def closeout_commit(
         blocked = "; ".join(_finding_text(finding) for finding in taken.findings) or (
             f"task {task_id} is not at ritual-closeout or its closeout gate is not satisfied"
         )
-        raise OperationError(blocked, fix=f"closeout verify --task {task_id}")
+        raise OperationError(
+            f"{blocked}\nSi la obra ya está en la historia: closeout resolved-by --task {task_id}. "
+            f"Si el tema ya no existe: closeout supersede --task {task_id}.",
+            fix=f"closeout verify --task {task_id}",
+        )
     all_paths = [*(paths or []), *(extra_paths or [])]
     commit_paths = _delete_for_close(root_path, row, paths=all_paths)
     clean_reason = reason.strip() or "closed"
