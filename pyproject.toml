@@ -13,6 +13,10 @@ dependencies = [
     "structuredLanguageDB>=0.1.16",
 ]
 
+[tool.uv.sources]
+# specir is not on PyPI: the sibling checkout of the workspace.
+specir = { path = "../specir", editable = true }
+
 [project.scripts]
 deskops = "deskops.surfaces.cli.thin:main"
 
