@@ -1,6 +1,6 @@
 # Principios del desk (decisiones de JP, 2026-12-16)
 
-Seis principios que gobiernan el rediseño. Cada uno con lo que hay hoy y lo que falta.
+Siete principios que gobiernan el rediseño. Cada uno con lo que hay hoy y lo que falta.
 
 ## 1. Tres clases de documentos
 - **Declaración:** declaran un workflow y no se borran mientras el workflow exista. Rituales (estados),
@@ -63,3 +63,12 @@ de tipos.
   `atom-task-closeout-checks-pill-knowledge-graduation`).
 - **Hoy** solo hay una alerta al escribir; el uso de pills cayó a 0% de las tareas en diciembre.
 - Con los átomos en specIR, el cómo se conversa con specIR (nota en su inbox, 2026-12-16).
+
+## 7. El anclaje sirve para detectar mutaciones, no solo para documentar
+- Un ancla (a código, a un trozo de texto o al contrato de una tarea) permite saber que lo anclado cambió.
+- Usos: un recibo de revisión vence cuando cambia el contrato de la tarea (ya funciona con la huella del
+  contrato y `anchor_state`); un pill, un átomo o un test anclado a una función se entera de que la función
+  cambió; un comentario sabe que el texto que comenta se editó.
+- El cambio de estado de un ancla (`intact` → `changed` o `lost`) es un evento que dispara los hooks del tipo
+  de documento (§3): revisar de nuevo, correr el test, abrir una tarea de documentación.
+- Por eso el anclaje es una capacidad que deskops necesita de la plataforma, aunque los átomos pasen a specIR.

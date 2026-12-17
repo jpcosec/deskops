@@ -100,5 +100,8 @@ algo de sldb o donde deskops no usa lo que sldb ya tiene.
 | 12 | Anclaje de comentarios que sobrevive a ediciones | comentarios en la tarea que no quedan colgando | el anclaje existe (`anchoring.md`); el reanclado no |
 | 13 | Evidencia y veredictos como documentos, con lo que se vio | preflight y cierre auditables: qué leyó el revisor, qué comando corrió | diseño sin decidir (`evidence-model-family.md`) |
 
-Las capacidades de conocimiento (tags y namespaces, grafo de referencias, anclaje al código) dejan de ser
-requisitos de deskops y pasan a specIR (`desk/drawer/plans/conocimiento-a-specir/`).
+Los tags y namespaces y el grafo de referencias entre átomos dejan de ser requisitos de deskops y pasan a
+specIR (`desk/drawer/plans/conocimiento-a-specir/`). El **anclaje al código no**: además de documentar, detecta
+mutaciones, y eso es workflow (capacidad 14, ver [principios.md](principios.md) §7).
+
+| 14 | Anclaje que detecta mutaciones | saber que cambió el código, el texto o el contrato al que apunta una tarea, un pill, un recibo o un test, y disparar el hook correspondiente | el anclaje y su estado (`intact`, `changed`, `lost`) existen (`anchoring.md`, `code-anchoring.md`); falta que el cambio de estado sea un evento |
