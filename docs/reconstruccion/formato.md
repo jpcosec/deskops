@@ -13,8 +13,8 @@ punta: inicializar, crear una tarea, revisarla, avanzarla, cerrarla y diferir ot
 | `desk/rituals/` | Los ritos (`execution.md`, `testing.md`, `closeout.md`, `phase.md`, más los que el repo agregue). | sí |
 | `desk/lifecycle/` | El grafo del ciclo de vida: tipos de transición (`type-<verbo>.md`), transiciones (`<rito>-<verbo>.md`) y reglas (`rule-<nombre>.md`). | sí |
 | `desk/contexts/` | Pills. | sí |
-| `desk/atoms/` | Átomos, planos o en carpetas por el eje de tags configurado. | sí |
-| `desk/reviews/<tarea>/` | Recibos de una tarea: `<kind>-<n>.md` y `evidence-<fact>-<n>.md`. El commit de cierre los incluye; el **siguiente** cierre de cualquier tarea (commit, defer, supersede…) borra del desk las carpetas de tareas ya cerradas, y git las conserva en su commit de cierre (decisión de JP, 2026-12-13). | sí |
+| `desk/reviews/<tarea>/` | Recibos de una tarea viva: `<kind>-<n>.md` y `evidence-<fact>-<n>.md`. Se borran con su tarea, en el commit de cierre; git los conserva. Hoy sobreviven hasta el cierre siguiente (decisión de JP, 2026-12-13): se corrige. | sí |
+| `desk/retirements.jsonl` | El rastro de lo que se borró con un motivo (notas reconocidas, documentos retirados). | sí |
 | `desk/inbox/` | Notas recibidas. | sí |
 | `desk/drawer/` | Cajón: `tasks/` (tareas diferidas), `plans/<plan>/` (planes con `dag.yaml`), `issues/` y notas sueltas. | sí |
 | `desk/roles/`, `desk/runtimes/` | Roles y perfiles de runtime. | sí |
@@ -27,7 +27,7 @@ punta: inicializar, crear una tarea, revisarla, avanzarla, cerrarla y diferir ot
 | `.sldb/core/` | El índice derivado (SQLite). Se reconstruye desde los archivos. | no |
 
 Una tarea **cerrada se borra** de `desk/tasks/` en su commit de cierre: sigue existiendo en la historia de git.
-Sus recibos quedan en `desk/reviews/<tarea>/` hasta el cierre siguiente, que los saca del desk. Una tarea **diferida se mueve** a `desk/drawer/tasks/` con
+Sus recibos se borran con ella. Una tarea **diferida se mueve** a `desk/drawer/tasks/` con
 `status: deferred` y `current_node` vacío: sigue siendo una tarea, fuera del ciclo de vida. El resto del cajón
 son archivos libres.
 
@@ -177,7 +177,7 @@ Reviews-Path: desk/reviews/task-probar-el-flujo
 | Trailer | Cuándo |
 |---|---|
 | `Task-Id` | Siempre. |
-| `Closeout-Mode` | `record` (con run), `manual` (sin run), `resolved-by`, `superseded`, `legacy-resolved` (retire) o `deferred`. |
+| `Closeout-Mode` | `record` (con run), `manual` (sin run), `resolved-by`, `superseded` o `deferred`. |
 | `Closeout-Reason` | Si se dio un motivo (obligatorio en `manual`, `superseded`, `resolved-by` y `deferred`). |
 | `Closeout-Ref`, `Closeout-Test` | En resolved-by y supersede: el commit o la ruta, y el test. |
 | `Run-Id`, `Run-Dir`, `Session-Sha256` | Cuando el cierre se enlaza a un run. |
@@ -214,7 +214,6 @@ roto no frena el sistema: queda como aviso.
 | `project_identity` | texto, `unknown-project` |
 | `versions` | `{desk_format, model_version}`, `1.0.0` |
 | `sandbox` | `{enabled: false, sandbox_root: ".tmp/deskops-sandbox"}` |
-| `atom_folder_axis` | nombre de espacio de tags, o nulo (carpeta plana) |
 | `queue_jobs` | `{<tipo>: {run: [argv], timeout: seg, retry_exit_codes: [int]}}`. Se siembran `dispatch-executor`, `dispatch-tester` y `dispatch-reap`, con timeout 600 y reintento con el código 3. |
 | `queue_min_available_gb` | número, `8` |
 | `queue_max_psi_avg60` | número, `10` |
@@ -226,17 +225,14 @@ roto no frena el sistema: queda como aviso.
 
 ## 9. Tags sembrados
 
-Al inicializar un desk se declaran estos espacios de nombres: `artifact`, `domain` (jerárquico, anclado a los
-cruces), `host` (máquina donde se ejecuta y valida la tarea), `layer` (jerárquico), `owner` (persona
+Al inicializar un desk se declaran estos espacios de nombres: `artifact`, `host` (máquina donde se ejecuta y valida la tarea), `layer` (jerárquico), `owner` (persona
 responsable de la tarea), `source`, `system` (jerárquico), `topic` (jerárquico) y `workspace`. Cada uno tiene
 definición, cuándo usarlo y cuándo no, y ejemplos. En un espacio jerárquico el valor usa `.` como separador
-(`domain:a.b.c`).
+(`system:a.b.c`). El espacio `domain` y los de los átomos son de specIR.
 
 ## 10. Otros formatos
 
-- **Cita de un átomo desde el código:** un comentario `# Atom: atom-<slug>` (el id cumple
-  `^atom-[a-z0-9-]+$`). El reporte de citas puede registrar cada cita como una relación `cited_by` en
-  `desk/citations/`.
+- **Cita de un átomo desde el código y reporte de citas:** pasan a specIR junto con los átomos.
 - **Issue:** un Markdown libre en `desk/drawer/issues/`. Su estado se lee del frontmatter (`status:`), de una
   sección `## Status` o de una línea `Status: <palabra>` cerca del principio. Cerrar reescribe el estado y
   agrega una sección `## Resolution` con el motivo.
@@ -248,7 +244,7 @@ definición, cuándo usarlo y cuándo no, y ejemplos. En un espacio jerárquico 
 
 ## 11. Reglas sembradas
 
-Estas son las 19 reglas que se instalan en cada desk. Son el texto completo de las compuertas: una reconstrucción
+Estas son las reglas que se instalan en cada desk. Son el texto completo de las compuertas: una reconstrucción
 las copia tal cual. El mensaje de cada una está en [ciclo-de-vida.md](ciclo-de-vida.md).
 
 **`rule-activation-task-aggregate`** · `model <= TaskAggregateDoc` · error · on_transition · donde `current_node = "ritual-execution"`
@@ -291,18 +287,6 @@ any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "prefl
 
 ```
 any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "goldens")
-```
-
-**`rule-adr-owner-receipt`** · `model <= AtomAdrDoc` · error · on_check
-
-```
-any(^subject: kind = "owner" and verdict = "accepted" and anchor_state = "intact")
-```
-
-**`rule-adr-supersedes`** · `model <= AtomAdrDoc` · error · on_check · donde `status = "accepted"`
-
-```
-none(^supersedes: status = "accepted")
 ```
 
 **`rule-closeout-alert-implicit-code`** · `model <= TaskDoc` · alert · on_write
@@ -380,7 +364,7 @@ any(^subject: kind = "goldens" and anchor_state = "intact" and verdict = "accept
   entregada `desk: nota <nota> para <repo> [skip ci]`; run `run: <agentes>`. El commit de fase lo escribe una
   persona: solo se pide que sea uno, aparte y descriptivo.
 - **Fase:** `{id, tasks, integration: {validation: [comandos], closing_commit}}`. Las tareas de una fase son las
-  que la nombran en su campo `phase`. La lista `tasks` de la fase solo se lee en boards viejos.
+  que la nombran en su campo `phase`. 
 - **Registro del ecosistema:** una carpeta de desk aparte, que es el registro (por defecto
   `~/setup/desk/registry`, o la que diga la variable `DESKOPS_ECOSYSTEM_REGISTRY`). Registrar un repo escribe ahí
   su `RepositoryDoc` y la registra en ese store.

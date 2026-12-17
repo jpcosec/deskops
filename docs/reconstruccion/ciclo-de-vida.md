@@ -25,7 +25,6 @@ flowchart LR
 | `task_completes` | cierre → fin | `status = ready_for_closeout` + compuerta de cierre del tipo | `status: closed`, terminal |
 | `superseded` | cualquier nodo → fin | manual: un motivo y una referencia que exista | `status: superseded`, terminal |
 | `resolved-by` | cualquier nodo → fin | manual: un commit ancestro y un test | `status: resolved`, terminal |
-| `legacy-resolved` | cualquier nodo → fin | manual: la tarea ya tenía un estado final antiguo | terminal |
 
 **Reglas de recorrido:**
 
@@ -34,7 +33,7 @@ flowchart LR
   sus efectos (validados contra el tipo de la tarea), agrega la transición al `history` y deja `current_node` en
   el nodo nuevo. De cada rito sale una sola arista no manual, así que el orden no importa.
 - *Volver atrás* toma la única arista manual de vuelta (de pruebas a ejecución) y exige un motivo. Las otras
-  aristas manuales (supersede, resolved-by, legacy-resolved) solo las toman los comandos de cierre.
+  aristas manuales (supersede, resolved-by) solo las toman los comandos de cierre.
 - Si la compuerta no se cumple, la tarea **no se mueve** y el sistema dice qué compuerta falló y qué falta.
 - *Avanzar* nunca toma la transición terminal. La única forma de cerrar es el comando de **cierre**, que verifica
   la evidencia, hace el commit y saca la tarea de `desk/tasks/`.
@@ -58,9 +57,9 @@ La evidencia se **declara al crear la tarea** y al cerrar se verifica **exactame
 dice "esta tarea declaró X; encontré Y".
 
 - **Lo que exige el tipo bloquea.** Cada tipo saca su evidencia de su propia regla de cierre: code, debug y
-  refactor piden `tests`, `commit` y `atom|materialization`; docs y decision piden `commit` y `document`;
+  refactor piden `tests`, `commit` y `atom|materialization` (esas dos se verifican contra specIR; ver [a-specir.md](a-specir.md)); docs y decision piden `commit` y `document`;
   external pide `external`; aggregate pide `commit`. Refactor pide además un recibo `goldens`, que no es una
-  evidencia sino un recibo de revisión. Una tarea sin tipo se trata como code y genera una alerta.
+  evidencia sino un recibo de revisión.
 - **Lo que la tarea agrega solo avisa.** Los tipos que la tarea suma en `closeout_evidence` (al crearla, con
   `--evidence`) se verifican y se informan, pero no bloquean. Nunca quitan nada de lo que pide el tipo.
 - **Dos chequeos:** *verificar* comprueba todo lo anterior y escribe un recibo `evidence` por cada tipo
@@ -71,7 +70,7 @@ dice "esta tarea declaró X; encontré Y".
 |---|---|
 | `tests` | Las referencias o archivos de la tarea nombran un archivo de test que existe (por patrón: `tests/**/*.py`, `*.test.ts`, pruebas de node o los patrones que configure el repo). |
 | `commit` | Las referencias nombran un commit que existe y es ancestro de HEAD. |
-| `atom` / `materialization` | La tarea referencia un átomo, o uno de sus archivos cambiados está vinculado a un átomo o a un contrato de materialización. Una sola cubre ambas. Si el desk no tiene átomos, esta compuerta no aplica y el reporte lo dice. |
+| `atom` / `materialization` | La tarea referencia un átomo, o uno de sus archivos cambiados está vinculado a un átomo o a un contrato de materialización. Una sola cubre ambas. Los átomos viven en specIR. Si el desk no los usa, esta compuerta no aplica y el reporte lo dice. |
 | `document` | Las referencias o archivos nombran un documento que existe. |
 | `external` | Las referencias tienen una URL http(s). |
 
@@ -85,11 +84,31 @@ esos recibos. Si cambiaron archivos `.py` y la tarea no declaró `tests`, el cie
 | **commit** | El trabajo está hecho | La evidencia declarada; opcionalmente una carpeta de run | Un commit hecho por el sistema, con trailers que lo enlazan a la tarea y al run; la tarea sale del desk |
 | **resolved-by** | El trabajo ya entró por otro camino (un PR) | Un commit ancestro y un test | Commit de cierre con `status: resolved` |
 | **supersede** | Lo que la tarea pedía ya no existe | Un motivo y una referencia que exista (commit ancestro o ruta) | Commit de cierre con `status: superseded` |
-| **retire** | La tarea ya estaba resuelta antes de que existiera el ciclo de vida | Un motivo | La tarea se borra en un commit |
 | **defer** | Se pospone | Un motivo | La tarea vuelve al cajón, en un commit |
 
 El commit de cierre incluye **solo lo que escribió el cierre** (la tarea, los recibos, el run), nunca otros
 cambios sin commitear del repo.
+
+## El último paso es el borrado
+
+Una tarea no termina en un estado: termina **borrada**. Todo cierre (commit, resolved-by, supersede, defer)
+deja la tarea fuera de `desk/tasks/` en un commit propio, y ese commit dice qué se borró, por qué y con qué
+verbo. Lo mismo vale para los demás documentos de ejecución (recibos, runs, pills, notas del inbox, ítems del
+cajón): su último paso es un borrado declarado y rastreable en git. No hay modo "legacy" ni estados antiguos que
+leer: una migración lleva el store al modelo vigente y borra lo viejo.
+
+## Hooks
+
+Un **hook** es una acción que dispara un evento sobre un documento.
+- **Hoy** solo existen en las **transiciones** del ciclo de vida de la tarea, como comandos declarados en la
+  transición. Corren después de tomarla y solo cuando alguien llama a `deskops advance`.
+- **Decidido, pendiente:** cada tipo de documento declara sus hooks **al crearse, al cambiar de estado y al
+  borrarse**, y un tipo que extiende otro hereda los suyos y puede sumar los propios. Ejemplo: llega una nota al
+  inbox, un hook levanta una alerta; según la nota, abre una tarea para un bug o lanza un test o un lint.
+  Ejemplo de tipo: una tarea de UI trae por defecto los hooks de build y captura.
+- El cambio de estado de un ancla (`intact` a `changed` o `lost`) también dispara los hooks del tipo.
+- Requiere el stream de eventos de escritura de la plataforma (capacidad 10 de [plataforma.md](plataforma.md)) y
+  la declaración de hooks por modelo (ver [codigo.md](codigo.md)).
 
 ## Consistencia
 
@@ -100,16 +119,15 @@ Una tarea siempre está en uno de estos estados, y una escritura que la saque de
 | Nueva | `ritual-execution` (el nodo de entrada) | vacío | `draft` |
 | En curso | el destino de la última transición | termina en esa transición | lo que esa transición fija (`active`, `ready_for_closeout`) |
 | Cerrada por cierre | — | termina en `superseded`, `resolved-by` o `task_completes` | `superseded`, `resolved` o `closed` |
-| Fuera del ciclo | vacío | vacío | `deferred` (diferida al cajón), o una tarea anterior al ciclo de vida: `draft` o un estado final antiguo (`resolved`, `closed`, `done`, `complete`) |
+| Fuera del ciclo | vacío | vacío | `deferred` (diferida al cajón) |
 
-`task_type` tiene que coincidir con el tipo del documento. Los tipos registrados son los siete de la tabla. La
-tarea genérica acepta un tipo vacío o un texto libre antiguo (`design`, `implementation`…): eso existe solo
-para leer tareas viejas, y crear una tarea nueva exige un tipo registrado o evidencia declarada.
+`task_type` tiene que coincidir con el tipo del documento. Los tipos registrados son los siete de la tabla, y
+crear una tarea exige un tipo registrado o evidencia declarada.
 
 **Vocabulario de `status` de una tarea:** `draft`, `active`, `ready_for_closeout`, `closed`, `superseded`,
-`resolved`, `deferred`, más los estados finales antiguos. Solo los cambian avanzar y cerrar. En los demás tipos
-de documento, `status` es libre, salvo donde el tipo lo enumera: ADR (`accepted`, `superseded`), nota del inbox
-(`open`, `closed`), recibo (`verdict`) y run (`outcome`).
+`resolved`, `deferred`. Solo los cambian avanzar y cerrar. En los demás tipos
+de documento, `status` es libre, salvo donde el tipo lo enumera: nota del inbox
+(`open`), recibo (`verdict`) y run (`outcome`).
 
 ## Fases y board
 
@@ -117,7 +135,7 @@ de documento, `status` es libre, salvo donde el tipo lo enumera: ADR (`accepted`
   con las dependencias cumplidas, que no se pisan y que pueden correr en paralelo.
 - La fase siguiente no empieza hasta que la actual cierra. Cerrar una fase significa: todas sus tareas cerradas,
   cada una con su commit, la validación de integración compartida pasa, las pills que tocó la fase se
-  reconcilian (vigente, redundante, graduada) y lo que se descubrió queda capturado como trabajo nuevo. Todo eso
+  reconcilian (vigente, redundante o graduada: lo estable fluye al código o a specIR y la pill se borra) y lo que se descubrió queda capturado como trabajo nuevo. Todo eso
   va en un **commit de fase** aparte, que no esconde trabajo de tareas.
 - **Integrar** una tarea cerrada (o una fase entera) corre sus compuertas y la suite completa en una copia
   limpia, y empuja a la rama de integración, directo o con un PR.

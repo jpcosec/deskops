@@ -17,8 +17,8 @@ el grafo, y todas las superficies la ven igual.
 
 ## 2. MCP
 
-- Un servidor MCP por stdio que expone como herramientas las **operaciones de uso diario** (83 de los 136
-  comandos). Administración, instalación y lo que depende de la máquina quedan fuera, cada uno con su motivo
+- Un servidor MCP por stdio que expone como herramientas las **operaciones de uso diario** (los de
+  la tabla de [operaciones.md](operaciones.md)). Administración, instalación y lo que depende de la máquina quedan fuera, cada uno con su motivo
   declarado.
 - Cada herramienta tiene el mismo nombre, los mismos parámetros y los mismos errores que su comando.
 - El MCP es una **extensión del servidor MCP de la plataforma de documentos**: el mismo servidor sirve las
@@ -36,11 +36,11 @@ vistas y escribe solo por las operaciones**: no lee archivos del desk ni reimple
 | **board** | Una columna por nodo del ciclo de vida, con las tarjetas de sus tareas. Además las pills del board, las fases y los conteos por nodo y de compuertas cumplidas. |
 | **task** | La tarjeta más las secciones de la tarea, las próximas acciones, sus recibos (con si siguen intactos) y una `revision`. |
 | **drawer** | Los ítems del cajón con extracto y el comando para escribir una tarea desde cada uno. |
-| **inbox** | Las notas con emisor, destino, fecha, tipo, estado de reconocimiento, cuerpo y `revision`. |
+| **inbox** | Las notas con emisor, destino, fecha, tipo, cuerpo y `revision`. |
 | **agents** | Los agentes vivos de la máquina y los últimos runs, con si su tarea sigue en el board. |
 
 **Tarjeta de tarea:** `id`, `title`, `status`, `task_type`, `current_node`, `tags`, `owner` y `host` (sacados de
-los tags `owner:` y `host:`), `pills`, `atoms`, `gates` (cada compuerta con si se cumple), `gates_holding`/`gates_total`,
+los tags `owner:` y `host:`), `pills`, `atoms` (referencias a átomos de specIR), `gates` (cada compuerta con si se cumple), `gates_holding`/`gates_total`,
 `closeout` (la evidencia declarada y la encontrada) y `path`.
 
 **Escritura con control de concurrencia:** la `revision` es un ETag. Una acción de la UI (avanzar una tarea,
@@ -59,6 +59,7 @@ documentos con tipo y los diagramas generados.
 
 ## 5. Las propias carpetas del repo
 
-El desk es Markdown legible y versionado. Una persona puede leerlo en su editor o en la web de git. Escribirlo a
+El desk es Markdown legible y versionado. Los documentos de ejecución se borran al terminar, así que el desk
+muestra solo el trabajo vivo; lo ya terminado se lee en el historial de git. Una persona puede leerlo en su editor o en la web de git. Escribirlo a
 mano está permitido, pero la escritura pasa por las mismas reglas cuando se registra, y lo recomendado es
 usar las operaciones.

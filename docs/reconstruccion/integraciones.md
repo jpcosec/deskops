@@ -14,6 +14,9 @@
   a la rama o abrir un PR (configurable). Si la suite falla, no se empuja nada.
 - **Conflictos de merge:** el repo instala un merge driver de la plataforma para los archivos del store, para que
   dos ramas que tocan el desk se fusionen sin conflictos falsos.
+- **Borrados declarados:** el último paso de un documento de ejecución es su borrado, y el commit que lo hace
+  dice qué se borró, por qué y con qué verbo. Por eso el desk es de archivos versionados y no de filas en una
+  tabla.
 - **Commits verificables:** las evidencias `commit` y `resolved-by` exigen un commit que exista y sea ancestro de
   HEAD.
 
@@ -24,7 +27,7 @@
   tester).
 - **Roles y perfiles:** el rol dice qué agente lanzar. El perfil traduce eso a los flags del binario (pi,
   claude, codex, opencode). Un runtime nuevo es un perfil nuevo, sin programar.
-- **Prompt del agente:** se arma desde la vista de la tarea: la tarea, sus ritos, pills, átomos y archivos.
+- **Prompt del agente:** se arma desde la vista de la tarea: la tarea, sus ritos, pills, átomos (de specIR) y archivos.
 - **Revisores en frío:** se lanzan como procesos nuevos, sin historia ni herramientas, con un modelo barato. Su
   respuesta queda como recibo pendiente hasta que alguien lo dispone. Existe un revisor de prueba que no usa
   modelos, para tests.
@@ -44,7 +47,7 @@ memoria) pasa al runtime.
 | Archivo | Qué es |
 |---|---|
 | `run.md` | El `RunDoc` con `outcome: in_progress`, `intent_at`, `task_id`, `role_id`, `kind`, `run_dir`. |
-| `prompt.md` | El prompt armado desde la vista de la tarea: la tarea, sus ritos, pills, átomos y archivos. |
+| `prompt.md` | El prompt armado desde la vista de la tarea: la tarea, sus ritos, pills, átomos (de specIR) y archivos. |
 | `request.json` | `{task_id, role, agent, branch, worktree, runtime_profile, validation: [argv], limits: {max_turns, max_duration}}`. |
 
 El nombre del agente, la rama (`deskops/<agente>`) y la copia de trabajo siguen las reglas de
@@ -78,6 +81,9 @@ enlaza el run con los trailers de [formato.md](formato.md). Si `result.json` no 
 - **Mensajería:** una nota se escribe y se commitea en el desk del repo destino. La identidad de cada desk sale
   de su configuración. Si el destino lo configura, se despierta un agente "identidad" de ese desk para que la
   atienda.
+- **specIR:** dueño del conocimiento estable. El conocimiento transitorio de deskops fluye a él al graduar una
+  pill, y specIR manda una nota al inbox cuando detecta deriva (ver [a-specir.md](a-specir.md) §3). El contrato
+  exacto está por acordar.
 - **Stores federados:** el store de cada desk puede enlazar otros stores (por ejemplo, el de un repo que define
   modelos compartidos) para resolver referencias cruzadas.
 

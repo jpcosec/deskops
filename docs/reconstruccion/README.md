@@ -20,13 +20,22 @@ clasificación de sus 136 comandos) y de recorrer un desk vacío de punta a punt
 | [integraciones.md](integraciones.md) | Con qué habla hacia afuera: git, agentes, otros repos, la cola de la máquina. |
 | [plataforma.md](plataforma.md) | Qué necesita de la plataforma de documentos: lo que hoy da sldb. |
 | [componentes.md](componentes.md) | En qué responsabilidades se parte y qué puede depender de qué. |
+| [principios.md](principios.md) | Los siete principios de JP (2026-12-16) que gobiernan el rediseño. |
+| [a-specir.md](a-specir.md) | Qué pasa a specIR (conocimiento estable) y qué conserva deskops. |
+| [codigo.md](codigo.md) | Qué código se reutiliza, qué se borra y qué se pide a sldb. |
+| [spec-recuperado.md](spec-recuperado.md) | El spec recuperado desde los átomos y los docs. |
 
 ## Qué es
 
-deskops es un **sistema de flujo de trabajo para un repositorio**, pensado para que personas y agentes de IA
+deskops es la **capa de orquestación y workflow** de un repositorio. El conocimiento estable (átomos, ADR, specs)
+es de specIR; deskops es dueño del **conocimiento transitorio** (pills, comentarios, decisiones livianas,
+preguntas a una persona), que termina borrado o fluye a specIR y al código. Ver [a-specir.md](a-specir.md).
+
+Es un **sistema de flujo de trabajo para un repositorio**, pensado para que personas y agentes de IA
 trabajen sobre el mismo repo sin perder el hilo. Vive **dentro del repo**, en una carpeta `desk/` de documentos
-Markdown con frontmatter, versionada con git junto al código. Todo lo que se planea, se decide o se aprende
-queda escrito ahí como documentos tipados.
+Markdown con frontmatter, versionada con git junto al código. Todo lo que se planea o se decide mientras se trabaja
+queda escrito ahí como documentos tipados. Hay tres clases: de declaración (el workflow), de ejecución (el
+trabajo, que termina borrado) y generados o compuestos.
 
 El problema que resuelve: un agente que arranca sin contexto no sabe qué hacer, qué ya se decidió ni cuándo algo
 está terminado. deskops lo resuelve con tres ideas:
@@ -37,9 +46,9 @@ está terminado. deskops lo resuelve con tres ideas:
 2. **Una tarea avanza por un grafo con compuertas.** No se "marca como hecha": pasa de ejecución a pruebas y de
    pruebas a cierre solo si se cumplen reglas declaradas. Para cerrarse muestra la evidencia que declaró al crearse
    (tests, commit, documento, URL externa…), y el cierre es un commit propio.
-3. **El conocimiento se separa por duración.** Lo que solo sirve para una tarea es una *pill*. Lo que queda es un
-   *átomo*, una unidad que contesta una sola pregunta (qué, por qué, cómo, cómo no, cuándo, dónde, para quién).
-   Los docs para humanos se generan a partir de los átomos.
+3. **El conocimiento se separa por duración.** Lo que solo sirve para una tarea es una *pill*, un documento de
+   ejecución. Lo que queda (átomos, specs) es de specIR: al cerrar la tarea, lo estable de la pill fluye a un
+   átomo o al código y la pill se borra. Nada queda como legacy.
 
 Sobre eso suma: revisiones "en frío" con un modelo barato antes de ejecutar, despacho de agentes ejecutores y
 testers, mensajería entre los desks de distintos repos, un registro de repos de un ecosistema, una cola de
@@ -57,7 +66,7 @@ trabajos de la máquina, vistas para una UI y un MCP para agentes.
 
 | Término | Significado |
 |---|---|
-| **desk** | La carpeta `desk/` de un repo y todo lo que contiene: tareas, board, ritos, pills, átomos, inbox, cajón, roles. |
+| **desk** | La carpeta `desk/` de un repo y todo lo que contiene: tareas, board, ritos, pills, inbox, cajón, roles. |
 | **tarea** | Unidad de trabajo autocontenida con tipo, compuertas y evidencia de cierre. |
 | **tipo de tarea** | code, debug, refactor, docs, decision, external, aggregate. Fija qué la activa y qué la cierra. |
 | **rito** | Un nodo del ciclo de vida (ejecución, pruebas, cierre) o un procedimiento repetible (fase, revisión de contexto, triage del cajón). Dice para qué sirve, cuándo empieza, sus pasos y cuándo terminó. |
@@ -67,16 +76,13 @@ trabajos de la máquina, vistas para una UI y un MCP para agentes.
 | **fase** | Capa horizontal del grafo de dependencias: tareas listas a la vez que no se pisan. |
 | **board** | La superficie de ruteo: declara las fases y las pills y ritos que valen para todo el desk. |
 | **pill** | Contexto transitorio que una tarea necesita para ejecutarse bien (qué, por qué, cuándo, dónde, cómo, cómo no). |
-| **átomo** | Conocimiento durable que contesta una sola pregunta 5WH1+. Una pill que se estabiliza "se gradúa" en átomo. |
-| **protoátomo** | Conocimiento libre todavía sin tipar, colgado de un dominio. Se tipa después en otro modelo. |
-| **cruce (crossroad)** | La descripción obligatoria de un nodo del árbol de dominios, antes de que algo cuelgue de él. |
-| **ADR** | Un átomo de decisión con contexto, consecuencias y qué reemplaza; necesita un recibo del dueño. |
+| **átomo, ADR, protoátomo, crossroad** | Conocimiento estable: son de specIR (ver [a-specir.md](a-specir.md)). Una pill que se estabiliza "se gradúa" a un átomo de specIR o al código, y se borra. |
+| **clases de documento** | Declaración (workflow), ejecución (trabajo, termina borrado) y generado o compuesto. |
 | **inbox** | Notas entrantes, de otro repo o del sistema: unclear, suggestion o alert. |
 | **cajón (drawer)** | Trabajo diferido o suelto, sin forma de tarea. De ahí se escribe una tarea completa. |
 | **run** | Un intento supervisado de un agente sobre una tarea. |
 | **rol / perfil de runtime** | Qué agente se lanza (prompt, modelo, herramientas) y cómo se traduce a los flags de cada binario de agente. |
 | **registro de repos** | La lista de repos de un ecosistema, con qué rutas y temas es dueño cada uno. |
-| **materialización** | Un artefacto generado (un doc, un prompt instalado) a partir de átomos o documentos. |
 
 ## Cómo se regeneró el inventario
 

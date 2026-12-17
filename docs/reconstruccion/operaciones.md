@@ -1,7 +1,7 @@
 # Operaciones: qué se puede hacer
 
 Las operaciones se agrupan por **intención**. Para cada intención dice qué entra, qué efecto observable deja y
-cómo falla. Al final hay un índice con los 128 comandos actuales, si escriben y si están en el MCP.
+cómo falla. Al final hay un índice con los comandos actuales, si escriben y si están en el MCP.
 
 **Reglas que valen para todas:**
 
@@ -34,12 +34,13 @@ cómo falla. Al final hay un índice con los 128 comandos actuales, si escriben 
 - **Editar un campo** de un documento, con el valor validado contra su tipo. No se pueden editar los campos del
   ciclo de vida de una tarea.
 - **Ligar una pill** a una tarea.
-- **Átomos:** crear desde una fuente (una pill, un hallazgo del grafo, un diagrama) conservando la procedencia;
-  fusionar uno en otro reescribiendo las referencias entrantes; borrar, solo si nadie lo referencia;
-  validar; reordenar en carpetas por el eje de tags; informar citas desde el código.
-- **Declarar un espacio de nombres de tags**, con su significado y cuándo usarlo y cuándo no.
-- **Reemplazar texto** en un archivo del desk que no tiene verbo propio, y **retirar** un documento obsoleto con
-  su motivo.
+- **Graduar una pill** (pendiente): al cerrar la tarea que la usó, llevar lo estable al código o a specIR y
+  borrar la pill con su rastro.
+- **Átomos, crossroads, espacios de nombres de tags del conocimiento y materializaciones:** salen de deskops y
+  pasan a specIR (ver [a-specir.md](a-specir.md)).
+- **Reemplazar texto** en un archivo del desk que no tiene verbo propio, y **borrar** un documento obsoleto con
+  su motivo y sus referencias (hoy `retire`, con rastro en `desk/retirements.jsonl`). Pendiente: el borrado
+  declarado pasa a ser una operación genérica de la plataforma (ver [codigo.md](codigo.md), pedido 5).
 - **Configuración:** fijar una clave de la configuración compartida o de la local, validada.
 
 ## Mover una tarea
@@ -63,11 +64,13 @@ cómo falla. Al final hay un índice con los 128 comandos actuales, si escriben 
 
 - **Verificar el cierre:** comprueba la evidencia declarada, escribe los recibos `evidence` e informa "declaró X,
   encontré Y". No hace commit.
-- **Cerrar** con commit, resolved-by, supersede, retire o defer (ver la tabla en
+- **Cerrar** con commit, resolved-by, supersede o defer (ver la tabla en
   [ciclo-de-vida.md](ciclo-de-vida.md#cierre-y-evidencia)).
 - **Integrar** una tarea cerrada o una fase: en una copia limpia corre las compuertas y la suite completa, y
   empuja a la rama de integración (directo o con PR). Avanza la rama remota si mientras tanto solo entraron
   commits del desk.
+- **Borrar lo que se cierra:** el cierre borra la tarea y, pendiente, también sus recibos, su run y las pills
+  que graduó, todo en el mismo commit declarado.
 - **Cajón:** quitar un ítem (un archivo, un issue con sus adjuntos o un plan entero) con su motivo.
 
 ## Despachar agentes
@@ -112,7 +115,7 @@ cómo falla. Al final hay un índice con los 128 comandos actuales, si escriben 
 | **Inicializar** (`init`) | Un repo, una vez | Crea `.sldb/` (store, tipos, espacios de tags, grafo del proyecto) y la estructura del desk: config, board, los 4 ritos del ciclo, el grafo del ciclo de vida, las reglas, el perfil del revisor por defecto y el merge driver. Solo crea lo que falta. |
 | **Instalar el desk** (`desk install`) | Un repo | Solo la estructura mínima de `desk/`, sin store. |
 | **Actualizar el desk** (`desk update`) | Un repo inicializado | Informa la divergencia entre el desk, los tipos y el store. Con `--apply` la repara: reescribe las semillas del sistema (ciclo de vida, reglas) que difieran y registra lo que falte. Una segunda corrida no cambia nada. |
-| **Migrar el desk** (`desk migrate`) | Un desk viejo o parcial | Lo adopta en el contrato actual sin borrar nada. |
+| **Migrar el desk** (`desk migrate`) | Un desk de un modelo anterior | Lo lleva al modelo vigente y borra lo viejo, en un commit declarado. No es un modo legacy: se corre una vez. |
 
 La estructura inicial es una **declaración del sistema** (carpetas, documentos semilla y su contenido) que
 la plataforma aplica. No es código.
@@ -122,33 +125,36 @@ la plataforma aplica. No es código.
 - **Tags:** quitar de los documentos los tags que su tipo ya implica (simulación por defecto).
 - **Tests dirigidos:** elegir por el diff de git los tests de lo que cambió, correrlos y dejar un recibo.
 
+## Operaciones nuevas implicadas por las decisiones (pendientes)
+
+- **Hooks por tipo de documento:** declararlos (al crear, al cambiar de estado, al borrar) y dispararlos desde el
+  stream de eventos de escritura, sin que nadie llame a `advance`.
+- **Borrado declarado** como operación genérica de la plataforma: razón, referencias y rastro en git.
+- **Graduar una pill** (arriba) y borrar los documentos de ejecución al cerrar la tarea (recibos, runs).
+- **Declarar un tipo de documento como datos**, con herencia, campos y hooks propios.
+- **Pregunta a una persona (HITL) y decisión liviana:** crear, editar, responder y borrar.
+
 ## Índice de comandos
 
 `Escribe` = cambia el desk o el repo. `MCP` = está expuesto como herramienta del MCP de uso diario: esta columna
-es la lista de los 76. Los demás son de administración o de instalación.
+es la lista de los de uso diario. Los demás son de administración o de instalación.
 
 ### Orientarse y consultar
 
 | Comando | Escribe | MCP | Qué hace |
 |---|---|---|---|
 | `deskops about` |  |  | Print a short overview of deskops and its first-use commands. |
-| `deskops atoms list` |  | sí | Deprecated alias for `deskops list atoms`; list all atoms. |
-| `deskops atoms show` |  | sí | Deprecated alias for `deskops show atom`; show an atom. |
 | `deskops faq` |  |  | Browse the first-use FAQ by question. |
 | `deskops graph missing` |  | sí | Report missing graph targets and dangling declared references. |
 | `deskops graph neighbors` |  | sí | Show incoming and outgoing neighbors for one graph node. |
-| `deskops list atoms` |  | sí | List atoms. |
 | `deskops list boards` |  | sí | List boards. |
-| `deskops list faq-docs` |  |  | List faq-docs. |
 | `deskops list inbox-notes` |  | sí | List inbox-notes. |
-| `deskops list materializations` |  |  | List materializations. |
 | `deskops list pills` |  | sí | List pills. |
 | `deskops list repositories` |  |  | List repositories. |
 | `deskops list reviews` |  | sí | List reviews. |
 | `deskops list rituals` |  | sí | List rituals. |
 | `deskops list roles` |  |  | List roles. |
 | `deskops list runtime-profiles` |  |  | List runtime-profiles. |
-| `deskops list steps` |  | sí | List steps. |
 | `deskops list tasks` |  | sí | List actionable tasks. |
 | `deskops message list` |  | sí | List received messages. |
 | `deskops message read` |  | sí | Read one received message. |
@@ -158,20 +164,15 @@ es la lista de los 76. Los demás son de administración o de instalación.
 | `deskops repo whoami` | sí |  | Print the canonical project identity for the current repository. |
 | `deskops review status` |  | sí | Compare current inputs with recorded reviews without calling the model. |
 | `deskops runs list` |  | sí | List the run index of this checkout, newest first. |
-| `deskops show atom` |  | sí | Show one atom by selector. |
 | `deskops show board` |  | sí | Show one board by selector. |
-| `deskops show faq-doc` |  |  | Show one faq-doc by selector. |
 | `deskops show inbox-note` |  | sí | Show one inbox-note by selector. |
-| `deskops show materialization` |  |  | Show one materialization by selector. |
 | `deskops show pill` |  | sí | Show one pill by selector. |
 | `deskops show repository` |  |  | Show one repository by selector. |
 | `deskops show review` |  | sí | Show one review by selector. |
 | `deskops show ritual` |  | sí | Show one ritual by selector. |
 | `deskops show role` |  |  | Show one role by selector. |
 | `deskops show runtime-profile` |  |  | Show one runtime-profile by selector. |
-| `deskops show step` |  | sí | Show one step by selector. |
 | `deskops show task` |  | sí | Show one actionable task by selector. |
-| `deskops status` |  | sí | Deprecated alias for `deskops doctor`. |
 | `deskops view agents` |  | sí | Agents view: live Herdr workers and the latest runs of runs/subagents/index.jsonl. |
 | `deskops view board` |  | sí | Board view: one column per lifecycle node with task cards, gates, closeout evidence, pills and atoms. |
 | `deskops view drawer` |  | sí | Drawer view: deferred tasks in desk/drawer/tasks with excerpt and the add task --from-drawer command. |
@@ -182,40 +183,25 @@ es la lista de los 76. Los demás son de administración o de instalación.
 
 | Comando | Escribe | MCP | Qué hace |
 |---|---|---|---|
-| `deskops add atom` | sí | sí | Create an atom artifact. |
 | `deskops add board` | sí | sí | Create a board artifact. |
-| `deskops add faq-doc` | sí |  | Create a faq-doc artifact. |
 | `deskops add inbox-note` | sí | sí | Create an inbox-note artifact. |
-| `deskops add materialization` | sí |  | Create a materialization artifact. |
 | `deskops add pill` | sí | sí | Create a pill artifact. |
 | `deskops add repository` | sí |  | Create a local repository artifact doc; use 'deskops repo register' for canonical ecosystem registration. |
 | `deskops add ritual` | sí | sí | Create a ritual artifact. |
 | `deskops add role` | sí |  | Create a role artifact. |
 | `deskops add runtime-profile` | sí |  | Create a runtime-profile artifact. |
-| `deskops add step` | sí | sí | Create a step artifact. |
 | `deskops add task` | sí | sí | Create an actionable task bundle. |
-| `deskops atoms add-namespace` | sí |  | Declare an atom tag namespace, with its meaning and use, in .sldb/store.yaml. |
-| `deskops atoms citations` | sí | sí | Scan the code -> atom citations of the versioned files: report broken citations and atoms no file cites, and record them in the graph. |
-| `deskops atoms create` | sí | sí | Create one atom from a pill, graph finding, or diagram source while preserving exact provenance. |
-| `deskops atoms delete` | sí | sí | Delete one atom after checking inbound references. |
-| `deskops atoms merge` | sí | sí | Merge one source atom into an existing target atom while rewriting inbound references. |
-| `deskops atoms reorganize` | sí |  | Move atoms into folders derived from the configured atom_folder_axis tag namespace. Idempotent. |
-| `deskops atoms validate` |  | sí | Validate one atom or all atoms for lifecycle safety checks. |
 | `deskops bind pill` | sí | sí | Bind one pill to one task. |
 | `deskops config set` | sí |  | Set one dotted key in desk/config.local.json (--local) or desk/config.json (--shared), validated as a DeskConfig. |
 | `deskops desk replace` | sí | sí | Replace an exact substring in one desk file that has no modeled edit verb. |
-| `deskops edit atom` | sí | sí | Edit one atom field. |
 | `deskops edit board` | sí | sí | Edit one board field. |
-| `deskops edit faq-doc` | sí |  | Edit one faq-doc field. |
 | `deskops edit inbox-note` | sí | sí | Edit one inbox-note field. |
-| `deskops edit materialization` | sí |  | Edit one materialization field. |
 | `deskops edit pill` | sí | sí | Edit one pill field. |
 | `deskops edit repository` | sí |  | Edit one repository field. |
 | `deskops edit review` | sí |  | Edit one review field. |
 | `deskops edit ritual` | sí | sí | Edit one ritual field. |
 | `deskops edit role` | sí |  | Edit one role field. |
 | `deskops edit runtime-profile` | sí |  | Edit one runtime-profile field. |
-| `deskops edit step` | sí | sí | Edit one step field. |
 | `deskops edit task` | sí | sí | Edit one task field. |
 | `deskops queue job set` | sí |  | Set one field (run, timeout, retry_exit_codes) of a queue job in desk/config.json; an undeclared kind is created and validated as a whole. |
 | `deskops retire` | sí | sí | Retire one obsolete desk document that has no dedicated verb, with its reason and refs. |
@@ -244,7 +230,6 @@ es la lista de los 76. Los demás son de administración o de instalación.
 | `deskops closeout commit` | sí | sí | Verify the task's declared closeout evidence, then create the tool-made closing commit, linked to a run evidence directory or marked manual. |
 | `deskops closeout defer` | sí | sí | Defer a task to the drawer in one commit, naming a reason and any refs. |
 | `deskops closeout resolved-by` | sí | sí | Close a task whose work already entered the history, naming an ancestor commit and a test. |
-| `deskops closeout retire` | sí | sí | Remove a task that was already resolved before the ritual lifecycle. |
 | `deskops closeout supersede` | sí | sí | Close a task whose subject no longer exists, naming a reason and a resolvable ref. |
 | `deskops closeout verify` | sí | sí | Check the closeout evidence the task declared and write its evidence receipts, without committing them; print a structured report. |
 | `deskops drawer remove` | sí | sí | Remove one drawer entry (a file, an issue with its assets, or a whole plan directory), its tracking, and its bullets on the drawer board. |
@@ -258,7 +243,7 @@ es la lista de los 76. Los demás son de administración o de instalación.
 | `deskops dispatch reap` | sí | sí | Stop and delete the finished agents of a task. |
 | `deskops dispatch start` | sí | sí | Launch the executor or tester of a task through its runtime (scion or paseo). |
 | `deskops drift check` |  |  | Compare rendered role-agent output to installed files. |
-| `deskops materialize` | sí |  | Render tracked desk role prompts into installed pi-agent files, or one atom.adr as Markdown (--adr). |
+| `deskops materialize` | sí |  | Render tracked desk role prompts into installed pi-agent files. |
 | `deskops runs register` | sí | sí | Append one run launched outside dispatch to runs/subagents/index.jsonl. |
 | `deskops runtime attach` |  |  | Focus this desk's Herdr Space. |
 | `deskops runtime init` | sí |  | Initialize or reuse this desk's Herdr Space. |
@@ -294,7 +279,7 @@ es la lista de los 76. Los demás son de administración o de instalación.
 |---|---|---|---|
 | `deskops bootstrap` | sí |  | Install or repair sldb and register deskops models in the global store. |
 | `deskops desk install` | sí |  | Scaffold a minimal local desk/ surface in a repo. |
-| `deskops desk migrate` | sí |  | Adopt a legacy or partial desk into the current non-destructive workspace contract. |
+| `deskops desk migrate` | sí |  | Bring a desk of an earlier model to the current one and delete what it replaces (pending: today it does not delete). |
 | `deskops desk update` | sí |  | Report and repair divergence between the current desk, its models, and its store. |
 | `deskops doctor` | sí | sí | Detect and repair common broken desk states safely. |
 | `deskops graph build` | sí |  | Build the KGDB graph snapshot runtime artifact. |

@@ -31,7 +31,7 @@ flowchart TB
 
 | Componente | Responsabilidad | Puede depender de | No puede |
 |---|---|---|---|
-| **Núcleo** | El modelo del flujo como datos: los tipos, el ciclo de vida, las compuertas, la verificación de la evidencia, los recibos y las vistas que se arman solo con datos (tarjeta, board, prompt de tarea, "qué sigue"). | La plataforma. | Ejecutar procesos, tocar git, lanzar agentes, imprimir ayuda. Los efectos le llegan inyectados. |
+| **Núcleo** | El modelo del flujo como datos (el conocimiento estable no está aquí: es de specIR): los tipos, el ciclo de vida, las compuertas, la verificación de la evidencia, los recibos y las vistas que se arman solo con datos (tarjeta, board, prompt de tarea, "qué sigue"). | La plataforma. | Ejecutar procesos, tocar git, lanzar agentes, imprimir ayuda. Los efectos le llegan inyectados. |
 | **Operación y mantenimiento** | Que el desk esté sano y coherente con el código: doctor, bootstrap, inicialización desde la declaración del sistema, migraciones, registro de repos, chequeos del grafo, tests dirigidos. | El núcleo, los adaptadores y la plataforma. | Depender de las superficies. |
 | **Fachada de operaciones** | Una operación por verbo. No tiene lógica: arma los argumentos y delega en el dueño. Es la única puerta de las superficies. | Todo lo de abajo. | Contener reglas. |
 | **Adaptadores** | Lo que toca el mundo: git, los runtimes de agentes, el multiplexor de terminal, la cola, el despacho y la cosecha. | El núcleo y la plataforma. | Decidir reglas del flujo. |
@@ -50,8 +50,8 @@ test.
 ## Lo que extrajo specIR
 
 `specir extract dependencies` (specIR 946355c en adelante) encontró las 7 piezas del paquete: núcleo,
-operación, fachada, adaptadores, superficies, un paquete de compatibilidad que reexporta los tipos para los
-stores de otros repos que los registraron con su ruta vieja, y la entrada del programa. Las 10 aristas que
+operación, fachada, adaptadores, superficies, un paquete de compatibilidad (que se borra en el corte, ver
+[codigo.md](codigo.md)) y la entrada del programa. Las 10 aristas que
 extrajo de los imports coinciden con el contrato de capas de arriba:
 
 | Pieza | Depende de |
@@ -69,6 +69,6 @@ además de pasar por la fachada. Ninguna pieza depende de una capa de más arrib
 Para regenerarlo: `specir extract dependencies <paquete> --store <store aparte>` y
 `sldb notations from-graph --store <store> --model PieceDoc --relation depends_on --drop-isolated`.
 
-`specir extract python-cli` encontró 102 modelos de dominio. Entre ellos están los 24 tipos de documento; el
+`specir extract python-cli` encontró 102 modelos de dominio. Entre ellos están los tipos de documento (varios pasan a specIR o se borran); el
 resto son resultados internos de operaciones (reportes, resultados de crear o fusionar) que no hacen falta para
 reconstruir el sistema. No encontró los comandos, porque el CLI se arma desde una tabla.
