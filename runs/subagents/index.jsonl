@@ -398,3 +398,4 @@
 {"task_id": "task-review-rechaza-un-perfil-pi-sin-instrucciones-de-sistema", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-docstrings-de-deskops2-que-describen-a-medias-lo-que-hace-su-funcion", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-la-cli-de-deskops2-rechaza-notas-vacias-sugiere-resolved-by-al-cerrar-una-tarea-en-draft-y-promote-a", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-el-cierre-de-una-tarea-con-spec-id-en-references-avisa-al-inbox-de-specir", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
