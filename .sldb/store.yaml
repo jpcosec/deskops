@@ -87,6 +87,60 @@ models:
 - name: AtomAdrDoc
   model_ref: deskops.core.models:AtomAdrDoc
   path: deskops/core/models/adr.py
+- name: InterfaceScreenDoc
+  model_ref: specir.models.domain:InterfaceScreenDoc
+- name: InterfaceControlDoc
+  model_ref: specir.models.domain:InterfaceControlDoc
+- name: InterfaceActionDoc
+  model_ref: specir.models.domain:InterfaceActionDoc
+- name: InterfaceFieldDoc
+  model_ref: specir.models.domain:InterfaceFieldDoc
+- name: ApiOperationDoc
+  model_ref: specir.models.domain:ApiOperationDoc
+- name: ApiFieldDoc
+  model_ref: specir.models.domain:ApiFieldDoc
+- name: HandlerDoc
+  model_ref: specir.models.domain:HandlerDoc
+- name: DomainOperationDoc
+  model_ref: specir.models.domain:DomainOperationDoc
+- name: CapabilityDoc
+  model_ref: specir.models.domain:CapabilityDoc
+- name: PolicyDoc
+  model_ref: specir.models.domain:PolicyDoc
+- name: StateDoc
+  model_ref: specir.models.domain:StateDoc
+- name: DomainEntityDoc
+  model_ref: specir.models.domain:DomainEntityDoc
+- name: EntityAttributeDoc
+  model_ref: specir.models.domain:EntityAttributeDoc
+- name: TableDoc
+  model_ref: specir.models.domain:TableDoc
+- name: PieceDoc
+  model_ref: specir.models.domain:PieceDoc
+- name: InterfaceViewDoc
+  model_ref: specir.models.interface:InterfaceViewDoc
+- name: InterfaceStateDoc
+  model_ref: specir.models.interface:InterfaceStateDoc
+- name: InterfaceMachineDoc
+  model_ref: specir.models.interface:InterfaceMachineDoc
+- name: InterfaceComponentDoc
+  model_ref: specir.models.interface:InterfaceComponentDoc
+- name: InterfaceInstanceDoc
+  model_ref: specir.models.interface:InterfaceInstanceDoc
+- name: EnvironmentDoc
+  model_ref: specir.models.interface:EnvironmentDoc
+- name: InterfaceExampleDoc
+  model_ref: specir.models.interface:InterfaceExampleDoc
+- name: NotationDoc
+  model_ref: sldb.models.notation_models:NotationDoc
+- name: GlyphDoc
+  model_ref: sldb.models.notation_models:GlyphDoc
+- name: LinkDoc
+  model_ref: sldb.models.notation_models:LinkDoc
+- name: PaletteDoc
+  model_ref: sldb.models.notation_models:PaletteDoc
+- name: CatalogCompositionDoc
+  model_ref: specir.models.catalog_composition:CatalogCompositionDoc
 predicates:
   applies_to_source:
     axis: WHAT
@@ -192,6 +246,60 @@ include:
   - path: sldb/relation_types/tagged_as.md
     name: reltype-tagged_as
   - desk/supersessions/type-supersedes.md
+  - specir/relation-types/type-belongs_to.md
+  - specir/relation-types/type-navigates_to.md
+  - specir/relation-types/type-triggers.md
+  - specir/relation-types/type-invokes.md
+  - specir/relation-types/type-handled_by.md
+  - specir/relation-types/type-executes.md
+  - specir/relation-types/type-governed_by.md
+  - specir/relation-types/type-transitions.md
+  - specir/relation-types/type-writes.md
+  - specir/relation-types/type-has_attribute.md
+  - specir/relation-types/type-relates_to.md
+  - specir/relation-types/type-persisted_in.md
+  - specir/relation-types/type-bound_to.md
+  - specir/relation-types/type-field_of.md
+  - specir/relation-types/type-accepted_by.md
+  - specir/relation-types/type-depends_on.md
+  - specir/relation-types/type-instance_of.md
+  - specir/relation-types/type-appears_in.md
+  - specir/relation-types/type-uses_machine.md
+  - specir/relation-types/type-owned_by.md
+  - specir/relation-types/type-covers.md
+  - specir/relation-types/type-concerns.md
+  - specir/relation-types/type-deploys.md
+  - specir/relation-types/type-activates.md
+  - path: sldb/relation_types/next.md
+    name: reltype-next
+  - path: sldb/relation_types/branch.md
+    name: reltype-branch
+  - path: sldb/relation_types/occupies.md
+    name: reltype-occupies
+  - path: sldb/relation_types/deploy.md
+    name: reltype-deploy
+  - path: sldb/relation_types/manifest.md
+    name: reltype-manifest
+  - path: sldb/relation_types/transitions_to.md
+    name: reltype-transitions_to
+  - path: sldb/relation_types/inheritance.md
+    name: reltype-inheritance
+  - path: sldb/relation_types/realization.md
+    name: reltype-realization
+  - path: sldb/relation_types/composition.md
+    name: reltype-composition
+  - path: sldb/relation_types/aggregation.md
+    name: reltype-aggregation
+  - path: sldb/relation_types/association.md
+    name: reltype-association
+  - path: sldb/relation_types/dependency.md
+    name: reltype-dependency
+  - path: sldb/relation_types/sends.md
+    name: reltype-sends
+  - path: sldb/relation_types/sends_async.md
+    name: reltype-sends_async
+  - path: sldb/relation_types/returns.md
+    name: reltype-returns
 - model: RelationTypeDoc
   paths:
   - path: sldb/relation_types/applies_to_source.md
@@ -1248,12 +1356,31 @@ include:
   - desk/lifecycle/rule-closeout-task-refactor.md
   - desk/lifecycle/rule-adr-owner-receipt.md
   - desk/lifecycle/rule-adr-supersedes.md
+  - specir/rules/rule-specir-control-belongs-to-a-screen.md
+  - specir/rules/rule-specir-action-invokes-an-api-operation.md
+  - specir/rules/rule-specir-api-operation-is-handled.md
+  - specir/rules/rule-specir-handler-executes-a-domain-operation.md
+  - specir/rules/rule-specir-control-triggers-an-action.md
+  - specir/rules/rule-specir-interface-field-is-served.md
+  - specir/rules/rule-specir-entity-is-persisted.md
+  - specir/rules/rule-specir-entity-has-attributes.md
+  - specir/rules/rule-specir-policy-reaches-the-interface.md
+  - specir/rules/rule-specir-capability-has-an-acceptance-test.md
+  - specir/rules/rule-specir-edges-carry-their-provenance.md
+  - specir/rules/rule-specir-graph-ui-does-not-depend-on-pron.md
+  - specir/rules/rule-specir-instance-is-of-a-component.md
+  - specir/rules/rule-specir-view-says-what-it-answers.md
 - model: ViewDoc
   paths:
   - deskops/data/views/board.md
   - deskops/data/views/task.md
   - deskops/data/views/drawer.md
   - deskops/data/views/inbox.md
+  - specir/views/view-specir-capabilities.md
+  - specir/views/view-specir-orca.md
+  - specir/views/view-specir-screens.md
+  - specir/views/view-specir-view-states.md
+  - specir/views/view-specir-bindings.md
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb.md
@@ -1279,8 +1406,5115 @@ include:
   paths:
   - desk/tasks/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado.md
   - desk/tasks/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo.md
+- model: GlyphDoc
+  paths:
+  - path: sldb/notations/activity/glyphs/start.md
+    name: activity.start
+  - path: sldb/notations/activity/glyphs/end.md
+    name: activity.end
+  - path: sldb/notations/activity/glyphs/decision.md
+    name: activity.decision
+  - path: sldb/notations/activity/glyphs/merge.md
+    name: activity.merge
+  - path: sldb/notations/activity/glyphs/action.md
+    name: activity.action
+  - path: sldb/notations/bpmn/glyphs/start-event.md
+    name: bpmn.start-event
+  - path: sldb/notations/bpmn/glyphs/end-event.md
+    name: bpmn.end-event
+  - path: sldb/notations/bpmn/glyphs/timer-event.md
+    name: bpmn.timer-event
+  - path: sldb/notations/bpmn/glyphs/message-event.md
+    name: bpmn.message-event
+  - path: sldb/notations/bpmn/glyphs/decision-gateway.md
+    name: bpmn.decision-gateway
+  - path: sldb/notations/bpmn/glyphs/merge-gateway.md
+    name: bpmn.merge-gateway
+  - path: sldb/notations/bpmn/glyphs/user-task.md
+    name: bpmn.user-task
+  - path: sldb/notations/bpmn/glyphs/service-task.md
+    name: bpmn.service-task
+  - path: sldb/notations/bpmn/glyphs/manual-task.md
+    name: bpmn.manual-task
+  - path: sldb/notations/bpmn/glyphs/send-task.md
+    name: bpmn.send-task
+  - path: sldb/notations/bpmn/glyphs/receive-task.md
+    name: bpmn.receive-task
+  - path: sldb/notations/bpmn/glyphs/script-task.md
+    name: bpmn.script-task
+  - path: sldb/notations/bpmn/glyphs/task.md
+    name: bpmn.task
+  - path: sldb/notations/component-view-matrix/glyphs/stage.md
+    name: component-view-matrix.stage
+  - path: sldb/notations/component-view-matrix/glyphs/boundary.md
+    name: component-view-matrix.boundary
+  - path: sldb/notations/component-view-matrix/glyphs/component.md
+    name: component-view-matrix.component
+  - path: sldb/notations/component/glyphs/boundary.md
+    name: component.boundary
+  - path: sldb/notations/component/glyphs/entry.md
+    name: component.entry
+  - path: sldb/notations/component/glyphs/component.md
+    name: component.component
+  - path: sldb/notations/deployment/glyphs/artifact.md
+    name: deployment.artifact
+  - path: sldb/notations/deployment/glyphs/node.md
+    name: deployment.node
+  - path: sldb/notations/ifml/glyphs/nested-view.md
+    name: ifml.nested-view
+  - path: sldb/notations/ifml/glyphs/view-container.md
+    name: ifml.view-container
+  - path: sldb/notations/ifml/glyphs/view-component.md
+    name: ifml.view-component
+  - path: sldb/notations/ifml/glyphs/view-component-data.md
+    name: ifml.view-component-data
+  - path: sldb/notations/ifml/glyphs/event.md
+    name: ifml.event
+  - path: sldb/notations/ifml/glyphs/state.md
+    name: ifml.state
+  - path: sldb/notations/ifml/glyphs/machine.md
+    name: ifml.machine
+  - path: sldb/notations/ifml/glyphs/instance.md
+    name: ifml.instance
+  - path: sldb/notations/ifml/glyphs/component.md
+    name: ifml.component
+  - path: sldb/notations/ifml/glyphs/operation.md
+    name: ifml.operation
+  - path: sldb/notations/orca/glyphs/object.md
+    name: orca.object
+  - path: sldb/notations/orca/glyphs/attribute.md
+    name: orca.attribute
+  - path: sldb/notations/orca/glyphs/action.md
+    name: orca.action
+  - path: sldb/notations/orca/glyphs/call-to-action.md
+    name: orca.call-to-action
+  - path: sldb/notations/orca/glyphs/api-operation.md
+    name: orca.api-operation
+  - path: sldb/notations/orca/glyphs/handler.md
+    name: orca.handler
+  - path: sldb/notations/orca/glyphs/table.md
+    name: orca.table
+  - path: sldb/notations/reflection/glyphs/boundary.md
+    name: reflection.boundary
+  - path: sldb/notations/reflection/glyphs/node.md
+    name: reflection.node
+  - path: sldb/notations/rings/glyphs/pieza.md
+    name: rings.pieza
+  - path: sldb/notations/specir-layers/glyphs/control.md
+    name: specir-layers.control
+  - path: sldb/notations/specir-layers/glyphs/action.md
+    name: specir-layers.action
+  - path: sldb/notations/specir-layers/glyphs/interface-field.md
+    name: specir-layers.interface-field
+  - path: sldb/notations/specir-layers/glyphs/api-operation.md
+    name: specir-layers.api-operation
+  - path: sldb/notations/specir-layers/glyphs/api-field.md
+    name: specir-layers.api-field
+  - path: sldb/notations/specir-layers/glyphs/handler.md
+    name: specir-layers.handler
+  - path: sldb/notations/specir-layers/glyphs/domain-operation.md
+    name: specir-layers.domain-operation
+  - path: sldb/notations/specir-layers/glyphs/policy.md
+    name: specir-layers.policy
+  - path: sldb/notations/specir-layers/glyphs/state.md
+    name: specir-layers.state
+  - path: sldb/notations/specir-layers/glyphs/entity.md
+    name: specir-layers.entity
+  - path: sldb/notations/specir-layers/glyphs/table.md
+    name: specir-layers.table
+  - path: sldb/notations/statechart/glyphs/composite.md
+    name: statechart.composite
+  - path: sldb/notations/statechart/glyphs/state.md
+    name: statechart.state
+  - path: sldb/notations/uml-class/glyphs/package.md
+    name: uml-class.package
+  - path: sldb/notations/uml-class/glyphs/interface.md
+    name: uml-class.interface
+  - path: sldb/notations/uml-class/glyphs/protocol.md
+    name: uml-class.protocol
+  - path: sldb/notations/uml-class/glyphs/abstract.md
+    name: uml-class.abstract
+  - path: sldb/notations/uml-class/glyphs/enum.md
+    name: uml-class.enum
+  - path: sldb/notations/uml-class/glyphs/record.md
+    name: uml-class.record
+  - path: sldb/notations/uml-class/glyphs/class.md
+    name: uml-class.class
+  - path: sldb/notations/uml-sequence/glyphs/actor.md
+    name: uml-sequence.actor
+  - path: sldb/notations/uml-sequence/glyphs/boundary.md
+    name: uml-sequence.boundary
+  - path: sldb/notations/uml-sequence/glyphs/participant.md
+    name: uml-sequence.participant
+- model: LinkDoc
+  paths:
+  - path: sldb/notations/activity/links/contains.md
+    name: activity.contains
+  - path: sldb/notations/activity/links/next.md
+    name: activity.next
+  - path: sldb/notations/activity/links/branch.md
+    name: activity.branch
+  - path: sldb/notations/bpmn/links/sequence-flow.md
+    name: bpmn.sequence-flow
+  - path: sldb/notations/bpmn/links/branch-flow.md
+    name: bpmn.branch-flow
+  - path: sldb/notations/component-view-matrix/links/contains.md
+    name: component-view-matrix.contains
+  - path: sldb/notations/component-view-matrix/links/occupies.md
+    name: component-view-matrix.occupies
+  - path: sldb/notations/component/links/contains.md
+    name: component.contains
+  - path: sldb/notations/component/links/relation.md
+    name: component.relation
+  - path: sldb/notations/deployment/links/contains.md
+    name: deployment.contains
+  - path: sldb/notations/deployment/links/deploy.md
+    name: deployment.deploy
+  - path: sldb/notations/deployment/links/manifest.md
+    name: deployment.manifest
+  - path: sldb/notations/deployment/links/connection.md
+    name: deployment.connection
+  - path: sldb/notations/ifml/links/belongs-to.md
+    name: ifml.belongs-to
+  - path: sldb/notations/ifml/links/triggers.md
+    name: ifml.triggers
+  - path: sldb/notations/ifml/links/navigates-to.md
+    name: ifml.navigates-to
+  - path: sldb/notations/ifml/links/invokes.md
+    name: ifml.invokes
+  - path: sldb/notations/ifml/links/instance-of.md
+    name: ifml.instance-of
+  - path: sldb/notations/ifml/links/appears-in.md
+    name: ifml.appears-in
+  - path: sldb/notations/ifml/links/uses-machine.md
+    name: ifml.uses-machine
+  - path: sldb/notations/orca/links/has-attribute.md
+    name: orca.has-attribute
+  - path: sldb/notations/orca/links/relates-to.md
+    name: orca.relates-to
+  - path: sldb/notations/orca/links/persisted-in.md
+    name: orca.persisted-in
+  - path: sldb/notations/orca/links/writes.md
+    name: orca.writes
+  - path: sldb/notations/orca/links/invokes.md
+    name: orca.invokes
+  - path: sldb/notations/orca/links/handled-by.md
+    name: orca.handled-by
+  - path: sldb/notations/orca/links/executes.md
+    name: orca.executes
+  - path: sldb/notations/reflection/links/relation.md
+    name: reflection.relation
+  - path: sldb/notations/rings/links/depends-on.md
+    name: rings.depends-on
+  - path: sldb/notations/specir-layers/links/triggers.md
+    name: specir-layers.triggers
+  - path: sldb/notations/specir-layers/links/invokes.md
+    name: specir-layers.invokes
+  - path: sldb/notations/specir-layers/links/handled-by.md
+    name: specir-layers.handled-by
+  - path: sldb/notations/specir-layers/links/executes.md
+    name: specir-layers.executes
+  - path: sldb/notations/specir-layers/links/governed-by.md
+    name: specir-layers.governed-by
+  - path: sldb/notations/specir-layers/links/transitions.md
+    name: specir-layers.transitions
+  - path: sldb/notations/specir-layers/links/writes.md
+    name: specir-layers.writes
+  - path: sldb/notations/specir-layers/links/persisted-in.md
+    name: specir-layers.persisted-in
+  - path: sldb/notations/specir-layers/links/bound-to.md
+    name: specir-layers.bound-to
+  - path: sldb/notations/specir-layers/links/field-of.md
+    name: specir-layers.field-of
+  - path: sldb/notations/specir-layers/links/state-of.md
+    name: specir-layers.state-of
+  - path: sldb/notations/statechart/links/substate.md
+    name: statechart.substate
+  - path: sldb/notations/statechart/links/transition.md
+    name: statechart.transition
+  - path: sldb/notations/uml-class/links/contains.md
+    name: uml-class.contains
+  - path: sldb/notations/uml-class/links/inheritance.md
+    name: uml-class.inheritance
+  - path: sldb/notations/uml-class/links/realization.md
+    name: uml-class.realization
+  - path: sldb/notations/uml-class/links/composition.md
+    name: uml-class.composition
+  - path: sldb/notations/uml-class/links/aggregation.md
+    name: uml-class.aggregation
+  - path: sldb/notations/uml-class/links/association.md
+    name: uml-class.association
+  - path: sldb/notations/uml-class/links/dependency.md
+    name: uml-class.dependency
+  - path: sldb/notations/uml-sequence/links/sync.md
+    name: uml-sequence.sync
+  - path: sldb/notations/uml-sequence/links/async.md
+    name: uml-sequence.async
+  - path: sldb/notations/uml-sequence/links/return.md
+    name: uml-sequence.return
+- model: NotationDoc
+  paths:
+  - path: sldb/notations/activity/notation.md
+    name: activity
+  - path: sldb/notations/bpmn/notation.md
+    name: bpmn
+  - path: sldb/notations/component-view-matrix/notation.md
+    name: component-view-matrix
+  - path: sldb/notations/component/notation.md
+    name: component
+  - path: sldb/notations/deployment/notation.md
+    name: deployment
+  - path: sldb/notations/ifml/notation.md
+    name: ifml
+  - path: sldb/notations/orca/notation.md
+    name: orca
+  - path: sldb/notations/reflection/notation.md
+    name: reflection
+  - path: sldb/notations/rings/notation.md
+    name: rings
+  - path: sldb/notations/specir-layers/notation.md
+    name: specir-layers
+  - path: sldb/notations/statechart/notation.md
+    name: statechart
+  - path: sldb/notations/uml-class/notation.md
+    name: uml-class
+  - path: sldb/notations/uml-sequence/notation.md
+    name: uml-sequence
+- model: PaletteDoc
+  paths:
+  - sldb/palettes/default.md
+- model: CatalogCompositionDoc
+  paths:
+  - specir/catalog-composition.md
 graph_backend: networkx
 policy: {}
+seeds:
+- path: specir/relation-types/type-belongs_to.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-belongs_to
+    payload:
+      direction: directed
+      condition: ''
+      name: belongs_to
+      title: Belongs to
+      axis: WHERE
+      cardinality: many_to_one
+      source_types:
+      - InterfaceControlDoc
+      - InterfaceActionDoc
+      - InterfaceViewDoc
+      - InterfaceStateDoc
+      - InterfaceInstanceDoc
+      target_types:
+      - InterfaceScreenDoc
+      - InterfaceInstanceDoc
+      - InterfaceMachineDoc
+      description: Containment in the interface (IFML view containers). A control, an action, a view,
+        a state or an instance has exactly one owner; the owner of an action is its view, whether or not
+        a control exists yet.
+  track: true
+- path: specir/relation-types/type-navigates_to.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-navigates_to
+    payload:
+      direction: directed
+      condition: ''
+      name: navigates_to
+      title: Navigates to
+      axis: WHEN
+      cardinality: many_to_many
+      source_types:
+      - InterfaceActionDoc
+      target_types:
+      - InterfaceScreenDoc
+      - InterfaceStateDoc
+      description: The interface action leads to the target screen, view or state (an IFML navigation
+        flow). An action that navigates nowhere stays where it was.
+  track: true
+- path: specir/relation-types/type-triggers.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-triggers
+    payload:
+      direction: directed
+      condition: ''
+      name: triggers
+      title: Triggers
+      axis: HOW
+      cardinality: many_to_many
+      source_types:
+      - InterfaceControlDoc
+      - InterfaceStateDoc
+      target_types:
+      - InterfaceActionDoc
+      description: Using the control, or an event of the state, starts the interface action.
+  track: true
+- path: specir/relation-types/type-invokes.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-invokes
+    payload:
+      direction: directed
+      condition: ''
+      name: invokes
+      title: Invokes
+      axis: HOW
+      cardinality: many_to_many
+      source_types:
+      - InterfaceActionDoc
+      - InterfaceScreenDoc
+      - InterfaceInstanceDoc
+      target_types:
+      - ApiOperationDoc
+      description: The action calls the API operation, or the view or instance reads it (IFML data binding).
+  track: true
+- path: specir/relation-types/type-handled_by.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-handled_by
+    payload:
+      direction: directed
+      condition: ''
+      name: handled_by
+      title: Handled by
+      axis: HOW
+      cardinality: many_to_one
+      source_types:
+      - ApiOperationDoc
+      target_types:
+      - HandlerDoc
+      description: The API operation is received by the backend handler. An operation has one handler;
+        a handler may receive several operations.
+  track: true
+- path: specir/relation-types/type-executes.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-executes
+    payload:
+      direction: directed
+      condition: ''
+      name: executes
+      title: Executes
+      axis: HOW
+      cardinality: many_to_many
+      source_types:
+      - HandlerDoc
+      target_types:
+      - DomainOperationDoc
+      description: The handler runs the domain operation. The operation is the capability; the handler
+        is one of the ways to reach it.
+  track: true
+- path: specir/relation-types/type-governed_by.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-governed_by
+    payload:
+      direction: directed
+      condition: ''
+      name: governed_by
+      title: Governed by
+      axis: WHY
+      cardinality: many_to_many
+      source_types:
+      - DomainOperationDoc
+      - ApiOperationDoc
+      - InterfaceActionDoc
+      target_types:
+      - PolicyDoc
+      description: The operation or action may run only as the policy allows; an access level is such
+        a policy.
+  track: true
+- path: specir/relation-types/type-transitions.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-transitions
+    payload:
+      direction: directed
+      condition: ''
+      name: transitions
+      title: Transitions
+      axis: WHEN
+      cardinality: many_to_many
+      source_types:
+      - DomainOperationDoc
+      target_types:
+      - StateDoc
+      description: The domain operation moves its entity into the target state.
+  track: true
+- path: specir/relation-types/type-writes.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-writes
+    payload:
+      direction: directed
+      condition: ''
+      name: writes
+      title: Writes
+      axis: WHAT
+      cardinality: many_to_many
+      source_types:
+      - DomainOperationDoc
+      target_types:
+      - DomainEntityDoc
+      - TableDoc
+      description: The domain operation changes the entity or the table. Only a domain operation writes;
+        an interface control or a handler that writes directly skips the operation and its policy.
+  track: true
+- path: specir/relation-types/type-has_attribute.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-has_attribute
+    payload:
+      direction: directed
+      condition: ''
+      name: has_attribute
+      title: Has attribute
+      axis: WHAT
+      cardinality: one_to_many
+      source_types:
+      - DomainEntityDoc
+      target_types:
+      - EntityAttributeDoc
+      description: The domain entity carries the attribute (a field its model declares). TableDoc.columns
+        is the database's view of the same fields and does not replace this edge, which stays at the entity's
+        own names and field types.
+  track: true
+- path: specir/relation-types/type-relates_to.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-relates_to
+    payload:
+      direction: directed
+      condition: ''
+      name: relates_to
+      title: Relates to
+      axis: WHAT
+      cardinality: many_to_many
+      source_types:
+      - DomainEntityDoc
+      target_types:
+      - DomainEntityDoc
+      description: A relational attribute of the source entity points at the target entity. The edge carries
+        the field in attributes.field and its cardinality in attributes.cardinality (one_to_one, many_to_one
+        or many_to_many, as the declaring field dictates); the relation type itself allows any multiplicity
+        because each field decides.
+  track: true
+- path: specir/relation-types/type-persisted_in.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-persisted_in
+    payload:
+      direction: directed
+      condition: ''
+      name: persisted_in
+      title: Persisted in
+      axis: WHERE
+      cardinality: many_to_many
+      source_types:
+      - DomainEntityDoc
+      target_types:
+      - TableDoc
+      description: The domain entity is stored in the table.
+  track: true
+- path: specir/relation-types/type-bound_to.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-bound_to
+    payload:
+      direction: directed
+      condition: ''
+      name: bound_to
+      title: Bound to
+      axis: WHAT
+      cardinality: many_to_many
+      source_types:
+      - InterfaceFieldDoc
+      target_types:
+      - ApiFieldDoc
+      description: The interface field shows or sends the API field. An interface field bound to no API
+        field has no serializer attribute behind it.
+  track: true
+- path: specir/relation-types/type-field_of.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-field_of
+    payload:
+      direction: directed
+      condition: ''
+      name: field_of
+      title: Field of
+      axis: WHAT
+      cardinality: many_to_many
+      source_types:
+      - ApiFieldDoc
+      target_types:
+      - ApiOperationDoc
+      description: The API field is part of what the API operation receives or returns.
+  track: true
+- path: specir/relation-types/type-accepted_by.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-accepted_by
+    payload:
+      direction: directed
+      condition: ''
+      name: accepted_by
+      title: Accepted by
+      axis: WHY
+      cardinality: many_to_many
+      source_types:
+      - CapabilityDoc
+      target_types:
+      - MaterializationContractDoc
+      description: The materialization contract names the test that accredits the capability (target_identity
+        `<path>::<test name>`). A capability is met when that test passes; no field says so.
+  track: true
+- path: specir/relation-types/type-depends_on.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-depends_on
+    payload:
+      direction: directed
+      condition: ''
+      name: depends_on
+      title: Depends on
+      axis: WHAT
+      cardinality: many_to_many
+      source_types:
+      - PieceDoc
+      target_types:
+      - PieceDoc
+      description: The piece imports code of the target piece (an absolute import of its top-level package;
+        a relative import stays inside the piece, a conditional or nested one counts). It is the fact
+        an architecture invariant forbids or requires, such as "graph_ui does not depend on pron". The
+        edge lists where each import is in `attributes.sitios`.
+  track: true
+- path: specir/relation-types/type-instance_of.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-instance_of
+    payload:
+      direction: directed
+      condition: ''
+      name: instance_of
+      title: Instance of
+      axis: WHAT
+      cardinality: many_to_one
+      source_types:
+      - InterfaceInstanceDoc
+      target_types:
+      - InterfaceComponentDoc
+      description: The instance is a use of the library piece; counting these edges counts its reuse.
+  track: true
+- path: specir/relation-types/type-appears_in.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-appears_in
+    payload:
+      direction: directed
+      condition: ''
+      name: appears_in
+      title: Appears in
+      axis: WHEN
+      cardinality: many_to_many
+      source_types:
+      - InterfaceInstanceDoc
+      target_types:
+      - InterfaceStateDoc
+      description: The instance is shown in the state.
+  track: true
+- path: specir/relation-types/type-uses_machine.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-uses_machine
+    payload:
+      direction: directed
+      condition: ''
+      name: uses_machine
+      title: Uses machine
+      axis: HOW
+      cardinality: many_to_many
+      source_types:
+      - InterfaceScreenDoc
+      target_types:
+      - InterfaceMachineDoc
+      description: The view takes the states and transitions of the shared machine.
+  track: true
+- path: specir/relation-types/type-owned_by.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-owned_by
+    payload:
+      direction: directed
+      condition: ''
+      name: owned_by
+      title: Owned by
+      axis: WHERE
+      cardinality: many_to_one
+      source_types:
+      - InterfaceActionDoc
+      - ApiOperationDoc
+      target_types:
+      - PieceDoc
+      description: The service or package that provides, or has to provide, what the action or operation
+        needs.
+  track: true
+- path: specir/relation-types/type-covers.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-covers
+    payload:
+      direction: directed
+      condition: ''
+      name: covers
+      title: Covers
+      axis: WHY
+      cardinality: many_to_many
+      source_types:
+      - InterfaceActionDoc
+      target_types:
+      - CapabilityDoc
+      description: The action covers the capability.
+  track: true
+- path: specir/relation-types/type-concerns.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-concerns
+    payload:
+      direction: directed
+      condition: ''
+      name: concerns
+      title: Concerns
+      axis: WHAT
+      cardinality: many_to_many
+      source_types:
+      - InterfaceScreenDoc
+      target_types:
+      - DomainEntityDoc
+      description: The screen or view is about the domain entity.
+  track: true
+- path: specir/relation-types/type-deploys.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-deploys
+    payload:
+      direction: directed
+      condition: ''
+      name: deploys
+      title: Deploys
+      axis: WHERE
+      cardinality: many_to_many
+      source_types:
+      - EnvironmentDoc
+      target_types:
+      - PieceDoc
+      description: The environment runs the piece.
+  track: true
+- path: specir/relation-types/type-activates.md
+  mode: managed
+  document:
+    model: RelationTypeDoc
+    name: type-activates
+    payload:
+      direction: directed
+      condition: ''
+      name: activates
+      title: Activates
+      axis: WHEN
+      cardinality: many_to_many
+      source_types:
+      - EnvironmentDoc
+      target_types:
+      - PieceDoc
+      description: The environment's account has the package active.
+  track: true
+- path: specir/rules/rule-specir-control-belongs-to-a-screen.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-control-belongs-to-a-screen
+    payload:
+      where: ''
+      message: The interface control belongs to no screen.
+      title: An interface control belongs to a screen
+      subject: model <= InterfaceControlDoc
+      condition: 'any(rel:belongs_to: model <= InterfaceScreenDoc or model <= InterfaceInstanceDoc)'
+      severity: alert
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-action-invokes-an-api-operation.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-action-invokes-an-api-operation
+    payload:
+      where: ''
+      message: An interface action invokes no API operation, navigates nowhere and names no piece that
+        has to provide it.
+      title: An interface action invokes an operation of the API
+      subject: model <= InterfaceActionDoc
+      condition: 'any(rel:invokes: model <= ApiOperationDoc) or any(rel:navigates_to: model <= InterfaceScreenDoc
+        or model <= InterfaceStateDoc) or any(rel:owned_by: model <= PieceDoc)'
+      severity: error
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-api-operation-is-handled.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-api-operation-is-handled
+    payload:
+      where: ''
+      message: No handler receives this API operation.
+      title: An API operation has a handler
+      subject: model <= ApiOperationDoc
+      condition: 'any(rel:handled_by: model <= HandlerDoc)'
+      severity: alert
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-handler-executes-a-domain-operation.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-handler-executes-a-domain-operation
+    payload:
+      where: ''
+      message: The handler reaches no domain operation.
+      title: A handler executes a domain operation
+      subject: model <= HandlerDoc
+      condition: 'any(rel:executes: model <= DomainOperationDoc)'
+      severity: alert
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-control-triggers-an-action.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-control-triggers-an-action
+    payload:
+      where: ''
+      message: The interface control triggers no interface action.
+      title: An interface control triggers an action
+      subject: model <= InterfaceControlDoc
+      condition: 'any(rel:triggers: model <= InterfaceActionDoc)'
+      severity: alert
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-interface-field-is-served.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-interface-field-is-served
+    payload:
+      where: ''
+      message: The interface field is bound to no API field; the serializer does not carry it.
+      title: An interface field is an attribute of the API
+      subject: model <= InterfaceFieldDoc
+      condition: 'any(rel:bound_to: model <= ApiFieldDoc)'
+      severity: error
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-entity-is-persisted.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-entity-is-persisted
+    payload:
+      where: ''
+      message: The domain entity is persisted in no table.
+      title: A domain entity is persisted
+      subject: model <= DomainEntityDoc
+      condition: 'any(rel:persisted_in: model <= TableDoc)'
+      severity: alert
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-entity-has-attributes.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-entity-has-attributes
+    payload:
+      where: ''
+      message: The domain entity has no attribute; nothing says what it carries.
+      title: A domain entity has attributes
+      subject: model <= DomainEntityDoc
+      condition: 'any(rel:has_attribute: model <= EntityAttributeDoc)'
+      severity: alert
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-policy-reaches-the-interface.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-policy-reaches-the-interface
+    payload:
+      where: ''
+      message: No interface control reaches an operation this policy governs.
+      title: A policy is represented in the interface
+      subject: model <= PolicyDoc
+      condition: 'has(order) or any(^rel:governed_by: model <= InterfaceActionDoc or model <= ApiOperationDoc)
+        or any(^rel:governed_by: any(^rel:executes: any(^rel:handled_by: any(^rel:invokes: any(^rel:triggers:
+        model <= InterfaceControlDoc)))))'
+      severity: alert
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-capability-has-an-acceptance-test.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-capability-has-an-acceptance-test
+    payload:
+      where: ''
+      message: The capability has no materialization to a test that accredits it.
+      title: A capability has an acceptance test
+      subject: model <= CapabilityDoc
+      condition: 'any(rel:accepted_by: model <= MaterializationContractDoc)'
+      severity: error
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-edges-carry-their-provenance.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-edges-carry-their-provenance
+    payload:
+      where: relation_type in ["triggers", "invokes", "handled_by", "executes", "governed_by", "transitions",
+        "writes", "persisted_in", "bound_to", "field_of", "depends_on", "belongs_to", "navigates_to",
+        "has_attribute", "relates_to"]
+      message: An edge of a specIR relation type declares origen and verificacion in its attributes (IR05
+        D1-B).
+      title: A specIR edge carries its provenance
+      subject: model <= RelationDoc
+      condition: attributes.origen in ["observado", "derivado", "inferido", "declarado"] and attributes.verificacion
+        in ["sin_verificar", "verificado", "refutado"]
+      severity: error
+      moment: on_write
+  track: true
+- path: specir/rules/rule-specir-graph-ui-does-not-depend-on-pron.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-graph-ui-does-not-depend-on-pron
+    payload:
+      where: title = "graph_ui"
+      message: graph_ui depends on pron, which is archived (sldb ADR pron-is-archived). The depends_on
+        edge lists each import in attributes.sitios.
+      title: graph_ui does not depend on pron
+      subject: model <= PieceDoc
+      condition: 'none(rel:depends_on: title = "pron")'
+      severity: error
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-instance-is-of-a-component.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-instance-is-of-a-component
+    payload:
+      where: ''
+      message: The instance is of no library piece.
+      title: An instance is a use of a library piece
+      subject: model <= InterfaceInstanceDoc
+      condition: 'any(rel:instance_of: model <= InterfaceComponentDoc)'
+      severity: error
+      moment: on_check
+  track: true
+- path: specir/rules/rule-specir-view-says-what-it-answers.md
+  mode: managed
+  document:
+    model: RuleDoc
+    name: rule-specir-view-says-what-it-answers
+    payload:
+      where: ''
+      message: The view declares no question or no main action.
+      title: A view says what question it answers and its main action
+      subject: model <= InterfaceViewDoc
+      condition: has(question) and has(main_action)
+      severity: alert
+      moment: on_check
+  track: true
+- path: specir/views/view-specir-capabilities.md
+  mode: managed
+  document:
+    model: ViewDoc
+    name: view-specir-capabilities
+    payload:
+      name: view-specir-capabilities
+      id: view-specir-capabilities
+      title: Capabilities of the domain, who they are for and their acceptance test
+      params: []
+      sections:
+      - key: capabilities
+        select:
+          model: CapabilityDoc
+        fields:
+        - title
+        - audience
+        edges:
+        - relation: accepted_by
+          direction: out
+          as: test
+      - key: tests
+        select:
+          model: MaterializationContractDoc
+          path_glob: specir/capabilities/*
+        fields:
+        - title
+        - target_identity
+        - source_atoms
+  track: true
+- path: specir/views/view-specir-orca.md
+  mode: managed
+  document:
+    model: ViewDoc
+    name: view-specir-orca
+    payload:
+      name: view-specir-orca
+      id: view-specir-orca
+      title: Objetos, atributos, relaciones y acciones (ORCA) del sistema
+      nodes:
+      - model: DomainEntityDoc
+      - model: EntityAttributeDoc
+      - model: DomainOperationDoc
+      - model: InterfaceActionDoc
+      - model: ApiOperationDoc
+      - model: HandlerDoc
+      - model: TableDoc
+      relations:
+      - has_attribute
+      - relates_to
+      - persisted_in
+      - writes
+      - invokes
+      - handled_by
+      - executes
+      notation: NotationDoc:orca
+      direction: both
+  track: true
+- path: specir/views/view-specir-screens.md
+  mode: managed
+  document:
+    model: ViewDoc
+    name: view-specir-screens
+    payload:
+      name: view-specir-screens
+      id: view-specir-screens
+      title: Pantallas y navegacion IFML de la interfaz
+      nodes:
+      - model: InterfaceScreenDoc
+      - model: InterfaceViewDoc
+      - model: InterfaceControlDoc
+      - model: InterfaceFieldDoc
+      - model: InterfaceActionDoc
+      relations:
+      - belongs_to
+      - triggers
+      - navigates_to
+      notation: NotationDoc:ifml
+      direction: both
+  track: true
+- path: specir/views/view-specir-view-states.md
+  mode: managed
+  document:
+    model: ViewDoc
+    name: view-specir-view-states
+    payload:
+      name: view-specir-view-states
+      id: view-specir-view-states
+      title: Estados, eventos y piezas de las vistas
+      nodes:
+      - model: InterfaceViewDoc
+      - model: InterfaceMachineDoc
+      - model: InterfaceStateDoc
+      - model: InterfaceActionDoc
+      - model: InterfaceInstanceDoc
+      - model: InterfaceComponentDoc
+      relations:
+      - belongs_to
+      - uses_machine
+      - triggers
+      - navigates_to
+      - appears_in
+      - instance_of
+      notation: NotationDoc:ifml
+      direction: both
+  track: true
+- path: specir/views/view-specir-bindings.md
+  mode: managed
+  document:
+    model: ViewDoc
+    name: view-specir-bindings
+    payload:
+      name: view-specir-bindings
+      id: view-specir-bindings
+      title: Acciones y operaciones que atan las vistas
+      nodes:
+      - model: InterfaceViewDoc
+      - model: InterfaceActionDoc
+      - model: ApiOperationDoc
+      relations:
+      - belongs_to
+      - invokes
+      - navigates_to
+      notation: NotationDoc:ifml
+      direction: both
+  track: true
+- path: sldb/relation_types/contains.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-contains
+    payload:
+      title: contains
+      name: contains
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `contains` declarada por la notacion `activity`.
+  track: true
+- path: sldb/relation_types/next.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-next
+    payload:
+      title: next
+      name: next
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `next` declarada por la notacion `activity`.
+  track: true
+- path: sldb/relation_types/branch.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-branch
+    payload:
+      title: branch
+      name: branch
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `branch` declarada por la notacion `activity`.
+  track: true
+- path: sldb/notations/activity/glyphs/start.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: activity.start
+    payload:
+      id: activity.start
+      title: Start
+      notation: NotationDoc:activity
+      model: SpecNodeDoc
+      where: has(initial)
+      shape: filled-circle
+      label: ''
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: start
+      form: (where SpecNodeDoc "has(initial)")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/activity/glyphs/end.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: activity.end
+    payload:
+      id: activity.end
+      title: End
+      notation: NotationDoc:activity
+      model: SpecNodeDoc
+      where: has(final)
+      shape: bullseye
+      label: ''
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: end
+      form: (where SpecNodeDoc "has(final)")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/activity/glyphs/decision.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: activity.decision
+    payload:
+      id: activity.decision
+      title: Decision
+      notation: NotationDoc:activity
+      model: SpecNodeDoc
+      where: kind = "decision"
+      shape: diamond
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: decision
+      form: (where SpecNodeDoc "kind = "decision"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/activity/glyphs/merge.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: activity.merge
+    payload:
+      id: activity.merge
+      title: Merge
+      notation: NotationDoc:activity
+      model: SpecNodeDoc
+      where: kind = "merge"
+      shape: diamond
+      label: ''
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: merge
+      form: (where SpecNodeDoc "kind = "merge"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/activity/glyphs/action.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: activity.action
+    payload:
+      id: activity.action
+      title: Action
+      notation: NotationDoc:activity
+      model: SpecNodeDoc
+      where: ''
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: action
+      form: (model SpecNodeDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/activity/links/contains.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: activity.contains
+    payload:
+      id: activity.contains
+      title: Contains
+      notation: NotationDoc:activity
+      relation: contains
+      relation_type: RelationTypeDoc:reltype-contains
+      model: ''
+      draw: nest
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: ''
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation contains)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/activity/links/next.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: activity.next
+    payload:
+      id: activity.next
+      title: Flow
+      notation: NotationDoc:activity
+      relation: next
+      relation_type: RelationTypeDoc:reltype-next
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: ''
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation next)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/activity/links/branch.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: activity.branch
+    payload:
+      id: activity.branch
+      title: Branch
+      notation: NotationDoc:activity
+      relation: branch
+      relation_type: RelationTypeDoc:reltype-branch
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: '[{notes}]'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation branch)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/activity/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: activity
+    payload:
+      id: activity
+      title: Activity diagram
+      name: activity
+      diagram_type: activity
+      level: types
+      projection: all
+      layout:
+        kind: graph
+        direction: TB
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:activity.start
+      - GlyphDoc:activity.end
+      - GlyphDoc:activity.decision
+      - GlyphDoc:activity.merge
+      - GlyphDoc:activity.action
+      links:
+      - LinkDoc:activity.contains
+      - LinkDoc:activity.next
+      - LinkDoc:activity.branch
+      palette: null
+      standard: null
+      description: ''
+  track: true
+- path: sldb/palettes/default.md
+  mode: managed
+  document:
+    model: PaletteDoc
+    name: default
+    payload:
+      id: default
+      name: default
+      title: spec2viz default palette
+      backgrounds:
+        light: '#ffffff'
+        dark: '#0d1117'
+      ink:
+        light: '#1f2328'
+        dark: '#e6edf3'
+      icon_set:
+        name: lucide
+        version: 0.577.0
+        icons:
+        - app-window
+        - archive
+        - box
+        - cloud
+        - container
+        - cpu
+        - database
+        - file-text
+        - git-branch
+        - globe
+        - hard-drive
+        - inbox
+        - key-round
+        - laptop
+        - layers
+        - list-ordered
+        - lock
+        - mail
+        - message-square
+        - monitor
+        - network
+        - package
+        - router
+        - server
+        - shield-check
+        - sticky-note
+        - user
+        - workflow
+      colors:
+        database-fill:
+          light: '#dbebf4'
+          dark: '#092c42'
+        database-stroke:
+          light: '#0072b2'
+          dark: '#0072b2'
+        queue-fill:
+          light: '#fcf2db'
+          dark: '#4a3911'
+        queue-stroke:
+          light: '#b37c00'
+          dark: '#e69f00'
+        storage-fill:
+          light: '#dbf1eb'
+          dark: '#093831'
+        storage-stroke:
+          light: '#00996f'
+          dark: '#009e73'
+        gateway-fill:
+          light: '#f8ecf3'
+          dark: '#422e3f'
+        gateway-stroke:
+          light: '#c5679b'
+          dark: '#cc79a7'
+        auth-fill:
+          light: '#f9e8db'
+          dark: '#452711'
+        auth-stroke:
+          light: '#d55e00'
+          dark: '#d55e00'
+        backend-fill:
+          light: '#e7f4fc'
+          dark: '#213f52'
+        backend-stroke:
+          light: '#1b8dce'
+          dark: '#56b4e9'
+        frontend-fill:
+          light: '#fdfbe5'
+          dark: '#4d4c23'
+        frontend-stroke:
+          light: '#92890c'
+          dark: '#f0e442'
+        client-fill:
+          light: '#efefef'
+          dark: '#313338'
+        client-stroke:
+          light: '#848484'
+          dark: '#8c8c8c'
+        external-fill:
+          light: '#e8e8e8'
+          dark: '#23252a'
+        external-stroke:
+          light: '#5a5a5a'
+          dark: '#6e6e6e'
+      kinds:
+        database:
+          shape: cylinder
+          icon: database
+          fill: database-fill
+          stroke: database-stroke
+          label: ''
+        queue:
+          shape: queue
+          icon: list-ordered
+          fill: queue-fill
+          stroke: queue-stroke
+          label: ''
+        storage:
+          shape: cylinder
+          icon: archive
+          fill: storage-fill
+          stroke: storage-stroke
+          label: ''
+        gateway:
+          shape: rounded-box
+          icon: router
+          fill: gateway-fill
+          stroke: gateway-stroke
+          label: ''
+        auth:
+          shape: rounded-box
+          icon: shield-check
+          fill: auth-fill
+          stroke: auth-stroke
+          label: ''
+        backend:
+          shape: box
+          icon: server
+          fill: backend-fill
+          stroke: backend-stroke
+          label: ''
+        frontend:
+          shape: box
+          icon: app-window
+          fill: frontend-fill
+          stroke: frontend-stroke
+          label: ''
+        client:
+          shape: rounded-box
+          icon: laptop
+          fill: client-fill
+          stroke: client-stroke
+          label: ''
+        external:
+          shape: cloud
+          icon: globe
+          fill: external-fill
+          stroke: external-stroke
+          label: ''
+      description: ''
+  track: true
+- path: sldb/notations/bpmn/glyphs/start-event.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.start-event
+    payload:
+      id: bpmn.start-event
+      title: Start event
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: has(initial)
+      shape: circle
+      label: ''
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: start_event
+      form: (where SpecNodeDoc "has(initial)")
+      description: ''
+      kind: null
+      fill: null
+      stroke: '#2E7D32'
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/bpmn/glyphs/end-event.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.end-event
+    payload:
+      id: bpmn.end-event
+      title: End event
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: has(final)
+      shape: bullseye
+      label: ''
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: end_event
+      form: (where SpecNodeDoc "has(final)")
+      description: ''
+      kind: null
+      fill: '#FBE3E3'
+      stroke: '#8B1A1A'
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/bpmn/glyphs/timer-event.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.timer-event
+    payload:
+      id: bpmn.timer-event
+      title: Timer intermediate event
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: kind = "timer"
+      shape: circle
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: timer_event
+      form: (where SpecNodeDoc "kind = "timer"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: '#2E7D32'
+      stroke_style: solid
+      icon: inbox
+  track: true
+- path: sldb/notations/bpmn/glyphs/message-event.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.message-event
+    payload:
+      id: bpmn.message-event
+      title: Message intermediate event
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: kind = "message"
+      shape: circle
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: message_event
+      form: (where SpecNodeDoc "kind = "message"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: '#2E7D32'
+      stroke_style: solid
+      icon: mail
+  track: true
+- path: sldb/notations/bpmn/glyphs/decision-gateway.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.decision-gateway
+    payload:
+      id: bpmn.decision-gateway
+      title: Decision gateway
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: kind = "decision"
+      shape: diamond
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: decision_gateway
+      form: (where SpecNodeDoc "kind = "decision"")
+      description: ''
+      kind: null
+      fill: '#F4F0FB'
+      stroke: '#7E57C2'
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/bpmn/glyphs/merge-gateway.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.merge-gateway
+    payload:
+      id: bpmn.merge-gateway
+      title: Merge gateway
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: kind = "merge"
+      shape: diamond
+      label: ''
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: merge_gateway
+      form: (where SpecNodeDoc "kind = "merge"")
+      description: ''
+      kind: null
+      fill: '#F4F0FB'
+      stroke: '#7E57C2'
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/bpmn/glyphs/user-task.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.user-task
+    payload:
+      id: bpmn.user-task
+      title: User task
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: kind = "user"
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: user_task
+      form: (where SpecNodeDoc "kind = "user"")
+      description: ''
+      kind: null
+      fill: '#EEF0F3'
+      stroke: '#6B7280'
+      stroke_style: solid
+      icon: user
+  track: true
+- path: sldb/notations/bpmn/glyphs/service-task.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.service-task
+    payload:
+      id: bpmn.service-task
+      title: Service task
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: kind = "service"
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: service_task
+      form: (where SpecNodeDoc "kind = "service"")
+      description: ''
+      kind: null
+      fill: '#EEF0F3'
+      stroke: '#6B7280'
+      stroke_style: solid
+      icon: server
+  track: true
+- path: sldb/notations/bpmn/glyphs/manual-task.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.manual-task
+    payload:
+      id: bpmn.manual-task
+      title: Manual task
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: kind = "manual"
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: manual_task
+      form: (where SpecNodeDoc "kind = "manual"")
+      description: ''
+      kind: null
+      fill: '#EEF0F3'
+      stroke: '#6B7280'
+      stroke_style: solid
+      icon: laptop
+  track: true
+- path: sldb/notations/bpmn/glyphs/send-task.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.send-task
+    payload:
+      id: bpmn.send-task
+      title: Send task
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: kind = "send"
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: send_task
+      form: (where SpecNodeDoc "kind = "send"")
+      description: ''
+      kind: null
+      fill: '#EEF0F3'
+      stroke: '#6B7280'
+      stroke_style: solid
+      icon: message-square
+  track: true
+- path: sldb/notations/bpmn/glyphs/receive-task.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.receive-task
+    payload:
+      id: bpmn.receive-task
+      title: Receive task
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: kind = "receive"
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: receive_task
+      form: (where SpecNodeDoc "kind = "receive"")
+      description: ''
+      kind: null
+      fill: '#EEF0F3'
+      stroke: '#6B7280'
+      stroke_style: solid
+      icon: inbox
+  track: true
+- path: sldb/notations/bpmn/glyphs/script-task.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.script-task
+    payload:
+      id: bpmn.script-task
+      title: Script task
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: kind = "script"
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: script_task
+      form: (where SpecNodeDoc "kind = "script"")
+      description: ''
+      kind: null
+      fill: '#EEF0F3'
+      stroke: '#6B7280'
+      stroke_style: solid
+      icon: file-text
+  track: true
+- path: sldb/notations/bpmn/glyphs/task.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: bpmn.task
+    payload:
+      id: bpmn.task
+      title: Task
+      notation: NotationDoc:bpmn
+      model: SpecNodeDoc
+      where: ''
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: task
+      form: (model SpecNodeDoc)
+      description: ''
+      kind: null
+      fill: '#EEF0F3'
+      stroke: '#6B7280'
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/bpmn/links/sequence-flow.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: bpmn.sequence-flow
+    payload:
+      id: bpmn.sequence-flow
+      title: Sequence flow
+      notation: NotationDoc:bpmn
+      relation: next
+      relation_type: RelationTypeDoc:reltype-next
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: ''
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation next)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/bpmn/links/branch-flow.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: bpmn.branch-flow
+    payload:
+      id: bpmn.branch-flow
+      title: Branch flow
+      notation: NotationDoc:bpmn
+      relation: branch
+      relation_type: RelationTypeDoc:reltype-branch
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: '[{notes}]'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation branch)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/bpmn/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: bpmn
+    payload:
+      id: bpmn
+      title: BPMN process
+      name: bpmn
+      diagram_type: activity
+      level: types
+      projection: all
+      layout:
+        kind: partition-lanes
+        by: partition
+        direction: LR
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:bpmn.start-event
+      - GlyphDoc:bpmn.end-event
+      - GlyphDoc:bpmn.timer-event
+      - GlyphDoc:bpmn.message-event
+      - GlyphDoc:bpmn.decision-gateway
+      - GlyphDoc:bpmn.merge-gateway
+      - GlyphDoc:bpmn.user-task
+      - GlyphDoc:bpmn.service-task
+      - GlyphDoc:bpmn.manual-task
+      - GlyphDoc:bpmn.send-task
+      - GlyphDoc:bpmn.receive-task
+      - GlyphDoc:bpmn.script-task
+      - GlyphDoc:bpmn.task
+      links:
+      - LinkDoc:bpmn.sequence-flow
+      - LinkDoc:bpmn.branch-flow
+      palette: PaletteDoc:default
+      standard:
+        name: BPMN
+        version: '2.0'
+      description: ''
+  track: true
+- path: sldb/relation_types/occupies.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-occupies
+    payload:
+      title: occupies
+      name: occupies
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `occupies` declarada por la notacion `component-view-matrix`.
+  track: true
+- path: sldb/notations/component-view-matrix/glyphs/stage.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: component-view-matrix.stage
+    payload:
+      id: component-view-matrix.stage
+      title: Stage column
+      notation: NotationDoc:component-view-matrix
+      model: SpecNodeDoc
+      where: collection = "stages"
+      shape: column-header
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: column
+      form: (where SpecNodeDoc "collection = "stages"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/component-view-matrix/glyphs/boundary.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: component-view-matrix.boundary
+    payload:
+      id: component-view-matrix.boundary
+      title: Boundary component
+      notation: NotationDoc:component-view-matrix
+      model: SpecNodeDoc
+      where: kind = "boundary"
+      shape: row-header
+      label: '{title}'
+      label_style: italic
+      keyword: ''
+      compartments: []
+      function: row
+      form: (where SpecNodeDoc "kind = "boundary"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/component-view-matrix/glyphs/component.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: component-view-matrix.component
+    payload:
+      id: component-view-matrix.component
+      title: Component
+      notation: NotationDoc:component-view-matrix
+      model: SpecNodeDoc
+      where: ''
+      shape: row-header
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: row
+      form: (model SpecNodeDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/component-view-matrix/links/contains.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: component-view-matrix.contains
+    payload:
+      id: component-view-matrix.contains
+      title: Child component
+      notation: NotationDoc:component-view-matrix
+      relation: contains
+      relation_type: RelationTypeDoc:reltype-contains
+      model: ''
+      draw: nest
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: ''
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation contains)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/component-view-matrix/links/occupies.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: component-view-matrix.occupies
+    payload:
+      id: component-view-matrix.occupies
+      title: Occupies stage
+      notation: NotationDoc:component-view-matrix
+      relation: occupies
+      relation_type: RelationTypeDoc:reltype-occupies
+      model: ''
+      draw: cell
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: '{notes}'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation occupies)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/component-view-matrix/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: component-view-matrix
+    payload:
+      id: component-view-matrix
+      title: Component view matrix
+      name: component-view-matrix
+      diagram_type: component_view_matrix
+      level: types
+      projection: all
+      layout:
+        kind: grid
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:component-view-matrix.stage
+      - GlyphDoc:component-view-matrix.boundary
+      - GlyphDoc:component-view-matrix.component
+      links:
+      - LinkDoc:component-view-matrix.contains
+      - LinkDoc:component-view-matrix.occupies
+      palette: null
+      standard: null
+      description: ''
+  track: true
+- path: sldb/notations/component/glyphs/boundary.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: component.boundary
+    payload:
+      id: component.boundary
+      title: Boundary component
+      notation: NotationDoc:component
+      model: SpecNodeDoc
+      where: kind = "boundary"
+      shape: boundary-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: boundary
+      form: (where SpecNodeDoc "kind = "boundary"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/component/glyphs/entry.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: component.entry
+    payload:
+      id: component.entry
+      title: Entry point
+      notation: NotationDoc:component
+      model: SpecNodeDoc
+      where: kind = "entry"
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: entry
+      form: (where SpecNodeDoc "kind = "entry"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/component/glyphs/component.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: component.component
+    payload:
+      id: component.component
+      title: Component
+      notation: NotationDoc:component
+      model: SpecNodeDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: component
+      form: (model SpecNodeDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/component/links/contains.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: component.contains
+    payload:
+      id: component.contains
+      title: Contains
+      notation: NotationDoc:component
+      relation: contains
+      relation_type: RelationTypeDoc:reltype-contains
+      model: ''
+      draw: nest
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: ''
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation contains)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/component/links/relation.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: component.relation
+    payload:
+      id: component.relation
+      title: Relation
+      notation: NotationDoc:component
+      relation: '*'
+      relation_type: ''
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: '{relation_type} {notes}'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation *)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/component/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: component
+    payload:
+      id: component
+      title: Component graph
+      name: component
+      diagram_type: component
+      level: types
+      projection: all
+      layout:
+        kind: graph
+        direction: TB
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:component.boundary
+      - GlyphDoc:component.entry
+      - GlyphDoc:component.component
+      links:
+      - LinkDoc:component.contains
+      - LinkDoc:component.relation
+      palette: null
+      standard: null
+      description: ''
+  track: true
+- path: sldb/relation_types/deploy.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-deploy
+    payload:
+      title: deploy
+      name: deploy
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `deploy` declarada por la notacion `deployment`.
+  track: true
+- path: sldb/relation_types/manifest.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-manifest
+    payload:
+      title: manifest
+      name: manifest
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `manifest` declarada por la notacion `deployment`.
+  track: true
+- path: sldb/notations/deployment/glyphs/artifact.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: deployment.artifact
+    payload:
+      id: deployment.artifact
+      title: Artifact
+      notation: NotationDoc:deployment
+      model: SpecNodeDoc
+      where: collection = "artifacts"
+      shape: artifact
+      label: '{title}'
+      label_style: ''
+      keyword: «{kind}»
+      compartments: []
+      function: artifact
+      form: (where SpecNodeDoc "collection = "artifacts"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/deployment/glyphs/node.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: deployment.node
+    payload:
+      id: deployment.node
+      title: Node
+      notation: NotationDoc:deployment
+      model: SpecNodeDoc
+      where: ''
+      shape: node-box
+      label: '{title}'
+      label_style: ''
+      keyword: «{kind}»
+      compartments: []
+      function: node
+      form: (model SpecNodeDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/deployment/links/contains.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: deployment.contains
+    payload:
+      id: deployment.contains
+      title: Deployed in
+      notation: NotationDoc:deployment
+      relation: contains
+      relation_type: RelationTypeDoc:reltype-contains
+      model: ''
+      draw: nest
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: ''
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation contains)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/deployment/links/deploy.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: deployment.deploy
+    payload:
+      id: deployment.deploy
+      title: Deploy
+      notation: NotationDoc:deployment
+      relation: deploy
+      relation_type: RelationTypeDoc:reltype-deploy
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: «deploy» {data.label}
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation deploy)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/deployment/links/manifest.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: deployment.manifest
+    payload:
+      id: deployment.manifest
+      title: Manifest
+      notation: NotationDoc:deployment
+      relation: manifest
+      relation_type: RelationTypeDoc:reltype-manifest
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: «manifest» {data.label}
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation manifest)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/deployment/links/connection.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: deployment.connection
+    payload:
+      id: deployment.connection
+      title: Connection
+      notation: NotationDoc:deployment
+      relation: '*'
+      relation_type: ''
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: none
+      label: '{data.label} {data.protocol}'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation *)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/deployment/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: deployment
+    payload:
+      id: deployment
+      title: Deployment
+      name: deployment
+      diagram_type: deployment
+      level: instances
+      projection: all
+      layout:
+        kind: graph
+        direction: LR
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:deployment.artifact
+      - GlyphDoc:deployment.node
+      links:
+      - LinkDoc:deployment.contains
+      - LinkDoc:deployment.deploy
+      - LinkDoc:deployment.manifest
+      - LinkDoc:deployment.connection
+      palette: null
+      standard: null
+      description: ''
+  track: true
+- path: sldb/notations/ifml/glyphs/nested-view.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: ifml.nested-view
+    payload:
+      id: ifml.nested-view
+      title: Vista (contenedor anidado)
+      notation: NotationDoc:ifml
+      model: InterfaceViewDoc
+      where: ''
+      shape: boundary-box
+      label: '{title}'
+      label_style: ''
+      keyword: «view container»
+      compartments: []
+      function: nested_view_container
+      form: (model InterfaceViewDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/ifml/glyphs/view-container.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: ifml.view-container
+    payload:
+      id: ifml.view-container
+      title: Contenedor de vista (pantalla)
+      notation: NotationDoc:ifml
+      model: InterfaceScreenDoc
+      where: ''
+      shape: boundary-box
+      label: '{title}'
+      label_style: ''
+      keyword: «view container»
+      compartments: []
+      function: view_container
+      form: (model InterfaceScreenDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/ifml/glyphs/view-component.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: ifml.view-component
+    payload:
+      id: ifml.view-component
+      title: Componente de vista (control)
+      notation: NotationDoc:ifml
+      model: InterfaceControlDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «view component»
+      compartments: []
+      function: view_component
+      form: (model InterfaceControlDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/ifml/glyphs/view-component-data.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: ifml.view-component-data
+    payload:
+      id: ifml.view-component-data
+      title: Componente de vista de datos (campo)
+      notation: NotationDoc:ifml
+      model: InterfaceFieldDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «view component»
+      compartments: []
+      function: view_component_data
+      form: (model InterfaceFieldDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/ifml/glyphs/event.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: ifml.event
+    payload:
+      id: ifml.event
+      title: Evento (accion de interfaz)
+      notation: NotationDoc:ifml
+      model: InterfaceActionDoc
+      where: ''
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: «event»
+      compartments: []
+      function: event
+      form: (model InterfaceActionDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/ifml/glyphs/state.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: ifml.state
+    payload:
+      id: ifml.state
+      title: Estado de una vista
+      notation: NotationDoc:ifml
+      model: InterfaceStateDoc
+      where: ''
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: «state»
+      compartments: []
+      function: state
+      form: (model InterfaceStateDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/ifml/glyphs/machine.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: ifml.machine
+    payload:
+      id: ifml.machine
+      title: Maquina de estados compartida
+      notation: NotationDoc:ifml
+      model: InterfaceMachineDoc
+      where: ''
+      shape: boundary-box
+      label: '{title}'
+      label_style: ''
+      keyword: «state machine»
+      compartments: []
+      function: state_machine
+      form: (model InterfaceMachineDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/ifml/glyphs/instance.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: ifml.instance
+    payload:
+      id: ifml.instance
+      title: Instancia de una pieza
+      notation: NotationDoc:ifml
+      model: InterfaceInstanceDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «view component»
+      compartments: []
+      function: component_instance
+      form: (model InterfaceInstanceDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/ifml/glyphs/component.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: ifml.component
+    payload:
+      id: ifml.component
+      title: Pieza de la libreria
+      notation: NotationDoc:ifml
+      model: InterfaceComponentDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «component»
+      compartments: []
+      function: library_component
+      form: (model InterfaceComponentDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/ifml/glyphs/operation.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: ifml.operation
+    payload:
+      id: ifml.operation
+      title: Operacion del contrato
+      notation: NotationDoc:ifml
+      model: ApiOperationDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «data binding»
+      compartments: []
+      function: data_binding
+      form: (model ApiOperationDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/ifml/links/belongs-to.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: ifml.belongs-to
+    payload:
+      id: ifml.belongs-to
+      title: Pertenece a la pantalla
+      notation: NotationDoc:ifml
+      relation: belongs_to
+      relation_type: RelationTypeDoc:reltype-belongs_to
+      model: ''
+      draw: nest
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: belongs to
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation belongs_to)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/ifml/links/triggers.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: ifml.triggers
+    payload:
+      id: ifml.triggers
+      title: Dispara el evento
+      notation: NotationDoc:ifml
+      relation: triggers
+      relation_type: RelationTypeDoc:reltype-triggers
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: triggers
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation triggers)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/ifml/links/navigates-to.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: ifml.navigates-to
+    payload:
+      id: ifml.navigates-to
+      title: Flujo de navegacion
+      notation: NotationDoc:ifml
+      relation: navigates_to
+      relation_type: RelationTypeDoc:reltype-navigates_to
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: filled-arrow
+      label: navigates to
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation navigates_to)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/ifml/links/invokes.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: ifml.invokes
+    payload:
+      id: ifml.invokes
+      title: Lee o invoca la operacion
+      notation: NotationDoc:ifml
+      relation: invokes
+      relation_type: RelationTypeDoc:reltype-invokes
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: invokes
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation invokes)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/ifml/links/instance-of.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: ifml.instance-of
+    payload:
+      id: ifml.instance-of
+      title: Es un uso de la pieza
+      notation: NotationDoc:ifml
+      relation: instance_of
+      relation_type: RelationTypeDoc:reltype-instance_of
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: instance of
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation instance_of)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/ifml/links/appears-in.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: ifml.appears-in
+    payload:
+      id: ifml.appears-in
+      title: Aparece en el estado
+      notation: NotationDoc:ifml
+      relation: appears_in
+      relation_type: RelationTypeDoc:reltype-appears_in
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: appears in
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation appears_in)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/ifml/links/uses-machine.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: ifml.uses-machine
+    payload:
+      id: ifml.uses-machine
+      title: Usa la maquina
+      notation: NotationDoc:ifml
+      relation: uses_machine
+      relation_type: RelationTypeDoc:reltype-uses_machine
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: uses
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation uses_machine)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/ifml/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: ifml
+    payload:
+      id: ifml
+      title: IFML, flujo de interaccion
+      name: ifml
+      diagram_type: component
+      level: instances
+      projection: all
+      layout:
+        kind: graph
+        direction: TB
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:ifml.nested-view
+      - GlyphDoc:ifml.view-container
+      - GlyphDoc:ifml.view-component
+      - GlyphDoc:ifml.view-component-data
+      - GlyphDoc:ifml.event
+      - GlyphDoc:ifml.state
+      - GlyphDoc:ifml.machine
+      - GlyphDoc:ifml.instance
+      - GlyphDoc:ifml.component
+      - GlyphDoc:ifml.operation
+      links:
+      - LinkDoc:ifml.belongs-to
+      - LinkDoc:ifml.triggers
+      - LinkDoc:ifml.navigates-to
+      - LinkDoc:ifml.invokes
+      - LinkDoc:ifml.instance-of
+      - LinkDoc:ifml.appears-in
+      - LinkDoc:ifml.uses-machine
+      palette: null
+      standard:
+        name: IFML
+        version: '1.0'
+      description: ''
+  track: true
+- path: sldb/notations/orca/glyphs/object.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: orca.object
+    payload:
+      id: orca.object
+      title: Objeto (entidad del dominio)
+      notation: NotationDoc:orca
+      model: DomainEntityDoc
+      where: ''
+      shape: class-box
+      label: '{title}'
+      label_style: ''
+      keyword: «object»
+      compartments: []
+      function: object
+      form: (model DomainEntityDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/orca/glyphs/attribute.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: orca.attribute
+    payload:
+      id: orca.attribute
+      title: Atributo de la entidad
+      notation: NotationDoc:orca
+      model: EntityAttributeDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «attribute»
+      compartments: []
+      function: attribute
+      form: (model EntityAttributeDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/orca/glyphs/action.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: orca.action
+    payload:
+      id: orca.action
+      title: Operacion de dominio (accion sobre el objeto)
+      notation: NotationDoc:orca
+      model: DomainOperationDoc
+      where: ''
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: «action»
+      compartments: []
+      function: action
+      form: (model DomainOperationDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/orca/glyphs/call-to-action.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: orca.call-to-action
+    payload:
+      id: orca.call-to-action
+      title: Accion de interfaz (llamada a la accion)
+      notation: NotationDoc:orca
+      model: InterfaceActionDoc
+      where: ''
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: «call to action»
+      compartments: []
+      function: call_to_action
+      form: (model InterfaceActionDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/orca/glyphs/api-operation.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: orca.api-operation
+    payload:
+      id: orca.api-operation
+      title: Operacion de API
+      notation: NotationDoc:orca
+      model: ApiOperationDoc
+      where: ''
+      shape: boundary-box
+      label: '{title}'
+      label_style: ''
+      keyword: «api»
+      compartments: []
+      function: api_operation
+      form: (model ApiOperationDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/orca/glyphs/handler.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: orca.handler
+    payload:
+      id: orca.handler
+      title: Handler
+      notation: NotationDoc:orca
+      model: HandlerDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «handler»
+      compartments: []
+      function: handler
+      form: (model HandlerDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/orca/glyphs/table.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: orca.table
+    payload:
+      id: orca.table
+      title: Tabla
+      notation: NotationDoc:orca
+      model: TableDoc
+      where: ''
+      shape: cylinder
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments:
+      - columns
+      function: table
+      form: (model TableDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/orca/links/has-attribute.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: orca.has-attribute
+    payload:
+      id: orca.has-attribute
+      title: Tiene el atributo
+      notation: NotationDoc:orca
+      relation: has_attribute
+      relation_type: RelationTypeDoc:reltype-has_attribute
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: has attribute
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation has_attribute)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/orca/links/relates-to.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: orca.relates-to
+    payload:
+      id: orca.relates-to
+      title: Se relaciona con
+      notation: NotationDoc:orca
+      relation: relates_to
+      relation_type: RelationTypeDoc:reltype-relates_to
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: filled-arrow
+      label: relates to
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation relates_to)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/orca/links/persisted-in.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: orca.persisted-in
+    payload:
+      id: orca.persisted-in
+      title: Se guarda en
+      notation: NotationDoc:orca
+      relation: persisted_in
+      relation_type: RelationTypeDoc:reltype-persisted_in
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: persisted in
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation persisted_in)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/orca/links/writes.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: orca.writes
+    payload:
+      id: orca.writes
+      title: Escribe
+      notation: NotationDoc:orca
+      relation: writes
+      relation_type: RelationTypeDoc:reltype-writes
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: filled-arrow
+      label: writes
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation writes)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/orca/links/invokes.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: orca.invokes
+    payload:
+      id: orca.invokes
+      title: Invoca
+      notation: NotationDoc:orca
+      relation: invokes
+      relation_type: RelationTypeDoc:reltype-invokes
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: filled-arrow
+      label: invokes
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation invokes)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/orca/links/handled-by.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: orca.handled-by
+    payload:
+      id: orca.handled-by
+      title: La recibe
+      notation: NotationDoc:orca
+      relation: handled_by
+      relation_type: RelationTypeDoc:reltype-handled_by
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: handled by
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation handled_by)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/orca/links/executes.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: orca.executes
+    payload:
+      id: orca.executes
+      title: Ejecuta
+      notation: NotationDoc:orca
+      relation: executes
+      relation_type: RelationTypeDoc:reltype-executes
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: filled-arrow
+      label: executes
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation executes)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/orca/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: orca
+    payload:
+      id: orca
+      title: ORCA, objetos y relaciones
+      name: orca
+      diagram_type: component
+      level: instances
+      projection: all
+      layout:
+        kind: graph
+        direction: LR
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:orca.object
+      - GlyphDoc:orca.attribute
+      - GlyphDoc:orca.action
+      - GlyphDoc:orca.call-to-action
+      - GlyphDoc:orca.api-operation
+      - GlyphDoc:orca.handler
+      - GlyphDoc:orca.table
+      links:
+      - LinkDoc:orca.has-attribute
+      - LinkDoc:orca.relates-to
+      - LinkDoc:orca.persisted-in
+      - LinkDoc:orca.writes
+      - LinkDoc:orca.invokes
+      - LinkDoc:orca.handled-by
+      - LinkDoc:orca.executes
+      palette: null
+      standard: null
+      description: ''
+  track: true
+- path: sldb/notations/reflection/glyphs/boundary.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: reflection.boundary
+    payload:
+      id: reflection.boundary
+      title: Boundary
+      notation: NotationDoc:reflection
+      model: SpecNodeDoc
+      where: kind = "boundary"
+      shape: boundary-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: boundary
+      form: (where SpecNodeDoc "kind = "boundary"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/reflection/glyphs/node.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: reflection.node
+    payload:
+      id: reflection.node
+      title: Node
+      notation: NotationDoc:reflection
+      model: SpecNodeDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «{kind}»
+      compartments: []
+      function: node
+      form: (model SpecNodeDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/reflection/links/relation.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: reflection.relation
+    payload:
+      id: reflection.relation
+      title: Relation
+      notation: NotationDoc:reflection
+      relation: '*'
+      relation_type: ''
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: '{relation_type} {notes}'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation *)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/reflection/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: reflection
+    payload:
+      id: reflection
+      title: Reflection graph
+      name: reflection
+      diagram_type: reflection
+      level: types
+      projection: all
+      layout:
+        kind: graph
+        direction: LR
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:reflection.boundary
+      - GlyphDoc:reflection.node
+      links:
+      - LinkDoc:reflection.relation
+      palette: null
+      standard: null
+      description: ''
+  track: true
+- path: sldb/notations/rings/glyphs/pieza.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: rings.pieza
+    payload:
+      id: rings.pieza
+      title: Pieza
+      notation: NotationDoc:rings
+      model: SpecNodeDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: pieza
+      form: (model SpecNodeDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/rings/links/depends-on.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: rings.depends-on
+    payload:
+      id: rings.depends-on
+      title: Depende de
+      notation: NotationDoc:rings
+      relation: depends_on
+      relation_type: RelationTypeDoc:reltype-depends_on
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: depends on
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation depends_on)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/rings/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: rings
+    payload:
+      id: rings
+      title: Anillos concentricos por ejes
+      name: rings
+      diagram_type: rings
+      level: instances
+      projection: all
+      layout:
+        kind: graph
+        style: rings
+        ring_field: extensions.anillo
+        ring_order:
+        - - 0a
+          - 0b
+        - '1'
+        - '2'
+        - '3'
+      markers: []
+      encodings:
+      - field: extensions.clase
+        property: shape
+        map:
+          estructura: circle
+          operación: box
+          mecanismo: diamond
+          adaptador: rounded-box
+      - field: extensions.quien
+        property: fill
+        map:
+          núcleo: backend-fill
+          base: auth-fill
+          librería: queue-fill
+          puerta: storage-fill
+      - field: extensions.quien
+        property: stroke
+        map:
+          núcleo: backend-stroke
+          base: auth-stroke
+          librería: queue-stroke
+          puerta: storage-stroke
+      - field: extensions.estado
+        property: stroke_style
+        map:
+          decidido: solid
+          lectura: dashed
+          abierto: open
+      glyphs:
+      - GlyphDoc:rings.pieza
+      links:
+      - LinkDoc:rings.depends-on
+      palette: PaletteDoc:default
+      standard: null
+      description: ''
+  track: true
+- path: sldb/relation_types/references.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-references
+    payload:
+      title: references
+      name: references
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `references` declarada por la notacion `specir-layers`.
+  track: true
+- path: sldb/notations/specir-layers/glyphs/control.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.control
+    payload:
+      id: specir-layers.control
+      title: Control de interfaz
+      notation: NotationDoc:specir-layers
+      model: InterfaceControlDoc
+      where: ''
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: «control»
+      compartments: []
+      function: interface_control
+      form: (model InterfaceControlDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/glyphs/action.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.action
+    payload:
+      id: specir-layers.action
+      title: Accion de interfaz
+      notation: NotationDoc:specir-layers
+      model: InterfaceActionDoc
+      where: ''
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: «action»
+      compartments: []
+      function: interface_action
+      form: (model InterfaceActionDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/glyphs/interface-field.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.interface-field
+    payload:
+      id: specir-layers.interface-field
+      title: Campo de interfaz
+      notation: NotationDoc:specir-layers
+      model: InterfaceFieldDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «field»
+      compartments: []
+      function: interface_field
+      form: (model InterfaceFieldDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/glyphs/api-operation.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.api-operation
+    payload:
+      id: specir-layers.api-operation
+      title: Operacion de API
+      notation: NotationDoc:specir-layers
+      model: ApiOperationDoc
+      where: ''
+      shape: boundary-box
+      label: '{title}'
+      label_style: ''
+      keyword: «api»
+      compartments: []
+      function: api_operation
+      form: (model ApiOperationDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/glyphs/api-field.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.api-field
+    payload:
+      id: specir-layers.api-field
+      title: Campo de API
+      notation: NotationDoc:specir-layers
+      model: ApiFieldDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «api field»
+      compartments: []
+      function: api_field
+      form: (model ApiFieldDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/glyphs/handler.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.handler
+    payload:
+      id: specir-layers.handler
+      title: Handler
+      notation: NotationDoc:specir-layers
+      model: HandlerDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «handler»
+      compartments: []
+      function: handler
+      form: (model HandlerDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/glyphs/domain-operation.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.domain-operation
+    payload:
+      id: specir-layers.domain-operation
+      title: Operacion de dominio
+      notation: NotationDoc:specir-layers
+      model: DomainOperationDoc
+      where: ''
+      shape: box
+      label: '{title}'
+      label_style: ''
+      keyword: «operation»
+      compartments: []
+      function: domain_operation
+      form: (model DomainOperationDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/glyphs/policy.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.policy
+    payload:
+      id: specir-layers.policy
+      title: Politica
+      notation: NotationDoc:specir-layers
+      model: PolicyDoc
+      where: ''
+      shape: note
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: policy
+      form: (model PolicyDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/glyphs/state.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.state
+    payload:
+      id: specir-layers.state
+      title: Estado
+      notation: NotationDoc:specir-layers
+      model: StateDoc
+      where: ''
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: «state»
+      compartments: []
+      function: state
+      form: (model StateDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/glyphs/entity.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.entity
+    payload:
+      id: specir-layers.entity
+      title: Entidad de dominio
+      notation: NotationDoc:specir-layers
+      model: DomainEntityDoc
+      where: ''
+      shape: class-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: domain_entity
+      form: (model DomainEntityDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/glyphs/table.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: specir-layers.table
+    payload:
+      id: specir-layers.table
+      title: Tabla
+      notation: NotationDoc:specir-layers
+      model: TableDoc
+      where: ''
+      shape: cylinder
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments:
+      - columns
+      function: table
+      form: (model TableDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/specir-layers/links/triggers.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.triggers
+    payload:
+      id: specir-layers.triggers
+      title: Dispara
+      notation: NotationDoc:specir-layers
+      relation: triggers
+      relation_type: RelationTypeDoc:reltype-triggers
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: triggers
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation triggers)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/links/invokes.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.invokes
+    payload:
+      id: specir-layers.invokes
+      title: Invoca
+      notation: NotationDoc:specir-layers
+      relation: invokes
+      relation_type: RelationTypeDoc:reltype-invokes
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: filled-arrow
+      label: invokes
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation invokes)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/links/handled-by.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.handled-by
+    payload:
+      id: specir-layers.handled-by
+      title: La recibe
+      notation: NotationDoc:specir-layers
+      relation: handled_by
+      relation_type: RelationTypeDoc:reltype-handled_by
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: handled by
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation handled_by)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/links/executes.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.executes
+    payload:
+      id: specir-layers.executes
+      title: Ejecuta
+      notation: NotationDoc:specir-layers
+      relation: executes
+      relation_type: RelationTypeDoc:reltype-executes
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: filled-arrow
+      label: executes
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation executes)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/links/governed-by.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.governed-by
+    payload:
+      id: specir-layers.governed-by
+      title: La gobierna
+      notation: NotationDoc:specir-layers
+      relation: governed_by
+      relation_type: RelationTypeDoc:reltype-governed_by
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: governed by
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation governed_by)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/links/transitions.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.transitions
+    payload:
+      id: specir-layers.transitions
+      title: Lleva al estado
+      notation: NotationDoc:specir-layers
+      relation: transitions
+      relation_type: RelationTypeDoc:reltype-transitions
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: transitions
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation transitions)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/links/writes.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.writes
+    payload:
+      id: specir-layers.writes
+      title: Escribe
+      notation: NotationDoc:specir-layers
+      relation: writes
+      relation_type: RelationTypeDoc:reltype-writes
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: filled-arrow
+      label: writes
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation writes)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/links/persisted-in.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.persisted-in
+    payload:
+      id: specir-layers.persisted-in
+      title: Se guarda en
+      notation: NotationDoc:specir-layers
+      relation: persisted_in
+      relation_type: RelationTypeDoc:reltype-persisted_in
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: persisted in
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation persisted_in)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/links/bound-to.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.bound-to
+    payload:
+      id: specir-layers.bound-to
+      title: Ligado a
+      notation: NotationDoc:specir-layers
+      relation: bound_to
+      relation_type: RelationTypeDoc:reltype-bound_to
+      model: ''
+      draw: line
+      line: dotted
+      source_end: none
+      target_end: open-arrow
+      label: bound to
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation bound_to)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/links/field-of.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.field-of
+    payload:
+      id: specir-layers.field-of
+      title: Campo de
+      notation: NotationDoc:specir-layers
+      relation: field_of
+      relation_type: RelationTypeDoc:reltype-field_of
+      model: ''
+      draw: line
+      line: dotted
+      source_end: none
+      target_end: open-arrow
+      label: field of
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation field_of)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/links/state-of.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: specir-layers.state-of
+    payload:
+      id: specir-layers.state-of
+      title: Estado de
+      notation: NotationDoc:specir-layers
+      relation: references
+      relation_type: RelationTypeDoc:reltype-references
+      model: ''
+      draw: line
+      line: dotted
+      source_end: none
+      target_end: open-arrow
+      label: state of
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation references)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/specir-layers/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: specir-layers
+    payload:
+      id: specir-layers
+      title: specIR, cadena entre capas
+      name: specir-layers
+      diagram_type: component
+      level: instances
+      projection: all
+      layout:
+        kind: graph
+        direction: LR
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:specir-layers.control
+      - GlyphDoc:specir-layers.action
+      - GlyphDoc:specir-layers.interface-field
+      - GlyphDoc:specir-layers.api-operation
+      - GlyphDoc:specir-layers.api-field
+      - GlyphDoc:specir-layers.handler
+      - GlyphDoc:specir-layers.domain-operation
+      - GlyphDoc:specir-layers.policy
+      - GlyphDoc:specir-layers.state
+      - GlyphDoc:specir-layers.entity
+      - GlyphDoc:specir-layers.table
+      links:
+      - LinkDoc:specir-layers.triggers
+      - LinkDoc:specir-layers.invokes
+      - LinkDoc:specir-layers.handled-by
+      - LinkDoc:specir-layers.executes
+      - LinkDoc:specir-layers.governed-by
+      - LinkDoc:specir-layers.transitions
+      - LinkDoc:specir-layers.writes
+      - LinkDoc:specir-layers.persisted-in
+      - LinkDoc:specir-layers.bound-to
+      - LinkDoc:specir-layers.field-of
+      - LinkDoc:specir-layers.state-of
+      palette: null
+      standard: null
+      description: ''
+  track: true
+- path: sldb/relation_types/transitions_to.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-transitions_to
+    payload:
+      title: transitions_to
+      name: transitions_to
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `transitions_to` declarada por la notacion `statechart`.
+  track: true
+- path: sldb/notations/statechart/glyphs/composite.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: statechart.composite
+    payload:
+      id: statechart.composite
+      title: Composite state
+      notation: NotationDoc:statechart
+      model: SpecNodeDoc
+      where: nonempty(contains)
+      shape: rounded-container
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: state
+      form: (where SpecNodeDoc "nonempty(contains)")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/statechart/glyphs/state.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: statechart.state
+    payload:
+      id: statechart.state
+      title: State
+      notation: NotationDoc:statechart
+      model: SpecNodeDoc
+      where: ''
+      shape: rounded-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: state
+      form: (model SpecNodeDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/statechart/links/substate.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: statechart.substate
+    payload:
+      id: statechart.substate
+      title: Substate
+      notation: NotationDoc:statechart
+      relation: contains
+      relation_type: RelationTypeDoc:reltype-contains
+      model: ''
+      draw: nest
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: ''
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation contains)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/statechart/links/transition.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: statechart.transition
+    payload:
+      id: statechart.transition
+      title: Transition
+      notation: NotationDoc:statechart
+      relation: transitions_to
+      relation_type: RelationTypeDoc:reltype-transitions_to
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: '{notes}'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation transitions_to)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/statechart/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: statechart
+    payload:
+      id: statechart
+      title: Statechart
+      name: statechart
+      diagram_type: state
+      level: both
+      projection: all
+      layout:
+        kind: graph
+        direction: LR
+      markers:
+      - id: initial
+        shape: filled-circle
+        model: SpecNodeDoc
+        where: has(initial)
+      encodings: []
+      glyphs:
+      - GlyphDoc:statechart.composite
+      - GlyphDoc:statechart.state
+      links:
+      - LinkDoc:statechart.substate
+      - LinkDoc:statechart.transition
+      palette: null
+      standard: null
+      description: ''
+  track: true
+- path: sldb/relation_types/inheritance.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-inheritance
+    payload:
+      title: inheritance
+      name: inheritance
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `inheritance` declarada por la notacion `uml-class`.
+  track: true
+- path: sldb/relation_types/realization.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-realization
+    payload:
+      title: realization
+      name: realization
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `realization` declarada por la notacion `uml-class`.
+  track: true
+- path: sldb/relation_types/composition.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-composition
+    payload:
+      title: composition
+      name: composition
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `composition` declarada por la notacion `uml-class`.
+  track: true
+- path: sldb/relation_types/aggregation.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-aggregation
+    payload:
+      title: aggregation
+      name: aggregation
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `aggregation` declarada por la notacion `uml-class`.
+  track: true
+- path: sldb/relation_types/association.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-association
+    payload:
+      title: association
+      name: association
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `association` declarada por la notacion `uml-class`.
+  track: true
+- path: sldb/relation_types/dependency.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-dependency
+    payload:
+      title: dependency
+      name: dependency
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `dependency` declarada por la notacion `uml-class`.
+  track: true
+- path: sldb/notations/uml-class/glyphs/package.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: uml-class.package
+    payload:
+      id: uml-class.package
+      title: Package
+      notation: NotationDoc:uml-class
+      model: SpecNodeDoc
+      where: collection = "packages"
+      shape: package
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: package
+      form: (where SpecNodeDoc "collection = "packages"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/uml-class/glyphs/interface.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: uml-class.interface
+    payload:
+      id: uml-class.interface
+      title: Interface
+      notation: NotationDoc:uml-class
+      model: SpecNodeDoc
+      where: kind = "interface"
+      shape: class-box
+      label: '{title}'
+      label_style: ''
+      keyword: «interface»
+      compartments:
+      - data.attributes
+      - data.methods
+      function: interface
+      form: (where SpecNodeDoc "kind = "interface"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/uml-class/glyphs/protocol.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: uml-class.protocol
+    payload:
+      id: uml-class.protocol
+      title: Protocol
+      notation: NotationDoc:uml-class
+      model: SpecNodeDoc
+      where: kind = "protocol"
+      shape: class-box
+      label: '{title}'
+      label_style: ''
+      keyword: «protocol»
+      compartments:
+      - data.attributes
+      - data.methods
+      function: interface
+      form: (where SpecNodeDoc "kind = "protocol"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/uml-class/glyphs/abstract.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: uml-class.abstract
+    payload:
+      id: uml-class.abstract
+      title: Abstract class
+      notation: NotationDoc:uml-class
+      model: SpecNodeDoc
+      where: kind = "abstract"
+      shape: class-box
+      label: '{title}'
+      label_style: italic
+      keyword: ''
+      compartments:
+      - data.attributes
+      - data.methods
+      function: class
+      form: (where SpecNodeDoc "kind = "abstract"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/uml-class/glyphs/enum.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: uml-class.enum
+    payload:
+      id: uml-class.enum
+      title: Enumeration
+      notation: NotationDoc:uml-class
+      model: SpecNodeDoc
+      where: kind = "enum"
+      shape: class-box
+      label: '{title}'
+      label_style: ''
+      keyword: «enumeration»
+      compartments:
+      - data.attributes
+      function: enum
+      form: (where SpecNodeDoc "kind = "enum"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/uml-class/glyphs/record.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: uml-class.record
+    payload:
+      id: uml-class.record
+      title: Record
+      notation: NotationDoc:uml-class
+      model: SpecNodeDoc
+      where: kind = "record"
+      shape: class-box
+      label: '{title}'
+      label_style: ''
+      keyword: «record»
+      compartments:
+      - data.attributes
+      - data.methods
+      function: class
+      form: (where SpecNodeDoc "kind = "record"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/uml-class/glyphs/class.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: uml-class.class
+    payload:
+      id: uml-class.class
+      title: Class
+      notation: NotationDoc:uml-class
+      model: SpecNodeDoc
+      where: ''
+      shape: class-box
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments:
+      - data.attributes
+      - data.methods
+      function: class
+      form: (model SpecNodeDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/uml-class/links/contains.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: uml-class.contains
+    payload:
+      id: uml-class.contains
+      title: Contains
+      notation: NotationDoc:uml-class
+      relation: contains
+      relation_type: RelationTypeDoc:reltype-contains
+      model: ''
+      draw: nest
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: ''
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation contains)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/uml-class/links/inheritance.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: uml-class.inheritance
+    payload:
+      id: uml-class.inheritance
+      title: Generalization
+      notation: NotationDoc:uml-class
+      relation: inheritance
+      relation_type: RelationTypeDoc:reltype-inheritance
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: hollow-triangle
+      label: ''
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation inheritance)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/uml-class/links/realization.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: uml-class.realization
+    payload:
+      id: uml-class.realization
+      title: Realization
+      notation: NotationDoc:uml-class
+      relation: realization
+      relation_type: RelationTypeDoc:reltype-realization
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: hollow-triangle
+      label: ''
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation realization)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/uml-class/links/composition.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: uml-class.composition
+    payload:
+      id: uml-class.composition
+      title: Composition
+      notation: NotationDoc:uml-class
+      relation: composition
+      relation_type: RelationTypeDoc:reltype-composition
+      model: ''
+      draw: line
+      line: solid
+      source_end: filled-diamond
+      target_end: none
+      label: '{notes}'
+      source_label: '{from_multiplicity}'
+      target_label: '{to_multiplicity}'
+      ends: {}
+      form: (relation composition)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/uml-class/links/aggregation.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: uml-class.aggregation
+    payload:
+      id: uml-class.aggregation
+      title: Aggregation
+      notation: NotationDoc:uml-class
+      relation: aggregation
+      relation_type: RelationTypeDoc:reltype-aggregation
+      model: ''
+      draw: line
+      line: solid
+      source_end: hollow-diamond
+      target_end: none
+      label: '{notes}'
+      source_label: '{from_multiplicity}'
+      target_label: '{to_multiplicity}'
+      ends: {}
+      form: (relation aggregation)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/uml-class/links/association.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: uml-class.association
+    payload:
+      id: uml-class.association
+      title: Association
+      notation: NotationDoc:uml-class
+      relation: association
+      relation_type: RelationTypeDoc:reltype-association
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: '{notes}'
+      source_label: '{from_multiplicity}'
+      target_label: '{to_multiplicity}'
+      ends: {}
+      form: (relation association)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/uml-class/links/dependency.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: uml-class.dependency
+    payload:
+      id: uml-class.dependency
+      title: Dependency
+      notation: NotationDoc:uml-class
+      relation: dependency
+      relation_type: RelationTypeDoc:reltype-dependency
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: '{notes}'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation dependency)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/uml-class/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: uml-class
+    payload:
+      id: uml-class
+      title: UML class diagram
+      name: uml-class
+      diagram_type: class
+      level: types
+      projection: all
+      layout:
+        kind: graph
+        direction: TB
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:uml-class.package
+      - GlyphDoc:uml-class.interface
+      - GlyphDoc:uml-class.protocol
+      - GlyphDoc:uml-class.abstract
+      - GlyphDoc:uml-class.enum
+      - GlyphDoc:uml-class.record
+      - GlyphDoc:uml-class.class
+      links:
+      - LinkDoc:uml-class.contains
+      - LinkDoc:uml-class.inheritance
+      - LinkDoc:uml-class.realization
+      - LinkDoc:uml-class.composition
+      - LinkDoc:uml-class.aggregation
+      - LinkDoc:uml-class.association
+      - LinkDoc:uml-class.dependency
+      palette: null
+      standard: null
+      description: ''
+  track: true
+- path: sldb/relation_types/sends.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-sends
+    payload:
+      title: sends
+      name: sends
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `sends` declarada por la notacion `uml-sequence`.
+  track: true
+- path: sldb/relation_types/sends_async.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-sends_async
+    payload:
+      title: sends_async
+      name: sends_async
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `sends_async` declarada por la notacion `uml-sequence`.
+  track: true
+- path: sldb/relation_types/returns.md
+  mode: if_missing
+  document:
+    model: RelationTypeDoc
+    name: reltype-returns
+    payload:
+      title: returns
+      name: returns
+      direction: directed
+      cardinality: many_to_many
+      axis: ''
+      source_types: []
+      target_types: []
+      condition: ''
+      description: Relacion `returns` declarada por la notacion `uml-sequence`.
+  track: true
+- path: sldb/notations/uml-sequence/glyphs/actor.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: uml-sequence.actor
+    payload:
+      id: uml-sequence.actor
+      title: Actor
+      notation: NotationDoc:uml-sequence
+      model: SpecNodeDoc
+      where: kind = "actor"
+      shape: stick-figure
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: actor
+      form: (where SpecNodeDoc "kind = "actor"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/uml-sequence/glyphs/boundary.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: uml-sequence.boundary
+    payload:
+      id: uml-sequence.boundary
+      title: Boundary
+      notation: NotationDoc:uml-sequence
+      model: SpecNodeDoc
+      where: kind = "boundary"
+      shape: boundary-lifeline
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: boundary
+      form: (where SpecNodeDoc "kind = "boundary"")
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/uml-sequence/glyphs/participant.md
+  mode: managed
+  document:
+    model: GlyphDoc
+    name: uml-sequence.participant
+    payload:
+      id: uml-sequence.participant
+      title: Participant
+      notation: NotationDoc:uml-sequence
+      model: SpecNodeDoc
+      where: ''
+      shape: lifeline
+      label: '{title}'
+      label_style: ''
+      keyword: ''
+      compartments: []
+      function: participant
+      form: (model SpecNodeDoc)
+      description: ''
+      kind: null
+      fill: null
+      stroke: null
+      stroke_style: solid
+      icon: null
+  track: true
+- path: sldb/notations/uml-sequence/links/sync.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: uml-sequence.sync
+    payload:
+      id: uml-sequence.sync
+      title: Synchronous message
+      notation: NotationDoc:uml-sequence
+      relation: sends
+      relation_type: RelationTypeDoc:reltype-sends
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: filled-arrow
+      label: '{notes}'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation sends)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/uml-sequence/links/async.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: uml-sequence.async
+    payload:
+      id: uml-sequence.async
+      title: Asynchronous message
+      notation: NotationDoc:uml-sequence
+      relation: sends_async
+      relation_type: RelationTypeDoc:reltype-sends_async
+      model: ''
+      draw: line
+      line: solid
+      source_end: none
+      target_end: open-arrow
+      label: '{notes}'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation sends_async)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/uml-sequence/links/return.md
+  mode: managed
+  document:
+    model: LinkDoc
+    name: uml-sequence.return
+    payload:
+      id: uml-sequence.return
+      title: Return
+      notation: NotationDoc:uml-sequence
+      relation: returns
+      relation_type: RelationTypeDoc:reltype-returns
+      model: ''
+      draw: line
+      line: dashed
+      source_end: none
+      target_end: open-arrow
+      label: '{notes}'
+      source_label: ''
+      target_label: ''
+      ends: {}
+      form: (relation returns)
+      description: ''
+      color: null
+  track: true
+- path: sldb/notations/uml-sequence/notation.md
+  mode: managed
+  document:
+    model: NotationDoc
+    name: uml-sequence
+    payload:
+      id: uml-sequence
+      title: UML sequence diagram
+      name: uml-sequence
+      diagram_type: sequence
+      level: instances
+      projection: all
+      layout:
+        kind: lanes
+        direction: LR
+      markers: []
+      encodings: []
+      glyphs:
+      - GlyphDoc:uml-sequence.actor
+      - GlyphDoc:uml-sequence.boundary
+      - GlyphDoc:uml-sequence.participant
+      links:
+      - LinkDoc:uml-sequence.sync
+      - LinkDoc:uml-sequence.async
+      - LinkDoc:uml-sequence.return
+      palette: null
+      standard: null
+      description: ''
+  track: true
+- path: specir/catalog-composition.md
+  mode: managed
+  document:
+    model: CatalogCompositionDoc
+    name: catalog-composition
+    payload:
+      title: Catalog
+      categories:
+      - name: activity
+        diagrams:
+        - id: activity
+          title: Activity diagram
+          diagram_type: activity
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+        - id: bpmn
+          title: BPMN process
+          diagram_type: activity
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+      - name: component_view_matrix
+        diagrams:
+        - id: component-view-matrix
+          title: Component view matrix
+          diagram_type: component_view_matrix
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+      - name: component
+        diagrams:
+        - id: component
+          title: Component graph
+          diagram_type: component
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+        - id: ifml
+          title: IFML, flujo de interaccion
+          diagram_type: component
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+        - id: orca
+          title: ORCA, objetos y relaciones
+          diagram_type: component
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+        - id: specir-layers
+          title: specIR, cadena entre capas
+          diagram_type: component
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+      - name: deployment
+        diagrams:
+        - id: deployment
+          title: Deployment
+          diagram_type: deployment
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+      - name: reflection
+        diagrams:
+        - id: reflection
+          title: Reflection graph
+          diagram_type: reflection
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+      - name: rings
+        diagrams:
+        - id: rings
+          title: Anillos concentricos por ejes
+          diagram_type: rings
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+      - name: state
+        diagrams:
+        - id: statechart
+          title: Statechart
+          diagram_type: state
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+      - name: class
+        diagrams:
+        - id: uml-class
+          title: UML class diagram
+          diagram_type: class
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+      - name: sequence
+        diagrams:
+        - id: uml-sequence
+          title: UML sequence diagram
+          diagram_type: sequence
+          description: ''
+          notes: []
+          tags: []
+          label: ''
+          nav: ''
+          src: ''
+      graph_editor:
+        view: diagram
+        binds_to: selected_diagram
+      text_editor:
+        view: source
+        binds_to: selected_node
+      description: 'Catalog screen composition: categories and diagrams, the graph editor and the text
+        editor of the selected node.'
+  track: true
 project_graph:
   document_extractor: desk_doc_nodes_v1
   file_extractor: desk_source_file_nodes_v1

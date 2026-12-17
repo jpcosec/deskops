@@ -35,3 +35,4 @@ runs/hooks/
 # UI de deskops (Vite)
 ui/node_modules
 ui/dist
+uv.lock
