@@ -13,3 +13,8 @@ Decisión:
 - La tarea va después de R8, junto con la reescritura de los documentos del desk.
 - Los `entity` de `desk/spec/` no se tocan hasta que el lector de specIR entienda las dos formas (lo avisa specIR).
 - Se le pidió a sldb que no integre AD09 hasta que esta tarea cierre.
+
+Novedades de sldb (17-12):
+- AD09 no se integra hasta que cierren las migraciones de los consumidores, deskops incluido.
+- Para armar y leer direcciones: `format_address`, `parse_address`, `normalize_address` y `resolve_address`, en `sldb.api`. Se usan esas; no se arman strings a mano.
+- Los `source_id` y `target_id` ya escritos en documentos los reescribe un comando de sldb: no se cambian a mano.
