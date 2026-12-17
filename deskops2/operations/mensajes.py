@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
 import subprocess
 from datetime import datetime
@@ -347,8 +346,12 @@ def _resolve_note(desk: Path, selector: str) -> Path:
 
 
 def check_note_version(note: Path, version: str) -> None:
-    """Refuse when the note's bytes no longer hash to the ``version`` the caller read (empty: no check)."""
-    if version and hashlib.sha256(note.read_bytes()).hexdigest() != version:
+    """Refuse when the note's revision, as the inbox view gives it, is no longer ``version`` (empty: no check)."""
+    if not version:
+        return
+    from .vistas import note_revision  # vistas imports this package at load time
+
+    if note_revision(note) != version:
         raise StaleVersion(f"{note.stem} changed since it was read; read it again.", fix=f"message read {note.stem}")
 
 

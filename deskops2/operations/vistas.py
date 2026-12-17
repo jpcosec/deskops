@@ -209,6 +209,14 @@ def _drawer_view(root_path: Path) -> dict[str, Any]:
     }
 
 
+def note_revision(note: Path) -> str:
+    """The revision the inbox view gives ``note``: its store row version, else its bytes' sha256."""
+    root_path = note.resolve().parents[2]
+    rel = _rel(root_path, note)
+    row = next((row for row in _rows(_run(root_path, "inbox"), "notes") if row["path"] == rel), None)
+    return (row or {}).get("version") or hashlib.sha256(note.read_bytes()).hexdigest()
+
+
 def _inbox_view(root_path: Path) -> dict[str, Any]:
     """Inbox notes with sender, target, acknowledgement and byte revision."""
     by_path = {row["path"]: row for row in _rows(_run(root_path, "inbox"), "notes")}

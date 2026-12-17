@@ -40,7 +40,7 @@ def test_initialized_desk_passes_store_check(desk: Path) -> None:
 
     registered = {model.name for model in registered_models(desk / ".sldb")}
     assert set(MODEL_REFS) <= registered
-    assert len(MODEL_REFS) == 24
+    assert len(MODEL_REFS) == 25  # CommentDoc (comentarios en la tarea, UI)
 
     assert {item["name"] for item in tag_namespaces(desk / ".sldb")} == {
         "artifact",
