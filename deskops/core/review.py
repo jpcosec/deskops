@@ -154,6 +154,15 @@ def _flag_value(argv: list[str], flag: str) -> str | None:
     return None
 
 
+def _attempt_engine(attempt_dir: Path) -> str:
+    """The engine of an attempt: its manifest's ``profile``; without one, the original default engine."""
+    try:
+        profile = json.loads((attempt_dir / "manifest.json").read_text(encoding="utf-8")).get("profile")
+    except Exception:
+        profile = None
+    return str(profile) if profile else DEFAULT_ENGINE
+
+
 def _technical_ok(attempt_dir: Path) -> bool:
     receipt = attempt_dir / "receipt.json"
     if not receipt.exists():
@@ -259,11 +268,20 @@ class ReviewService:
             "argv": argv,
             "stdin": None,
             "binary": binary,
-            "model": MODEL,
+            "model": self._pi_model(argv),
             "input_delivery": "file",
             "isolation_flags": [item for item in extra if item.startswith("--no-") or item == "--offline"],
             "selection_reason": SELECTION,
         }
+
+    @staticmethod
+    def _pi_model(argv: list[str]) -> str:
+        """The model a pi argv names: ``--model`` (with ``--provider/`` in front when given), else ``MODEL``."""
+        model = _flag_value(argv, "--model")
+        if not model:
+            return MODEL
+        provider = _flag_value(argv, "--provider")
+        return f"{provider}/{model}" if provider else model
 
     # ------------------------------------------------------------------ tasks
     def _task_path(self, task_id: str) -> Path:
@@ -691,9 +709,13 @@ class ReviewService:
         input_sha256: str,
         max_attempts: int,
         force: bool,
+        engine_id: str,
     ) -> Path | None:
-        attempts = self._key_attempts(key)
-        prior = [attempt for attempt in attempts if attempt.parent.name == input_sha256]
+        """Caps and ``unchanged`` count only the attempts of ``engine_id`` (the manifest's profile)."""
+        all_attempts = self._key_attempts(key)
+        same_input = [attempt for attempt in all_attempts if attempt.parent.name == input_sha256]
+        attempts = [attempt for attempt in all_attempts if _attempt_engine(attempt) == engine_id]
+        prior = [attempt for attempt in same_input if _attempt_engine(attempt) == engine_id]
         good = sum(1 for attempt in attempts if _technical_ok(attempt))
         if good >= max_attempts and not force:
             raise DomainError(
@@ -702,7 +724,7 @@ class ReviewService:
             )
         if prior and any(_technical_ok(attempt) for attempt in prior) and not force:
             return None  # unchanged input already reviewed
-        out = self._evidence_root(run_name) / key / input_sha256 / f"attempt-{len(prior) + 1}"
+        out = self._evidence_root(run_name) / key / input_sha256 / f"attempt-{len(same_input) + 1}"
         out.mkdir(parents=True, exist_ok=True)
         return out
 
@@ -728,7 +750,7 @@ class ReviewService:
         contract_sha256: str = "",
     ) -> dict[str, Any]:
         input_sha256 = _sha(input_data)
-        attempt_dir = self._next_attempt_dir(run_name, key, input_sha256, max_attempts, force)
+        attempt_dir = self._next_attempt_dir(run_name, key, input_sha256, max_attempts, force, engine_id)
         if attempt_dir is None:
             return {"key": key, "state": "unchanged", "input_sha256": input_sha256}
 
