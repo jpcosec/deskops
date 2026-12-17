@@ -1,12 +1,6 @@
 ---
 id: drawer
 name: drawer
-nodes: []
-relations: []
-direction: both
-notation: ''
-layout: {}
-params: []
 sections:
 - key: tasks
   select:
@@ -16,11 +10,6 @@ sections:
   - id
   - title
   - status
-  edges: []
-  group_by: ''
-  group_order: []
-  rules: []
-  transitions: null
 ---
 
 # Drawer del desk

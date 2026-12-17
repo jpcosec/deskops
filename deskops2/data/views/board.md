@@ -12,12 +12,9 @@ sections:
   select:
     path_glob: desk/tasks/Board.md
   fields:
-  - tasks
+  - phases
   - pills
   edges:
-  - relation: tasks
-    direction: out
-    as: tasks
   - relation: pills
     direction: out
     as: pills

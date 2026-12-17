@@ -15,7 +15,6 @@ from typing import Any
 
 from sldb.api import ViewDoc, extract_payload, run_view
 
-from ..documents import read
 from .closeout import _declared_floor, _evidence_found, _order_kinds
 from .interface import OperationError, _store
 
@@ -177,12 +176,6 @@ def _closeout(root: Path, fields: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _tag_value(tags: list[str], namespace: str) -> str | None:
-    """The value of the first ``namespace:value`` tag (None when no tag carries it)."""
-    prefix = f"{namespace}:"
-    return next((tag.split(":", 1)[1] for tag in tags if tag.startswith(prefix)), None)
-
-
 def _card(
     root: Path, row: dict[str, Any], lookup: dict[str, dict[str, Any]],
     board_pills: list[dict[str, Any]] | None = None, rituals: dict[str, dict[str, Any]] | None = None,
@@ -209,8 +202,7 @@ def _card(
         "status": _field(fields, "status"), "task_type": _field(fields, "task_type"),
         "current_node": str(_field(fields, "current_node")), "tags": tags,
         "why": _field(fields, "why"), "goal": _field(fields, "goal"),
-        "owner": fields.get("owner") or _tag_value(tags, "owner"),
-        "host": fields.get("host") or _tag_value(tags, "host"), "path": row["path"],
+        "owner": fields.get("owner"), "host": fields.get("host"), "path": row["path"],
         "next": _ritual_next(node, (rituals or {}).get(node)),
         "gates": gates, "gates_holding": sum(1 for gate in gates if gate["holds"]), "gates_total": len(gates),
         "closeout": _closeout(root, fields), "pills": pills, "atoms": atoms,
@@ -233,15 +225,13 @@ def _column_cards(
 
 
 def _board_phases(
-    root: Path, board_row: dict[str, Any], rows: list[dict[str, Any]]
+    board_row: dict[str, Any], rows: list[dict[str, Any]]
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    """The board's phases with each task's state, joined to the view's task rows."""
-    data = read(root, f"{board_row['model']}:{board_row['name']}")
+    """The board's phases (a field of the board row) with each task's state, joined to the view's task rows."""
     by_ref = _by_ref(rows)
     ordered = sorted(rows, key=lambda row: row["path"])
     phases, errors = [], []
-    for phase in data.get("phases") or []:
-        mapping = phase if isinstance(phase, dict) else phase.model_dump()
+    for mapping in board_row["fields"].get("phases") or []:
         phase_id = str(_field(mapping, "id"))
         ids = _items(mapping.get("tasks"))
         ids += [

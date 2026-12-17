@@ -1,12 +1,6 @@
 ---
 id: inbox
 name: inbox
-nodes: []
-relations: []
-direction: both
-notation: ''
-layout: {}
-params: []
 sections:
 - key: notes
   select:
@@ -21,11 +15,9 @@ sections:
   - acknowledged_by
   - acknowledged_at
   - body
-  edges: []
-  group_by: ''
-  group_order: []
-  rules: []
-  transitions: null
+  computed:
+  - name: acknowledged
+    expr: 'status = "closed"'
 ---
 
 # Inbox del desk

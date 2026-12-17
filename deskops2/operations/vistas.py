@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from sldb.api import extract_payload, frontmatter_mapping
+from sldb.api import extract_payload
 
 from .. import models
 from ..documents import read
@@ -55,9 +55,9 @@ def _heading(markdown: str) -> str:
 
 
 def _doc_data(model: Any, by_path: dict[str, dict[str, Any]], rel: str, text: str, errors: list[dict[str, str]]):
-    """A drawer/inbox file as data: its view row, else parsed (failures become errors)."""
+    """A drawer/inbox file as data: its view row's fields, else parsed (failures become errors)."""
     if rel in by_path:
-        return by_path[rel]
+        return by_path[rel]["fields"]
     try:
         return dict(extract_payload(model, text))
     except Exception as exc:  # noqa: BLE001
@@ -107,7 +107,7 @@ def _board_view(root_path: Path) -> dict[str, Any]:
     for column in _extra_columns(root_path, groups, lookup, board_pills, errors, ritual_rows):
         columns.append(column)
         cards += column["tasks"]
-    phases, phase_errors = _board_phases(root_path, board, _rows(result, "tasks"))
+    phases, phase_errors = _board_phases(board, _rows(result, "tasks"))
     errors += phase_errors
     return {
         "view": "board", "contract": CONTRACT, "root": str(root_path),
@@ -165,10 +165,9 @@ def _task_view(task: str, root_path: Path) -> dict[str, Any]:
         raise OperationError(f"Task {task_id!r} does not resolve: it is not tracked in the desk's store.")
     found = next((item for item in task_rows if item["name"] == row["name"]), task_rows[0])
     board = _board_row(result, root_path)
-    lookup = _by_ref([*_rows(result, "pills"), *_rows(result, "atoms")])
-    board_pills = _board_pills(lookup, board["fields"])
     fields = found["fields"]
-    detail = _card(root_path, found, lookup, board_pills)
+    lookup = _by_ref([*_rows(result, "pills"), *_rows(result, "atoms")])
+    detail = _card(root_path, found, lookup, _board_pills(lookup, board["fields"]))
     _detail_sections(detail, fields)
     detail["on_board"] = found["path"].startswith("desk/tasks/")
     detail["receipts"] = _receipt_items(result, root_path)
@@ -176,7 +175,7 @@ def _task_view(task: str, root_path: Path) -> dict[str, Any]:
     next_report = _next_report(result, node)
     return {
         "view": "task", "contract": CONTRACT, "root": str(root_path),
-        "task": detail, "next": next_report, "revision": result["revision"], "errors": [],
+        "task": detail, "next": next_report, "revision": found["version"], "errors": [],
     }
 
 
@@ -189,7 +188,7 @@ def task_revision(task: str, root_path: Path) -> str:
 
 def _drawer_view(root_path: Path) -> dict[str, Any]:
     """Drawer candidates with their raw markdown, excerpt and promotion command."""
-    by_path = {row["path"]: row["fields"] for row in _rows(_run(root_path, "drawer"), "tasks")}
+    by_path = {row["path"]: row for row in _rows(_run(root_path, "drawer"), "tasks")}
     tasks, errors = [], []
     folder = root_path / "desk" / "drawer" / "tasks"
     for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
@@ -212,7 +211,7 @@ def _drawer_view(root_path: Path) -> dict[str, Any]:
 
 def _inbox_view(root_path: Path) -> dict[str, Any]:
     """Inbox notes with sender, target, acknowledgement and byte revision."""
-    by_path = {row["path"]: row["fields"] for row in _rows(_run(root_path, "inbox"), "notes")}
+    by_path = {row["path"]: row for row in _rows(_run(root_path, "inbox"), "notes")}
     notes, errors = [], []
     folder = root_path / "desk" / "inbox"
     for path in sorted(folder.glob("*.md"), reverse=True) if folder.is_dir() else []:
@@ -233,7 +232,7 @@ def _inbox_view(root_path: Path) -> dict[str, Any]:
             "target": data.get("target_project"), "date": date, "status": data.get("status") or "",
             "acknowledged_by": data.get("acknowledged_by"),
             "acknowledged_at": data.get("acknowledged_at"), "body": data.get("body") or "",
-            "revision": hashlib.sha256(raw).hexdigest(),
+            "revision": (by_path.get(rel) or {}).get("version") or hashlib.sha256(raw).hexdigest(),
         })
     return {
         "view": "inbox", "contract": CONTRACT, "root": str(root_path), "count": len(notes),
