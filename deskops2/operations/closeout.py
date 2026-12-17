@@ -358,6 +358,29 @@ def _delete_for_close(root: Path, row: dict[str, str], *, paths: list[str] | Non
     return commit_paths
 
 
+def _task_refs(root: Path, row: dict[str, str]) -> list[str]:
+    """The task's ``references``, read before the close deletes it."""
+    return [str(item) for item in read(root, f"{row['model']}:{row['name']}").get("references") or []]
+
+
+def _avisar_spec(root: Path, task_id: str, refs: list[str], sha: str) -> dict[str, Any] | None:
+    """Tell specIR's inbox which spec elements (``spec:<id>`` references) a closing commit implements.
+
+    None when the task names none; a failed send is reported, never raised: the close stands.
+    """
+    ids = list(dict.fromkeys(ref[5:].strip() for ref in refs if ref.startswith("spec:") and ref[5:].strip()))
+    if not ids:
+        return None
+    from .mensajes import message_send  # mensajes imports interface, which imports this module
+
+    body = f"Tarea: {task_id}\nCommit: {sha}\nElementos: {', '.join(ids)}"
+    try:
+        sent = message_send(body, title="implementa: " + ", ".join(ids), kind="suggestion", to="specir", root=str(root))
+    except Exception as exc:  # noqa: BLE001 - the close is already committed
+        return {"ok": False, "ids": ids, "error": str(exc)}
+    return {"ok": True, "ids": ids, "path": sent.get("path")}
+
+
 def _cleaned_list(values: list[str] | None) -> list[str]:
     """A repeated CLI flag as plain strings, blanks dropped."""
     return [str(item).strip() for item in (values or []) if str(item).strip()]
@@ -468,6 +491,7 @@ def closeout_commit(
             f"Si el tema ya no existe: closeout supersede --task {task_id}.",
             fix=f"closeout verify --task {task_id}",
         )
+    task_refs = _task_refs(root_path, row)
     all_paths = [*(paths or []), *(extra_paths or [])]
     commit_paths = _delete_for_close(root_path, row, paths=all_paths)
     clean_reason = reason.strip() or "closed"
@@ -484,7 +508,8 @@ def closeout_commit(
     )
     commit = _commit(root_path, commit_paths, message)
     _rebuild(root_path)
-    return {"task": task_id, "commit": commit, "mode": "manual"}
+    notice = _avisar_spec(root_path, task_id, task_refs, commit)
+    return {"task": task_id, "commit": commit, "mode": "manual", "spec_notice": notice}
 
 
 @_operation(writes=True, cli=("closeout", "supersede"))
@@ -539,12 +564,14 @@ def closeout_resolved_by(
     payload = read(root_path, f"{row['model']}:{row['name']}")
     floor = _declared_floor(str(payload.get("task_type") or "task.code"))
     _require_task_evidence(floor, tests, validations, authorized)
+    task_refs = _task_refs(root_path, row)
     commit_paths = _delete_for_close(root_path, row, paths=[*(paths or []), *(extra_paths or [])])
     subject = message.strip() or f"closeout: {task_id}"
     body = _resolved_by_body(task_id, clean_reason, refs, tests, validations, authorized)
     commit = _commit(root_path, commit_paths, f"{subject}\n\n{body}\n")
     _rebuild(root_path)
-    return {"task": task_id, "commit": commit, "mode": "resolved-by"}
+    notice = _avisar_spec(root_path, task_id, task_refs, commit)
+    return {"task": task_id, "commit": commit, "mode": "resolved-by", "spec_notice": notice}
 
 
 @_operation(writes=True, cli=("closeout", "retire"))
