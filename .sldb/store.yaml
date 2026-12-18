@@ -1182,6 +1182,9 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
+- model: TaskDocsDoc
+  paths:
+  - desk/tasks/task-las-29-pills-viejas-sin-trabajo-se-graduan-a-atomo-o-se-retiran.md
 graph_backend: networkx
 policy: {}
 seeds:
