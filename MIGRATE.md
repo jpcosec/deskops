@@ -113,3 +113,19 @@ Con sldb main desde 45dfbd303, `sldb stores build` re-apunta solo un modelo cuyo
 cambió en store.yaml. Con un sldb anterior el índice derivado sigue en `deskops.models:Task*Doc`
 (síntoma: `'task.code' is not a registered task type`), y hay que reconstruirlo desde cero:
 `mv .sldb/core /tmp/core-viejo && sldb stores build --store .sldb`.
+
+## `PRDoc` pasa a deskops (2026-12-18)
+
+deskops es dueño del documento de PR (`deskops.models:PRDoc`, `desk/PRS/pr-<N>.md`) y trae
+`deskops pr check --pr <N>` para el CI: falla si falta el documento, si no valida, si `change`,
+`testing` o `pending` están vacíos, o si un origen `task-…` no es ni fue una tarea de `desk/tasks`.
+Los campos son los del modelo local de MEPU (`desk/models/pr_doc.py`), así que sus documentos validan
+sin cambios. Un repo con su propio `PRDoc`:
+
+1. Se pone al día con su rama de integración y actualiza deskops.
+2. Borra la entrada `PRDoc` de `models:` en `.sldb/store.yaml` con `sldb models remove PRDoc --store .sldb`
+   (los documentos se quedan) o, si su store enlaza a deskops, `sldb models inherit deskops:PRDoc --store .sldb`.
+3. Corre `deskops init .`: registra o hereda `PRDoc` e incluye `desk/PRS/pr-*.md`.
+4. Borra `desk/models/pr_doc.py` y la mención en su AGENTS.md.
+5. `deskops pr check --pr <N>` sobre un PR existente; en CI, el mismo comando con el número del PR.
+6. Commit de `.sldb/store.yaml`, AGENTS.md y el borrado, con `[skip ci]`.

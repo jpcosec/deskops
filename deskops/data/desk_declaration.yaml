@@ -50,6 +50,7 @@ folders:
 - desk/inbox
 - desk/reviews
 - desk/comments
+- desk/PRS
 - desk/drawer
 - desk/runtimes
 - desk/materializations
@@ -247,6 +248,8 @@ seeds:
 include:
 - model: InboxNoteDoc
   glob: desk/inbox/*.md
+- model: PRDoc
+  glob: desk/PRS/pr-*.md
 # The drawer's candidates are TaskDoc under `drawer-<stem>`: the task authored from one keeps its
 # file and usually its stem (`add task --from-drawer`), so the prefix keeps the two names apart.
 - model: TaskDoc
@@ -476,6 +479,7 @@ project_graph:
     PrimitiveDoc: []
     BoardDoc: [tasks, pills, rituals]
     CommentDoc: []
+    PRDoc: []
     CrossroadDoc: []
     DeskFAQDoc: []
     InboxNoteDoc: []
@@ -502,6 +506,7 @@ project_graph:
     AtomDoc: atom
     BoardDoc: board
     CommentDoc: comment
+    PRDoc: pr
     CrossroadDoc: crossroad
     DeskFAQDoc: faq
     InboxNoteDoc: inbox-note

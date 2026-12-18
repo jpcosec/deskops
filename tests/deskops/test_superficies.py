@@ -90,6 +90,7 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "config_set",
         "pill_retire",
         "reconcile",
+        "pr_check",
         "config_unset",
         "config_localize",
         "comment_add",
