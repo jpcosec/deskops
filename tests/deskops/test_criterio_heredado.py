@@ -65,3 +65,29 @@ def test_doctor_alerts_on_a_child_that_copies_its_aggregate_criterion(desk: Path
     text = "\n".join(alerts)
     assert "task-micro-copia" in text and "task-macro" in text and "npm run e2e" in text
     assert "task-micro-propia" not in text
+
+
+def test_children_listed_in_the_aggregates_depends_on_count_too(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    root = tmp_path / "proj"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True, capture_output=True)
+    init_desk(root)
+    micro = {**BASE, "task_type": "task.docs", "done_when": "Su pantalla compila"}
+    create(root, "TaskDocsDoc", {**micro, "id": "task-pantalla", "validation": ["npm run e2e"]})
+    create(
+        root,
+        "TaskAggregateDoc",
+        {
+            **BASE,
+            "id": "task-f2",
+            "task_type": "task.aggregate",
+            "done_when": "El panel pasa",
+            "validation": ["npm run e2e"],
+            "depends_on": ["task-pantalla"],
+        },
+    )
+    text = "\n".join(_inherited_criteria_check(root)[1])
+    assert "task-pantalla" in text and "task-f2" in text

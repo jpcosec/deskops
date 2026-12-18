@@ -215,21 +215,41 @@ def _board_check(root: Path) -> tuple[list[str], list[str], list[str]]:
     return [], [], []
 
 
-def _inherited_criteria_check(root: Path) -> tuple[list[str], list[str], list[str]]:
-    """Alert when a task that inherits from a task.aggregate repeats its done_when or shares a
-    validation command with it: the macro's criterion belongs to its final test phase, not to
-    every micro (antonia-lab, 16-12)."""
+def _desk_tasks(root: Path) -> dict[str, dict[str, Any]]:
     tasks: dict[str, dict[str, Any]] = {}
     for row in indexed_documents(_store(str(root))):
         if is_task_model(str(root), row["model"]):
             data = read(str(root), address(row["model"], row["name"]))
             tasks[str(data.get("id") or row["name"])] = data
+    return tasks
+
+
+def _aggregates_of(task_id: str, task: dict[str, Any], tasks: dict[str, dict[str, Any]]) -> list[str]:
+    """The task.aggregate tasks a task belongs to: those it inherits from, and those that list it
+    in their depends_on (the aggregate groups its children that way)."""
+    found = [
+        str(item)
+        for item in task.get("inherits_from") or []
+        if (tasks.get(str(item)) or {}).get("task_type") == "task.aggregate"
+    ]
+    found += [
+        other_id
+        for other_id, other in tasks.items()
+        if other.get("task_type") == "task.aggregate"
+        and task_id in [str(item) for item in other.get("depends_on") or []]
+    ]
+    return sorted(set(found) - {task_id})
+
+
+def _inherited_criteria_check(root: Path) -> tuple[list[str], list[str], list[str]]:
+    """Alert when a task that inherits from a task.aggregate repeats its done_when or shares a
+    validation command with it: the macro's criterion belongs to its final test phase, not to
+    every micro (antonia-lab, 16-12)."""
+    tasks = _desk_tasks(root)
     alerts = []
     for child_id, child in sorted(tasks.items()):
-        for parent_id in child.get("inherits_from") or []:
-            parent = tasks.get(str(parent_id))
-            if not parent or parent.get("task_type") != "task.aggregate":
-                continue
+        for parent_id in _aggregates_of(child_id, child, tasks):
+            parent = tasks[parent_id]
             repeated = []
             if str(child.get("done_when") or "").strip() and (
                 str(child.get("done_when") or "").strip() == str(parent.get("done_when") or "").strip()
@@ -268,15 +288,10 @@ def _heavy_validation_check(root: Path) -> tuple[list[str], list[str], list[str]
     patterns = _heavy_patterns(root)
     if not patterns:
         return [], [], []
-    tasks: dict[str, dict[str, Any]] = {}
-    for row in indexed_documents(_store(str(root))):
-        if is_task_model(str(root), row["model"]):
-            data = read(str(root), address(row["model"], row["name"]))
-            tasks[str(data.get("id") or row["name"])] = data
+    tasks = _desk_tasks(root)
     alerts = []
     for task_id, task in sorted(tasks.items()):
-        parents = [tasks.get(str(item)) for item in task.get("inherits_from") or []]
-        if not any(parent and parent.get("task_type") == "task.aggregate" for parent in parents):
+        if not _aggregates_of(task_id, task, tasks):
             continue
         for command in task.get("validation") or []:
             hits = [pattern for pattern in patterns if pattern in str(command).lower()]
