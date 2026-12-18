@@ -1308,22 +1308,12 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados/preflight-1.md
     name: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-preflight-1
-  - path: desk/reviews/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana/preflight-1.md
-    name: review-task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana-preflight-1
   - path: desk/reviews/task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev/preflight-2.md
     name: review-task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev-preflight-2
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
-  - path: desk/reviews/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana/preflight-2.md
-    name: review-task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana-preflight-2
   - path: desk/reviews/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados/preflight-2.md
     name: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-preflight-2
-  - path: desk/reviews/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana/preflight-3.md
-    name: review-task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana-preflight-3
-  - path: desk/reviews/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana/preflight-4.md
-    name: review-task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana-preflight-4
-  - path: desk/reviews/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana/bundle-1.md
-    name: review-task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana-bundle-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1374,7 +1364,6 @@ include:
   - specir/views/view-specir-bindings.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana.md
   - desk/tasks/task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev.md
   - desk/tasks/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados.md
   - desk/tasks/task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc.md
