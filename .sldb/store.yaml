@@ -834,6 +834,7 @@ include:
 - model: TaskRefactorDoc
   paths:
   - desk/tasks/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo.md
+  - desk/tasks/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano.md
 - model: GlyphDoc
   paths:
   - path: sldb/notations/activity/glyphs/start.md
