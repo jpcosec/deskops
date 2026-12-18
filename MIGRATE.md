@@ -109,8 +109,7 @@ Las vistas del paquete (agents, board, drawer, inbox, task) se siembran en `desk
 raíz del repo. Si un `deskops init` anterior dejó `views/` en la raíz: `sldb docs untrack views/<v>.md
 --store .sldb` por cada una, borra `views/` y vuelve a correr `deskops init .`.
 
-Después de `deskops init .`, reconstruye el índice derivado desde cero: `sldb stores build` no
-refresca un `model_ref` que cambió en store.yaml, y el índice viejo sigue apuntando a
-`deskops.models:Task*Doc` (síntoma: `'task.code' is not a registered task type`). Con
-`mv .sldb/core /tmp/core-viejo && sldb stores build --store .sldb` queda bien; `.sldb/core` es
-derivado y no va en git.
+Con sldb main desde 45dfbd303, `sldb stores build` re-apunta solo un modelo cuyo `model_ref`
+cambió en store.yaml. Con un sldb anterior el índice derivado sigue en `deskops.models:Task*Doc`
+(síntoma: `'task.code' is not a registered task type`), y hay que reconstruirlo desde cero:
+`mv .sldb/core /tmp/core-viejo && sldb stores build --store .sldb`.
