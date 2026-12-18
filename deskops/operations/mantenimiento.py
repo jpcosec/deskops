@@ -358,6 +358,12 @@ def _config_check(root: Path) -> tuple[list[str], list[str], list[str]]:
     return [], alerts, []
 
 
+def _reconcile_check_lazy(root: Path) -> tuple[list[str], list[str], list[str]]:
+    from .reconcilio import _reconcile_check
+
+    return _reconcile_check(root)
+
+
 _HEALTH_CHECKS = (
     _scaffold_check,
     _store_check,
@@ -366,6 +372,7 @@ _HEALTH_CHECKS = (
     _heavy_validation_check,
     _pill_work_check,
     _config_check,
+    _reconcile_check_lazy,
 )
 
 

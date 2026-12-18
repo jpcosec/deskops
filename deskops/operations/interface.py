@@ -263,6 +263,7 @@ from .mantenimiento import (  # noqa: E402
 )
 from .oyente import listen  # noqa: E402
 from .poda import desk_prune  # noqa: E402
+from .reconcilio import reconcile  # noqa: E402
 from .review import (  # noqa: E402
     review_bundle,
     review_dispose,
@@ -311,6 +312,7 @@ __all__ += [
     "decide",
     "desk_prune",
     "listen",
+    "reconcile",
     "schema",
     "desk_update",
     "bootstrap",
