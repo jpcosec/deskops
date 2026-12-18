@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T14:56:37Z'
+  at: '2026-12-18T04:18:26Z'
   authority: generated
   via: save_document_payload
 id: task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados
@@ -14,7 +14,14 @@ references: []
 depends_on:
 - task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado
 pills: []
-files: []
+files:
+- deskops/operations/esquema.py
+- deskops/operations/interface.py
+- ui/src/api.ts
+- ui/src/screens/Tarea.tsx
+- ui/tests/esquema.test.ts
+- tests/aceptacion_impl/test_esquema.py
+- tests/deskops/test_superficies.py
 pointers: []
 task_type: task.code
 inherits_from: []
@@ -35,29 +42,29 @@ Con los tipos de documento declarados como datos (tarea C4), la UI no debería n
 
 _Describe the concrete result this task must produce._
 
-La UI (carpeta ui/ del repo deskops, React con componentes del sistema de diseño Astryx) muestra tarjeta, detalle y formulario de cualquier tipo declarado a partir de su esquema, que el servidor deskops/surfaces/http.py sirve en /api/schema/<tipo>.
+La pantalla Tarea de la UI (carpeta ui/, React con Astryx) muestra y deja editar los campos propios del tipo de la tarea (los que su modelo agrega sobre TaskDoc) leyendo el esquema del tipo, que el servidor da en /api/schema. Así un tipo declarado nuevo (por ejemplo task.ui con un campo screen) se ve y se edita sin tocar ui/.
 
 ## Scope
 
 _State what is in scope and what is out of scope._
 
-Dentro: un cambio único en ui/ para reemplazar las pantallas por tipo con componentes genéricos que leen el esquema, y la ruta /api/schema en el servidor. Después de este cambio, agregar un tipo nuevo no requiere tocar ui/. Fuera: el diseño visual.
+Dentro: una operación schema(task_type) en deskops/operations con cli ('schema',) y superficie MCP, que el servidor HTTP expone sola como GET /api/schema?task_type=<tipo> (las rutas salen de las operaciones, deskops/surfaces/http.py build_routes); devuelve los campos que el modelo del tipo agrega sobre TaskDoc, cada uno con nombre, tipo, descripción, valores permitidos (enum) y por omisión. En ui/: un componente genérico en la pantalla Tarea que pide ese esquema y muestra cada campo con su valor y un editor que guarda con la operación edit task ya existente. Fuera: el diseño visual, el Board (ya muestra el tipo como texto) y los formularios de creación.
 
 ## Implementation Path
 
 _Outline the expected implementation route or affected surface._
 
-["Ruta /api/schema/<tipo> en deskops/surfaces/http.py", "Componentes genéricos de tarjeta, detalle y formulario en ui/", "Test con un tipo declarado solo en la fixture"]
+["Operaci\u00f3n schema en deskops/operations/esquema.py, registrada en interface.py", "Componente CamposDelTipo en ui/src/screens/Tarea.tsx que lee /api/schema", "Test de aceptaci\u00f3n Python de /api/schema con task.ui declarado en el desk de prueba", "Test de ui/ con un esquema de fixture de un tipo que no existe en el c\u00f3digo"]
 
 ## Validation
 
 _List the checks required before this task can close._
 
 - cd ui && npm test
-- python -m pytest -q tests/aceptacion/test_http_schema.py
+- python -m pytest -q tests/aceptacion_impl/test_esquema.py
 
 ## Done When
 
 _Name the observable condition that makes the task complete._
 
-Un test de ui/ declara en su fixture un tipo de tarea que no existe en el código y comprueba que el Board muestra su tarjeta y la pantalla Tarea su formulario, sin componentes específicos de ese tipo.
+["GET /api/schema?task_type=task.ui en un desk con task.ui declarado devuelve el campo screen", "ui/tests/esquema.test.ts, con un esquema de fixture de un tipo inexistente en el c\u00f3digo, comprueba que sus campos propios salen en la lista que la pantalla Tarea muestra, sin c\u00f3digo espec\u00edfico del tipo"]
