@@ -84,6 +84,10 @@ Never jump straight to code.
   since it stamps the commit with task/run trailers deskops can trace later. The evidence it demands
   is what the task declared at creation
   (`atom-closeout-evidence-is-declared-at-task-creation-and-verified-exactly`).
+- **When work enters through a PR, close the task inside the PR.** Run `deskops closeout commit` on the
+  PR branch after the code commit, so the deletion travels with the code. CI runs
+  `deskops pr check --pr <N> --base origin/<branch>`: it rejects a PR that deletes a task without its
+  closeout commit. After merging, `deskops reconcile` lists any task that entered unclosed.
 - **Check consistency instead of assuming it.** Use `deskops doctor --root .` and
   `sldb stores check --store .sldb` when something looks inconsistent, before manually reconciling files by hand.
 - **Desk-only changes go straight on the main checkout, never in a worktree**

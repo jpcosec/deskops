@@ -1003,6 +1003,22 @@ deskops closeout retire --root . \
   --ref 3900ad4
 ```
 
+### Close a task inside its PR
+
+In a repo where work enters through PRs, the task is closed on the PR branch, before the PR is
+integrated: the commit that deletes the task travels with the code. After the code commit,
+`deskops closeout commit --root . --task <id> --no-run --reason "PR #<N>" --paths desk/tasks/<id>.md`
+on the same branch. The PR carries `desk/PRS/pr-<N>.md`, and CI runs:
+
+```bash
+deskops pr check --pr <N> --base origin/<integration-branch> --root .
+```
+
+With `--base`, a `task-` origin that the PR deletes from `desk/tasks` must be deleted by a closeout
+commit of the PR itself (`Task-Id` and `Closeout-Mode` trailers in `<base>..HEAD`); a task deleted by
+hand fails. A task the PR does not delete stays open: the PR only advances it. After the merge,
+`deskops reconcile` lists any task that entered without being closed.
+
 ### Close a task whose work already entered the history
 
 Átomo: `atom-closeout-resolved-by-cierra-una-tarea-cuyo-trabajo-ya-entró-por-pr`

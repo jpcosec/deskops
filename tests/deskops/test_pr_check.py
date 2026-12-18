@@ -88,3 +88,34 @@ def test_a_task_that_never_existed_fails(repo: Path) -> None:
     _write(repo, _doc(origin="task-inventada"))
     with pytest.raises(OperationError, match="task-inventada"):
         interface.pr_check(7, root=str(repo))
+
+
+def _branch_with_doc(repo: Path, origin: str) -> None:
+    _git(repo, "checkout", "-q", "-b", "trabajo")
+    (repo / "codigo.txt").write_text("x\n")
+    _write(repo, _doc(origin=origin))
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "feat: el cambio")
+
+
+def test_with_base_a_task_the_pr_closes_needs_its_closeout_commit(repo: Path) -> None:
+    _git(repo, "branch", "-q", "base")
+    _branch_with_doc(repo, "task-viva")
+    _git(repo, "rm", "-q", "desk/tasks/task-viva.md")
+    _git(repo, "commit", "-q", "-m", "closeout: task-viva\n\nTask-Id: task-viva\nCloseout-Mode: manual")
+    assert interface.pr_check(7, root=str(repo), base="base")["ok"] is True
+
+
+def test_with_base_a_task_deleted_by_hand_fails(repo: Path) -> None:
+    _git(repo, "branch", "-q", "base")
+    _branch_with_doc(repo, "task-viva")
+    _git(repo, "rm", "-q", "desk/tasks/task-viva.md")
+    _git(repo, "commit", "-q", "-m", "borro la tarea\n\nTask-Id: task-viva")
+    with pytest.raises(OperationError, match="sin su commit de cierre"):
+        interface.pr_check(7, root=str(repo), base="base")
+
+
+def test_with_base_a_task_the_pr_only_advances_passes(repo: Path) -> None:
+    _git(repo, "branch", "-q", "base")
+    _branch_with_doc(repo, "task-viva")
+    assert interface.pr_check(7, root=str(repo), base="base")["ok"] is True
