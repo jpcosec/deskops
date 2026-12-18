@@ -45,7 +45,18 @@ def test_cierre_con_spec_avisa(desk: Desk, fake_pi_env: dict[str, str], tmp_path
     notes = list((target / "desk" / "inbox").glob("*implementa-x*.md"))
     assert len(notes) == 1
     text = notes[0].read_text(encoding="utf-8")
-    assert task_id in text and closed["commit"] in text
+    assert f"cerrada: {task_id}" in text
+    for line in (f"task: {task_id}", f"commit: {closed['commit']}", "tests:", "materializations:", "implements:\n- x"):
+        assert line in text, line
+
+
+def test_una_referencia_spec_invalida_no_deja_cerrar(desk: Desk, fake_pi_env: dict[str, str], tmp_path: Path) -> None:
+    _specir_desk(desk, tmp_path)
+    task_id = desk.add_task("Spec rota", references=[URL, "spec:con espacio"])
+    _advance_to_closeout(desk, task_id, fake_pi_env)
+    result = desk.run("closeout", "verify", "--task", task_id, expect=None)
+    assert result.returncode != 0
+    assert "Invalid spec reference" in result.stdout + result.stderr
 
 
 def test_cierre_sin_spec_no_avisa(desk: Desk, fake_pi_env: dict[str, str], tmp_path: Path) -> None:

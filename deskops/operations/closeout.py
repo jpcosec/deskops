@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import yaml
 from sldb.api import build_store, render_payload, take_transition
 
 from ..documents import address, create, model_type, read
@@ -276,6 +277,7 @@ def closeout_verify(*, task: str, root: str = ".") -> dict[str, Any]:
     row = _task_row(root, task)
     task_id = row["name"]
     payload = read(root, address(row["model"], row["name"]))
+    _require_valid_spec_refs([str(item) for item in (payload.get("references") or [])])
     floor = _declared_floor(str(payload.get("task_type") or "task.code"))
     extras = [str(item) for item in (payload.get("closeout_evidence") or []) if str(item) not in floor]
     declared = _order_kinds([*floor, *extras])
@@ -441,19 +443,49 @@ def _task_refs(root: Path, row: dict[str, str]) -> list[str]:
     return [str(item) for item in read(root, address(row["model"], row["name"])).get("references") or []]
 
 
-def _avisar_spec(root: Path, task_id: str, refs: list[str], sha: str) -> dict[str, Any] | None:
-    """Tell specIR's inbox which spec elements (``spec:<id>`` references) a closing commit implements.
+_SPEC_REF = re.compile(r"spec:[A-Za-z0-9][A-Za-z0-9._:/-]*")
 
-    None when the task names none; a failed send is reported, never raised: the close stands.
+
+def _spec_ids(refs: list[str]) -> list[str]:
+    """The spec element ids a task implements (``spec:<id>`` references), in order, once each."""
+    return list(dict.fromkeys(ref.strip()[5:] for ref in refs if ref.strip().startswith("spec:")))
+
+
+def _require_valid_spec_refs(refs: list[str]) -> None:
+    """A ``spec:`` reference names one element: not blank, no spaces. Refused before closing."""
+    bad = [ref for ref in refs if ref.strip().startswith("spec:") and not _SPEC_REF.fullmatch(ref.strip())]
+    if bad:
+        raise OperationError(
+            f"Invalid spec reference: {', '.join(repr(ref) for ref in bad)} (spec:<element id>, no spaces)",
+            fix="deskops edit task <id> references",
+        )
+
+
+def _avisar_spec(root: Path, task_id: str, refs: list[str], sha: str) -> dict[str, Any] | None:
+    """Tell specIR which spec elements (``spec:<id>`` references) a closing commit implements.
+
+    Contract of specIR's M6: title ``cerrada: <task>``, kind suggestion, a YAML body with ``task``,
+    ``commit``, ``tests``, ``materializations`` and ``implements``. None when the task names no
+    element; a failed send is reported, never raised: the close stands.
     """
-    ids = list(dict.fromkeys(ref[5:].strip() for ref in refs if ref.startswith("spec:") and ref[5:].strip()))
+    ids = _spec_ids(refs)
     if not ids:
         return None
     from .mensajes import message_send  # mensajes imports interface, which imports this module
 
-    body = f"Tarea: {task_id}\nCommit: {sha}\nElementos: {', '.join(ids)}"
+    body = yaml.safe_dump(
+        {
+            "task": task_id,
+            "commit": sha,
+            "tests": [ref for ref in refs if _is_test_file(root, ref)],
+            "materializations": [ref for ref in refs if _is_materialization_ref(root, ref)],
+            "implements": ids,
+        },
+        sort_keys=False,
+        allow_unicode=True,
+    )
     try:
-        sent = message_send(body, title="implementa: " + ", ".join(ids), kind="suggestion", to="specir", root=str(root))
+        sent = message_send(body, title=f"cerrada: {task_id}", kind="suggestion", to="specir", root=str(root))
     except Exception as exc:  # noqa: BLE001 - the close is already committed
         return {"ok": False, "ids": ids, "error": str(exc)}
     return {"ok": True, "ids": ids, "path": sent.get("path")}
