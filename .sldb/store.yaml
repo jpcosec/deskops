@@ -769,6 +769,10 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
+  - path: desk/reviews/task-las-29-pills-viejas-sin-trabajo-se-graduan-a-atomo-o-se-retiran/preflight-1.md
+    name: review-task-las-29-pills-viejas-sin-trabajo-se-graduan-a-atomo-o-se-retiran-preflight-1
+  - path: desk/reviews/task-las-29-pills-viejas-sin-trabajo-se-graduan-a-atomo-o-se-retiran/bundle-1.md
+    name: review-task-las-29-pills-viejas-sin-trabajo-se-graduan-a-atomo-o-se-retiran-bundle-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md

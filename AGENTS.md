@@ -100,9 +100,7 @@ deskops graph missing
 - `desk/rituals/execution.md`
 - `desk/rituals/testing.md`
 - `desk/rituals/closeout.md`
-- `desk/contexts/pill-001-task-closure-commit.md`
-- `desk/contexts/pill-005-subagent-execution.md`
-- `desk/contexts/pill-007-phase-gated-task-flow.md`
+- `desk/atoms/atom-closing-commits-are-tool-made-and-run-linked.md`
 - `desk/atoms/workflow-model/atom-first-safe-action-follows-read-route.md`
 - `desk/atoms/workflow-model/atom-clean-agents-start-from-minimum-workflow-set.md`
 - `desk/atoms/workflow-model/atom-agents-read-by-decision-need.md`
