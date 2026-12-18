@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T06:12:23Z'
+  at: '2026-12-18T06:14:36Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-doctor-avisa-cuando-una-tarea-hija-de-un-aggregate-trae-comandos-de-prueba-pesados
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- f08145485
+- tests/deskops/test_validacion_pesada.py
+- desk/atoms/atom-el-criterio-de-un-aggregate-no-se-copia-a-sus-hijas-y-doctor-avisa-si-pasa.md
 depends_on: []
 pills: []
 files: []
