@@ -336,6 +336,30 @@ def dispatch_prepare(role: str, *, task: str, root: str = ".", attempt: int = 0)
     }
 
 
+@_operation(cli=("brief",))
+def brief(task: str, *, role: str = "executor", root: str = ".") -> str:
+    """The brief an executor gets for a task, built from the task alone and writing nothing: the
+    same text dispatch prepare puts in prompt.md, without run folder, branch or commit, plus a
+    Validation section with only the task's commands (for coordinators outside deskops)."""
+    root_path = Path(root).resolve()
+    task_row = _task_row(str(root_path), task)
+    task_data = read(str(root_path), address(task_row["model"], task_row["name"]))
+    text = _prompt(root_path, task_row, task_data, role.strip() or "executor", task_row["name"], "-", "-", "-", "-")
+    run_lines = ("Agente: -", "Rama: -", "Copia de trabajo: -", "run_dir: -")
+    lines = [line for line in text.splitlines() if line not in run_lines]
+    commands = [str(item).strip() for item in task_data.get("validation") or [] if str(item).strip()]
+    lines += [
+        "",
+        "## Validación",
+        "",
+        "Valida solo con estos comandos de la tarea; no agregues otras pruebas (navegador, capturas,",
+        "check completo): lo pesado corre una vez en la fase final del aggregate.",
+        "",
+        *(f"- `{command}`" for command in commands),
+    ]
+    return "\n".join(lines).rstrip() + "\n"
+
+
 @_operation(writes=True, cli=("dispatch", "start"))
 def dispatch_start(role: str, *, task: str, root: str = ".") -> dict[str, Any]:
     """Compatibility name: prepare the dispatch request (the runtime performs the launch)."""

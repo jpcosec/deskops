@@ -33,6 +33,7 @@ from ..desk import init_desk
 from ..documents import address, is_task_model, read, resolve
 
 __all__ = [
+    "brief",
     "init",
     "add_task",
     "add_atom",
@@ -220,7 +221,7 @@ from .closeout import (  # noqa: E402
     closeout_verify,
 )
 from .comentarios import comment_add, comment_list, comment_resolve  # noqa: E402
-from .despacho import dispatch_prepare, dispatch_start, dispatch_status, runs_list, runs_register  # noqa: E402
+from .despacho import brief, dispatch_prepare, dispatch_start, dispatch_status, runs_list, runs_register  # noqa: E402
 from .esquema import schema  # noqa: E402
 from .flow import add_pill, add_task, advance_task, bind_pill, edit_document  # noqa: E402
 from .flujo import view_flow  # noqa: E402

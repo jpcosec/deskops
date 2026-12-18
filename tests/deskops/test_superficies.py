@@ -84,6 +84,7 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "dispatch_status",
         "answer",
         "ask",
+        "brief",
         "comment_add",
         "comment_list",
         "comment_resolve",
@@ -117,16 +118,50 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
     }
     assert "ui" not in tools  # serves the UI: CLI only
     assert "init" not in tools  # install-time: CLI only, by its own declaration
-    for name in ("show_task", "list_atoms", "list_tasks", "next_task", "review_status", "atoms_validate",
-                 "message_list", "message_read", "runs_list", "view", "view_flow", "desk_list", "comment_list"):
+    for name in (
+        "show_task",
+        "list_atoms",
+        "list_tasks",
+        "next_task",
+        "review_status",
+        "atoms_validate",
+        "message_list",
+        "message_read",
+        "runs_list",
+        "view",
+        "view_flow",
+        "desk_list",
+        "comment_list",
+        "brief",
+    ):
         assert tools[name].annotations.read_only_hint is True, name  # type: ignore[attr-defined]
     for name in (
-        "add_task", "advance_task", "edit_document", "add_pill", "bind_pill",
-        "closeout_commit", "closeout_verify", "review_preflight", "atoms_citations", "atoms_create",
-        "atoms_delete", "atoms_merge",
-        "drawer_remove", "message_ack", "message_send", "promote_inbox_to_drawer_task",
-        "comment_add", "comment_resolve", "ask", "answer", "decide",
-        "dispatch_prepare", "dispatch_start", "dispatch_status", "runs_register", "doctor",
+        "add_task",
+        "advance_task",
+        "edit_document",
+        "add_pill",
+        "bind_pill",
+        "closeout_commit",
+        "closeout_verify",
+        "review_preflight",
+        "atoms_citations",
+        "atoms_create",
+        "atoms_delete",
+        "atoms_merge",
+        "drawer_remove",
+        "message_ack",
+        "message_send",
+        "promote_inbox_to_drawer_task",
+        "comment_add",
+        "comment_resolve",
+        "ask",
+        "answer",
+        "decide",
+        "dispatch_prepare",
+        "dispatch_start",
+        "dispatch_status",
+        "runs_register",
+        "doctor",
     ):
         assert tools[name].annotations.read_only_hint is False, name  # type: ignore[attr-defined]
 
@@ -176,16 +211,32 @@ def test_cli_add_show_list_next_and_advance(desk_root: Path, capsys: pytest.Capt
     _ok(app, "init", ".")
     capsys.readouterr()
 
-    out = _run(capsys, "add", "task", "--title", "Fix thing", "--goal", "g", "--scope", "s",
-               "--validation", "pytest", "--task-type", "task.aggregate")
+    out = _run(
+        capsys,
+        "add",
+        "task",
+        "--title",
+        "Fix thing",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--validation",
+        "pytest",
+        "--task-type",
+        "task.aggregate",
+    )
     assert "task-fix-thing" in out and "TaskAggregateDoc(" not in out  # render, not a repr
     task_path = desk_root / "desk/tasks/task-fix-thing.md"
     assert task_path.is_file()
 
     # The positional JSON form today's CLI accepts still works.
-    _run(capsys, "add", "task", json.dumps(
-        {"title": "Json task", "goal": "g2", "scope": "s2", "task_type": "task.docs", "validation": ["v"]}
-    ))
+    _run(
+        capsys,
+        "add",
+        "task",
+        json.dumps({"title": "Json task", "goal": "g2", "scope": "s2", "task_type": "task.docs", "validation": ["v"]}),
+    )
     assert (desk_root / "desk/tasks/task-json-task.md").is_file()
 
     out = _run(capsys, "show", "task", "task-fix-thing")
