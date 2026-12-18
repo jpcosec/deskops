@@ -88,6 +88,8 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "origin",
         "add_tasks",
         "config_set",
+        "config_unset",
+        "config_localize",
         "comment_add",
         "comment_list",
         "comment_resolve",

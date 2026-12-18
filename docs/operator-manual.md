@@ -968,7 +968,9 @@ credentials go there.
 
 - `deskops config set <dotted.key> <value> --local --root .` writes the local file;
   without `--local` it writes `config.json`. The value is read as JSON when it
-  parses, else as text.
+  parses, else as text. `deskops config unset <dotted.key> [--local]` removes a key,
+  and `deskops config localize <dotted.key>` moves one from `config.json` to
+  `config.local.json`.
 - `deskops doctor` alerts on every top-level key of `config.json` that deskops does
   not read, and on every absolute path or URL with credentials in it.
 

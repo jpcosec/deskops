@@ -34,6 +34,8 @@ from ..documents import address, is_task_model, read, resolve
 
 __all__ = [
     "config_set",
+    "config_unset",
+    "config_localize",
     "add_tasks",
     "origin",
     "brief",
@@ -229,7 +231,16 @@ from .esquema import schema  # noqa: E402
 from .flow import add_pill, add_task, add_tasks, advance_task, bind_pill, edit_document  # noqa: E402
 from .flujo import view_flow  # noqa: E402
 from .hitl import answer, ask, decide  # noqa: E402
-from .mantenimiento import bootstrap, config_set, desk_install, desk_update, doctor, status  # noqa: E402
+from .mantenimiento import (  # noqa: E402
+    bootstrap,
+    config_localize,
+    config_set,
+    config_unset,
+    desk_install,
+    desk_update,
+    doctor,
+    status,
+)
 from .oyente import listen  # noqa: E402
 from .poda import desk_prune  # noqa: E402
 from .review import (  # noqa: E402

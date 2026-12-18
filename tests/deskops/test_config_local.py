@@ -41,3 +41,21 @@ def test_doctor_alerts_unread_keys_and_machine_values(desk: Path) -> None:
     assert any("queue_jobs" in alert for alert in alerts) and any("dispatch.path" in alert for alert in alerts)
     config.write_text(json.dumps({"project_identity": "p", "dispatch": {"project": "x"}}))
     assert _config_check(desk)[1] == []
+
+
+def test_unset_and_localize(desk: Path) -> None:
+    config = desk / "desk" / "config.json"
+    config.write_text(
+        json.dumps(
+            {
+                "project_identity": "p",
+                "sandbox": {"a": 1},
+                "dispatch": {"workspace": "/w", "project": "x"},
+            }
+        )
+    )
+    interface.config_unset("sandbox", root=str(desk))
+    interface.config_localize("dispatch.workspace", root=str(desk))
+    assert json.loads(config.read_text()) == {"project_identity": "p", "dispatch": {"project": "x"}}
+    assert json.loads((desk / "desk" / "config.local.json").read_text()) == {"dispatch": {"workspace": "/w"}}
+    assert _config(desk)["dispatch"] == {"project": "x", "workspace": "/w"}

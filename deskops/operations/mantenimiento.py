@@ -439,14 +439,8 @@ def config_set(key: str, value: str, *, local: bool = False, root: str = ".") ->
     """Set a dotted key (``dispatch.roles.executor.harness``) in desk/config.json, or with ``local``
     in the unversioned desk/config.local.json (machine paths and credentials). The value is read
     as JSON when it parses, else as text."""
-    parts = [part for part in key.split(".") if part]
-    if not parts:
-        raise OperationError("config set needs a key")
-    target = Path(root).resolve() / "desk" / ("config.local.json" if local else "config.json")
-    try:
-        data = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else {}
-    except ValueError as exc:
-        raise OperationError(f"{target.name} is not valid JSON: {exc}") from exc
+    parts = _config_parts(key)
+    target, data = _config_file(root, local)
     try:
         parsed: Any = json.loads(value)
     except ValueError:
@@ -457,6 +451,68 @@ def config_set(key: str, value: str, *, local: bool = False, root: str = ".") ->
             node[part] = {}
         node = node[part]
     node[parts[-1]] = parsed
+    _write_config(target, data)
+    return {"file": f"desk/{target.name}", "key": key, "value": parsed}
+
+
+def _config_parts(key: str) -> list[str]:
+    parts = [part for part in key.split(".") if part]
+    if not parts:
+        raise OperationError("config needs a dotted key")
+    return parts
+
+
+def _config_file(root: str, local: bool) -> tuple[Path, dict[str, Any]]:
+    target = Path(root).resolve() / "desk" / ("config.local.json" if local else "config.json")
+    try:
+        data = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else {}
+    except ValueError as exc:
+        raise OperationError(f"{target.name} is not valid JSON: {exc}") from exc
+    return target, data
+
+
+def _write_config(target: Path, data: dict[str, Any]) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return {"file": f"desk/{target.name}", "key": key, "value": parsed}
+
+
+def _pop_key(data: dict[str, Any], parts: list[str]) -> tuple[bool, Any]:
+    """Remove a dotted key; parents left empty are removed too."""
+    node: Any = data
+    trail = []
+    for part in parts[:-1]:
+        if not isinstance(node, dict) or not isinstance(node.get(part), dict):
+            return False, None
+        trail.append((node, part))
+        node = node[part]
+    if not isinstance(node, dict) or parts[-1] not in node:
+        return False, None
+    value = node.pop(parts[-1])
+    for parent, part in reversed(trail):
+        if parent[part] == {}:
+            del parent[part]
+    return True, value
+
+
+@_operation(writes=True, cli=("config", "unset"))
+def config_unset(key: str, *, local: bool = False, root: str = ".") -> dict[str, Any]:
+    """Remove a dotted key from desk/config.json (or with ``local`` from desk/config.local.json)."""
+    target, data = _config_file(root, local)
+    found, _value = _pop_key(data, _config_parts(key))
+    if not found:
+        raise OperationError(f"{key} is not in desk/{target.name}")
+    _write_config(target, data)
+    return {"file": f"desk/{target.name}", "key": key, "removed": True}
+
+
+@_operation(writes=True, cli=("config", "localize"))
+def config_localize(key: str, *, root: str = ".") -> dict[str, Any]:
+    """Move a dotted key from the versioned desk/config.json to the unversioned config.local.json
+    (a machine path or a credential): it keeps working on this machine and leaves the history."""
+    shared, shared_data = _config_file(root, False)
+    found, value = _pop_key(shared_data, _config_parts(key))
+    if not found:
+        raise OperationError(f"{key} is not in desk/config.json")
+    config_set(key, json.dumps(value), local=True, root=root)
+    _write_config(shared, shared_data)
+    return {"key": key, "moved_to": "desk/config.local.json"}
