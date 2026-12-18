@@ -1182,6 +1182,9 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-add-tasks-crea-varias-tareas-desde-un-yaml-en-una-sola-transaccion.md
 graph_backend: networkx
 policy: {}
 seeds:
