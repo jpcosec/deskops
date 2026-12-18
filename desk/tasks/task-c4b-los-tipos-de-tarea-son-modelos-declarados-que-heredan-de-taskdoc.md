@@ -1,16 +1,22 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T03:35:17Z'
+  at: '2026-12-18T05:25:58Z'
   authority: generated
   via: save_document_payload
 id: task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 625dc6748
+- 975eba78b
+- tests/aceptacion_impl/test_tipos_declarados.py
+- desk/atoms/atom-un-tipo-de-tarea-es-un-modelo-declarado-que-el-desk-genera-no-una-clase-de-deskops.md
 depends_on: []
 pills: []
 files:
