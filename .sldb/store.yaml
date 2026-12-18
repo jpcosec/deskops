@@ -1331,6 +1331,12 @@ include:
     name: review-task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo-preflight-2
   - path: desk/reviews/task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo/bundle-1.md
     name: review-task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo-bundle-1
+  - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/evidence-tests-1.md
+    name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-evidence-tests-1
+  - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/evidence-commit-1.md
+    name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-evidence-commit-1
+  - path: desk/reviews/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb/evidence-atom-1.md
+    name: review-task-r6-vistas-de-deskops2-como-viewdoc-de-sldb-evidence-atom-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1381,7 +1387,6 @@ include:
   - specir/views/view-specir-bindings.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-r6-vistas-de-deskops2-como-viewdoc-de-sldb.md
   - desk/tasks/task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo.md
   - desk/tasks/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana.md
   - desk/tasks/task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev.md
