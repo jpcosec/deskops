@@ -1187,6 +1187,9 @@ include:
   glob: desk/faq/*.md
 - model: PRDoc
   glob: desk/PRS/pr-*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-closeout-verify-avisa-cuando-una-corrida-de-la-tarea-pasa-su-presupuesto-de-tiempo.md
 graph_backend: networkx
 policy: {}
 seeds:
