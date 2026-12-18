@@ -217,11 +217,19 @@ def _drawer_error(message: str) -> None:
 
 
 def _resolve_drawer(root: str, selector: str) -> str:
-    """Resolve a drawer-task selector to its repo-relative path, with old CLI error shape."""
-    base = Path(root).resolve() / "desk" / "drawer" / "tasks"
+    """Resolve a drawer selector to its repo-relative path, with old CLI error shape.
+
+    A selector is a path to a Markdown file inside desk/drawer/ (a plan's README, for one),
+    or the name or a unique prefix of a drawer task in desk/drawer/tasks/.
+    """
+    root_path = Path(root).resolve()
+    base = root_path / "desk" / "drawer" / "tasks"
     text = selector.strip()
     if not text:
         _drawer_error("Empty drawer selector")
+    candidate = (root_path / text).resolve()
+    if candidate.suffix == ".md" and candidate.is_file() and candidate.is_relative_to(root_path / "desk" / "drawer"):
+        return candidate.relative_to(root_path).as_posix()
     files = sorted(base.glob("*.md")) if base.is_dir() else []
     exact = [p for p in files if p.stem in (text, f"task-{text}")]
     if len(exact) == 1:

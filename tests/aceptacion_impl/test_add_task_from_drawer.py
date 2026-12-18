@@ -120,3 +120,18 @@ def test_ambiguous_drawer_selector_in_json_payload_fails(desk: Desk) -> None:
     assert "Ambiguous drawer selector" in result.stdout
     after = sorted(path.name for path in (root / "desk" / "tasks").glob("*.md"))
     assert after == before
+
+
+def test_a_drawer_plan_path_is_a_drawer_selector(desk: Desk) -> None:
+    """Un plan del cajón (desk/drawer/plans/<x>/README.md) se nombra por su ruta."""
+    root = desk.root
+    _write(root, "desk/drawer/plans/un-plan/README.md", "# Un plan\n")
+    result = _cli(
+        root, "add", "task", "--title", "Desde un plan", "--task-type", "task.docs",
+        "--from-drawer", "desk/drawer/plans/un-plan/README.md",
+    )
+    assert result.returncode == 0, result.stderr or result.stdout
+    task = next((root / "desk" / "tasks").glob("task-desde-un-plan*.md"))
+    assert _from_drawer(task) == "desk/drawer/plans/un-plan/README.md"
+    outside = _cli(root, "add", "task", "--title", "Fuera", "--task-type", "task.docs", "--from-drawer", "README.md")
+    assert outside.returncode != 0
