@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T08:40:54Z'
+  at: '2026-12-18T09:02:04Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-las-29-pills-viejas-sin-trabajo-se-graduan-a-atomo-o-se-retiran
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- fbfca9d43
+- desk/retirements.jsonl
+- desk/atoms/atom-cada-comando-de-deskops-responde-en-texto-o-json-con-un-sobre-de-error-estable.md
 depends_on: []
 pills: []
 files: []
