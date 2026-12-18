@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T11:47:12Z'
+  at: '2026-12-18T11:51:44Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-levantamiento-de-que-puede-juzgar-jev-en-el-workflow-de-deskops
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 9ba2ed18a
+- desk/drawer/plans/jev-en-deskops/README.md
+- desk/atoms/atom-jev-filtra-y-propone-en-deskops-no-reemplaza-las-compuertas-ni-decide-por-jp.md
 depends_on: []
 pills: []
 files: []
