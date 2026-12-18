@@ -91,6 +91,8 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "pill_retire",
         "reconcile",
         "pr_check",
+        "add_artifact",
+        "artifact_ran",
         "config_unset",
         "config_localize",
         "comment_add",

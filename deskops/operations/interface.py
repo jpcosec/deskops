@@ -237,6 +237,7 @@ def next_task(task: str, *, root: str = ".") -> dict[str, Any]:
 
 
 # R4 workflow operations live in focused modules; imported after the shared helpers above.
+from .artefactos import add_artifact, artifact_ran  # noqa: E402
 from .closeout import (  # noqa: E402
     closeout_commit,
     closeout_defer,
@@ -315,6 +316,8 @@ __all__ += [
     "listen",
     "reconcile",
     "pr_check",
+    "add_artifact",
+    "artifact_ran",
     "schema",
     "desk_update",
     "bootstrap",

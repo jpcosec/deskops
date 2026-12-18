@@ -1007,6 +1007,20 @@ deskops closeout retire --root . \
   --ref 3900ad4
 ```
 
+### Register a generated artifact
+
+A report, diagnosis or proposal that Claude or the desk generates is registered in the desk, so
+that one nobody reads, or that never ran, can be found and deleted (JP, 2026-11-19):
+
+```bash
+deskops add artifact docs/diagnostico.md --title "Diagnóstico VSM" --producer agent:claude \
+  --consumer human:jp --source desk/tasks --regenerate "make diagnostico" --ran --root .
+deskops artifact ran diagnostico-vsm --root .   # it was generated again: stamps last_run
+```
+
+`deskops doctor` alerts on each registered artifact whose file does not exist, that has no
+consumers, or that never ran. The fix is to delete the artifact or to declare who reads it.
+
 ### Close a task inside its PR
 
 In a repo where work enters through PRs, the task is closed on the PR branch, before the PR is

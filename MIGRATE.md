@@ -130,3 +130,13 @@ sin cambios. Un repo con su propio `PRDoc`:
 4. Borra `desk/models/pr_doc.py` y la mención en su AGENTS.md.
 5. `deskops pr check --pr <N>` sobre un PR existente; en CI, el mismo comando con el número del PR.
 6. Commit de `.sldb/store.yaml`, AGENTS.md y el borrado, con `[skip ci]`.
+
+## `ArtifactDoc`: los artefactos generados se registran en el desk (2026-12-18)
+
+deskops trae `deskops.models:ArtifactDoc` (`desk/artifacts/artifact-<slug>.md`) para registrar un
+informe, diagnóstico o propuesta que genera Claude o el desk: ruta, productor, sesión, fuentes,
+consumidores, última corrida y comando para regenerarlo. Un repo consumidor no tiene que hacer
+nada: `deskops init .` (o el primer `deskops add artifact`) registra el modelo en su store, y
+`deskops doctor` empieza a avisar por los artefactos registrados que no tienen consumidores, que
+nunca corrieron o cuyo archivo no existe. Un repo con artefactos sin registrar no recibe avisos
+por ellos: registrarlos es `deskops add artifact <ruta> --title ... --producer ... --consumer ...`.

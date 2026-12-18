@@ -365,6 +365,12 @@ def _reconcile_check_lazy(root: Path) -> tuple[list[str], list[str], list[str]]:
     return _reconcile_check(root)
 
 
+def _artifact_check_lazy(root: Path) -> tuple[list[str], list[str], list[str]]:
+    from .artefactos import _artifact_check
+
+    return _artifact_check(root)
+
+
 _HEALTH_CHECKS = (
     _scaffold_check,
     _store_check,
@@ -374,6 +380,7 @@ _HEALTH_CHECKS = (
     _pill_work_check,
     _config_check,
     _reconcile_check_lazy,
+    _artifact_check_lazy,
 )
 
 

@@ -1,6 +1,7 @@
 """The deskops document models registered in every desk store (TaskDoc, AtomDoc, PillDoc, ...)."""
 
 from .adr import ATOM_TYPE_MODELS, AtomAdrDoc
+from .artifact import ArtifactDoc
 from .atom import AtomDoc
 from .base import OperationalArtifactDoc, PrimitiveDoc
 from .board import BoardDoc
@@ -29,6 +30,7 @@ __all__ = [
     "BoardDoc",
     "CommentDoc",
     "PRDoc",
+    "ArtifactDoc",
     "LightDecisionDoc",
     "QuestionDoc",
     "CrossroadDoc",
