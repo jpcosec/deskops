@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T03:30:15Z'
+  at: '2026-12-18T06:42:46Z'
   authority: generated
   via: save_document_payload
 id: task-c5-el-conocimiento-pasa-a-specir-repo-por-repo
@@ -15,6 +15,10 @@ references:
 - 'Bloqueada 18-12: JP decide entre (a) los cinco modelos quedan en deskops hasta
   que M3 los mude a kimun o (b) mudanza transitoria al paquete specir. deskops prefiere
   (a).'
+- 'En espera de M7 de specIR (18-12): la mudanza real va después de M3 y M5. Entonces
+  specIR confirma en kimun, deskops borra los 147 átomos mudados, deja los 101 de
+  proceso como pills y revisa aparte los 15 no mudados. Hasta entonces desk/atoms
+  no se toca.'
 depends_on:
 - task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado
 pills: []
