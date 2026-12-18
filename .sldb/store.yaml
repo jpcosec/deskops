@@ -774,10 +774,6 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
-  - path: desk/reviews/task-los-artefactos-generados-se-registran-en-el-desk-y-doctor-avisa-los-que-nadie-usa/preflight-1.md
-    name: review-task-los-artefactos-generados-se-registran-en-el-desk-y-doctor-avisa-los-que-nadie-usa-preflight-1
-  - path: desk/reviews/task-los-artefactos-generados-se-registran-en-el-desk-y-doctor-avisa-los-que-nadie-usa/bundle-1.md
-    name: review-task-los-artefactos-generados-se-registran-en-el-desk-y-doctor-avisa-los-que-nadie-usa-bundle-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1193,9 +1189,6 @@ include:
   glob: desk/faq/*.md
 - model: PRDoc
   glob: desk/PRS/pr-*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-los-artefactos-generados-se-registran-en-el-desk-y-doctor-avisa-los-que-nadie-usa.md
 - model: ArtifactDoc
   glob: desk/artifacts/artifact-*.md
 graph_backend: networkx
