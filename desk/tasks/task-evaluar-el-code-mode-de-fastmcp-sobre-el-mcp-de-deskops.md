@@ -1,16 +1,20 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T10:17:59Z'
+  at: '2026-12-18T10:22:15Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-evaluar-el-code-mode-de-fastmcp-sobre-el-mcp-de-deskops
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 1b8276e8b
+- desk/atoms/atom-el-code-mode-de-fastmcp-encadena-operaciones-de-deskops-en-una-llamada-y-ahorra-contexto.md
 depends_on: []
 pills: []
 files: []
