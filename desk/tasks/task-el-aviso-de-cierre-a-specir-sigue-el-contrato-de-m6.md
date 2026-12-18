@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T12:27:32Z'
+  at: '2026-12-18T12:31:08Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-el-aviso-de-cierre-a-specir-sigue-el-contrato-de-m6
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 82cf2371a
+- tests/aceptacion_impl/test_aviso_spec_al_cerrar.py
+- desk/atoms/atom-cerrar-una-tarea-con-spec-avisa-a-specir-con-un-cuerpo-yaml-fijo.md
 depends_on: []
 pills: []
 files: []
