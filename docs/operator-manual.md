@@ -870,7 +870,7 @@ works as is with the `--root` of such a desk.
 
 `desk/config.json` is versioned and holds only what is the same on every machine
 and what deskops reads: `project_identity`, `dispatch` (the roles), `heavy_validation`,
-`unowned_target`, `queue_min_available_gb` and `queue_max_psi_avg60`.
+`unowned_target`, `time_budget_minutes`, `queue_min_available_gb` and `queue_max_psi_avg60`.
 `desk/config.local.json` is not versioned (it is in `.gitignore`) and is merged over
 `config.json`, so a key set in both takes the local value; machine paths and
 credentials go there.
@@ -880,6 +880,10 @@ credentials go there.
   parses, else as text. `deskops config unset <dotted.key> [--local]` removes a key,
   and `deskops config localize <dotted.key>` moves one from `config.json` to
   `config.local.json`.
+- `time_budget_minutes` (a number of minutes): `deskops closeout verify` adds an alert for each
+  finished run of the task (its `RunDoc`, from `started_at` to `ended_at`) that took longer, and
+  says how much was validation when the run's `result.json` carries `validation_seconds`. It never
+  blocks the close.
 - `deskops doctor` alerts on every top-level key of `config.json` that deskops does
   not read, and on every absolute path or URL with credentials in it.
 

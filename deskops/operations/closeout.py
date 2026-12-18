@@ -306,7 +306,7 @@ def closeout_verify(*, task: str, root: str = ".") -> dict[str, Any]:
         "declared": declared,
         "found": found,
         "summary": summary,
-        "alerts": [],
+        "alerts": _time_budget_alerts(root_path, task_id),
         "findings": [],
         "pill_notices": _pill_notices(root_path, task_id),
     }
@@ -314,6 +314,58 @@ def closeout_verify(*, task: str, root: str = ".") -> dict[str, Any]:
         print(summary, file=sys.stderr)
     print(json.dumps(report, indent=2, ensure_ascii=False))
     raise SystemExit(0 if ok else 1)
+
+
+def _minutes(seconds: float) -> str:
+    return f"{seconds / 60:.0f}"
+
+
+def _run_seconds(run: dict[str, Any]) -> float | None:
+    """A finished run's duration from its RunDoc timestamps (None while it runs or when unparseable)."""
+    try:
+        started = datetime.fromisoformat(str(run.get("started_at") or ""))
+        ended = datetime.fromisoformat(str(run.get("ended_at") or ""))
+    except ValueError:
+        return None
+    return max((ended - started).total_seconds(), 0.0)
+
+
+def _validation_seconds(root: Path, run: dict[str, Any]) -> float | None:
+    """``validation_seconds`` from the run's ``result.json``, when the runtime wrote it."""
+    result = root / str(run.get("run_dir") or "") / "result.json"
+    if not str(run.get("run_dir") or "") or not result.is_file():
+        return None
+    try:
+        value = json.loads(result.read_text(encoding="utf-8")).get("validation_seconds")
+    except (ValueError, AttributeError):
+        return None
+    return float(value) if isinstance(value, int | float) else None
+
+
+def _time_budget_alerts(root: Path, task_id: str) -> list[str]:
+    """One alert per finished run of the task that took longer than ``time_budget_minutes``
+    (config), saying how much of it was validation when the run reported it. None without the key."""
+    from sldb.api import indexed_documents
+
+    from ._comun import _config
+
+    budget = _config(root).get("time_budget_minutes")
+    if not isinstance(budget, int | float) or budget <= 0:
+        return []
+    alerts = []
+    for row in indexed_documents(_store(str(root))):
+        if row["model"] != "RunDoc":
+            continue
+        run = read(str(root), address(row["model"], row["name"]))
+        seconds = _run_seconds(run) if str(run.get("task_id") or "") == task_id else None
+        if seconds is None or seconds <= budget * 60:
+            continue
+        alert = f"run {row['name']}: {_minutes(seconds)} min, presupuesto {budget:g} min"
+        validation = _validation_seconds(root, run)
+        if validation is not None and seconds:
+            alert += f" ({_minutes(validation)} min en validación, {validation / seconds:.0%})"
+        alerts.append(alert)
+    return sorted(alerts)
 
 
 def _pill_notices(root: Path, task_id: str) -> list[str]:

@@ -325,6 +325,7 @@ _CONFIG_KEYS = (
     "dispatch",
     "heavy_validation",
     "unowned_target",
+    "time_budget_minutes",
     "queue_min_available_gb",
     "queue_max_psi_avg60",
 )
