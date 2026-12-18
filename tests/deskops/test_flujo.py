@@ -67,3 +67,12 @@ def test_the_task_views_revision_is_the_version_advance_accepts(desk: str) -> No
     update_field(desk, "task-en-flujo", "goal", "Otro objetivo.")
     with pytest.raises(StaleVersion):
         interface.advance_task("task-en-flujo", version=revision, root=desk)
+
+
+def test_a_task_that_does_not_exist_is_an_operation_error(desk: str) -> None:
+    from deskops.operations.interface import OperationError
+
+    with pytest.raises(OperationError):
+        interface.view("task", "task-que-no-existe", root=desk)
+    with pytest.raises(OperationError):
+        interface.advance_task("task-que-no-existe", root=desk)

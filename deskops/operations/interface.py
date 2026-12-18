@@ -129,7 +129,10 @@ def _finding_text(finding: dict[str, Any]) -> str:
 
 
 def _task_row(root: str, task: str) -> dict[str, str]:
-    row = resolve(root, task)
+    try:
+        row = resolve(root, task)
+    except LookupError as exc:  # a missing task is a domain refusal, like every other one
+        raise OperationError(str(exc), fix="list tasks") from exc
     if row["model"] not in _TASK_MODELS:
         raise OperationError(f"{task!r} is not a task (it is a {row['model']})", fix="list tasks")
     return row
