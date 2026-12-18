@@ -1182,6 +1182,9 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-al-crear-una-tarea-desde-un-item-del-cajon-el-item-se-borra-y-la-tarea-guarda-su-puntero-a-git.md
 graph_backend: networkx
 policy: {}
 seeds:
