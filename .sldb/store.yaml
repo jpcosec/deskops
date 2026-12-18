@@ -1182,9 +1182,6 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-doctor-avisa-cuando-una-tarea-hija-repite-el-done-when-o-la-validation-de-su-aggregate.md
 graph_backend: networkx
 policy: {}
 seeds:
