@@ -1182,9 +1182,6 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-una-dependencia-mal-escrita-se-rechaza-al-crear-o-editar-la-tarea-y-la-tarea-no-es-evidencia-de-si-misma.md
 graph_backend: networkx
 policy: {}
 seeds:
