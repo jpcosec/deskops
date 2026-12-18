@@ -123,8 +123,9 @@ Los campos son los del modelo local de MEPU (`desk/models/pr_doc.py`), así que 
 sin cambios. Un repo con su propio `PRDoc`:
 
 1. Se pone al día con su rama de integración y actualiza deskops.
-2. Borra la entrada `PRDoc` de `models:` en `.sldb/store.yaml` con `sldb models remove PRDoc --store .sldb`
-   (los documentos se quedan) o, si su store enlaza a deskops, `sldb models inherit deskops:PRDoc --store .sldb`.
+2. Deja de trackear los documentos que el modelo local trackea (`sldb docs untrack desk/PRS/pr-<N>.md --store .sldb`;
+   `sldb models remove` falla mientras trackee alguno), borra el modelo con `sldb models remove PRDoc --store .sldb`
+   y, si su store enlaza a deskops, `sldb models inherit deskops:PRDoc --store .sldb`.
 3. Corre `deskops init .`: registra o hereda `PRDoc` e incluye `desk/PRS/pr-*.md`.
 4. Borra `desk/models/pr_doc.py` y la mención en su AGENTS.md.
 5. `deskops pr check --pr <N>` sobre un PR existente; en CI, el mismo comando con el número del PR.
