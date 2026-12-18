@@ -1186,6 +1186,9 @@ include:
   glob: desk/faq/*.md
 - model: PRDoc
   glob: desk/PRS/pr-*.md
+- model: TaskDocsDoc
+  paths:
+  - desk/tasks/task-levantamiento-de-que-puede-juzgar-jev-en-el-workflow-de-deskops.md
 graph_backend: networkx
 policy: {}
 seeds:
