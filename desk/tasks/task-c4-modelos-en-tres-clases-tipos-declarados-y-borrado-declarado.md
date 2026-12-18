@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T18:41:51Z'
+  at: '2026-12-18T02:20:28Z'
   authority: generated
   via: save_document_payload
 id: task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado
@@ -15,7 +15,11 @@ depends_on:
 - task-c3-el-spec-de-deskops-escrito-como-datos-con-los-modelos-de-specir
 - task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo
 pills: []
-files: []
+files:
+- deskops/models
+- deskops/operations/mantenimiento.py
+- deskops/operations/closeout.py
+- desk/spec
 pointers: []
 task_type: task.refactor
 inherits_from: []
@@ -36,29 +40,29 @@ Regla de JP (2026-12-16): un desk tiene documentos de declaración, de ejecució
 
 _Describe the concrete result this task must produce._
 
-Tres cambios en el paquete deskops (el que era deskops2 antes del corte R8): cada modelo lleva el tag semántico type.declaration, type.execution o type.generated; los siete tipos de tarea son modelos declarados con sldb create_model que heredan de TaskDoc (__inherits__) en vez de clases Python; y existe `deskops desk prune`, que borra los documentos de ejecución terminados en un commit que nombra cada uno y por qué terminó.
+Dos cambios en el paquete deskops (este repo; antes deskops2, ya cortado en R8): (1) cada modelo de workflow lleva en __semantics__['type'] su clase: declaration, execution o generated (tag type:<clase>); (2) existe la operación `deskops desk prune`, que borra los documentos de ejecución terminados en un solo commit cuyo cuerpo nombra cada archivo borrado y por qué terminó. Los tipos de tarea declarados (sin clases Python) salen de esta tarea: quedan en C4b, que espera una respuesta de sldb.
 
 ## Scope
 
 _State what is in scope and what is out of scope._
 
-Dentro: deskops/models y deskops/data del paquete cortado, la operación prune y sus tests de aceptación. La clase de cada modelo y cuándo termina un documento de ejecución salen de los DomainEntityDoc de desk/spec/ (tarea C3). Los siete tipos: task.code, task.docs, task.debug, task.refactor, task.decision, task.external, task.aggregate. Fuera: modelos de conocimiento (átomos, ADR, materializaciones: tarea C5), hooks (C7).
+Clases (de los DomainEntityDoc de desk/spec): declaration = RitualDoc, RoleDoc, RepositoryDoc, RuntimeProfileDoc, StepDoc; execution = TaskDoc y sus siete subtipos, ReviewDoc, RunDoc, InboxNoteDoc, PillDoc, CommentDoc; generated = BoardDoc. Los modelos de conocimiento (AtomDoc, ADRDoc, MaterializationDoc, DeskFAQDoc, CrossroadDoc, ProtoAtomDoc) no llevan clase aquí: se van a specIR en C5. Qué es terminado para prune: un ReviewDoc o un RunDoc cuya tarea ya no existe en el store (su tarea cerró); un CommentDoc con status resolved. Prune no borra PillDoc: lista los pills que ninguna tarea abierta usa, porque antes de borrarlos lo durable debe pasar a código o a un átomo (decisión de una persona). InboxNoteDoc y TaskDoc ya se borran en ack y en closeout; prune no los toca. Fuera: tipos declarados (C4b), conocimiento (C5), hooks (C7).
 
 ## Implementation Path
 
 _Outline the expected implementation route or affected surface._
 
-["Tag type.* en cada modelo según su DomainEntityDoc", "Reemplazar las clases TaskCodeDoc… TaskAggregateDoc por modelos declarados con create_model y __inherits__ TaskDoc", "Implementar deskops desk prune: busca documentos de ejecución terminados, los borra y commitea con la razón", "Tests de aceptación para las tres cosas"]
+(a) agregar la clase a __semantics__['type'] de cada modelo de la tabla; (b) operación desk prune en deskops/operations/mantenimiento.py, con --dry-run que solo lista, borrando con sldb docs untrack + git rm y un commit con un renglón '<ruta>: <razón>' por archivo; (c) tests de aceptación.
 
 ## Validation
 
 _List the checks required before this task can close._
 
-- python -m pytest -q -n 2 tests/aceptacion
-- sldb models list --store .sldb
+- python -m pytest -q -n 2 tests
+- ruff check deskops tests
 
 ## Done When
 
 _Name the observable condition that makes the task complete._
 
-En deskops/models solo TaskDoc es una clase Python de tarea; sldb models list muestra los siete tipos declarados; cada modelo tiene su tag type.*; y un test de aceptación crea una tarea, la cierra, corre deskops desk prune y encuentra en git un commit que borra sus recibos con la razón.
+["sldb models show <Modelo> --store .sldb muestra type:<clase> para cada modelo de la tabla del Scope", "Un test de aceptación crea una tarea, le corre preflight, la cierra, corre deskops desk prune y encuentra en git log un commit que borra desk/reviews/<tarea>/preflight-1.md con la razón 'su tarea cerró'", "desk prune --dry-run no borra nada y lista lo mismo que borraría", "python -m pytest -q -n 2 tests en verde"]
