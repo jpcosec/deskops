@@ -149,9 +149,7 @@ def _is_materialization_ref(root: Path, ref: str) -> bool:
 def _tests_from_validation(scan: _EvidenceScan) -> list[str]:
     for item in scan.payload.get("validation") or []:
         for token in str(item).replace("=", " ").split():
-            if (scan.root / token).is_file() and (
-                token.startswith("tests/") or Path(token).name.startswith("test_")
-            ):
+            if (scan.root / token).is_file() and (token.startswith("tests/") or Path(token).name.startswith("test_")):
                 return [token]
     return []
 
@@ -239,7 +237,7 @@ def _evidence_receipt(
         "kind": "evidence",
         "fact": kind,
         "value": "\n".join(items),
-        "subject": "doc:" + address(row['model'], task_id),
+        "subject": "doc:" + address(row["model"], task_id),
         "subject_ref": "",
         "engine": "deskops-closeout",
         "actor": "deskops",
@@ -267,7 +265,7 @@ def closeout_verify(*, task: str, root: str = ".") -> dict[str, Any]:
     root_path = Path(root).resolve()
     row = _task_row(root, task)
     task_id = row["name"]
-    payload = read(root, address(row['model'], row['name']))
+    payload = read(root, address(row["model"], row["name"]))
     floor = _declared_floor(str(payload.get("task_type") or "task.code"))
     extras = [str(item) for item in (payload.get("closeout_evidence") or []) if str(item) not in floor]
     declared = _order_kinds([*floor, *extras])
@@ -289,10 +287,7 @@ def closeout_verify(*, task: str, root: str = ".") -> dict[str, Any]:
         return bool(items_by_kind.get(kind))
 
     ok = all(_required_ok(kind) for kind in floor)
-    summary = (
-        f"esta tarea declaró {', '.join(declared) or 'nada'}; "
-        f"encontré {', '.join(found) or 'nada'}"
-    )
+    summary = f"esta tarea declaró {', '.join(declared) or 'nada'}; encontré {', '.join(found) or 'nada'}"
     report = {
         "task_id": task_id,
         "ok": ok,
@@ -376,9 +371,32 @@ def _record_task(root: Path, rel: str, task_id: str) -> None:
         raise OperationError(result.stderr.strip() or result.stdout.strip() or "git record commit failed")
 
 
+def _require_no_heirs(root: str | Path, task_id: str) -> None:
+    """A close deletes the task; refuse while another task still inherits from it (its
+    inherited fields would vanish with it)."""
+    from sldb.api import indexed_documents
+
+    from ..documents import is_task_model
+
+    heirs = []
+    for doc in indexed_documents(_store(str(root))):
+        if doc["name"] == task_id or not is_task_model(str(root), doc["model"]):
+            continue
+        if task_id in [
+            str(item) for item in read(str(root), address(doc["model"], doc["name"])).get("inherits_from") or []
+        ]:
+            heirs.append(doc["name"])
+    if heirs:
+        raise OperationError(
+            f"{task_id} cannot close: {', '.join(sorted(heirs))} inherit from it (inherits_from).",
+            fix=f"edit task {sorted(heirs)[0]} inherits_from '[...]' without {task_id}",
+        )
+
+
 def _delete_for_close(root: Path, row: dict[str, str], *, paths: list[str] | None = None) -> list[str]:
     rel = row["path"]
     task_id = row["name"]
+    _require_no_heirs(root, task_id)
     from .hitl import retire_decisions  # C6: decisions end with their task; durable ones become atoms
 
     decision_paths = retire_decisions(root, task_id)
@@ -395,7 +413,7 @@ def _delete_for_close(root: Path, row: dict[str, str], *, paths: list[str] | Non
 
 def _task_refs(root: Path, row: dict[str, str]) -> list[str]:
     """The task's ``references``, read before the close deletes it."""
-    return [str(item) for item in read(root, address(row['model'], row['name'])).get("references") or []]
+    return [str(item) for item in read(root, address(row["model"], row["name"])).get("references") or []]
 
 
 def _avisar_spec(root: Path, task_id: str, refs: list[str], sha: str) -> dict[str, Any] | None:
@@ -429,9 +447,7 @@ def _require_reason(reason: str, message: str) -> str:
     return clean
 
 
-def _require_refs(
-    root: Path, raw: list[str] | None, hint: str, resolves: Callable[[Path, str], bool]
-) -> list[str]:
+def _require_refs(root: Path, raw: list[str] | None, hint: str, resolves: Callable[[Path, str], bool]) -> list[str]:
     """The mode's --ref flags, each resolving by its own rule; the refusal names what does not."""
     refs = _cleaned_list(raw)
     unresolved = [item for item in refs if not resolves(root, item)]
@@ -473,9 +489,7 @@ def _require_resolved_tests(root: Path, tests: list[str]) -> None:
             raise OperationError(f"Unresolvable --test: {item}")
 
 
-def _require_task_evidence(
-    floor: list[str], tests: list[str], validations: list[str], authorized: str
-) -> None:
+def _require_task_evidence(floor: list[str], tests: list[str], validations: list[str], authorized: str) -> None:
     if "tests" in floor and not tests and not validations and not authorized:
         raise OperationError("Resolved-by needs --test (or --validation) for this task type")
 
@@ -509,10 +523,11 @@ def closeout_commit(
     """Verify the task's declared evidence, then create the tool-made closing commit."""
     root_path = Path(root).resolve()
     row = _task_row(root, task)
+    _require_no_heirs(root, row["name"])
     task_id = row["name"]
     taken = take_transition(
         _store(root),
-        address(row['model'], row['name']),
+        address(row["model"], row["name"]),
         relation="task_completes",
         pythonpath=str(root_path),
         dry_run=True,
@@ -563,6 +578,7 @@ def closeout_supersede(
     clean_reason = _require_reason(reason, "Supersede needs a non-empty --reason")
     refs = _require_refs(root_path, ref, "need an ancestor commit or an existing path", _ref_resolves)
     row = _task_row(root, task)
+    _require_no_heirs(root, row["name"])
     task_id = row["name"]
     commit_paths = _delete_for_close(root_path, row, paths=[*(paths or []), *(extra_paths or [])])
     subject = message.strip() or f"closeout: {task_id}"
@@ -595,8 +611,9 @@ def closeout_resolved_by(
     validations = _cleaned_list(validation)
     _require_resolved_tests(root_path, tests)
     row = _task_row(root_path, task)
+    _require_no_heirs(root, row["name"])
     task_id = row["name"]
-    payload = read(root_path, address(row['model'], row['name']))
+    payload = read(root_path, address(row["model"], row["name"]))
     floor = _declared_floor(str(payload.get("task_type") or "task.code"))
     _require_task_evidence(floor, tests, validations, authorized)
     task_refs = _task_refs(root_path, row)
@@ -621,11 +638,10 @@ def closeout_retire(
 ) -> dict[str, Any]:
     """Remove a task that was already resolved before the ritual lifecycle."""
     root_path = Path(root).resolve()
-    clean_reason = _require_reason(
-        reason, "Retire needs a non-empty --reason saying why the task is already resolved"
-    )
+    clean_reason = _require_reason(reason, "Retire needs a non-empty --reason saying why the task is already resolved")
     refs = _require_refs(root_path, ref, "need a commit that is HEAD or an ancestor", _is_ancestor)
     row = _task_row(root_path, task)
+    _require_no_heirs(root, row["name"])
     task_id = row["name"]
     commit_paths = _delete_for_close(root_path, row, paths=[*(paths or []), *(extra_paths or [])])
     body = _trailers(task_id, "legacy-resolved", clean_reason, refs)
@@ -651,7 +667,7 @@ def closeout_defer(
     refs = _require_refs(root_path, ref, "need an ancestor commit or an existing path", _ref_resolves)
     row = _task_row(root_path, task)
     task_id = row["name"]
-    payload = read(root_path, address(row['model'], row['name']))
+    payload = read(root_path, address(row["model"], row["name"]))
     payload["id"] = task_id
     payload["status"] = "deferred"
     payload["current_node"] = ""
