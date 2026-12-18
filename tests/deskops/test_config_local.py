@@ -59,3 +59,19 @@ def test_unset_and_localize(desk: Path) -> None:
     assert json.loads(config.read_text()) == {"project_identity": "p", "dispatch": {"project": "x"}}
     assert json.loads((desk / "desk" / "config.local.json").read_text()) == {"dispatch": {"workspace": "/w"}}
     assert _config(desk)["dispatch"] == {"project": "x", "workspace": "/w"}
+
+
+def test_the_local_config_is_ignored_and_doctor_errors_keep_the_alerts(desk: Path) -> None:
+    from deskops.operations.interface import OperationError
+
+    (desk / ".gitignore").write_text("node_modules/\n")
+    interface.config_set("dispatch.workspace", "/w", local=True, root=str(desk))
+    assert "desk/config.local.json" in (desk / ".gitignore").read_text().splitlines()
+    (desk / "desk" / "config.json").write_text(json.dumps({"project_identity": "p", "sandbox": {}}))
+    (desk / "desk" / "tasks" / "Board.md").unlink(missing_ok=True)
+    try:
+        result = interface.doctor(root=str(desk))
+    except OperationError as exc:
+        assert "sandbox" in str(exc)
+    else:
+        assert any("sandbox" in alert for alert in result["alerts"])

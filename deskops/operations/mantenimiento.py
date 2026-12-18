@@ -421,6 +421,8 @@ def doctor(*, root: str = ".", repair: bool = False) -> dict[str, Any]:
         if ok and not alerts
         else (f"Desk is healthy, with {len(alerts)} alert(s)." if ok else "Desk has errors: " + "; ".join(errors))
     )
+    if not ok and alerts:
+        message += "\nAlerts: " + "; ".join(alerts)
     result = {"ok": ok, "errors": errors, "alerts": alerts, "fixed": fixed, "message": message}
     if not ok and not repair:
         print(message)
@@ -452,7 +454,17 @@ def config_set(key: str, value: str, *, local: bool = False, root: str = ".") ->
         node = node[part]
     node[parts[-1]] = parsed
     _write_config(target, data)
+    if local:
+        _ignore_local_config(Path(root).resolve())
     return {"file": f"desk/{target.name}", "key": key, "value": parsed}
+
+
+def _ignore_local_config(root: Path) -> None:
+    """desk/config.local.json holds machine paths and credentials: it never enters git."""
+    ignore = root / ".gitignore"
+    text = ignore.read_text(encoding="utf-8") if ignore.is_file() else ""
+    if not any(line.strip().lstrip("/") == "desk/config.local.json" for line in text.splitlines()):
+        ignore.write_text(text + ("" if not text or text.endswith("\n") else "\n") + "desk/config.local.json\n")
 
 
 def _config_parts(key: str) -> list[str]:
