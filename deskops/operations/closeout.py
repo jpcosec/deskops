@@ -160,11 +160,21 @@ def _found_commits(scan: _EvidenceScan) -> list[str]:
     return [ref for ref in scan.refs if _is_ancestor(scan.root, ref)]
 
 
+def _is_self_ref(scan: _EvidenceScan, ref: str) -> bool:
+    """N11: the task's own file and its review receipts are not evidence of the task."""
+    task_id = str(scan.payload.get("id") or "")
+    text = ref.strip().lstrip("./")
+    return bool(task_id) and (text == f"desk/tasks/{task_id}.md" or text.startswith(f"desk/reviews/{task_id}/"))
+
+
 def _found_documents(scan: _EvidenceScan) -> list[str]:
     return [
         ref
         for ref in scan.both
-        if not _URL.fullmatch(ref) and not _COMMIT.fullmatch(ref) and _as_repo_path(scan.root, ref).is_file()
+        if not _URL.fullmatch(ref)
+        and not _COMMIT.fullmatch(ref)
+        and not _is_self_ref(scan, ref)
+        and _as_repo_path(scan.root, ref).is_file()
     ]
 
 

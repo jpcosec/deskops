@@ -112,6 +112,19 @@ def _parse_value(root: str, model_name: str, field: str, raw: str) -> Any:
     return raw
 
 
+def _require_dependencies(root: str, ids: Any) -> None:
+    """N7: every ``depends_on`` id names a task in the store when it is written. A dependency that
+    disappears later was closed and pruned, and the activation rule rightly counts it as closed."""
+    missing = []
+    for item in ids or []:
+        try:
+            _task_row(root, str(item))
+        except OperationError:
+            missing.append(str(item))
+    if missing:
+        raise OperationError(f"depends_on names tasks that do not exist: {', '.join(missing)}", fix="list tasks")
+
+
 @_operation(writes=True, cli=("edit",))
 def edit_document(subject: str, selector: str, field: str, value: str, *, root: str = ".") -> dict[str, Any]:
     """Edit one field of a document, validating the value against its type."""
@@ -122,6 +135,8 @@ def edit_document(subject: str, selector: str, field: str, value: str, *, root: 
             fix=f"next {selector}",
         )
     parsed = _parse_value(root, row["model"], field, value)
+    if field == "depends_on" and is_task_model(root, row["model"]):
+        _require_dependencies(root, parsed)
     dropped: list[dict[str, str]] = []
     if field == "tags" and isinstance(parsed, list):
         dropped = dropped_tags(parsed, model_type(root, row["model"]))
@@ -458,6 +473,7 @@ def add_task(
         kind = validate_task_draft(given, kinds)
     except ValueError as exc:
         raise OperationError(str(exc)) from exc
+    _require_dependencies(root, given.get("depends_on"))
     model = kinds[kind]
     task_id = str(given.get("id") or f"task-{_slug(str(given['title']))}")
     try:
