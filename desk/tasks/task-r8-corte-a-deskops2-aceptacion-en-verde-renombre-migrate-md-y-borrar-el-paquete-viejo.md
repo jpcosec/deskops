@@ -1,17 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T23:57:11Z'
+  at: '2026-12-18T00:27:39Z'
   authority: generated
   via: save_document_payload
 id: task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo
-status: active
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-testing
+current_node: ritual-closeout
 history:
 - task_hands_to_testing
-references: []
+- task_hands_to_closeout
+references:
+- 6f23b622f
+- tests/aceptacion_impl
+- MIGRATE.md
 depends_on:
 - task-r1-suite-de-aceptacion-de-deskops-independiente-de-la-implementacion
 - task-r4-operaciones-del-flujo-en-deskops2-crear-editar-avanzar-revisar-y-cerrar
