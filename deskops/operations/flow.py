@@ -16,7 +16,7 @@ from .. import models
 from ..documents import address, create, is_task_model, model_type, read, resolve, task_models, update_field
 from ..models._tags import dropped_tags
 from ..models.task_types import validate_task_draft
-from ._comun import _create_doc, _delete_doc, _has_store, _validated
+from ._comun import _create_doc, _delete_doc, _has_store, _record_retirement, _store_tx, _validated
 from .interface import (
     OperationError,
     StaleVersion,
@@ -224,6 +224,39 @@ def _require_pill_work(root: str, work: str) -> None:
         raise OperationError("a pill names the work it belongs to", fix="add pill --work <task-id or drawer plan>")
     if not _pill_work_exists(root, work.strip()):
         raise OperationError(f"pill work {work!r} is not a task nor a drawer plan", fix="list tasks")
+
+
+@_operation(writes=True, cli=("pill", "retire"))
+def pill_retire(pill: str, *, reason: str, ref: list[str] | None = None, root: str = ".") -> dict[str, Any]:
+    """Delete a pill whose work is over: it flowed into code or an atom, or no longer applies.
+
+    The reason (and refs, e.g. the atom it graduated to) go to desk/retirements.jsonl, so git keeps
+    why it left. Refused while an open task still binds it in its ``pills``.
+    """
+    clean = " ".join((reason or "").split())
+    if not clean:
+        raise OperationError("retiring a pill needs a reason", fix="pill retire <id> --reason ...")
+    try:
+        row = resolve(root, pill)
+    except LookupError as exc:
+        raise OperationError(str(exc)) from exc
+    if row["model"] != "PillDoc":
+        raise OperationError(f"{pill} is not a pill")
+    bound = sorted(
+        doc["name"]
+        for doc in indexed_documents(_store(root))
+        if is_task_model(root, doc["model"])
+        and row["name"] in [str(item) for item in read(root, address(doc["model"], doc["name"])).get("pills") or []]
+    )
+    if bound:
+        raise OperationError(
+            f"{row['name']} is bound to open tasks: {', '.join(bound)}", fix="close or unbind them first"
+        )
+    root_path = Path(root).resolve()
+    with _store_tx(root_path):
+        _record_retirement(root_path, row["path"], clean, tuple(item.strip() for item in ref or [] if item.strip()))
+        _delete_doc(root_path, root_path / row["path"])
+    return {"pill": row["name"], "removed": row["path"], "reason": clean}
 
 
 @_operation(writes=True, cli=("bind", "pill"))

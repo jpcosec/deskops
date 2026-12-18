@@ -65,3 +65,17 @@ def test_an_old_pill_without_work_is_still_read_and_counted(desk: Path) -> None:
     payload = {**PILL, "id": "pill-vieja", "title": "vieja", "status": "active", "tags": [], "pointers": []}
     create(desk, "PillDoc", payload)
     assert "1 pills sin work" in _pill_work_check(desk)[1]
+
+
+def test_a_pill_retires_with_its_reason_unless_a_task_binds_it(desk: Path) -> None:
+    import json
+
+    interface.add_pill(root=str(desk), work="task-obra", exit="atom", **PILL)
+    interface.bind_pill("task-obra", "pill-una-guia", root=str(desk))
+    with pytest.raises(OperationError, match="task-obra"):
+        interface.pill_retire("pill-una-guia", reason="graduada", root=str(desk))
+    interface.edit_document("task", "task-obra", "pills", "[]", root=str(desk))
+    interface.pill_retire("pill-una-guia", reason="graduada a átomo", ref=["atom-x"], root=str(desk))
+    assert not (desk / "desk" / "contexts" / "pill-una-guia.md").exists()
+    last = json.loads((desk / "desk" / "retirements.jsonl").read_text().splitlines()[-1])
+    assert last == {"path": "desk/contexts/pill-una-guia.md", "reason": "graduada a átomo", "refs": ["atom-x"]}

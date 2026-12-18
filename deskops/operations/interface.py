@@ -33,6 +33,7 @@ from ..desk import init_desk
 from ..documents import address, is_task_model, read, resolve
 
 __all__ = [
+    "pill_retire",
     "config_set",
     "config_unset",
     "config_localize",
@@ -228,7 +229,7 @@ from .closeout import (  # noqa: E402
 from .comentarios import comment_add, comment_list, comment_resolve  # noqa: E402
 from .despacho import brief, dispatch_prepare, dispatch_start, dispatch_status, runs_list, runs_register  # noqa: E402
 from .esquema import schema  # noqa: E402
-from .flow import add_pill, add_task, add_tasks, advance_task, bind_pill, edit_document  # noqa: E402
+from .flow import add_pill, add_task, add_tasks, advance_task, bind_pill, edit_document, pill_retire  # noqa: E402
 from .flujo import view_flow  # noqa: E402
 from .hitl import answer, ask, decide  # noqa: E402
 from .mantenimiento import (  # noqa: E402
