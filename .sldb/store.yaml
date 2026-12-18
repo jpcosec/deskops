@@ -1182,9 +1182,6 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-list-tasks-muestra-el-host-de-cada-tarea-y-filtra-por-host-tambien-sin-host.md
 graph_backend: networkx
 policy: {}
 seeds:
