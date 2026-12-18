@@ -767,22 +767,8 @@ include:
     name: review-atom-specir-cumple-capacidades-no-reproduce-el-codigo-de-spec2viz-owner-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-1.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
-  - path: desk/reviews/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados/preflight-1.md
-    name: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
-  - path: desk/reviews/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados/preflight-2.md
-    name: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-preflight-2
-  - path: desk/reviews/task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc/preflight-1.md
-    name: review-task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc-preflight-1
-  - path: desk/reviews/task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc/preflight-2.md
-    name: review-task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc-preflight-2
-  - path: desk/reviews/task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc/bundle-1.md
-    name: review-task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc-bundle-1
-  - path: desk/reviews/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados/preflight-3.md
-    name: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-preflight-3
-  - path: desk/reviews/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados/bundle-1.md
-    name: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-bundle-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -832,10 +818,6 @@ include:
   - specir/views/view-specir-view-states.md
   - specir/views/view-specir-bindings.md
   - deskops/data/views/agents.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados.md
-  - desk/tasks/task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc.md
 - model: AtomAdrDoc
   paths:
   - desk/atoms/atom-sldb-absorbe-kgdb-un-sustrato-con-dos-capas-internas.md
