@@ -1186,9 +1186,6 @@ include:
   glob: desk/faq/*.md
 - model: PRDoc
   glob: desk/PRS/pr-*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-el-cierre-de-una-tarea-va-dentro-de-su-pr-y-pr-check-lo-comprueba.md
 graph_backend: networkx
 policy: {}
 seeds:
