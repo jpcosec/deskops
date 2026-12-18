@@ -1182,6 +1182,9 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-un-cierre-no-borra-una-tarea-de-la-que-heredan-otras-tareas-abiertas.md
 graph_backend: networkx
 policy: {}
 seeds:
