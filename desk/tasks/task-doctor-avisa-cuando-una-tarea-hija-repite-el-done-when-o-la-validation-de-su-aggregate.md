@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T06:07:06Z'
+  at: '2026-12-18T06:11:09Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-doctor-avisa-cuando-una-tarea-hija-repite-el-done-when-o-la-validation-de-su-aggregate
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 272ff1c5d
+- tests/deskops/test_criterio_heredado.py
+- desk/atoms/atom-el-criterio-de-un-aggregate-no-se-copia-a-sus-hijas-y-doctor-avisa-si-pasa.md
 depends_on: []
 pills: []
 files: []
