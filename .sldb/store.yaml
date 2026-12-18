@@ -1187,6 +1187,9 @@ include:
   glob: desk/faq/*.md
 - model: PRDoc
   glob: desk/PRS/pr-*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-el-aviso-de-cierre-a-specir-sigue-el-contrato-de-m6.md
 graph_backend: networkx
 policy: {}
 seeds:
