@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T06:45:53Z'
+  at: '2026-12-18T06:51:00Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-un-cierre-no-borra-una-tarea-de-la-que-heredan-otras-tareas-abiertas
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 14d5f7940
+- tests/deskops/test_cierre_con_herederas.py
+- desk/atoms/atom-una-tarea-de-la-que-otras-heredan-no-se-cierra-hasta-soltarlas.md
 depends_on: []
 pills: []
 files: []
