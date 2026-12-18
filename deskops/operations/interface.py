@@ -145,8 +145,17 @@ def _summary(root: str, row: dict[str, str]) -> dict[str, Any]:
         "status": data.get("status", ""),
         "current_node": data.get("current_node", ""),
         "task_type": data.get("task_type", ""),
+        "host": _host(data.get("tags") or []),
         "path": row["path"],
     }
+
+
+def _host(tags: list[str]) -> str | None:
+    """The machine a task runs on: its ``host:<value>`` tag (the first, if several); ``host:none``
+    and no tag both mean no host."""
+    hosts = sorted(tag.removeprefix("host:") for tag in tags if tag.startswith("host:"))
+    hosts = [value for value in hosts if value and value != "none"]
+    return hosts[0] if hosts else None
 
 
 @_operation(writes=True, surfaces=("cli",))
@@ -164,14 +173,17 @@ def show_task(task: str, *, root: str = ".") -> dict[str, Any]:
 
 
 @_operation(cli=("list", "tasks"))
-def list_tasks(*, root: str = ".", tag: list[str] | None = None) -> list[dict[str, Any]]:
-    """List the tasks on the board, optionally only those carrying every given tag."""
+def list_tasks(*, root: str = ".", tag: list[str] | None = None, host: str = "") -> list[dict[str, Any]]:
+    """List the tasks on the board, optionally only those carrying every given tag, and only those
+    on one host (``host:<value>`` tag; ``none`` for tasks without a host)."""
     cards = []
     for row in indexed_documents(_store(root)):
         if not is_task_model(root, row["model"]):
             continue
         card = _summary(root, row)
         if tag and not set(tag) <= set(read(root, address(row['model'], row['name'])).get("tags") or []):
+            continue
+        if host and card["host"] != (None if host == "none" else host):
             continue
         cards.append(card)
     return sorted(cards, key=lambda card: card["id"])
