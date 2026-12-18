@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T10:46:00Z'
+  at: '2026-12-18T10:51:08Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-deskops-trae-el-documento-de-pr-y-deskops-pr-check-para-ci
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 691bf99f9
+- tests/deskops/test_pr_check.py
+- desk/atoms/atom-todo-pr-trae-su-documento-en-desk-prs-y-deskops-pr-check-lo-exige-en-ci.md
 depends_on: []
 pills: []
 files: []
