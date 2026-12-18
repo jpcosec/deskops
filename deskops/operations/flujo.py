@@ -9,7 +9,6 @@ from typing import Any
 from sldb.api import frontmatter_mapping
 from specir.visual import activity_from_edges, render_to_file
 
-from ..documents import name_of
 from ..models.task_lifecycle import ENTRY_NODE, LIFECYCLE_SEEDS_DIR
 from .interface import OperationError, _operation
 
@@ -42,20 +41,16 @@ def _terminal(edge: dict[str, Any]) -> tuple[str, str]:
 
 
 def _activity(edges: list[dict[str, Any]], rules: dict[str, list[str]]) -> dict[str, Any]:
-    named = [
-        {**edge, "source_id": name_of(edge["source_id"]), "target_id": name_of(edge["target_id"])} for edge in edges
-    ]
     spec = activity_from_edges(
-        named,
+        edges,
         spec_id="desk-flujo",
         title="Ciclo de vida de una tarea del desk",
         step_label=lambda name: "Ritual " + name.removeprefix("ritual-"),
         terminal_step=_terminal,
         partition=_LANE,
+        start=ENTRY_NODE,
     )
     steps = spec["data"]["steps"]
-    if ENTRY_NODE in steps:  # the lifecycle is a cycle: every step is reached, so name the entry
-        spec["data"]["start"] = ENTRY_NODE
     for ritual, names in rules.items():
         if ritual in steps:
             steps[ritual]["notes"] = "Activación por tipo: " + ", ".join(names)
