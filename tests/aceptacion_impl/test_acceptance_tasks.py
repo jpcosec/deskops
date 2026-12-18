@@ -103,6 +103,10 @@ def test_bind_pill_records_the_pill_on_the_task(desk: Desk) -> None:
         "cómo",
         "--how-not",
         "cómo no",
+        "--work",
+        task_id,
+        "--exit",
+        "atom",
     )
     pill_id = "pill-guardrail-clean-layers"
 

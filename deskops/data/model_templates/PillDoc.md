@@ -8,6 +8,9 @@ history: ⸢optrev,list•history⸥
 # e.g., language:python, library:pydantic
 tags: ⸢rev•tags⸥
 pointers: ⸢optrev,list•pointers⸥
+# the work it belongs to (task id or drawer plan) and how it ends: code, atom or delete
+work: ⸢optrev•work⸥
+exit: ⸢optrev•exit⸥
 ---
 
 # ⸢rev•title⸥

@@ -168,9 +168,15 @@ def add_pill(
     pill_id: str = "",
     summary: str = "",
     tags: list[str] | None = None,
+    work: str = "",
+    exit: str = "",  # noqa: A002  the field's name in the model
 ) -> dict[str, Any]:
-    """Create a pill artifact from its guidance fields."""
+    """Create a pill artifact from its guidance fields, the work it belongs to (a task id or a
+    drawer plan path) and how it ends (code, atom or delete)."""
     identifier = pill_id.strip() or f"pill-{_slug(title)}"
+    _require_pill_work(root, work)
+    if exit not in ("code", "atom", "delete"):
+        raise OperationError(f"exit must be code, atom or delete, got {exit!r}", fix="add pill --exit atom ...")
     payload = {
         "id": identifier,
         "title": title,
@@ -186,6 +192,8 @@ def add_pill(
         "how_not": how_not,
         "tags": tags or [],
         "pointers": [],
+        "work": work.strip(),
+        "exit": exit,
     }
     root_path = Path(root).resolve()
     if not _has_store(root_path):
@@ -202,6 +210,20 @@ def add_pill(
         message = _namespace_hint(exc)
         raise OperationError(message) from exc
     return {"pill": row["name"], "id": identifier, "path": row["path"]}
+
+
+def _pill_work_exists(root: str, work: str) -> bool:
+    """A pill's work is a drawer plan path that exists, or the id of a task in the store."""
+    if "/" in work:
+        return work.startswith("desk/drawer/plans/") and (Path(root).resolve() / work).is_file()
+    return any(row["name"] == work and is_task_model(root, row["model"]) for row in indexed_documents(_store(root)))
+
+
+def _require_pill_work(root: str, work: str) -> None:
+    if not work.strip():
+        raise OperationError("a pill names the work it belongs to", fix="add pill --work <task-id or drawer plan>")
+    if not _pill_work_exists(root, work.strip()):
+        raise OperationError(f"pill work {work!r} is not a task nor a drawer plan", fix="list tasks")
 
 
 @_operation(writes=True, cli=("bind", "pill"))

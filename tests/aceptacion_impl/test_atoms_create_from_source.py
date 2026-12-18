@@ -13,11 +13,18 @@ def _install_sandbox(root: Path) -> Desk:
 
 def test_atoms_create_from_pill_uses_matching_section_and_exact_provenance(tmp_path: Path) -> None:
     desk = _install_sandbox(tmp_path)
+    plan = tmp_path / "desk" / "drawer" / "plans" / "capas" / "README.md"
+    plan.parent.mkdir(parents=True, exist_ok=True)
+    plan.write_text("# Capas\n")
 
     desk.run(
         *[
             "add",
             "pill",
+            "--work",
+            "desk/drawer/plans/capas/README.md",
+            "--exit",
+            "atom",
             "--root",
             str(tmp_path),
             "--title",

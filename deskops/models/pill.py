@@ -1,5 +1,7 @@
 """``PillDoc``: a reusable atomic truth (guardrail/context) bound to tasks by when/where/how_not."""
 
+from typing import Literal
+
 from pydantic import Field, field_validator
 
 from ._template import template as _template
@@ -43,6 +45,16 @@ class PillDoc(OperationalArtifactDoc):
             "'tag:<namespace>:<value>' or 'code:<path>::<qualified_name>'. Optional; the free-text "
             "where/files stay as they are."
         ),
+    )
+
+    work: str | None = Field(
+        default=None,
+        description="The work this pill belongs to: a task id (task-...) or a drawer plan path under "
+        "desk/drawer/plans/. Required for new pills; older pills may lack it.",
+    )
+    exit: Literal["code", "atom", "delete"] | None = Field(
+        default=None,
+        description="How the pill ends when its work closes: it flows into code, into an atom, or is deleted.",
     )
 
     @field_validator("pointers", mode="before")

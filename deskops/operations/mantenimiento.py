@@ -303,7 +303,32 @@ def _heavy_validation_check(root: Path) -> tuple[list[str], list[str], list[str]
     return [], alerts, []
 
 
-_HEALTH_CHECKS = (_scaffold_check, _store_check, _board_check, _inherited_criteria_check, _heavy_validation_check)
+def _pill_work_check(root: Path) -> tuple[list[str], list[str], list[str]]:
+    """Alert on each pill whose work no longer exists (orphan); count pills that name no work."""
+    from .flow import _pill_work_exists
+
+    alerts, without = [], 0
+    for row in indexed_documents(_store(str(root))):
+        if row["model"] != "PillDoc":
+            continue
+        work = str(read(str(root), address(row["model"], row["name"])).get("work") or "").strip()
+        if not work:
+            without += 1
+        elif not _pill_work_exists(str(root), work):
+            alerts.append(f"pill {row['name']} is orphan: its work {work} no longer exists")
+    if without:
+        alerts.append(f"{without} pills sin work")
+    return [], alerts, []
+
+
+_HEALTH_CHECKS = (
+    _scaffold_check,
+    _store_check,
+    _board_check,
+    _inherited_criteria_check,
+    _heavy_validation_check,
+    _pill_work_check,
+)
 
 
 def _health(root: Path) -> tuple[list[str], list[str], list[str]]:

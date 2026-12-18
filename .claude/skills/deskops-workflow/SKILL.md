@@ -117,7 +117,7 @@ Never jump straight to code.
 | See routed work | `deskops list tasks --root .`, `deskops show task <id> --root .` |
 | Create a task | `deskops add task --root . --title ... --goal ... --scope ... --validation ...` |
 | Advance a task | `deskops advance task <id> --root .` / `deskops next <id> --root .` |
-| Create/bind a pill | `deskops add pill --root . --what ... --why ... --when ... --where ... --how ... --how-not ...` then `deskops bind pill <task> <pill> --root .` |
+| Create/bind a pill | `deskops add pill --root . --work <task-id or drawer plan> --exit <code|atom|delete> --what ... --why ... --when ... --where ... --how ... --how-not ...` then `deskops bind pill <task> <pill> --root .` |
 | Create an atom | `deskops add atom --root . --five-wh-one-plus <what\|why\|how\|how_not\|when\|where\|for_whom> --answer ...` |
 | Promote / author work | `deskops add task --root . --title ... --goal ... --scope ... --validation ... --from-yaml <file with references to the note>`, then `deskops message ack <note> --root .`; for a drawer item, `deskops add task --root . --from-drawer <selector> ...` (no drawer-to-task promotion; `promote inbox-to-drawer-task` deletes the note and is not the path for notes that are work) |
 | Validate a diagram spec | `sldb notations validate <spec.yml>` |

@@ -306,11 +306,26 @@ def closeout_verify(*, task: str, root: str = ".") -> dict[str, Any]:
         "summary": summary,
         "alerts": [],
         "findings": [],
+        "pill_notices": _pill_notices(root_path, task_id),
     }
     if not ok:
         print(summary, file=sys.stderr)
     print(json.dumps(report, indent=2, ensure_ascii=False))
     raise SystemExit(0 if ok else 1)
+
+
+def _pill_notices(root: Path, task_id: str) -> list[str]:
+    """One line per pill whose work is this task: closing it is when the pill must end (its exit)."""
+    from sldb.api import indexed_documents
+
+    notices = []
+    for row in indexed_documents(_store(str(root))):
+        if row["model"] != "PillDoc":
+            continue
+        pill = read(str(root), address(row["model"], row["name"]))
+        if str(pill.get("work") or "") == task_id:
+            notices.append(f"{row['name']}: exit={pill.get('exit') or '?'}")
+    return sorted(notices)
 
 
 def _retire_closed_review_dirs(root: Path, keep: str) -> list[str]:
