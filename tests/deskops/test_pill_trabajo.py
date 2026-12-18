@@ -75,7 +75,24 @@ def test_a_pill_retires_with_its_reason_unless_a_task_binds_it(desk: Path) -> No
     with pytest.raises(OperationError, match="task-obra"):
         interface.pill_retire("pill-una-guia", reason="graduada", root=str(desk))
     interface.edit_document("task", "task-obra", "pills", "[]", root=str(desk))
-    interface.pill_retire("pill-una-guia", reason="graduada a átomo", ref=["atom-x"], root=str(desk))
+    with pytest.raises(OperationError, match="atom-"):
+        interface.pill_retire("pill-una-guia", reason="graduada", ref=["atom-"], root=str(desk))
+    interface.pill_retire("pill-una-guia", reason="graduada a la tarea", ref=["task-obra"], root=str(desk))
     assert not (desk / "desk" / "contexts" / "pill-una-guia.md").exists()
     last = json.loads((desk / "desk" / "retirements.jsonl").read_text().splitlines()[-1])
-    assert last == {"path": "desk/contexts/pill-una-guia.md", "reason": "graduada a átomo", "refs": ["atom-x"]}
+    assert last == {"path": "desk/contexts/pill-una-guia.md", "reason": "graduada a la tarea", "refs": ["task-obra"]}
+
+
+def test_a_plan_folder_is_work_for_add_and_for_doctor(desk: Path) -> None:
+    plan = desk / "desk" / "drawer" / "plans" / "un-plan"
+    plan.mkdir(parents=True)
+    (plan / "README.md").write_text("# plan\n")
+    interface.add_pill(root=str(desk), work="desk/drawer/plans/un-plan", exit="delete", **PILL)
+    assert _pill_work_check(desk)[1] == []
+
+
+def test_a_long_title_gives_a_valid_atom_id(desk: Path) -> None:
+    title = "Una regla con un título tan largo que su slug pasaría de cien caracteres si nadie lo cortara a tiempo"
+    result = interface.add_atom(title=title, five_wh_one_plus="how", answer="a", root=str(desk))
+    atom_id = next(word for word in str(result).replace("'", " ").split() if word.startswith("atom-"))
+    assert len(atom_id.removeprefix("atom-")) <= 100

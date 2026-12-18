@@ -65,7 +65,6 @@ __all__ = [
 ]
 
 
-
 class OperationError(Exception):
     """A domain refusal: the message says what failed; ``fix``, when set, is the
     deskops command (without the program name) that repairs it."""
@@ -80,9 +79,7 @@ class StaleVersion(OperationError):
     no longer matches): read again, then act."""
 
 
-def _operation(
-    *, writes: bool = False, cli: tuple[str, ...] | None = None, surfaces: tuple[str, ...] = ("cli", "mcp")
-):
+def _operation(*, writes: bool = False, cli: tuple[str, ...] | None = None, surfaces: tuple[str, ...] = ("cli", "mcp")):
     """Declare how the surfaces expose the decorated function (see the module docstring)."""
 
     def wrap(fn):
@@ -94,7 +91,8 @@ def _operation(
 
 def _slug(title: str) -> str:
     plain = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
-    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+    # Same 100-character cap as the model's slug check, so a long title yields a valid id.
+    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:100].rstrip("-")
 
 
 # R5 lives in the family modules and is imported here (after ``_operation`` exists:
@@ -145,7 +143,7 @@ def _task_row(root: str, task: str) -> dict[str, str]:
 
 def _summary(root: str, row: dict[str, str]) -> dict[str, Any]:
     """One task as plain data: its identifying fields plus where it lives."""
-    data = read(root, address(row['model'], row['name']))
+    data = read(root, address(row["model"], row["name"]))
     return {
         "id": data.get("id", row["name"]),
         "title": data.get("title", ""),
@@ -175,7 +173,7 @@ def init(root: str = ".") -> dict[str, Any]:
 def show_task(task: str, *, root: str = ".") -> dict[str, Any]:
     """Show one task by id, ``Tipo:id`` or unique prefix."""
     row = _task_row(root, task)
-    data = read(root, address(row['model'], row['name']))
+    data = read(root, address(row["model"], row["name"]))
     return {**data, "path": row["path"]}
 
 
@@ -188,7 +186,7 @@ def list_tasks(*, root: str = ".", tag: list[str] | None = None, host: str = "")
         if not is_task_model(root, row["model"]):
             continue
         card = _summary(root, row)
-        if tag and not set(tag) <= set(read(root, address(row['model'], row['name'])).get("tags") or []):
+        if tag and not set(tag) <= set(read(root, address(row["model"], row["name"])).get("tags") or []):
             continue
         if host and card["host"] != (None if host == "none" else host):
             continue
@@ -200,9 +198,9 @@ def list_tasks(*, root: str = ".", tag: list[str] | None = None, host: str = "")
 def next_task(task: str, *, root: str = ".") -> dict[str, Any]:
     """Report the next action for a task without changing anything."""
     row = _task_row(root, task)
-    data = read(root, address(row['model'], row['name']))
+    data = read(root, address(row["model"], row["name"]))
     taken = take_transition(
-        _store(root), address(row['model'], row['name']), pythonpath=str(Path(root).resolve()), dry_run=True
+        _store(root), address(row["model"], row["name"]), pythonpath=str(Path(root).resolve()), dry_run=True
     )
     return {
         "task": row["name"],

@@ -213,9 +213,9 @@ def add_pill(
 
 
 def _pill_work_exists(root: str, work: str) -> bool:
-    """A pill's work is a drawer plan path that exists, or the id of a task in the store."""
+    """A pill's work is a drawer plan (its folder or a file in it) that exists, or a task id in the store."""
     if "/" in work:
-        return work.startswith("desk/drawer/plans/") and (Path(root).resolve() / work).is_file()
+        return work.startswith("desk/drawer/plans/") and (Path(root).resolve() / work.rstrip("/")).exists()
     return any(row["name"] == work and is_task_model(root, row["model"]) for row in indexed_documents(_store(root)))
 
 
@@ -224,6 +224,19 @@ def _require_pill_work(root: str, work: str) -> None:
         raise OperationError("a pill names the work it belongs to", fix="add pill --work <task-id or drawer plan>")
     if not _pill_work_exists(root, work.strip()):
         raise OperationError(f"pill work {work!r} is not a task nor a drawer plan", fix="list tasks")
+
+
+def _require_refs_exist(root: Path, refs: tuple[str, ...]) -> None:
+    """A retirement ref is a document the store tracks, a path in the repo, or a commit."""
+    names = {row["name"] for row in indexed_documents(_store(str(root)))}
+    for item in refs:
+        if item in names or (root / item).exists():
+            continue
+        probe = subprocess.run(
+            ["git", "-C", str(root), "cat-file", "-e", f"{item}^{{commit}}"], capture_output=True, check=False
+        )
+        if probe.returncode != 0:
+            raise OperationError(f"retirement ref {item!r} is not a document, a path nor a commit", fix="list atoms")
 
 
 @_operation(writes=True, cli=("pill", "retire"))
@@ -254,7 +267,9 @@ def pill_retire(pill: str, *, reason: str, ref: list[str] | None = None, root: s
         )
     root_path = Path(root).resolve()
     with _store_tx(root_path):
-        _record_retirement(root_path, row["path"], clean, tuple(item.strip() for item in ref or [] if item.strip()))
+        refs = tuple(item.strip() for item in ref or [] if item.strip())
+        _require_refs_exist(root_path, refs)
+        _record_retirement(root_path, row["path"], clean, refs)
         _delete_doc(root_path, root_path / row["path"])
     return {"pill": row["name"], "removed": row["path"], "reason": clean}
 
