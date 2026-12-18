@@ -133,7 +133,17 @@ def _looks_like_test(ref: str, name: str) -> bool:
     return "/tests/" in f"/{ref.lstrip('./')}" or name.startswith("test_") or name.endswith(_TEST_SUFFIXES)
 
 
+_REPO_PATH = re.compile(r"^(?P<repo>[A-Za-z][\w.-]*):(?P<path>[^/:][^:]*)$")
+
+
 def _is_test_file(root: Path, ref: str) -> bool:
+    """A test file of this repo, or ``<repo>:<path>`` naming a test file in a repo of this desk's
+    registry (a capability proven by a test that lives elsewhere)."""
+    match = _REPO_PATH.fullmatch(ref.strip())
+    if match and not _COMMIT.fullmatch(match["path"]):
+        other = _registered_repo_root(root, match["repo"])
+        path = other / match["path"] if other is not None else None
+        return path is not None and path.is_file() and _looks_like_test(match["path"], path.name)
     path = _as_repo_path(root, ref)
     return path.is_file() and _looks_like_test(ref, path.name)
 
