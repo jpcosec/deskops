@@ -73,3 +73,23 @@ def test_a_plan_is_kept(desk: Path) -> None:
     interface.add_task(title="Tarea p", from_drawer=rel, root=str(desk), **FIELDS)
     assert (desk / rel).exists()
     assert interface.show_task("task-tarea-p", root=str(desk))["from_drawer"].startswith(f"{rel}@")
+
+
+def test_the_deleted_item_leaves_the_store_too(desk: Path) -> None:
+    from sldb.api import indexed_documents
+
+    from deskops import create
+
+    rel = "desk/drawer/tasks/task-w.md"
+    create(
+        desk,
+        "TaskDoc",
+        {"id": "task-w", "title": "w", "goal": "g", "scope": "s", "implementation_path": "i", "done_when": "d"},
+        path=rel,
+        name="drawer-task-w",
+    )
+    _git(desk, "add", "-A")
+    _git(desk, "commit", "-q", "-m", "drawer")
+    interface.add_task(title="Tarea w", from_drawer=rel, root=str(desk), **FIELDS)
+    assert not (desk / rel).exists()
+    assert rel not in {row["path"] for row in indexed_documents(desk / ".sldb")}

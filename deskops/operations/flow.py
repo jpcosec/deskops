@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 import subprocess
-from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -17,7 +16,7 @@ from .. import models
 from ..documents import address, create, is_task_model, model_type, read, resolve, task_models, update_field
 from ..models._tags import dropped_tags
 from ..models.task_types import validate_task_draft
-from ._comun import _create_doc, _has_store, _validated
+from ._comun import _create_doc, _delete_doc, _has_store, _validated
 from .interface import (
     OperationError,
     StaleVersion,
@@ -487,15 +486,8 @@ def add_task(
             raise OperationError(message) from exc
         raise
     if source.startswith("desk/drawer/tasks/"):
-        pending = _PENDING_DRAWER_DELETES.get()
-        if pending is None:
-            (Path(root).resolve() / source).unlink(missing_ok=True)
-        else:
-            pending.append(Path(root).resolve() / source)
+        _delete_doc(Path(root).resolve(), Path(root).resolve() / source)  # in the store's transaction
     return _summary(root, row)
-
-
-_PENDING_DRAWER_DELETES: ContextVar[list[Path] | None] = ContextVar("_PENDING_DRAWER_DELETES", default=None)
 
 
 def _batch_id(item: dict[str, Any]) -> str:
@@ -535,23 +527,16 @@ def add_tasks(from_yaml: str, *, root: str = ".") -> list[dict[str, Any]]:
     loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(loaded, list) or not all(isinstance(item, dict) for item in loaded):
         raise OperationError("add tasks needs a YAML list of task-field mappings")
-    pending: list[Path] = []
-    token = _PENDING_DRAWER_DELETES.set(pending)
     created: list[dict[str, Any]] = []
-    try:
-        with transaction(_store(root), pythonpath=str(Path(root).resolve())):
-            for index in _batch_order(loaded):
-                item = loaded[index]
-                try:
-                    created.append(
-                        add_task(json.dumps(item), root=root, task_type=str(item.get("task_type") or "task.code"))
-                    )
-                except Exception as exc:  # noqa: BLE001
-                    raise OperationError(f"task {index + 1} ({_batch_id(item)}): {exc}") from exc
-    finally:
-        _PENDING_DRAWER_DELETES.reset(token)
-    for drawer_item in pending:
-        drawer_item.unlink(missing_ok=True)
+    with transaction(_store(root), pythonpath=str(Path(root).resolve())):
+        for index in _batch_order(loaded):
+            item = loaded[index]
+            try:
+                created.append(
+                    add_task(json.dumps(item), root=root, task_type=str(item.get("task_type") or "task.code"))
+                )
+            except Exception as exc:  # noqa: BLE001
+                raise OperationError(f"task {index + 1} ({_batch_id(item)}): {exc}") from exc
     return created
 
 
