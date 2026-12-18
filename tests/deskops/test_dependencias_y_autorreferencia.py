@@ -59,3 +59,13 @@ def test_a_task_is_not_document_evidence_of_itself(desk: str) -> None:
     payload = read(desk, "TaskDocsDoc:task-base")
     found = _evidence_found(Path(desk), payload, ["commit", "document"])
     assert not found.get("document")
+
+
+def test_a_dependency_that_shares_its_id_with_a_pill_still_resolves(desk: str) -> None:
+    create(Path(desk), "PillDoc", {
+        "id": "task-base", "title": "p", "status": "active", "summary": "", "current_node": "", "history": [],
+        "what": "w", "why": "w", "when": "w", "where": "w", "how": "w", "how_not": "w", "tags": [], "pointers": [],
+    })
+    made = add_task(root=desk, title="Depende de la base con pill", goal="g", scope="s",
+                    task_type="task.docs", validation=["true"], depends_on=["task-base"])
+    assert made["id"] == "task-depende-de-la-base-con-pill"

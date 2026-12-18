@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from sldb.api import edges_from, take_transition
+from sldb.api import edges_from, indexed_documents, take_transition
 
 from .. import models
 from ..documents import address, create, is_task_model, model_type, read, resolve, task_models, update_field
@@ -115,12 +115,11 @@ def _parse_value(root: str, model_name: str, field: str, raw: str) -> Any:
 def _require_dependencies(root: str, ids: Any) -> None:
     """N7: every ``depends_on`` id names a task in the store when it is written. A dependency that
     disappears later was closed and pruned, and the activation rule rightly counts it as closed."""
-    missing = []
-    for item in ids or []:
-        try:
-            _task_row(root, str(item))
-        except OperationError:
-            missing.append(str(item))
+    wanted = [str(item) for item in ids or []]
+    if not wanted:
+        return
+    tasks = {row["name"] for row in indexed_documents(_store(root)) if is_task_model(root, row["model"])}
+    missing = [item for item in wanted if item.split(":")[-1] not in tasks]
     if missing:
         raise OperationError(f"depends_on names tasks that do not exist: {', '.join(missing)}", fix="list tasks")
 
