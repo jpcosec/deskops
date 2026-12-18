@@ -18,7 +18,7 @@ from sldb.api import (
 )
 
 from ..desk import _declared, _ensure_merge_driver, _merge_driver_missing, _seed_text
-from ..documents import address, is_task_model, model_type, read, update_field
+from ..documents import address, is_task_model, read, update_field
 from ..models.registry import package_declaration
 from .interface import OperationError, _operation, _store
 
@@ -180,15 +180,12 @@ def _scaffold_check(root: Path) -> tuple[list[str], list[str], list[str]]:
 
 
 def _unreadable_documents(root: Path) -> list[str]:
-    errors = []
-    for row in indexed_documents(_store(str(root))):
-        if model_type(root, row["model"]) is None:
-            continue
-        try:
-            read(str(root), address(row["model"], row["name"]))
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"invalid document {row['path']}: {exc}")
-    return errors
+    """Each tracked document its model rejects. The store is loaded once (reading document by
+    document loaded the whole store per document). Models that do not resolve are not ours to report."""
+    from sldb.api import load_runtime_documents
+
+    loaded = load_runtime_documents(_store(str(root)), pythonpath=str(root), on_invalid="skip")
+    return [f"invalid document {item.path}: {item.error}" for item in loaded.invalid]
 
 
 def _store_check(root: Path) -> tuple[list[str], list[str], list[str]]:
@@ -385,6 +382,17 @@ def _health(root: Path) -> tuple[list[str], list[str], list[str]]:
     return errors, alerts, fixed
 
 
+def _health_once(root: Path) -> tuple[list[str], list[str], list[str]]:
+    """The checks read every document: the store's files are stat'ed once for the whole run."""
+    from sldb.api import stale_checked_once
+
+    store = root / ".sldb"
+    if not store.is_dir():
+        return _health(root)
+    with stale_checked_once(store):
+        return _health(root)
+
+
 @_operation(writes=True, cli=("doctor",))
 def doctor(*, root: str = ".", repair: bool = False) -> dict[str, Any]:
     """Diagnose desk structure and documents; ``repair`` repairs what it can.
@@ -406,14 +414,14 @@ def doctor(*, root: str = ".", repair: bool = False) -> dict[str, Any]:
             "fixed": [],
             "message": f"No desk at {root_path}: this repository has no desk/ (run deskops init to create one).",
         }
-    errors, alerts, fixed = _health(root_path)
+    errors, alerts, fixed = _health_once(root_path)
     if errors and repair:
         if not (root_path / ".sldb").exists():
             from ..desk import init_desk
 
             init_desk(root_path)
             fixed.append("initialized .sldb store")
-        errors, alerts, extra = _health(root_path)
+        errors, alerts, extra = _health_once(root_path)
         fixed.extend(extra)
     ok = not errors
     message = (

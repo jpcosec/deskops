@@ -22,12 +22,14 @@ read takes an optional ``version`` (the ETag of what it read) and raises ``Stale
 
 from __future__ import annotations
 
+import functools
+import inspect
 import re
 import unicodedata
 from pathlib import Path
 from typing import Any
 
-from sldb.api import indexed_documents, take_transition
+from sldb.api import indexed_documents, stale_checked_once, take_transition
 
 from ..desk import init_desk
 from ..documents import address, is_task_model, read, resolve
@@ -83,10 +85,29 @@ def _operation(*, writes: bool = False, cli: tuple[str, ...] | None = None, surf
     """Declare how the surfaces expose the decorated function (see the module docstring)."""
 
     def wrap(fn):
-        fn.__operation__ = {"writes": writes, "cli": cli, "surfaces": surfaces}  # type: ignore[attr-defined]
-        return fn
+        target = fn if writes else _one_scan_per_store(fn)
+        target.__operation__ = {"writes": writes, "cli": cli, "surfaces": surfaces}  # type: ignore[attr-defined]
+        return target
 
     return wrap
+
+
+def _one_scan_per_store(fn):
+    """A read-only operation stats the store's tracked files once, not once per document it reads."""
+    signature = inspect.signature(fn)
+    if "root" not in signature.parameters:
+        return fn
+
+    @functools.wraps(fn)
+    def run(*args, **kwargs):
+        bound = signature.bind_partial(*args, **kwargs)
+        store = Path(bound.arguments.get("root", signature.parameters["root"].default) or ".").resolve() / ".sldb"
+        if not store.is_dir():
+            return fn(*args, **kwargs)
+        with stale_checked_once(store):
+            return fn(*args, **kwargs)
+
+    return run
 
 
 def _slug(title: str) -> str:
