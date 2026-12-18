@@ -34,7 +34,7 @@ A *managed* file (the lifecycle graph and the factory rules) is deskops' documen
 | RuleDoc of closeout | `deskops/data/rules/rule-closeout-<type>.md` (its clauses declare the kinds) | `desk/lifecycle/rule-closeout-<type>.md` | an `on_transition` rule over `ritual-closeout`; `deskops closeout commit` evaluates it over the receipts `closeout verify` wrote |
 | Consistency | `deskops/models/task_lifecycle.py` | nothing: it is part of the `TaskDoc` model | a validator sldb runs on every write, so a task with an impossible `status`/`current_node`/`history` is refused |
 | ViewDoc | `deskops/data/views/{board,task}.md` | your own, e.g. `desk/views/<name>.md` | `sldb.api.run_view` evaluates the sections; `sldb views run`, `GET /views/<name>` |
-| Graph configuration | `deskops/graph/` (extraction of declared edges, checks, export) | the `atoms:` frontmatter of docs and the `references` of tasks | sldb composes them into the edge index that `deskops graph` and `sldb edges` read |
+| Graph configuration | `deskops/graph/` (extraction of declared edges, checks, export) | the `atoms:` frontmatter of docs and the `references` of tasks | sldb composes them into the edge index that `sldb edges` reads |
 | Seeds and templates | `deskops/data/desk_declaration.yaml`, `deskops/data/templates/` | `desk/config.json`, rituals, pills, the Board | `sldb.api.scaffold_store` creates the desk's folders and seeds; `if_missing` seeds keep a desk's own file |
 
 Notes on each row:

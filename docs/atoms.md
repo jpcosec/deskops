@@ -33,9 +33,7 @@ Created atom atom-example-knowledge
 Path: <repo>/desk/atoms/atom-example-knowledge.md
 ```
 
-Protoatoms are free knowledge units captured before typing. They have a title, free markdown content, and tags, but do not answer a fixed 5WH1+ question. They are the lowest rung of typing, typically captured during a brainstorm or mindmap. Typing a protoatom creates a new document of the target SLDB model, keeping the protoatom as a redirect stub so old IDs keep resolving. Capture one with `deskops atoms proto <id> --title ... --content ... --tag ...` and type it with `deskops atoms type <id> --model <Model>`.
-
-A domain tag such as `domain:manual.docs` needs a written crossroad for every level of its path (`deskops atoms crossroad <path> --title ... --content ...`); `deskops atoms tree` shows the crossroads and the documents hanging from them, and `deskops list atoms --axis-value <value>` filters atoms by the folder-axis namespace. `docs/operator-manual.md` ("Namespaces, crossroads, and the domain tree") has tested examples.
+A domain tag such as `domain:manual.docs` needs a written crossroad for every level of its path, and `deskops list atoms --axis-value <value>` filters atoms by the folder-axis namespace. `docs/operator-manual.md` ("Namespaces and the domain parents") has tested examples.
 
 ## Tag namespaces and the folder axis
 
@@ -51,20 +49,11 @@ sldb does, as its rule family `builtin:tag_namespace:<name>` (sldb `docs/archite
 - Creating an atom or a protoatom with an undeclared namespace or a domain without its crossroad is refused by sldb before anything is written (`on_write`): `Refused by the store's rules:` and each finding with its fix (exit 1). Creating a crossroad still checks its parent in deskops first (`Write the parent first: no written crossroad for <paths>. ...`).
 - A desk without a store (`deskops desk install`), or whose store declares no namespaces, checks neither namespaces nor domain parents.
 
-Desks can declare one tag namespace as the physical folder axis for atoms by setting `atom_folder_axis` in `desk/config.json`. The default is `null`, keeping atoms in a flat layout under `desk/atoms/`; the scaffolded `desk/config.json` does not set it. The value must be a namespace the store declares, and `deskops atoms reorganize` exits non-zero while no axis is configured.
+Desks can declare one tag namespace as the physical folder axis for atoms by setting `atom_folder_axis` in `desk/config.json`. The default is `null`, keeping atoms in a flat layout under `desk/atoms/`; the scaffolded `desk/config.json` does not set it. The value must be a namespace the store declares.
 - Only the axis namespace decides folder placement; all other tags are preserved but do not affect paths.
 - An atom with exactly one `axis:<value>` tag is placed under `desk/atoms/<value-as-folders>/` (e.g. dot-notation values like `mepu.licitaciones` become `mepu/licitaciones/`); the folder is sldb's `tag_folder`. A tag value with an empty segment (`a..b`, `a.`) is refused by the atom model, so it never reaches the folder.
 - An atom with multiple values of the axis namespace is rejected with an explicit error to maintain deterministic physical placement.
 - Atoms without an axis tag stay flat.
-
-You can reorganize atoms into their axis folders idempotently. If `atom_folder_axis` was changed in `config.json` to `"topic"`:
-
-```bash
-$ deskops atoms reorganize
-
-Folder axis: topic
-Moved atom-example-knowledge: desk/atoms/atom-example-knowledge.md -> desk/atoms/atoms/atom-example-knowledge.md
-```
 
 ### Adding a tag namespace
 

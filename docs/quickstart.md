@@ -89,7 +89,7 @@ Create a first task with a concrete goal, a validation command, and the evidence
 
 ```bash
 deskops add task \
-  --title "Try deskops quickstart" \
+  --title "Try the quickstart" \
   --task-type task.docs \
   --goal "Complete one task lifecycle" \
   --scope "Documentation walkthrough only" \
@@ -102,35 +102,21 @@ Every task's type declares how it closes. `--task-type task.docs` declares `comm
 
 This creates:
 
-- `desk/tasks/task-try-deskops-quickstart.md`
+- `desk/tasks/task-try-the-quickstart.md`
 - a board entry in `desk/tasks/Board.md`
 
 Check the task:
 
 ```bash
 deskops list tasks
-deskops show task task-try-deskops-quickstart
+deskops show task task-try-the-quickstart
 ```
 
 ## Review The Contract
 
 Átomo: `atom-sin-modelo-una-tarea-se-activa-con-un-revisor-stub-declarado-como-perfil-de-runtime-no-con-un-recibo`
 
-A task leaves `ritual-execution` only with the review receipts its type asks for (`deskops show task` names them under "Lifecycle gates"). A `task.docs` task needs an accepted `preflight` receipt; a `task.code` task needs `preflight` and `bundle`. On a desk where the reviewer model runs, `deskops review preflight task-try-deskops-quickstart` writes it, and you dispose of it after reading it.
-
-The activation rules count only receipts written by an engine (`engine != "human"`). A preflight you record by hand with `deskops review record --operator` documents your review, but it never activates the task. Where no model is available, as in this walkthrough, declare a stub reviewer as a runtime profile and review with it. The stub prints the sections a reviewer answers:
-
-```bash
-mkdir -p .stub
-printf '#!/bin/sh\ncat >/dev/null\nprintf "REFORMULACION\\nPurpose: review.\\nAMBIGUEDADES: none.\\nDRY-RUN: read.\\nFUTURO: nothing.\\n"\n' > .stub/claude
-chmod +x .stub/claude
-printf 'title: stub reviewer\nkind: claude\nbinary: %s/.stub/claude\nmodel_flag: --model\nextra_args: [--print, --model, stub]\n' "$PWD" > .stub/profile.yaml
-deskops add runtime-profile --from-yaml .stub/profile.yaml
-deskops review preflight task-try-deskops-quickstart --engine runtime-stub-reviewer
-deskops review dispose review-task-try-deskops-quickstart-preflight-1 --verdict accepted --reason "Contract reviewed"
-```
-
-The receipt names the stub profile as its engine, so it is clear that no real model reviewed the task.
+A task leaves `ritual-execution` only with the review receipts its type asks for (`deskops show task` names them under "Lifecycle gates"). A `task.docs` task needs an accepted `preflight` receipt; a `task.code` task needs `preflight` and `bundle`. On a desk where the reviewer model runs, `deskops review preflight task-try-the-quickstart` writes it, and you dispose of it after reading it.
 
 ## Advance The Task
 
@@ -139,13 +125,13 @@ The receipt names the stub profile as its engine, so it is clear that no real mo
 Advance the task through the lifecycle:
 
 ```bash
-deskops advance task task-try-deskops-quickstart
+deskops advance task task-try-the-quickstart
 ```
 
 Then inspect the result:
 
 ```bash
-deskops show task task-try-deskops-quickstart
+deskops show task task-try-the-quickstart
 ```
 
 The first advance moves the task into active execution. Later advances move it toward testing and then to the `ritual-closeout` node when the conditions of the lifecycle transitions hold (`deskops show task` lists them).
@@ -167,7 +153,7 @@ The validation command is the task's own check; it is not what the closeout gate
 For CLI changes, also run the affected command directly. For graph or store work, prefer semantic checks such as:
 
 ```bash
-deskops graph missing
+sldb stores check --store .sldb
 ```
 
 See `docs/how-to-test-ux-cli.md` and `desk/rituals/testing.md` for deeper testing guidance.
@@ -189,20 +175,20 @@ Before calling a task done:
 First verify. `deskops closeout verify` checks the evidence the task declared and writes one `ReviewDoc` evidence receipt per kind, anchored to the task's contract:
 
 ```bash
-deskops closeout verify --task task-try-deskops-quickstart
+deskops closeout verify --task task-try-the-quickstart
 ```
 
 Then close with the run-linked route, using evidence under `runs/subagents/`:
 
 ```bash
-deskops closeout commit --task task-try-deskops-quickstart \
+deskops closeout commit --task task-try-the-quickstart \
   --run-dir runs/subagents/<run-dir>
 ```
 
 Or close without a subagent run and say why:
 
 ```bash
-deskops closeout commit --task task-try-deskops-quickstart \
+deskops closeout commit --task task-try-the-quickstart \
   --no-run --reason "<why the task closes without a run>"
 ```
 

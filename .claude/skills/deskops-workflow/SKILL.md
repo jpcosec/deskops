@@ -84,9 +84,8 @@ Never jump straight to code.
   since it stamps the commit with task/run trailers deskops can trace later. The evidence it demands
   is what the task declared at creation
   (`atom-closeout-evidence-is-declared-at-task-creation-and-verified-exactly`).
-- **Check consistency instead of assuming it.** Use `deskops doctor --root .`,
-  `deskops drift check --root .`, and `deskops graph missing --root .` when something looks
-  inconsistent, before manually reconciling files by hand.
+- **Check consistency instead of assuming it.** Use `deskops doctor --root .` and
+  `sldb stores check --store .sldb` when something looks inconsistent, before manually reconciling files by hand.
 - **Desk-only changes go straight on the main checkout, never in a worktree**
   (`atom-la-guia-versionada-de-deskops-dice-que-los-cambios-solo-de-desk-van-en-el-checkout-principal`):
   sync the integration branch first, `git add` only the files deskops touched (never `git add -A`:
@@ -113,7 +112,7 @@ Never jump straight to code.
 
 | Intent | Command |
 |---|---|
-| Orient in a repo | `deskops doctor --root .`, `deskops about` |
+| Orient in a repo | `deskops doctor --root .`, `deskops --help` |
 | See routed work | `deskops list tasks --root .`, `deskops show task <id> --root .` |
 | Create a task | `deskops add task --root . --title ... --goal ... --scope ... --validation ...` |
 | Advance a task | `deskops advance task <id> --root .` / `deskops next <id> --root .` |
@@ -124,7 +123,7 @@ Never jump straight to code.
 | Render a diagram | `specir diagram render <spec.yml> --out <dir> [--renderer <renderer>]` |
 | Export a diagram catalog | `specir catalog export --config <catalog.yml> --store <store> --out <dir>` |
 | Close a task's code | run the task's validation, then `deskops closeout commit --root . --task <id> --run-dir <dir> ...` (or plain commit if no run-dir) |
-| Check consistency | `deskops doctor --root .`, `deskops drift check --root .`, `deskops graph missing --root .` |
+| Check consistency | `deskops doctor --root .`, `sldb stores check --store .sldb` |
 
 ## Old `.sldb` layout
 
@@ -139,9 +138,8 @@ other sessions of the repo.
 
 ## Additional resources
 
-- `references/deskops-cli.md` — full `deskops` subcommand reference, generated from the CLI parser
-  by `deskops skill build`: every command with its one-line description, main flags, and MCP tool
-  for the daily commands (admin/install commands carry the `MCP_SURFACE` reason instead).
+- `references/deskops-cli.md` — the current `deskops` commands, one row each with its one-line
+  description from `deskops --help`.
 - `references/spec2viz-cli.md` — remission: spec2viz is retired; points to the specir repo's
   `skills/use-specir/SKILL.md` and its spec2viz → specir/sldb correspondence table.
 - `references/vocabulary.md` — precise definitions of task/routine/phase/board, drawer/promotion,

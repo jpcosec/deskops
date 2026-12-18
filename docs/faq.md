@@ -37,7 +37,6 @@ Examples:
 
 ```bash
 deskops --help
-deskops faq
 python -m deskops --help
 ```
 
@@ -51,24 +50,20 @@ deskops provides a spec-driven artifact pipeline: every artifact model, its fiel
 
 Átomo: `atom-cli-is-thin-over-primitives-and-sldb`
 
-- `deskops about` — short overview and first-use orientation
 - `deskops bootstrap` — machine-level sldb and global-store setup
 - `deskops init` — initialize a repo-local `.sldb/` plus `desk/`
-- `deskops faq` — first-use help (this document)
 - `deskops message` — send, list, read, and acknowledge cross-desk messages
 - `deskops promote` — `inbox-to-drawer-task` deletes the source inbox note and is not the path for notes that are work (a note that is work becomes a task with `deskops add task` plus references to the note, then `deskops message ack`); drawer items become tasks only by authoring them with `deskops add task --from-drawer`
 - `deskops bind pill` — bind a context pill to an active task through the modeled task surface
-- `deskops graph` — build graph snapshots, inspect neighbors, check missing references, and write review-only reflection reports
 - `deskops repo register` — canonical repository registration in the ecosystem desk registry, tracked through SLDB
-- `deskops desk install` — scaffold a desk surface in a target repository (`desk migrate`, `desk update`, `desk replace` maintain it)
+- `deskops desk install` — scaffold a desk surface in a target repository (`desk update` and `desk prune` maintain it)
 - `deskops doctor` — check the desk: errors that break it apart from alerts that only moved (`deskops status` is a deprecated alias)
 - `deskops add`, `edit`, `list`, `show` — create, change one field of, list, and inspect modeled desk artifacts
 - `deskops next`, `advance` — show the next valid action for a task, and move it through the lifecycle graph
 - `deskops closeout` — verify a task's declared evidence and make its closing commit; also `supersede` and `retire`
-- `deskops drawer`, `issue`, `retire` — manage deferred drawer entries, close and list issues, retire obsolete desk documents
-- `deskops atoms` — atom namespaces, protoatoms, crossroads, the domain tree, validation and reorganization
-- `deskops runtime`, `materialize`, `drift` — live Herdr agents and Scion templates, installed role prompts, and drift between them
-- `deskops queue`, `dispatch`, `runs`, `test targeted`, `integrate`, `mcp install`, `view`, `config set`, `owner`, `tags migrate` — host queue and dispatch, run registry, targeted tests, integration, MCP installation, read-only views, local config, repo owner lookup, and tag migration
+- `deskops drawer` — manage deferred drawer entries
+- `deskops atoms` — atom namespaces, citations, create, merge, delete and validation
+- `deskops dispatch`, `runs`, `view`, `config`, `owner` — dispatch, run registry, read-only views, local config, repo owner lookup
 
 ### Spec-driven artifact commands
 
@@ -78,20 +73,13 @@ deskops provides a spec-driven artifact pipeline: every artifact model, its fiel
 
 Creates structured artifact docs from spec templates. Spec fields populate the artifact model's own fields; they do not create separate desk field-instance documents.
 
-Supported artifact types (`add`; `edit`, `show` and plural `list` take the same subjects, plus `role` and `runtime-profile`):
+Supported artifact types for `add` (`list` takes `tasks` and `atoms`, `show` takes `task`; `edit` changes one field of a document):
 
 | Subject | Description | Key flags |
 |---|---|---|
 | `task` | Actionable task, walked through the desk's lifecycle graph | `--title`, `--goal`, `--scope`, and `--task-type` or `--evidence` (one is required: it declares the closeout evidence) |
 | `pill` | Reusable context document | `--title`, `--what`, `--why` |
-| `ritual` | Repeatable procedure template | `--title`, `--purpose`, `--steps` |
-| `board` | Task coordination surface | `--title`, `--scope`, `--purpose` |
 | `atom` | Durable architectural concept | `--title`, `--five-wh-one-plus`, `--answer` |
-| `materialization` | Projection of atoms into a code, test, doc, or board target | `--target-kind`, `--target-identity`, `--intent`, `--source-atoms` |
-| `repository` | Local repository artifact doc; not canonical ecosystem registration | `--name`, `--path`, `--status` |
-| `inbox-note` | Incoming project message | `--kind`, `--title`, `--body` |
-| `faq-doc` | FAQ entry | (spec-defined flags) |
-| `step` | Procedure step | `--title`, `--action`, `--outcome` |
 
 **List artifacts** — `deskops list <artifacts>`
 
@@ -100,10 +88,6 @@ Lists all docs of a given type:
 ```
 deskops list tasks
 deskops list atoms
-deskops list pills
-deskops list inbox-notes
-deskops list repositories
-...
 ```
 
 **Show artifacts** — `deskops show <artifact> <doc-id>`
@@ -111,9 +95,7 @@ deskops list repositories
 Displays one artifact doc with its model fields:
 
 ```
-deskops show atom atom-001
 deskops show task task-021
-deskops show repository repo-deskops
 ```
 
 **Advance tasks** — `deskops advance task <task-id>`
@@ -142,7 +124,7 @@ deskops add task --root . --from-drawer <drawer-selector> --task-type task.docs 
 
 The `add`, `edit`, `list`, and `show` subcommands for spec-driven artifacts are automatically generated from the artifact registry. When a new artifact type is added to `ARTIFACT_SUBJECTS` in `deskops/core/doc_access.py` (the registry that `deskops/operations/`, the facade package, re-exports), subcommands and `--flag` generation follow automatically. `deskops/operations.py` is not a module: the facade is the `deskops/operations/` package.
 
-For repository registration, prefer `deskops repo register`. It is the canonical ecosystem registration path because it anchors the repository document in the configured SLDB store. `deskops add repository` only creates a local `desk/registry/repo-*.md` artifact through the generic spec-driven add path.
+For repository registration, use `deskops repo register`: it anchors the repository document in the configured SLDB store.
 
 The models under `deskops.core.models` and the materializers under `deskops.core.materializers` are also importable from Python (both paths exist in the checkout).
 
@@ -218,7 +200,6 @@ This command ensures `sldb` is available, creates a local `.sldb/` store if it d
 
 Not for every command.
 
-- `deskops faq` does not require a store.
 - `deskops message` can write directly into a repo-local `desk/inbox/` without a store if you pass `--desk-root` or run it from the target project.
 - `deskops bootstrap` creates or repairs the global `~/.sldb` store and registers the deskops models there.
 - `deskops repo register` and any auto-tracking behavior depend on a resolvable `sldb` store.
@@ -235,7 +216,7 @@ It holds active execution surfaces such as task docs, context pills, rituals, in
 
 Durable knowledge should eventually land in code, tests, docs, or git history rather than staying only in `desk/`.
 
-Each `desk/<folder>/` has one job (`deskops about` names them too; this list and `DESK_FOLDERS` in `deskops/core/about.py` are kept equal by a test):
+Each `desk/<folder>/` has one job:
 
 - `desk/tasks/` — active task documents and the Board that routes them
 - `desk/contexts/` — pills: reusable context documents
@@ -286,10 +267,10 @@ If you use `--to`, the target repository must already be registered and discover
 
 Átomo: `atom-la-ficha-de-repo-del-registro-declara-owns-paths-y-owns-topics-y-deskops-owner-responde-el-dueno`
 
-Register sibling repositories as local repository artifacts, then ask `list tasks` to include repo-routed boards:
+Register sibling repositories, then ask `list tasks` to include repo-routed boards:
 
 ```bash
-deskops add repository --name "SLDB" --path ../sldb --description "Structured document infrastructure."
+deskops repo register --help
 deskops list tasks --include-repos
 ```
 
@@ -349,7 +330,6 @@ Behavior (see `desk/atoms/atom-atom-folder-axis-is-one-configurable-tag-namespac
 - Atoms without an axis tag, and desks without the config, stay flat (fully backwards compatible).
 - Multiple axis values on one atom are rejected with an explicit error.
 - `deskops list atoms --axis-value <value>` filters by the axis value; the axis value is shown in list output.
-- `deskops atoms reorganize [--dry-run]` idempotently moves existing atoms into their axis folders and retargets tracked paths in the `.sldb` store.
 
 ## Where is the rule for X?
 
@@ -377,5 +357,4 @@ For CLI work, also run the relevant command directly, for example:
 
 ```bash
 python -m deskops --help
-deskops faq
 ```

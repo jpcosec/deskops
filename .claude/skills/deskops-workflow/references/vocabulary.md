@@ -64,8 +64,7 @@ model/field for docs, the YAML spec/renderer for diagrams — never the generate
   explanation should either be an atom or a human-facing *materialization* of selected atoms.
 - The lifecycle rule: once a pill's knowledge stabilizes and should outlive its task, it must be
   distilled into an atom (`deskops add atom`) so future specs/code/docs can comply with the
-  durable ruling instead of depending on an old, task-scoped pill. A pill that never stabilizes
-  and never gets used again should be retired with `deskops retire <path>`, not left indefinitely.
+  durable ruling instead of depending on an old, task-scoped pill.
 
 ## Specs, diagrams, catalogs
 

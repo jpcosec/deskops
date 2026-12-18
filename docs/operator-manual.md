@@ -17,7 +17,7 @@ destructive alternatives, cross-repo targeting, or commands that need an
 external runtime such as Herdr.
 
 For the first, shortest walkthrough, read `docs/quickstart.md`. For the CLI's
-first-use question index, run `deskops faq`. This manual does not re-document
+command list, run `deskops --help`. This manual does not re-document
 SLDB; it only covers the deskops workflow surface built on top of SLDB.
 
 To find where a rule, model or view lives, or to declare a new task type or view, read
@@ -70,13 +70,12 @@ deskops init .
 Átomo: `atom-cli-should-match-spoken-workflow-language`
 
 ```bash runnable
-deskops about
-deskops faq
-deskops faq 1
+deskops --help
+deskops doctor
 ```
 
-`deskops faq` with no argument lists the available questions. Pass a question
-index, slug, or text fragment to print one answer.
+`deskops --help` lists the commands; `deskops <command> --help` shows the flags
+of one.
 
 ### Check desk health
 
@@ -115,7 +114,7 @@ that differs is one finding, naming the top-level frontmatter fields that differ
 provenance is named only when nothing else differs):
 
 ```text
-lifecycle seed out of date: desk/lifecycle/execution-task_hands_to_testing.md differs from the deskops package (attributes). Fix: deskops desk update --apply
+lifecycle seed out of date: desk/lifecycle/execution-task_hands_to_testing.md differs from the shipped seed (attributes). Fix: deskops desk update --apply
 ```
 
 It is an **error** when a lifecycle edge's transition fields differ (`source_id`,
@@ -189,25 +188,10 @@ deskops repo register "$identity" . --store .sldb --pythonpath .
 deskops repo whoami --root .
 ```
 
-`deskops repo remove <id>` takes a registration out of the registry so the
-repository can be registered again, for example after a rename:
-
-```bash runnable
-identity="$(deskops repo whoami --root .)"
-deskops repo remove "$identity" --root . --store .sldb
-deskops repo register "$identity" . --store .sldb --pythonpath .
-```
-
-`deskops add repository` is different: it creates a local repository artifact
-under `desk/registry/` for discovery or routing. It is not the canonical
-ecosystem registration path. The runnable walkthrough creates one later for a
-sibling desk.
-
 Cross-repo targeting uses the registered repository id:
 
 ```bash
 deskops message send "Need a follow-up" --to sibling-desk --title "Follow-up"
-deskops list tasks --include-repos
 ```
 
 ## Desk scaffold, migration, and repair
@@ -220,7 +204,6 @@ not create a store, register a repository, or write the lifecycle graph.
 ```bash runnable
 mkdir -p ../sibling
 deskops desk install ../sibling
-deskops desk migrate --root ../sibling
 deskops desk update --root ../sibling --apply
 ```
 
@@ -299,11 +282,11 @@ where the collisions are:
 
 | Collision | What happens | What to do |
 | --- | --- | --- |
-| `desk/config.json` (`project_identity`, queue jobs, paths) | One identity per repo, but two desks claim two | DEST's `config.json` wins and is never copied over. Keep DEST's identity, or choose the merged one with `deskops repo whoami --set <identity> --root DEST` (the only verb that rewrites `project_identity`). Do not copy SRC's `desk/registry/` wholesale: register the merged repo once (`deskops repo register`) and remove SRC's registration from the ecosystem registry (`deskops repo remove <src-id>`) when it still names the SRC root. |
+| `desk/config.json` (`project_identity`, queue jobs, paths) | One identity per repo, but two desks claim two | DEST's `config.json` wins and is never copied over. Keep DEST's identity, or choose the merged one with `deskops repo whoami --set <identity> --root DEST` (the only verb that rewrites `project_identity`). Do not copy SRC's `desk/registry/` wholesale: register the merged repo once (`deskops repo register`). |
 | Board: `desk/tasks/Board.md`, id `board-001` | Same path and id in both desks; copying SRC's over DEST's would drop DEST's board from the working tree (it would survive only in git history) | Never copy SRC's `Board.md`. The board is a calculated view over the tracked `TaskDoc`s under `desk/tasks/`, so SRC tasks join DEST's board as soon as they are tracked (step 5) and no board is lost. Board-only declarations of SRC (its `phases`, `pills` and `rituals` lists) and its board notes are ported by hand onto the surviving board with `deskops edit board board-001 <field> <value>`; the `tasks` list itself is calculated, not copied. |
 | Rituals: `desk/rituals/ritual-*.md` (`id: ritual-execution`, ...) | Same ritual ids in both; task `current_node` fields name these ids, so renaming them would orphan every task | Keep DEST's rituals. A SRC ritual with a *new* id is copied and tracked like any other document (step 5). A same-id ritual whose `steps`/`next_actions`/`advance_when` DEST customized differently is reconciled field by field with `deskops edit ritual <id> <field> <value>` after step 5 — side by side, before anything is copied. |
-| Lifecycle seeds and rules: `desk/lifecycle/<edge\|type\|rule>-*.md` | Same paths in both desks, seeded from the deskops package | Do not copy SRC's seeds at all: `deskops desk update --apply` restores DEST's managed seeds (edges, types, package rules) to the installed package. A SRC-only rule file (a desk-local `RuleDoc` the package does not seed) is copied and tracked in step 5. Limit: a same-path rule SRC customized has no `deskops edit` subject; port the differing text consciously (e.g. with `deskops desk replace`, which revalidates a tracked file) or accept the package seed — copying the file over silently does nothing, because the next `desk update --apply` rewrites it. |
-| Pills: `desk/contexts/pills.md` (`id: contexts-pills`), `desk/contexts/pill-*.md` | The seeded `pills.md` collides by path and id; extra pills usually have unique ids | Keep DEST's `pills.md`; port SRC-only adjustments with `deskops edit pill contexts-pills <field> <value>` (`deskops desk replace` refuses modeled pills and points at `edit`). Unique pills are copied in step 4 and tracked by `desk update --apply`. Limit: pill *body* prose has no edit verb, so a same-id pill whose body differs is merged by typing the surviving text through the modeled fields, or kept as-is with the SRC text left in SRC's git history. |
+| Lifecycle seeds and rules: `desk/lifecycle/<edge\|type\|rule>-*.md` | Same paths in both desks, seeded from the deskops package | Do not copy SRC's seeds at all: `deskops desk update --apply` restores DEST's managed seeds (edges, types, package rules) to the installed package. A SRC-only rule file (a desk-local `RuleDoc` the package does not seed) is copied and tracked in step 5. Limit: a same-path rule SRC customized has no `deskops edit` subject; port the differing text consciously or accept the package seed — copying the file over silently does nothing, because the next `desk update --apply` rewrites it. |
+| Pills: `desk/contexts/pills.md` (`id: contexts-pills`), `desk/contexts/pill-*.md` | The seeded `pills.md` collides by path and id; extra pills usually have unique ids | Keep DEST's `pills.md`; port SRC-only adjustments with `deskops edit pill contexts-pills <field> <value>`. Unique pills are copied in step 4 and tracked by `desk update --apply`. Limit: pill *body* prose has no edit verb, so a same-id pill whose body differs is merged by typing the surviving text through the modeled fields, or kept as-is with the SRC text left in SRC's git history. |
 | Atoms: `desk/atoms/atom-*.md` | Unique ids copy cleanly; the same id with different content in both desks cannot coexist | Copy the unique ones (step 4). Same id, same content: drop the SRC copy. Same id, different content: keep DEST's atom, port what is missing through `deskops edit atom <id> ...`, and let `deskops atoms merge` absorb a *different* SRC atom into an existing DEST one when the SRC atom can live in DEST under its own id. References `atom:<id>` in copied tasks keep resolving to the surviving atom. |
 | Task ids: `desk/tasks/task-*.md` | A copied task whose id already exists in DEST duplicates the id; ids are immutable (`deskops edit task <id> id ...` refuses, and `sldb move` changes the path, not the frontmatter id) | Copy tasks with unique ids (the normal case). For a colliding id there is no rename verb: recreate the task in DEST with `deskops add task` (a tweaked title yields a new id), port its fields with `deskops edit task`, and rewrite `depends_on`/`inherits_from` references to it. Never track a copied file under a different `--name`: the store then lists two documents with the same frontmatter id. |
 | Tag namespaces: `tag_namespaces:` in `.sldb/store.yaml` | SRC may declare namespaces DEST does not (a legacy `desk/atoms/tag-namespaces.yaml` also lands here); atoms tagged with an undeclared namespace do not validate cleanly once copied | Before copying tagged documents, declare each SRC-only namespace in DEST with the meaning SRC gives it: `deskops atoms add-namespace <ns> --meaning ... --use-when ... --do-not-use-when ...`. Same namespace name with a different meaning in both desks is reconciled by hand first — there is no namespace merge. |
@@ -340,12 +323,10 @@ The steps, in order:
    tracked with `sldb docs track` under its SRC model.
 6. **Port the declared collisions** the copy could not carry: SRC board
    phases/lists, same-id ritual or pill fields, same-id atom content (table).
-7. **Retire leftovers instead of deleting them.** A document copied in
+7. **Remove leftovers with their verb.** A document copied in
    step 4 that in the end does not enter the merged desk (a duplicate pill,
-   a superseded atom) is removed with
-   `deskops retire <path> --root DEST --reason "..." --ref <commit-or-path>`
-   so its tracking and declared inbound references are cleaned up by the
-   transaction, not by `rm`.
+   a superseded atom) is removed with the verb that owns it (`atoms delete`,
+   `drawer remove`), not by `rm`.
 8. **Verify against the pre-merge baseline.**
 
    ```bash
@@ -396,36 +377,6 @@ deskops add pill --root . \
   --what "What." --why "Why." --when "When." --where "Where." \
   --how "How." --how-not "How not." \
   --tags topic:docs
-
-deskops add ritual --root . \
-  --title "Manual ritual" \
-  --purpose "Purpose." --trigger "Trigger." --completion "Completion."
-
-deskops add board --root . \
-  --title "Manual board" --scope "Scope." --purpose "Purpose."
-
-deskops add materialization --root . \
-  --title "Manual materialization" \
-  --source-atoms atom-operator-manual-evidence \
-  --target-kind board \
-  --target-identity desk/tasks/Board.md \
-  --intent "Document the CLI." \
-  --validation pytest
-
-deskops add repository --root . \
-  --name "Sibling desk" --path ../sibling --description "Sibling sandbox."
-
-deskops add faq-doc --root . --title "Manual FAQ" --body "FAQ body."
-
-deskops add step --root . \
-  --title "Manual step" --action "Action." --outcome "Outcome."
-
-deskops add inbox-note --root . \
-  --kind suggestion \
-  --created-at "2026-01-01T00:00:00" \
-  --status open \
-  --title "Manual inbox note" \
-  --body "Promote this note."
 ```
 
 Required and commonly used flags per subject:
@@ -434,14 +385,7 @@ Required and commonly used flags per subject:
 |---|---|---|
 | `task` | `--title` | `--why`, `--goal`, `--scope`, `--task-type` (default `task.code`), `--implementation-path`, `--done-when`, `--validation`, `--from-drawer`, `--depends-on`, `--evidence` (adds kinds only), `--inherits-from`, `--atom`, `--inherit-acceptance-context` |
 | `pill` | `--what`, `--why`, `--when`, `--where`, `--how`, `--how-not` | `--summary`, `--tags` |
-| `ritual` | `--purpose`, `--trigger`, `--completion` | `--preconditions`, `--steps`, `--validation`, `--failure-modes`, `--tags` |
-| `board` | `--scope`, `--purpose` | `--tasks`, `--pills`, `--rituals`, `--notes`, `--tags` |
 | `atom` | `--five-wh-one-plus`, `--answer` | `--title`, `--tags`, `--provenance` |
-| `materialization` | `--target-kind`, `--target-identity`, `--intent` | `--source-atoms`, `--validation`, `--tags`, `--provenance` |
-| `repository` | `--name`, `--description` | `--path`, `--status`, `--tags` |
-| `inbox-note` | `--kind`, `--created-at`, `--status`, `--body` | `--sender-project`, `--target-project`, `--title`, `--acknowledged-by`, `--acknowledged-at` |
-| `faq-doc` | `--body` | `--title` |
-| `step` | `--action`, `--outcome` | `--title`, `--tags` |
 
 `--validation`, `--depends-on`, `--atom`, and similar list flags accept repeated
 or space-separated values. Put them last in a command when mixing with another
@@ -459,8 +403,7 @@ one the type requires. Without `--task-type` the type is `task.code`. See Closeo
 Átomo: `atom-la-forma-de-cada-artefacto-la-declara-su-modelo-y-el-registro-genera-add-edit-list-show`
 
 Plural subjects list all documents of a type. `--format json` is available on
-every list command. `list tasks --include-repos` also follows task boards
-registered as sibling repositories.
+every list command.
 
 `list tasks` and `next` (without a task selector) filter tasks by tag with
 `--tag NAMESPACE:VALUE`, repeatable in AND (`--tag host:local --tag layer:cli`
@@ -472,14 +415,7 @@ shows it next to `host` when present, in text and JSON output.
 
 ```bash runnable
 deskops list atoms --root .
-deskops list pills --root .
-deskops list rituals --root .
-deskops list boards --root .
-deskops list materializations --root .
-deskops list repositories --root .
-deskops list faq-docs --root .
-deskops list steps --root .
-deskops list inbox-notes --root .
+deskops list tasks --root .
 ```
 
 ### Show artifacts
@@ -489,16 +425,8 @@ deskops list inbox-notes --root .
 Singular subjects show one document by exact id, filename, stem, or a unique
 slug fragment. `--format json` is available.
 
-```bash runnable
-deskops show atom atom-operator-manual-evidence --root .
-deskops show pill pill-pattern-manual-examples-stay-runnable --root .
-deskops show ritual ritual-manual-ritual --root .
-deskops show board board-manual-board --root .
-deskops show materialization materialization-manual-materialization --root .
-deskops show repository repo-sibling-desk --root .
-deskops show faq-doc faq-manual-faq --root .
-deskops show step step-manual-step --root .
-deskops show inbox-note inbox-note-manual-inbox-note --root .
+```bash
+deskops show task <task-id> --root .
 ```
 
 ### Edit artifacts
@@ -528,17 +456,9 @@ stays. The placeholders are read from the model's template, never from a list.
 ```bash runnable
 deskops edit atom atom-operator-manual-evidence title "Operator manual evidence (edited)" --root .
 deskops edit pill pill-pattern-manual-examples-stay-runnable summary "Edited summary." --root .
-deskops edit ritual ritual-manual-ritual summary "Edited summary." --root .
-deskops edit board board-manual-board notes "Edited notes." --root .
-deskops edit materialization materialization-manual-materialization intent "Edited intent." --root .
-deskops edit repository repo-sibling-desk status maintenance --root .
-deskops edit faq-doc faq-manual-faq body "Edited FAQ body." --root .
-deskops edit step step-manual-step outcome "Edited outcome." --root .
-deskops edit inbox-note inbox-note-manual-inbox-note body "Edited inbox body." --root .
 ```
 
-The same subjects exist for `add`, `edit`, `list`, and `show`; `list` uses
-plural names and `show` uses singular names.
+`list` uses plural names (`tasks`, `atoms`) and `show` the singular `task`.
 
 ## Inbox, messages, and drawer
 
@@ -605,28 +525,6 @@ deskops message send "Remove this candidate." \
   --kind suggestion --title "Removable candidate" --root .
 deskops promote inbox-to-drawer-task removable-candidate --root .
 deskops drawer remove task-removable-candidate --root .
-```
-
-### Retire any other desk document
-
-Átomo: `atom-atom-lifecycle-includes-validate-and-delete-with-inbound-reference-guard`
-
-`deskops retire` removes one obsolete file under `desk/` that has no dedicated
-verb (pills, inbox notes, steps, roles, runtimes, FAQ docs, materializations,
-leftovers), with a reason and a `--ref` that resolves to an ancestor commit or
-an existing path. The declared fields that name the document lose that entry
-in the transaction that deletes it. For a pill, these are the `pills` of the
-Board and of every task. A mention in prose, such as a path in a task body, is
-never rewritten, so retire refuses while one remains unless `--force` is passed.
-Both kinds of reference are what `sldb.api.referrers` finds: the store's field
-index, and the mention patterns of the desk graph. Tasks, drawer entries, atoms, and registry
-entries keep their own verbs: `closeout`, `drawer remove`, `atoms delete`,
-`repo remove`.
-
-```bash runnable
-deskops retire desk/steps/step-manual-step.md --root . \
-  --reason "The manual step was only an example" \
-  --ref "$(git rev-parse HEAD)"
 ```
 
 ## Tasks
@@ -793,9 +691,8 @@ hooks:
   timeout: 30
 ```
 
-The hook only enqueues. The coordinator dispatches the specialist with
-`deskops runtime template sldb-store-specialist --mode specialist` and `scion start`, following the
-coordinator's `scion start` recipe (in the coordinator's agents.md); the specialist leaves the store clean
+The hook only enqueues. The coordinator dispatches the specialist with `scion start`,
+following the coordinator's `scion start` recipe (in the coordinator's agents.md); the specialist leaves the store clean
 and notes what it cannot fix mechanically.
 
 Each hook runs from the desk root with `DESKOPS_ROOT`, `DESKOPS_TASK_ID`,
@@ -849,7 +746,7 @@ subcommands exit 2 with `falta el campo dispatch en desk/config.json`):
 
 ```bash
 deskops dispatch start executor --task <task-id> --root .   # or: tester
-deskops dispatch reap --task <task-id> --root .
+deskops dispatch status <run> --root .
 ```
 
 **Runtime paseo.** With `"runtime": "paseo"` the agents run as processes of the
@@ -1195,62 +1092,15 @@ where the trace lives (`git log --grep 'Closeout-Authorized-By'`). `closeout
 commit`, `advance` and the activation and closeout rules are unchanged: this
 permission does not skip reviews when a task is activated or executed.
 
-## Issues
-
-Átomo: `atom-drawer-remove-retira-un-plan-entero-los-assets-de-un-issue-y-entradas-no-md-por-stem-y-registra-reas`
-
-Issues are plain Markdown files under `desk/issues/` or
-`desk/drawer/issues/`. They are intentionally not modeled documents.
-`deskops issue list` filters by `open`, `closed`, or `all`. `deskops issue close`
-rewrites the status and appends a `## Resolution` section; it never deletes the
-file.
-
-```bash runnable
-mkdir -p desk/issues
-cat > desk/issues/issue-manual-example.md <<'EOF'
-# Manual example issue
-
-## Status
-
-open
-
-## Problem
-
-The manual needs an issue example.
-EOF
-
-deskops issue list --root .
-deskops issue close issue-manual-example --reason "Manual example" --ref . --root .
-deskops issue list --status closed --root .
-```
-
-### Replace text in an unmodeled desk file
-
-Átomo: `atom-toda-escritura-de-deskops-pasa-por-la-transacción-de-sldb`
-
-`deskops desk replace` edits a file under `desk/` that no `deskops edit`
-subject reaches (issue bodies, drawer notes, role prompts, the tag namespace
-file). `--old` must occur exactly `--count` times (default 1); a modeled
-document is refused and pointed at its `edit` verb. The write is sldb's
-`replace_text` inside the desk transaction: a store-tracked file (a role prompt)
-must still validate under its model after the replacement, or nothing is written
-and the command exits 1 with `Refusing to replace in <path>: ...`.
-
-```bash runnable
-deskops desk replace desk/issues/issue-manual-example.md --root . \
-  --old "The manual needs an issue example." \
-  --new "The manual has an issue example."
-```
-
 ## Atoms
 
 Átomo: `atom-atom-lifecycle-is-complete-create-from-source-split-merge`
 
 Atoms are the durable knowledge layer. The `atoms` commands cover namespaces,
-protoatoms, typed atoms, crossroads, domain trees, provenance-preserving
+provenance-preserving
 creation, splitting, merging, deletion, and validation.
 
-### Namespaces, crossroads, and the domain tree
+### Namespaces and the domain parents
 
 Átomo: `atom-domain-crossroads-are-mandatory-parents`
 
@@ -1268,33 +1118,6 @@ deskops atoms add-namespace manual \
   --do-not-use-when "Durable knowledge" \
   --example manual:example --root .
 
-deskops atoms crossroad manual \
-  --title "Manual domain" --content "Root of manual examples." --root .
-deskops atoms crossroad manual.docs \
-  --title "Manual docs" --content "Documentation children." --root .
-
-deskops atoms proto proto-manual \
-  --title "Manual proto" --content "Free text." \
-  --tag domain:manual.docs --root .
-
-deskops atoms tree --root .
-```
-
-### Type a protoatom
-
-Átomo: `atom-typing-a-protoatom-keeps-a-redirect-stub`
-
-`atoms type` converts a protoatom into a tracked model document and keeps the
-protoatom as a redirect stub. For `AtomDoc`, pass `--content-field answer`
-because `AtomDoc` has no `content` field.
-
-```bash runnable
-deskops atoms type proto-manual \
-  --model AtomDoc \
-  --id atom-typed-manual \
-  --content-field answer \
-  --data '{"title":"Typed manual atom","five_wh_one_plus":"what"}' \
-  --root .
 ```
 
 ### Create an atom from a source
@@ -1354,7 +1177,6 @@ deskops atoms delete atom-delete-manual-atom --root .
 
 deskops atoms validate --all --root .
 deskops list atoms --root .
-deskops show atom atom-typed-manual --root .
 ```
 
 `list atoms` and `show atom` are the current spellings; `atoms list` and
@@ -1401,247 +1223,7 @@ Each replacement is also a `supersedes` `RelationDoc` under `desk/supersessions/
   replacement is ignored).
 
 `deskops list atoms --type atom.adr` lists only the `accepted` ADRs; add `--all` to see the
-superseded ones too. The plain `deskops list atoms` is unchanged. The Markdown a reader opens is a
-materialization of the atom, not the source:
-
-```bash
-deskops materialize --adr atom-pron-queda-archivado-y-la-puerta-al-store-es-la-api-de-sldb --root .   # docs/decisions/pron-queda-archivado.md
-```
-
-It has Status, Date, Decision Maker, Supersedes, Context, Decision and Consequences (and
-Alternatives and Applies to when the ADR has them). What the ADR applies to goes in `references`
-until the common pointers field of atoms exists.
-
-### Reorganize atoms by tag namespace
-
-Átomo: `atom-atom-folder-axis-is-one-configurable-tag-namespace`
-
-`atoms reorganize` moves atoms into folders derived from the
-`atom_folder_axis` configured in `desk/config.json`. Without that config it
-exits non-zero:
-
-```bash
-deskops atoms reorganize --dry-run --root .
-# Error: No 'atom_folder_axis' configured in desk/config.json; nothing to reorganize.
-```
-
-Configure one namespace, then run it:
-
-```json
-{ "atom_folder_axis": "topic" }
-```
-
-```bash
-deskops atoms reorganize --dry-run --root .
-deskops atoms reorganize --root .
-```
-
-## Graph
-
-Átomo: `atom-graph-missing-separa-los-archivos-que-una-tarea-abierta-va-a-crear-de-las-referencias-rotas`
-
-The graph surface builds a KGDB snapshot, shows one node's neighbors, reports
-missing declared targets, and writes review-only self-reflection findings.
-
-```bash runnable
-deskops graph build --root . --output .deskops/graph.json
-deskops graph neighbors atom:atom-from-manual-pill --root . --graph .deskops/graph.json
-deskops graph missing --root . --graph .deskops/graph.json
-deskops graph reflect --root . --graph .deskops/graph.json
-```
-
-`graph missing` exits `1` when a declared target does not resolve. For example,
-a materialization whose `--target-identity` names a file that does not exist as
-a graph node is reported as `missing_declared_target`.
-
-`graph reflect` saves its findings as a derived payload in the store's index
-(`deskops.self_reflection.findings`) and only reports findings; it does not edit
-desk documents. Its decisions ledger is human input, so it stays a file at
-`desk/self_reflection_decisions.json`. Likewise `graph build` without `--output`
-saves the snapshot as a derived payload (`deskops.graph.snapshot`) in the store
-index instead of writing a file; `--output <path>` writes that export file (plus
-its NetworkX sibling) at the requested path.
-
-## Roles, materialization, and drift
-
-Átomo: `atom-role-prompts-are-tracked-documents-agent-files-are-materializations`
-
-Role docs under `desk/roles/` are materialized into pi-agent files.
-`deskops materialize` writes them to `~/.pi/agent/agents/` by default; `--out`
-overrides the directory. `deskops drift check` compares rendered output with
-the installed files and also checks runtime-profile bindings.
-
-A role with `kind: pi` needs a matching `RuntimeProfileDoc` under
-`desk/runtimes/`. Without it, drift reports a missing runtime profile.
-
-```bash runnable
-cat > desk/roles/manual-role.md <<'EOF'
----
-id: role-manual-example
-name: manual-example
-description: Example role for the operator manual.
-kind: pi
-model: example-model
-fallback_models: []
-tools: []
-system_prompt_mode: replace
-inherit_project_context: true
-inherit_skills: true
-default_context: fresh
----
-
-# Manual example role
-
-Act as the example role.
-EOF
-
-mkdir -p desk/runtimes
-cat > desk/runtimes/runtime-pi.md <<'EOF'
----
-id: runtime-pi
-status: active
-kind: pi
-binary: pi
-model_flag: --model
-fallback_models_flag: ''
-fallback_models_join: comma
-tools_flag: --tools
-tools_join: comma
-system_prompt_flag: --append-system-prompt
-system_prompt_delivery: file
-session_flag: --session
-extra_args: []
-unsupported_role_fields:
-- fallback_models
-tags:
-- system:manual
----
-
-# Pi runtime
-
-## Summary
-
-Pi agent runtime profile.
-
-## Notes
-
-Example profile.
-EOF
-
-deskops materialize --root . --out .pi-agent
-deskops drift check --root . --out .pi-agent
-```
-
-`drift check` exits `1` on any finding. A mismatch names the installed file and
-the role doc it was rendered from.
-
-## Runtime and Herdr
-
-Átomo: `atom-el-runtime-profile-traduce-los-tools-del-roledoc-al-vocabulario-de-claude-y-deriva-el-alias-de-model`
-
-The `runtime` commands manage a live Herdr Space. They need a `herdr`
-executable and are not part of the runnable walkthrough.
-
-```bash
-# Initialize or reuse this desk's Herdr Space.
-deskops runtime init --root .
-deskops runtime init --root . --agents
-
-# Inspect, focus, and close the Space.
-deskops runtime status --root .
-deskops runtime attach --root .
-deskops runtime stop --root .
-
-# List live agents machine-wide.
-deskops runtime workers
-deskops runtime workers --format json
-
-# Block on one agent's lifecycle and report blocked/done settles.
-deskops runtime supervise deskops-executor --root .
-deskops runtime supervise deskops-executor --max-iterations 1 --timeout-ms 30000
-
-# Materialize a RoleDoc + RuntimeProfileDoc as a Scion agent template
-# (.scion/templates/<role-name>/: scion-agent.yaml, system-prompt.md, agents.md).
-deskops runtime template deskops-executor --root .
-deskops runtime template deskops-executor --root . --harness claude \
-  --mode executor --task task-fix-thing --agent deskops-e-0123456789ab
-
-# A tester is its own role and mode, with separate scope and completion rules.
-deskops runtime template deskops-tester --root . --harness claude \
-  --mode tester --task task-fix-thing --agent deskops-t-0123456789ab \
-  --task-root . --run-dir runs/subagents/20261110-120000-task-fix-thing-testing
-```
-
-`runtime template` needs no live Herdr Space: it writes the template files from
-the role and runtime-profile docs. `--mode executor` writes the agents.md for one
-bounded task, `--mode tester` writes the independent verification instructions,
-`--mode specialist` writes the store-cleaning instructions (a name or id ending in `-specialist` chooses it), and `--mode coordinator` writes it for an agent that owns a desk. An explicit
-mode always wins; otherwise only the selected role's own name/id is inspected
-(a name or id ending in `-tester` chooses tester; a selected name or id naming a
-supervisor/coordinator chooses coordinator; anything else executor). With
-`--task` and `--agent` it also records the in_progress RunDoc launch intent under
-`runs/subagents/`; its summary says it is intent, not proof of start.
-`--task-root` names the repository whose desk owns the task (default `--root`)
-and `--run-dir` points at the evidence directory. An existing RunDoc is reused
-for reconciliation but never overwritten: a retry gets a new run_dir, and
-attempts and their evidence are immutable.
-
-`--context-file` accepts JSON with exactly `project`, `workspace_root`,
-`desk_root`, `source_root` and `sldb_root`. `project` is a non-empty Scion slug
-or UUID, never a filesystem path; the other four are absolute directories inside
-`workspace_root`, where `desk_root` contains `desk/`, `source_root` contains the
-`deskops` package and `sldb_root` is sldb's `src` directory. Missing, unknown,
-relative, out-of-workspace or invalid values are refused before any template is
-written. A valid context emits `DESKOPS_DESK_ROOT`, `DESKOPS_SOURCE_ROOT`,
-`DESKOPS_SLDB_SOURCE_ROOT`, `DESKOPS_WORKSPACE_ROOT`, `DESKOPS_SCION_PROJECT`
-and `PYTHONPATH=source_root:sldb_root`, plus a volume whose source and target are
-`workspace_root`. It carries no secrets. Omitting the flag preserves CLI, path
-and environment compatibility; the corrected prompt text is intentionally not
-byte-identical to the faulty earlier wording.
-
-Four optional container keys describe how this machine runs the agent:
-`memory_limit` (a size such as `6Gi`) and `cpu_limit` (cores, such as `2`) are
-written as `resources.limits`; `shared_paths` is a list of absolute host paths
-bound at the same path (for example `/dev/shm`, so tests share the host tmpfs and
-`/dev/shm/sldb1-tests.lock`); `env` adds static variables such as
-`TMPDIR=/dev/shm` and may not redefine the derived ones. Omitted, nothing changes.
-
-The coordinator derives a stable child identity from the task contract:
-`deskops-e-<12hex>` for an executor or `deskops-t-<12hex>` for a tester, where
-the hex is SHA-256 of `task_id + NUL + contract_sha256 + NUL + role`.
-`contract_sha256` is the SLDB `TaskDoc.__contract__` digest. Attempt 1 uses the
-base name, attempt 2 appends `-a2`, and there is no attempt 3; labels are
-`deskops.task_id`, `deskops.contract_sha256`, `deskops.role` and
-`deskops.attempt`. The runtime helper `scion_child_identity(task_path, role,
-attempt)` returns that name and label set, and `scion_start_argv` builds the
-explicit native start argv. These helpers only derive identity/argv; native
-Scion orchestration remains Scion, not a DeskOps scheduler.
-
-Native labels must be printable ASCII and at most 63 characters. The helper
-preserves the full canonical task id and 64-hex contract hash in its returned
-identity and name derivation; `deskops.contract_sha256` carries the 63-hex prefix.
-A long or non-ASCII task-id label uses a bounded hash descriptor while TaskDoc
-and RunDoc retain the full id. Copy the helper label map exactly rather than
-pasting a full 64-hex digest into `--label`.
-
-The generated coordinator reconciles its own existing executor/tester lanes and
-completed handoffs before selecting new work; a restart or successful child
-completion must not skip its own task or duplicate a child. It reads Scion
-activity first and phase only as fallback, because the native bridge can report
-`activity=completed` while `phase=running`. A dependency-ready task missing its
-preflight/bundle receipt is routine work: run the cheap context review and
-adjudicate factual findings before dispatch. Implementation and validation run
-from the configured `desk_root`, with template artifacts and evidence under the
-assigned desk `runs/` path rather than `/tmp`. Closeout runs
-`deskops closeout verify`, reviews the diff, and commits only scoped
-implementation/evidence/review paths with `closeout commit --paths` (never
-`git add -A`). The coordinator signals `task_completed` only after all authorized
-work is closed, declared evidence verified and required phase integration/commit
-done; an external blocker is recorded and signalled as blocked, and only an
-actual owner decision uses `ask_user`.
-
-`runtime supervise` never answers a blocked agent's prompt and never advances a
-task on a done settle. A human or supervisor decides what happens next.
+superseded ones too. The plain `deskops list atoms` is unchanged.
 
 ## Cold context reviews
 
@@ -1710,7 +1292,7 @@ paths relative to the root, sorted and without repeats (empty without evidence).
 `node` comes from its own command. `deskops review dispose <review-id>` writes
 the verdict.
 
-A desk with no model to run the reviewer (the CI scenarios, the quickstart) can
+A desk with no model to run the reviewer can
 still record `preflight` and `bundle` receipts by hand. `--operator <name>` is
 required for those two kinds; without it the command fails and writes nothing.
 The receipt keeps `engine: human`,
@@ -1720,13 +1302,7 @@ for `deskops review preflight|bundle` on a desk where the model runs, and it
 does not activate a task: the `task.code`, `task.debug`, `task.docs` and
 `task.external` activation rules require a `preflight` (and `task.code` also a
 `bundle`) with `engine != "human"`. Only the hand-recorded kinds above
-(`reproduction`, `goldens`, `owner`) activate their task types. A desk without
-a real model that must activate a task (a CI scenario) declares a
-`RuntimeProfileDoc` whose `binary` is a stub printing the reviewer's sections
-(`deskops add runtime-profile --from-yaml <file>`) and runs
-`deskops review preflight|bundle <task> --engine <that profile id>`; the receipt
-then carries that engine.
-
+(`reproduction`, `goldens`, `owner`) activate their task types. 
 ```bash
 deskops review record task-fix-thing --kind preflight --operator "Ana" --evidence desk/tasks/task-fix-thing.md --reason "read the contract; no ambiguity" --root .
 deskops review dispose review-task-fix-thing-preflight-1 --verdict accepted --reason "..." --root .
@@ -1740,40 +1316,27 @@ This table maps every CLI verb to the section that documents it.
 
 | Verb | Section |
 |---|---|
-| `about` | Orient yourself |
 | `doctor`, `status` | Check desk health |
-| `faq` | Orient yourself |
 | `bootstrap` | Help and bootstrap |
 | `init` | Initialize the repository |
 | `message send/list/read/ack` | Send, list, read, and acknowledge messages |
 | `promote inbox-to-drawer-task` | Promote an inbox note to a drawer candidate (deletes the note; not the path for notes that are work) |
 | `drawer remove` | Remove a drawer entry |
-| `retire` | Retire any other desk document |
-| `issue close/list` | Issues |
-| `add task/pill/ritual/board/atom/materialization/repository/inbox-note/faq-doc/step/role/runtime-profile` | Add artifacts |
+| `add task/tasks/pill/atom` | Add artifacts (`add tasks` creates several from a YAML list) |
 | `edit ...` | Edit artifacts |
 | `bind pill` | Bind reusable context pills |
 | `next`, `next --why`, `next --diagram` | Inspect the lifecycle graph; Inspect, edit, and advance a task |
-| `list tasks/pills/rituals/boards/atoms/materializations/repositories/inbox-notes/faq-docs/steps` | List artifacts |
-| `show task/pill/ritual/board/atom/materialization/repository/inbox-note/faq-doc/step` | Show artifacts |
+| `list tasks/atoms` | List artifacts |
+| `show task` | Show a task |
 | `advance task` | Inspect, edit, and advance a task |
-| `repo register/whoami/remove` | Repository identity and the ecosystem registry |
-| `desk install/migrate/update/replace` | Desk scaffold, migration, and repair |
+| `repo register/whoami` | Repository identity and the ecosystem registry |
+| `desk install/list/prune/update` | Desk scaffold, migration, and repair |
 | `atoms citations` | Atoms |
-| `desk replace` | Replace text in an unmodeled desk file |
-| `atoms add-namespace/list/reorganize/show/validate/create/delete/merge/crossroad/proto/type/tree` | Atoms |
-| `graph build/neighbors/missing/reflect` | Graph |
-| `materialize` | Roles, materialization, and drift |
-| `drift check` | Roles, materialization, and drift |
+| `atoms add-namespace/validate/create/delete/merge` | Atoms |
 | `closeout verify/commit` | Closeout |
 | `closeout supersede/retire/defer` | Supersede or retire a task |
 | `closeout resolved-by` | Close a task whose work already entered the history |
-| `config set` | What goes in `config.json` and what in `config.local.json` |
-| `queue add/run/list/job set` | Host queue |
+| `config set/unset/localize` | What goes in `config.json` and what in `config.local.json` |
 | `dispatch start/reap`, `runs register/list` | Launching the executor and tester (scion or paseo) |
-| `test targeted` | Test (quickstart) |
-| `integrate` | Integrate |
-| `mcp install` | (MCP surface: `docs/mcp.md`, `docs/capas.md`) |
-| `view board/task/drawer/inbox/agents`, `owner`, `tags migrate` | Graph; Repository identity and the ecosystem registry; Namespaces, crossroads, and the domain tree |
-| `runtime init/status/attach/stop/workers/supervise/template` | Runtime and Herdr |
+| `view board/task/drawer/inbox/agents`, `owner` | Repository identity and the ecosystem registry |
 | `review node/preflight/bundle/status/dispose/record` | Cold context reviews |

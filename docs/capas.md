@@ -58,7 +58,7 @@ Contrato de import: `core` solo importa `sldb`, `pydantic` y la biblioteca está
 La capa de uso son superficies delgadas sobre operations, más los adaptadores que tocan el mundo:
 
 - `deskops/surfaces/cli/` — el CLI escrito a mano: `main.py` construye el parser con `build_parser` (la autoridad de qué comandos existen), `registry.py` declara cada comando una vez y `commands/` pone un handler fino por familia que delega en `deskops.operations`.
-- `deskops/surfaces/mcp_extension.py` y `deskops/surfaces/mcp_surface.py` — el MCP: el servidor es el de sldb con esta extensión, y `MCP_SURFACE` declara como dato qué comandos del CLI cubre el MCP (los de uso diario) y cuáles quedan fuera (administración, instalación y proceso, con su motivo). Se instala con `deskops mcp install`.
+- `deskops/surfaces/mcp.py` — el MCP: un servidor FastMCP con una herramienta por operación de la interfaz que declara la superficie `mcp`; las operaciones solo de instalación quedan fuera.
 - `deskops/surfaces/view/` — las vistas de solo lectura para la UI (`deskops view board|task|drawer|inbox|agents`), que leen el desk a través de operations.
 - `deskops/runtime/` — los efectos: git (`git.py`, `git_files.py`, `git_refs.py`), scion y paseo (`scion.py`, `paseo.py`, `dispatch.py`), herdr (`herdr.py`, `supervise.py`, `initializer.py`), la cola del host (`queue.py`), `integrate` y los ganchos post-transición (`hooks.py`).
 

@@ -51,7 +51,7 @@ srv.py` responde a `call` correctamente.
 - `install claude-code` no deja un comando stdio válido contra un servidor MCP «clásico»:
   hay que corregir la entrada a mano o instalar el comando
   `python -m sldb mcp --store … --extension deskops.surfaces.mcp_extension:register` en el cliente.
-- `generate-cli` no produce el CLI agrupado (`deskops tasks show …`) que la tarea del CLI
+- `generate-cli` no produce el CLI agrupado (un subcomando por operación) que la tarea del CLI
   generado imaginaba: produce un cliente plano `call-tool <tool>`, útil como SKILL.md pero no
   como sustituto del CLI humano.
 - Nada de esto exige tocar sldb: la extensión `register(server, context)` alcanza. Lo que
