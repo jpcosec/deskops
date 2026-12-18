@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T07:46:10Z'
+  at: '2026-12-18T07:57:52Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-desk-config-json-guarda-solo-lo-que-deskops-lee-y-lo-de-maquina-va-a-config-local-json
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- fac052d30
+- tests/deskops/test_config_local.py
+- desk/atoms/atom-desk-config-json-guarda-solo-lo-que-deskops-lee-lo-de-maquina-va-a-config-local-json.md
 depends_on: []
 pills: []
 files: []
