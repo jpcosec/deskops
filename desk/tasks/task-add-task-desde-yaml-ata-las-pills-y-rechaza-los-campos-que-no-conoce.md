@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T11:56:32Z'
+  at: '2026-12-18T12:02:40Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-add-task-desde-yaml-ata-las-pills-y-rechaza-los-campos-que-no-conoce
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 421dd6505
+- tests/deskops/test_add_task_yaml.py
+- desk/atoms/atom-un-campo-que-add-task-no-conoce-falla-en-vez-de-descartarse.md
 depends_on: []
 pills: []
 files: []
