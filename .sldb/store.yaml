@@ -753,6 +753,7 @@ include:
   - desk/materializations/materialization-cc34-deskops-cli-commands-desk-py.md
   - desk/materializations/materialization-cc34-tests-test-view-py.md
   - desk/materializations/materialization-cc34-tests-fixtures-golden-scaffold-update-json.md
+  - desk/materializations/materialization-deskops-flow-dibuja-el-ciclo-con-specir.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/atom-el-mecanismo-de-notaciones-queda-en-sldb-y-su-contenido-pasa-a-specir/owner-1.md
@@ -771,6 +772,26 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
+  - path: desk/reviews/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano/preflight-1.md
+    name: review-task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano-preflight-1
+  - path: desk/reviews/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano/bundle-1.md
+    name: review-task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano-bundle-1
+  - path: desk/reviews/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano/evidence-tests-1.md
+    name: review-task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano-evidence-tests-1
+  - path: desk/reviews/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano/evidence-commit-1.md
+    name: review-task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano-evidence-commit-1
+  - path: desk/reviews/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano/evidence-atom-1.md
+    name: review-task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano-evidence-atom-1
+  - path: desk/reviews/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano/evidence-materialization-1.md
+    name: review-task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano-evidence-materialization-1
+  - path: desk/reviews/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano/evidence-tests-2.md
+    name: review-task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano-evidence-tests-2
+  - path: desk/reviews/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano/evidence-commit-2.md
+    name: review-task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano-evidence-commit-2
+  - path: desk/reviews/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano/evidence-atom-2.md
+    name: review-task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano-evidence-atom-2
+  - path: desk/reviews/task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano/evidence-materialization-2.md
+    name: review-task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano-evidence-materialization-2
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
