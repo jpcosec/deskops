@@ -75,3 +75,27 @@ def test_the_local_config_is_ignored_and_doctor_errors_keep_the_alerts(desk: Pat
         assert "sandbox" in str(exc)
     else:
         assert any("sandbox" in alert for alert in result["alerts"])
+
+
+def test_init_inherits_deskops_models_in_a_store_that_links_deskops(tmp_path: Path, monkeypatch) -> None:
+    import subprocess
+
+    from sldb.api import link_store, load_store_declaration
+
+    from deskops import init_desk
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    owner = tmp_path / "deskops-repo"
+    owner.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=owner, check=True)
+    init_desk(owner)
+    consumer = tmp_path / "consumer"
+    consumer.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=consumer, check=True)
+    init_desk(consumer)
+    link_store(consumer / ".sldb", owner / ".sldb", name="deskops")
+    init_desk(consumer)
+    models = {entry["name"]: entry for entry in load_store_declaration(consumer / ".sldb").models}
+    assert models["CommentDoc"].get("origin") == "deskops"
+    own = {entry["name"]: entry for entry in load_store_declaration(owner / ".sldb").models}
+    assert not own["CommentDoc"].get("origin")

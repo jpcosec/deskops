@@ -144,6 +144,26 @@ def _ensure_merge_driver(root: Path) -> list[str]:
     return [*result.get("attributes", []), *result.get("config", [])]
 
 
+def _inherit_from_deskops(store: Path, root: Path) -> None:
+    """In a store that links deskops' store as 'deskops', deskops' own models are inherited, not copied.
+
+    ``install_package`` registers each model locally; a model the linked owner already has is
+    converted in place to an inherited one (``sldb models inherit deskops:<Model>``), so sldb's
+    check does not see a shadowed copy. A store without that link (deskops' own) keeps them local.
+    """
+    from sldb.api import inherit_model, load_store_declaration, store_links
+
+    from .models.registry import MODEL_REFS
+
+    owner = next((link for link in store_links(store) if link["name"] == "deskops" and link["status"] == "ok"), None)
+    if owner is None or Path(owner["resolved"]).resolve() == store.resolve():
+        return
+    for entry in load_store_declaration(store).models or []:
+        name = entry.get("name")
+        if name in MODEL_REFS and entry.get("model_ref") == MODEL_REFS[name] and not entry.get("origin"):
+            inherit_model(store, f"deskops:{name}", pythonpath=str(root))
+
+
 def init_desk(root: str | Path) -> Path:
     """Create the desk at ``root`` from the packaged declaration, idempotent; returns the root.
 
@@ -159,6 +179,7 @@ def init_desk(root: str | Path) -> Path:
         init_store(root)
     declared = _declared()
     install_package(store, package_declaration())
+    _inherit_from_deskops(store, root)
     if not is_model_registered(store, "RuleDoc"):
         add_model(store, "sldb.models.rule_doc:RuleDoc", pythonpath=str(root))
     _merge_declaration(root, declared)
