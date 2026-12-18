@@ -46,7 +46,15 @@ def test_cierre_con_spec_avisa(desk: Desk, fake_pi_env: dict[str, str], tmp_path
     assert len(notes) == 1
     text = notes[0].read_text(encoding="utf-8")
     assert f"cerrada: {task_id}" in text
-    for line in (f"task: {task_id}", f"commit: {closed['commit']}", "tests:", "materializations:", "implements:\n- x"):
+    # specIR's desk does not register the sender in the test: it goes by its project_identity
+    sender = json.loads((desk.root / "desk" / "config.json").read_text(encoding="utf-8"))["project_identity"]
+    for line in (
+        f"task: {task_id}",
+        f"commit: repo-{sender}:{closed['commit']}",
+        "tests:",
+        "materializations:",
+        "implements:\n- x",
+    ):
         assert line in text, line
 
 

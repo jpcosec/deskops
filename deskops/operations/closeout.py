@@ -461,6 +461,38 @@ def _require_valid_spec_refs(refs: list[str]) -> None:
         )
 
 
+def _name_in_target(root: Path, target: Path) -> str:
+    """This repo's id in ``target``'s registry (the entry whose checkout is this one), else this
+    desk's ``project_identity``: the name the receiving desk knows this repo by."""
+    from ._comun import _config, _registry_entries
+
+    here = root.resolve()
+    for entry in _registry_entries(target / "desk", target):
+        if entry["root"] is not None and Path(entry["root"]).resolve() == here:
+            return str(entry["id"]).removeprefix("repo-")
+    return str(_config(root).get("project_identity") or here.name)
+
+
+def _notice_refs(root: Path, refs: list[str], sha: str) -> tuple[str, list[str], list[str]]:
+    """The commit, tests and materializations of a close notice, in the receiver's terms: when the
+    closing repo is not specIR, each one is ``repo-<name>:<sha|path>`` (another repo's test keeps its
+    repo, with the ``repo-`` prefix); specIR closing its own task sends them as they are."""
+    tests = [ref for ref in refs if _is_test_file(root, ref)]
+    materializations = [ref for ref in refs if _is_materialization_ref(root, ref)]
+    target = _registered_repo_root(root, "specir")
+    if target is None or Path(target).resolve() == root.resolve():
+        return sha, tests, materializations
+    name = _name_in_target(root, Path(target))
+
+    def qualified(ref: str) -> str:
+        match = _REPO_PATH.fullmatch(ref.strip())
+        if match:
+            return f"repo-{match['repo'].removeprefix('repo-')}:{match['path']}"
+        return f"repo-{name}:{ref.strip()}"
+
+    return f"repo-{name}:{sha}", [qualified(ref) for ref in tests], [qualified(ref) for ref in materializations]
+
+
 def _avisar_spec(root: Path, task_id: str, refs: list[str], sha: str) -> dict[str, Any] | None:
     """Tell specIR which spec elements (``spec:<id>`` references) a closing commit implements.
 
@@ -473,14 +505,9 @@ def _avisar_spec(root: Path, task_id: str, refs: list[str], sha: str) -> dict[st
         return None
     from .mensajes import message_send  # mensajes imports interface, which imports this module
 
+    commit, tests, materializations = _notice_refs(root, refs, sha)
     body = yaml.safe_dump(
-        {
-            "task": task_id,
-            "commit": sha,
-            "tests": [ref for ref in refs if _is_test_file(root, ref)],
-            "materializations": [ref for ref in refs if _is_materialization_ref(root, ref)],
-            "implements": ids,
-        },
+        {"task": task_id, "commit": commit, "tests": tests, "materializations": materializations, "implements": ids},
         sort_keys=False,
         allow_unicode=True,
     )
