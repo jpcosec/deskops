@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T07:08:21Z'
+  at: '2026-12-18T07:11:54Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-add-tasks-crea-varias-tareas-desde-un-yaml-en-una-sola-transaccion
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 7a8e855c9
+- tests/deskops/test_alta_en_lote.py
+- desk/atoms/atom-varias-tareas-se-crean-juntas-con-deskops-add-tasks-todas-o-ninguna.md
 depends_on: []
 pills: []
 files: []
