@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T07:00:29Z'
+  at: '2026-12-18T07:05:20Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-al-crear-una-tarea-desde-un-item-del-cajon-el-item-se-borra-y-la-tarea-guarda-su-puntero-a-git
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 6b0e55687
+- tests/deskops/test_origen_en_git.py
+- desk/atoms/atom-una-tarea-apunta-a-su-item-de-cajon-por-git-y-el-item-se-borra.md
 depends_on: []
 pills: []
 files: []
