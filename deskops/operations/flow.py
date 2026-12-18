@@ -5,12 +5,13 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import yaml
-from sldb.api import edges_from, indexed_documents, take_transition
+from sldb.api import edges_from, indexed_documents, take_transition, transaction
 
 from .. import models
 from ..documents import address, create, is_task_model, model_type, read, resolve, task_models, update_field
@@ -141,7 +142,7 @@ def edit_document(subject: str, selector: str, field: str, value: str, *, root: 
     if field == "tags" and isinstance(parsed, list):
         dropped = dropped_tags(parsed, model_type(root, row["model"]))
     try:
-        update_field(root, address(row['model'], row['name']), field, parsed)
+        update_field(root, address(row["model"], row["name"]), field, parsed)
     except Exception as exc:  # noqa: BLE001
         message = _namespace_hint(exc)
         raise OperationError(message) from exc
@@ -214,13 +215,13 @@ def bind_pill(task: str, pill: str, *, root: str = ".") -> dict[str, Any]:
         raise OperationError(str(exc)) from exc
     if pill_row["model"] != "PillDoc":
         raise OperationError(f"{pill!r} is a {pill_row['model']}, not a pill")
-    payload = read(root, address(row['model'], row['name']))
+    payload = read(root, address(row["model"], row["name"]))
     pills = [str(item) for item in (payload.get("pills") or [])]
     pill_id = pill_row["name"]
     if pill_id not in pills:
         pills.append(pill_id)
     try:
-        update_field(root, address(row['model'], row['name']), "pills", pills)
+        update_field(root, address(row["model"], row["name"]), "pills", pills)
     except Exception as exc:  # noqa: BLE001
         raise OperationError(str(exc)) from exc
     return {"task": row["name"], "pill": pill_id, "pills": pills}
@@ -486,8 +487,72 @@ def add_task(
             raise OperationError(message) from exc
         raise
     if source.startswith("desk/drawer/tasks/"):
-        (Path(root).resolve() / source).unlink(missing_ok=True)
+        pending = _PENDING_DRAWER_DELETES.get()
+        if pending is None:
+            (Path(root).resolve() / source).unlink(missing_ok=True)
+        else:
+            pending.append(Path(root).resolve() / source)
     return _summary(root, row)
+
+
+_PENDING_DRAWER_DELETES: ContextVar[list[Path] | None] = ContextVar("_PENDING_DRAWER_DELETES", default=None)
+
+
+def _batch_id(item: dict[str, Any]) -> str:
+    return str(item.get("id") or f"task-{_slug(str(item.get('title') or ''))}")
+
+
+def _batch_order(items: list[dict[str, Any]]) -> list[int]:
+    """Positions in an order where a task comes after the tasks of the same list it depends on."""
+    ids = {_batch_id(item): index for index, item in enumerate(items)}
+    order: list[int] = []
+    placing: set[int] = set()
+
+    def place(index: int) -> None:
+        if index in order or index in placing:
+            return
+        placing.add(index)
+        for dep in items[index].get("depends_on") or []:
+            if str(dep) in ids:
+                place(ids[str(dep)])
+        order.append(index)
+
+    for index in range(len(items)):
+        place(index)
+    return order
+
+
+@_operation(writes=True, cli=("add", "tasks"))
+def add_tasks(from_yaml: str, *, root: str = ".") -> list[dict[str, Any]]:
+    """Create several tasks from a YAML list of task-field mappings, all or none.
+
+    A task may depend on another of the same list. If one fails, none is left and no drawer item
+    is deleted; the error names its position and id.
+    """
+    path = Path(from_yaml) if Path(from_yaml).is_absolute() else Path(root).resolve() / from_yaml
+    if not path.is_file():
+        raise OperationError(f"from-yaml file not found: {from_yaml}")
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(loaded, list) or not all(isinstance(item, dict) for item in loaded):
+        raise OperationError("add tasks needs a YAML list of task-field mappings")
+    pending: list[Path] = []
+    token = _PENDING_DRAWER_DELETES.set(pending)
+    created: list[dict[str, Any]] = []
+    try:
+        with transaction(_store(root), pythonpath=str(Path(root).resolve())):
+            for index in _batch_order(loaded):
+                item = loaded[index]
+                try:
+                    created.append(
+                        add_task(json.dumps(item), root=root, task_type=str(item.get("task_type") or "task.code"))
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    raise OperationError(f"task {index + 1} ({_batch_id(item)}): {exc}") from exc
+    finally:
+        _PENDING_DRAWER_DELETES.reset(token)
+    for drawer_item in pending:
+        drawer_item.unlink(missing_ok=True)
+    return created
 
 
 def _committed_sha(root: str, rel: str) -> str:
@@ -551,7 +616,7 @@ def advance_task(
             raise StaleVersion(
                 f"{task} changed since it was read (version {version[:12]}); read it again.", fix=f"show task {task}"
             )
-    data = read(root, address(row['model'], row['name']))
+    data = read(root, address(row["model"], row["name"]))
     relation: str | None = None
     note: str | None = None
     if back:
@@ -559,7 +624,7 @@ def advance_task(
         note = reason.strip()
     taken = take_transition(
         _store(root),
-        address(row['model'], row['name']),
+        address(row["model"], row["name"]),
         relation=relation,
         note=note,
         pythonpath=str(Path(root).resolve()),
@@ -574,9 +639,8 @@ def advance_task(
     return {
         "retired_questions": retired,
         "task": row["name"],
-        "status": read(root, address(row['model'], row['name'])).get("status", ""),
+        "status": read(root, address(row["model"], row["name"])).get("status", ""),
         "current_node": taken.target,
         "relation": taken.relation,
         "taken": True,
     }
-
