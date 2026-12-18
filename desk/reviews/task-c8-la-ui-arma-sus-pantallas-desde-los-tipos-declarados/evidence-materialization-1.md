@@ -1,11 +1,11 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T05:26:26Z'
+  at: '2026-12-18T05:24:54Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc-evidence-materialization-3
+id: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-evidence-materialization-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
@@ -13,7 +13,7 @@ fact: materialization
 # kind evidence only: what the producer verified, one item per line
 value: ''
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc@sha256:cd4ccba746bdc367e7596e2b68d92b579226d1ace969b758c5946a9f8ee0780f
+subject: doc:st/TaskCodeDoc/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados@sha256:1748b5ad4adacad412d8a89f04b45cdd1f7fb0a011ea971af2a392bec3cc240b
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -29,15 +29,15 @@ output_sha256: ''
 verdict: rejected
 reason: not found
 # ISO 8601 timestamp
-created_at: '2026-12-18T05:26:25+00:00'
+created_at: '2026-12-18T05:24:52+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-18T05:26:25+00:00'
+disposed_at: '2026-12-18T05:24:52+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence materialization of task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc
+# Closeout evidence materialization of task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados
 
 ## Summary
 
