@@ -1182,6 +1182,9 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-deskops-reconcile-avisa-las-tareas-abiertas-cuyo-commit-ya-esta-integrado.md
 graph_backend: networkx
 policy: {}
 seeds:
