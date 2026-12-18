@@ -831,7 +831,7 @@ include:
   - specir/views/view-specir-screens.md
   - specir/views/view-specir-view-states.md
   - specir/views/view-specir-bindings.md
-  - desk/views/agents.md
+  - deskops/data/views/agents.md
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados.md
