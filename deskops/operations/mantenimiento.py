@@ -16,7 +16,7 @@ from sldb.api import (
 )
 
 from ..desk import _declared, _ensure_merge_driver, _merge_driver_missing, _seed_text
-from ..documents import address, model_type, read, update_field
+from ..documents import address, is_task_model, model_type, read, update_field
 from ..models.registry import package_declaration
 from .interface import OperationError, _operation, _store
 
@@ -215,7 +215,41 @@ def _board_check(root: Path) -> tuple[list[str], list[str], list[str]]:
     return [], [], []
 
 
-_HEALTH_CHECKS = (_scaffold_check, _store_check, _board_check)
+def _inherited_criteria_check(root: Path) -> tuple[list[str], list[str], list[str]]:
+    """Alert when a task that inherits from a task.aggregate repeats its done_when or shares a
+    validation command with it: the macro's criterion belongs to its final test phase, not to
+    every micro (antonia-lab, 16-12)."""
+    tasks: dict[str, dict[str, Any]] = {}
+    for row in indexed_documents(_store(str(root))):
+        if is_task_model(str(root), row["model"]):
+            data = read(str(root), address(row["model"], row["name"]))
+            tasks[str(data.get("id") or row["name"])] = data
+    alerts = []
+    for child_id, child in sorted(tasks.items()):
+        for parent_id in child.get("inherits_from") or []:
+            parent = tasks.get(str(parent_id))
+            if not parent or parent.get("task_type") != "task.aggregate":
+                continue
+            repeated = []
+            if str(child.get("done_when") or "").strip() and (
+                str(child.get("done_when") or "").strip() == str(parent.get("done_when") or "").strip()
+            ):
+                repeated.append("done_when")
+            shared = {str(v).strip() for v in child.get("validation") or []} & {
+                str(v).strip() for v in parent.get("validation") or []
+            }
+            shared.discard("")
+            if shared:
+                repeated.append("validation (" + ", ".join(sorted(shared)) + ")")
+            if repeated:
+                alerts.append(
+                    f"{child_id} repeats the criterion of its aggregate {parent_id}: {'; '.join(repeated)}. "
+                    "The aggregate's criterion runs once in its final test phase; give the child its own."
+                )
+    return [], alerts, []
+
+
+_HEALTH_CHECKS = (_scaffold_check, _store_check, _board_check, _inherited_criteria_check)
 
 
 def _health(root: Path) -> tuple[list[str], list[str], list[str]]:
