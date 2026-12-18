@@ -1182,6 +1182,9 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-deskops-trae-el-documento-de-pr-y-deskops-pr-check-para-ci.md
 graph_backend: networkx
 policy: {}
 seeds:
