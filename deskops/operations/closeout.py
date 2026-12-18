@@ -50,10 +50,33 @@ def _staged_under(root: Path, rel: str) -> bool:
     return result.returncode == 0 and bool(result.stdout.strip())
 
 
+_REPO_COMMIT = re.compile(r"^(?P<repo>[A-Za-z0-9][\w.-]*):(?P<sha>[0-9a-f]{7,40})$")
+
+
+def _registered_repo_root(root: Path, name: str) -> Path | None:
+    """The checkout of a repo named in this desk's registry (``repo-<name>`` or ``<name>``)."""
+    from ._comun import _registry_entries
+
+    wanted = {name, name.removeprefix("repo-"), f"repo-{name.removeprefix('repo-')}"}
+    for entry in _registry_entries(root / "desk", root):
+        if entry["id"] in wanted and entry["root"] is not None:
+            return Path(entry["root"])
+    return None
+
+
 def _is_ancestor(root: Path, ref: str) -> bool:
-    if not _COMMIT.fullmatch(ref.strip()):
+    """A commit of this repo reachable from HEAD, or ``<repo>:<sha>`` reachable from the HEAD of a
+    repo in this desk's registry (work whose code lives in another repo)."""
+    text = ref.strip()
+    if _COMMIT.fullmatch(text):
+        return _git(root, "merge-base", "--is-ancestor", text, "HEAD").returncode == 0
+    match = _REPO_COMMIT.fullmatch(text)
+    if not match:
         return False
-    return _git(root, "merge-base", "--is-ancestor", ref, "HEAD").returncode == 0
+    other = _registered_repo_root(root, match["repo"])
+    if other is None or not (other / ".git").exists():
+        return False
+    return _git(other, "merge-base", "--is-ancestor", match["sha"], "HEAD").returncode == 0
 
 
 def _ref_resolves(root: Path, ref: str) -> bool:
