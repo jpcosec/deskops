@@ -296,6 +296,21 @@ def bind_pill(task: str, pill: str, *, root: str = ".") -> dict[str, Any]:
     return {"task": row["name"], "pill": pill_id, "pills": pills}
 
 
+def _resolved_pills(root: str, pills: Any) -> list[str]:
+    """The pill ids of a task draft, each one resolved like ``bind pill`` does."""
+    resolved: list[str] = []
+    for pill in pills or []:
+        try:
+            row = resolve(root, str(pill))
+        except LookupError as exc:
+            raise OperationError(str(exc)) from exc
+        if row["model"] != "PillDoc":
+            raise OperationError(f"{pill!r} is a {row['model']}, not a pill")
+        if row["name"] not in resolved:
+            resolved.append(row["name"])
+    return resolved
+
+
 def _drawer_error(message: str) -> None:
     print(f"Error: {message}", flush=True)
     raise SystemExit(1)
@@ -345,9 +360,13 @@ _TASK_JSON_FIELDS = (
     "task_type",
     "inherits_from",
     "atoms",
+    "pills",
     "from_drawer",
     "closeout_evidence",
 )
+
+#: Keys a field source may carry besides the task fields: they map onto a field.
+_SOURCE_ALIASES = ("id", "evidence", "inherit_acceptance_context")
 
 
 def _parse_initial(initial: str) -> dict[str, Any]:
@@ -386,7 +405,15 @@ def _read_yaml_source(root: str, from_yaml: str) -> dict[str, Any]:
 
 
 def _merge_source(given: dict[str, Any], mapping: dict[str, Any]) -> None:
-    """Layer one field mapping over the draft (later sources win; ``evidence`` aliases the field)."""
+    """Layer one field mapping over the draft (later sources win; ``evidence`` aliases the field).
+
+    Raises ``OperationError`` naming every key that is not a task field, instead of dropping it."""
+    unknown = sorted(str(key) for key in mapping if key not in _TASK_JSON_FIELDS and key not in _SOURCE_ALIASES)
+    if unknown:
+        raise OperationError(
+            f"Task fields not known: {', '.join(unknown)}",
+            fix="Use the field names of deskops add task --help",
+        )
     for key in _TASK_JSON_FIELDS:
         if key in mapping:
             given[key] = mapping[key]
@@ -463,6 +490,7 @@ _TASK_PAYLOAD_DEFAULTS: tuple[tuple[str, Any], ...] = (
     ("tags", []),
     ("inherits_from", []),
     ("atoms", []),
+    ("pills", []),
     ("from_drawer", ""),
     ("closeout_evidence", []),
 )
@@ -546,6 +574,7 @@ def add_task(
     except ValueError as exc:
         raise OperationError(str(exc)) from exc
     _require_dependencies(root, given.get("depends_on"))
+    given["pills"] = _resolved_pills(root, given.get("pills"))
     model = kinds[kind]
     task_id = str(given.get("id") or f"task-{_slug(str(given['title']))}")
     try:

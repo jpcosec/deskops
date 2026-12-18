@@ -6,9 +6,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-import yaml
 from sldb.api import frontmatter_mapping
-from specir.visual import render_to_file
+from specir.visual import activity_from_edges, render_to_file
 
 from ..documents import name_of
 from ..models.task_lifecycle import ENTRY_NODE, LIFECYCLE_SEEDS_DIR
@@ -36,52 +35,31 @@ def _edges(directory: Path) -> tuple[list[dict[str, Any]], dict[str, list[str]]]
     return edges, rules
 
 
-def _name(ref: str) -> str:
-    return name_of(ref)
+def _terminal(edge: dict[str, Any]) -> tuple[str, str]:
+    """A terminal edge goes to "cerrada" when it closes the task, else to "fuera"."""
+    sets_status = str(((edge.get("attributes") or {}).get("sets") or {}).get("status") or "")
+    return ("cerrada", "Cerrada") if sets_status == "closed" else ("fuera", "Cerrada fuera del ciclo")
 
 
-def _label(edge: dict[str, Any]) -> str:
-    condition = str(edge.get("condition") or "")
-    manual = bool((edge.get("attributes") or {}).get("manual"))
-    label = str(edge["relation_type"])
-    if condition and len(condition) <= 40:
-        label += f" [{condition}]"
-    return label + (" (manual)" if manual else "")
-
-
-def _spec(edges: list[dict[str, Any]], rules: dict[str, list[str]]) -> dict[str, Any]:
-    steps: dict[str, dict[str, Any]] = {}
-    for edge in edges:
-        for ref in (edge["source_id"], edge["target_id"]):
-            label = "Ritual " + _name(ref).removeprefix("ritual-")
-            steps.setdefault(_name(ref), {"label": label, "partition": _LANE, "branches": {}})
-    outside = False
-    closes = False
-    for edge in edges:
-        source, target = _name(edge["source_id"]), _name(edge["target_id"])
-        attributes = edge.get("attributes") or {}
-        if attributes.get("terminal"):
-            sets_status = str((attributes.get("sets") or {}).get("status") or "")
-            if sets_status == "closed":
-                closes = True
-                steps[source]["branches"][_label(edge)] = "cerrada"
-            else:
-                outside = True
-                steps[source]["branches"]["superseded / resolved-by / legacy-resolved"] = "fuera"
-        else:
-            steps[source]["branches"][_label(edge)] = target
+def _activity(edges: list[dict[str, Any]], rules: dict[str, list[str]]) -> dict[str, Any]:
+    named = [
+        {**edge, "source_id": name_of(edge["source_id"]), "target_id": name_of(edge["target_id"])} for edge in edges
+    ]
+    spec = activity_from_edges(
+        named,
+        spec_id="desk-flujo",
+        title="Ciclo de vida de una tarea del desk",
+        step_label=lambda name: "Ritual " + name.removeprefix("ritual-"),
+        terminal_step=_terminal,
+        partition=_LANE,
+    )
+    steps = spec["data"]["steps"]
+    if ENTRY_NODE in steps:  # the lifecycle is a cycle: every step is reached, so name the entry
+        spec["data"]["start"] = ENTRY_NODE
     for ritual, names in rules.items():
         if ritual in steps:
             steps[ritual]["notes"] = "Activación por tipo: " + ", ".join(names)
-    if closes:
-        steps["cerrada"] = {"label": "Cerrada", "partition": _LANE, "next": "fin"}
-    if outside:
-        steps["fuera"] = {"label": "Cerrada fuera del ciclo", "partition": _LANE, "next": "fin"}
-    start = ENTRY_NODE if ENTRY_NODE in steps else next(iter(steps))
-    return {
-        "id": "desk-flujo", "title": "Ciclo de vida de una tarea del desk", "type": "activity", "version": "0.1",
-        "data": {"start": start, "end": "fin", "steps": steps},
-    }
+    return spec
 
 
 def _open_tasks(root: str, rituals: set[str]) -> dict[str, list[dict[str, str]]]:
@@ -102,14 +80,16 @@ def view_flow(*, root: str = ".") -> dict[str, Any]:
     edges, rules = _edges(_lifecycle_dir(root_path))
     if not edges:
         raise OperationError("The desk has no lifecycle edges to draw.", fix="deskops doctor")
-    spec = _spec(edges, rules)
+    spec = _activity(edges, rules)
     with tempfile.TemporaryDirectory(prefix="deskops-flujo-") as tmp:
-        source = Path(tmp) / "flujo.yml"
-        source.write_text(yaml.safe_dump(spec, sort_keys=False, allow_unicode=True), encoding="utf-8")
-        xml = render_to_file(source, Path(tmp) / "out", renderer="bpmn").read_text(encoding="utf-8")
+        xml = render_to_file(spec, tmp, renderer="bpmn").read_text(encoding="utf-8")
     rituals = {step for step in spec["data"]["steps"] if step.startswith("ritual-")}
     elements = {ritual: f"Task_{ritual}" for ritual in rituals if f'id="Task_{ritual}"' in xml}
     return {
-        "title": spec["title"], "format": "bpmn", "bpmn": xml, "renderer": "specir bpmn",
-        "elements": elements, "tasks": _open_tasks(root, rituals),
+        "title": spec["title"],
+        "format": "bpmn",
+        "bpmn": xml,
+        "renderer": "specir bpmn",
+        "elements": elements,
+        "tasks": _open_tasks(root, rituals),
     }
