@@ -90,3 +90,21 @@ def test_a_registered_model_that_does_not_import_is_reported_not_hidden(
     with pytest.raises(RuntimeError, match="derived index is stale"):
         documents.task_models(desk)
     assert documents.model_type(desk, "NoSuchModelDoc") is None
+
+
+def test_a_broken_model_that_is_not_a_task_is_skipped_with_a_warning(
+    desk: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from deskops import documents
+
+    real = documents.load_registered_model
+
+    def broken_for_rules(store, name, *args, **kwargs):
+        if name == "RuleDoc":
+            raise ImportError("No module named 'pron.models'")
+        return real(store, name, *args, **kwargs)
+
+    monkeypatch.setattr(documents, "load_registered_model", broken_for_rules)
+    with pytest.warns(UserWarning, match="RuleDoc"):
+        kinds = documents.task_models(desk)
+    assert "task.docs" in kinds

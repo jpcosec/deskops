@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -74,11 +75,23 @@ def model_type(root: str | Path, model_name: str) -> Any:
         ) from exc
 
 
+def _may_be_task_model(entry: Any) -> bool:
+    """Whether a registered model that failed to import could be a task type (by name or semantics)."""
+    semantics = set(getattr(entry, "semantics", None) or [])
+    return "type.workflow.task" in semantics or (entry.name.startswith("Task") and entry.name.endswith("Doc"))
+
+
 def task_models(root: str | Path) -> dict[str, Any]:
     """``{task_type: class}`` for every model the store registers that extends TaskDoc."""
     found: dict[str, Any] = {}
     for entry in registered_models(_store(root)):
-        cls = model_type(root, entry.name)
+        try:
+            cls = model_type(root, entry.name)
+        except RuntimeError:
+            if _may_be_task_model(entry):
+                raise  # a task type that does not import: the operation cannot answer without it
+            warnings.warn(f"skipping model {entry.name}: it is registered but does not import", stacklevel=2)
+            continue
         if isinstance(cls, type) and issubclass(cls, models.TaskDoc) and cls is not models.TaskDoc:
             kind = cls.model_fields["task_type"].default
             if isinstance(kind, str) and kind:
@@ -87,7 +100,12 @@ def task_models(root: str | Path) -> dict[str, Any]:
 
 
 def is_task_model(root: str | Path, model_name: str) -> bool:
-    cls = model_type(root, model_name)
+    try:
+        cls = model_type(root, model_name)
+    except RuntimeError:
+        if model_name.startswith("Task") and model_name.endswith("Doc"):
+            raise
+        return False  # a broken model that is not a task type is not a task
     return isinstance(cls, type) and issubclass(cls, models.TaskDoc)
 
 
