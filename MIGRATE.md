@@ -66,3 +66,16 @@ hay que reconstruir:
 ```bash
 sldb stores build --store .sldb
 ```
+
+## Instalaciones como herramienta (uv tool)
+
+deskops depende de `specir`, que no está en PyPI: se toma del checkout hermano `../specir`
+(`[tool.uv.sources]` en `pyproject.toml`). Una instalación editable hecha antes del corte no
+recoge las dependencias nuevas (`cyclopts`, `specir`) y falla con `ModuleNotFoundError`.
+Reinstalar con los tres checkouts hermanos, con sldb al día con su main:
+
+```bash
+cd <carpeta con deskops, sldb y specir>
+uv tool install --reinstall --editable ./deskops --with-editable ./sldb --with-editable ./specir
+deskops --help
+```
