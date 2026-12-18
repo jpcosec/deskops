@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T14:54:31Z'
+  at: '2026-12-18T01:56:21Z'
   authority: generated
   via: save_document_payload
 # review-<task>-<kind>-<n>
@@ -12,8 +12,8 @@ kind: preflight
 fact: ''
 # kind evidence only: what the producer verified, one item per line
 value: ''
-# doc:<Model>:<id> or empty for reviews of plan nodes
-subject: doc:TaskRefactorDoc:task-c5-el-conocimiento-pasa-a-specir-repo-por-repo@sha256:b9a6dbd884091ae04aa3087554129b9cc6f0393bb68d431f8f0eedfa32c69e99
+# doc:st/<Model>/<id> or empty for reviews of plan nodes
+subject: doc:st/TaskRefactorDoc/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo@sha256:b9a6dbd884091ae04aa3087554129b9cc6f0393bb68d431f8f0eedfa32c69e99
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"

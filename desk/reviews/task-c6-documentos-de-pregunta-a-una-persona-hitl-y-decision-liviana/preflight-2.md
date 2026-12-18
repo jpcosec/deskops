@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T14:59:17Z'
+  at: '2026-12-18T01:56:26Z'
   authority: generated
   via: save_document_payload
 # review-<task>-<kind>-<n>
@@ -12,8 +12,8 @@ kind: preflight
 fact: ''
 # kind evidence only: what the producer verified, one item per line
 value: ''
-# doc:<Model>:<id> or empty for reviews of plan nodes
-subject: doc:TaskCodeDoc:task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana@sha256:6a2ccffc6cc3a22dba13f7de700d523118a06b6b1166ae4008ec53b4b3887c0d
+# doc:st/<Model>/<id> or empty for reviews of plan nodes
+subject: doc:st/TaskCodeDoc/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana@sha256:6a2ccffc6cc3a22dba13f7de700d523118a06b6b1166ae4008ec53b4b3887c0d
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"

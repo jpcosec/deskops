@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T14:59:19Z'
+  at: '2026-12-18T01:56:31Z'
   authority: generated
   via: save_document_payload
 # review-<task>-<kind>-<n>
@@ -12,8 +12,8 @@ kind: preflight
 fact: ''
 # kind evidence only: what the producer verified, one item per line
 value: ''
-# doc:<Model>:<id> or empty for reviews of plan nodes
-subject: doc:TaskCodeDoc:task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev@sha256:1850e3d73146562dbd11089390ad17c525af175375dc17e07cc5abaedb102064
+# doc:st/<Model>/<id> or empty for reviews of plan nodes
+subject: doc:st/TaskCodeDoc/task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev@sha256:1850e3d73146562dbd11089390ad17c525af175375dc17e07cc5abaedb102064
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"

@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-26T03:00:47Z'
+  at: '2026-12-18T01:56:07Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # review-<task>-<kind>-<n>
 id: review-atom-el-mecanismo-de-notaciones-queda-en-sldb-y-su-contenido-pasa-a-specir-owner-1
-# preflight | bundle | reproduction | goldens | owner | node | evidence
+# preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: owner
 # kind evidence only: tests | commit | atom | materialization | document | external
 fact: ''
 # kind evidence only: what the producer verified, one item per line
 value: ''
-# doc:<Model>:<id> or empty for reviews of plan nodes
-subject: doc:AtomAdrDoc:atom-el-mecanismo-de-notaciones-queda-en-sldb-y-su-contenido-pasa-a-specir@sha256:024bc45bf1647742052c994ca5c5c56f135c35de06c9b7d989d93e0c95bbf246
+# doc:st/<Model>/<id> or empty for reviews of plan nodes
+subject: doc:st/AtomAdrDoc/atom-el-mecanismo-de-notaciones-queda-en-sldb-y-su-contenido-pasa-a-specir@sha256:024bc45bf1647742052c994ca5c5c56f135c35de06c9b7d989d93e0c95bbf246
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"

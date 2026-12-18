@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T01:32:28Z'
+  at: '2026-12-18T01:56:35Z'
   authority: generated
   via: save_document_payload
 # review-<task>-<kind>-<n>
@@ -12,8 +12,8 @@ kind: bundle
 fact: ''
 # kind evidence only: what the producer verified, one item per line
 value: ''
-# doc:<Model>:<id> or empty for reviews of plan nodes
-subject: doc:TaskRefactorDoc:task-deskops2-lee-y-escribe-direcciones-canonicas-de-sldb-ad08-para-que-sldb-pueda-integrar-ad09@sha256:6b3a372fc9acb86b2ddd1bc5bb6c05dc5a5fe15f666fdcbd916bcee6d6cc5501
+# doc:st/<Model>/<id> or empty for reviews of plan nodes
+subject: doc:st/TaskRefactorDoc/task-deskops2-lee-y-escribe-direcciones-canonicas-de-sldb-ad08-para-que-sldb-pueda-integrar-ad09@sha256:6b3a372fc9acb86b2ddd1bc5bb6c05dc5a5fe15f666fdcbd916bcee6d6cc5501
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"

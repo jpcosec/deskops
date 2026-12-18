@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T14:54:30Z'
+  at: '2026-12-18T01:56:16Z'
   authority: generated
   via: save_document_payload
 # review-<task>-<kind>-<n>
@@ -12,8 +12,8 @@ kind: preflight
 fact: ''
 # kind evidence only: what the producer verified, one item per line
 value: ''
-# doc:<Model>:<id> or empty for reviews of plan nodes
-subject: doc:TaskRefactorDoc:task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado@sha256:045fbdc861edc317720991cac4ed507c56d5ab960125ec626bd17d62960b9f44
+# doc:st/<Model>/<id> or empty for reviews of plan nodes
+subject: doc:st/TaskRefactorDoc/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado@sha256:045fbdc861edc317720991cac4ed507c56d5ab960125ec626bd17d62960b9f44
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"

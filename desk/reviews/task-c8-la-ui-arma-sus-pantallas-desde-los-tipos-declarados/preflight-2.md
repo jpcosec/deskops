@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T14:59:21Z'
+  at: '2026-12-18T01:56:34Z'
   authority: generated
   via: save_document_payload
 # review-<task>-<kind>-<n>
@@ -12,8 +12,8 @@ kind: preflight
 fact: ''
 # kind evidence only: what the producer verified, one item per line
 value: ''
-# doc:<Model>:<id> or empty for reviews of plan nodes
-subject: doc:TaskCodeDoc:task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados@sha256:c303c4f5efe45ebd5299956384c30832e72d3c4ef8723d84d1a35dae62065cd7
+# doc:st/<Model>/<id> or empty for reviews of plan nodes
+subject: doc:st/TaskCodeDoc/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados@sha256:c303c4f5efe45ebd5299956384c30832e72d3c4ef8723d84d1a35dae62065cd7
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"

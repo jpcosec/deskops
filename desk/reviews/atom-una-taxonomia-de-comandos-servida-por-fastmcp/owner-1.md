@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-26T03:01:31Z'
+  at: '2026-12-18T01:56:14Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # review-<task>-<kind>-<n>
 id: review-atom-una-taxonomia-de-comandos-servida-por-fastmcp-owner-1
-# preflight | bundle | reproduction | goldens | owner | node | evidence
+# preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: owner
 # kind evidence only: tests | commit | atom | materialization | document | external
 fact: ''
 # kind evidence only: what the producer verified, one item per line
 value: ''
-# doc:<Model>:<id> or empty for reviews of plan nodes
-subject: doc:AtomAdrDoc:atom-una-taxonomia-de-comandos-servida-por-fastmcp@sha256:ab05ca8330c70cc49796061ff5e47b341c2f0cd702651ddbf68688bf0e479e78
+# doc:st/<Model>/<id> or empty for reviews of plan nodes
+subject: doc:st/AtomAdrDoc/atom-una-taxonomia-de-comandos-servida-por-fastmcp@sha256:ab05ca8330c70cc49796061ff5e47b341c2f0cd702651ddbf68688bf0e479e78
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
