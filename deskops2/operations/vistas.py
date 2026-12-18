@@ -20,16 +20,14 @@ from ._vistas_forma import (
     _STAMP,
     CONTRACT,
     NODES,
-    _board_phases,
-    _board_pills,
     _board_row,
-    _by_ref,
     _card,
-    _column_cards,
+    _column,
     _detail_sections,
-    _extra_columns,
     _field,
     _next_report,
+    _phases,
+    _pills,
     _receipt_items,
     _rel,
     _rows,
@@ -88,37 +86,22 @@ def _board_view(root_path: Path) -> dict[str, Any]:
     """Board columns with task cards, gates, closeout preview, pills and phases."""
     result = _run(root_path, "board")
     board = _board_row(result, root_path)
-    lookup = _by_ref([*_rows(result, "pills"), *_rows(result, "atoms")])
-    board_pills = _board_pills(lookup, board["fields"])
-    ritual_rows = {row["name"]: row for row in _rows(result, "rituals")}
-    rituals = {name: row["fields"] for name, row in ritual_rows.items()}
-    groups = result["sections"]["tasks"]["groups"]
-    columns, cards, errors = [], [], []
-    for node in NODES:
-        rows = next((group["rows"] for group in groups if group["value"] == node), [])
-        mine = _column_cards(root_path, rows, lookup, board_pills, errors, ritual_rows)
-        ritual = rituals.get(node) or {}
-        columns.append({
-            "node": node, "phase": node.removeprefix("ritual-"),
-            "purpose": _field(ritual, "purpose") or _field(ritual, "trigger"),
-            "in_lifecycle": True, "count": len(mine), "tasks": mine,
-        })
-        cards += mine
-    for column in _extra_columns(root_path, groups, lookup, board_pills, errors, ritual_rows):
-        columns.append(column)
-        cards += column["tasks"]
-    phases, phase_errors = _board_phases(board, _rows(result, "tasks"))
-    errors += phase_errors
+    rituals = {row["name"]: row for row in _rows(result, "rituals")}
+    groups = {group["value"] or "": group["rows"] for group in result["sections"]["tasks"]["groups"]}
+    errors: list[dict[str, str]] = list(board.get("errors") or [])
+    nodes = [*NODES, *sorted(set(groups) - set(NODES))]
+    columns = [_column(node, groups.get(node, []), root_path, rituals, errors) for node in nodes]
+    cards = [card for column in columns for card in column["tasks"]]
     return {
         "view": "board", "contract": CONTRACT, "root": str(root_path),
-        "board": {"path": board["path"], "pills": board_pills}, "columns": columns,
+        "board": {"path": board["path"], "pills": _pills(board)}, "columns": columns,
         "counts": {
             "tasks": len(cards),
             "by_node": {column["node"]: column["count"] for column in columns if column["in_lifecycle"]},
             "gates_holding": sum(card["gates_holding"] for card in cards),
             "gates_total": sum(card["gates_total"] for card in cards),
         },
-        "phases": phases, "recent_closures": _recent_closures(root_path), "errors": errors,
+        "phases": _phases(board), "recent_closures": _recent_closures(root_path), "errors": errors,
     }
 
 
@@ -164,10 +147,9 @@ def _task_view(task: str, root_path: Path) -> dict[str, Any]:
     if not task_rows:
         raise OperationError(f"Task {task_id!r} does not resolve: it is not tracked in the desk's store.")
     found = next((item for item in task_rows if item["name"] == row["name"]), task_rows[0])
-    board = _board_row(result, root_path)
+    _board_row(result, root_path)
     fields = found["fields"]
-    lookup = _by_ref([*_rows(result, "pills"), *_rows(result, "atoms")])
-    detail = _card(root_path, found, lookup, _board_pills(lookup, board["fields"]))
+    detail = _card(root_path, found)
     _detail_sections(detail, fields)
     detail["on_board"] = found["path"].startswith("desk/tasks/")
     detail["receipts"] = _receipt_items(result, root_path)

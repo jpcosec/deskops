@@ -27,6 +27,13 @@ sections:
   - relation: pills
     direction: out
     as: pills
+  joins:
+  - over: self
+    from_field: pills
+    section: pills
+    as: pill_docs
+    unresolved: skip
+    source: board
   group_by: ''
   group_order: []
   rules: []
@@ -64,6 +71,23 @@ sections:
     - task_hands_to_closeout
     - task_returns_to_execution
     - task_completes
+    gates: gates
+  joins:
+  - over: self
+    from_field: pills__effective
+    section: pills
+    as: pill_docs
+    unresolved: skip
+    source: task
+    also:
+      section: board
+      from_field: pills
+      source: board
+  - over: self
+    from_field: atoms__effective
+    section: atoms
+    as: atom_docs
+    unresolved: skip
 - key: receipts
   select:
     model: ReviewDoc

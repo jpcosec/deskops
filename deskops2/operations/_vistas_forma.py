@@ -21,8 +21,6 @@ from .interface import OperationError, _store
 CONTRACT = 1
 BOARD = Path("desk/tasks/Board.md")
 NODES = ("ritual-execution", "ritual-testing", "ritual-closeout")
-# The lifecycle gates in lifecycle order, as the board/task ViewDocs declare them.
-RELATIONS = ("task_hands_to_testing", "task_hands_to_closeout", "task_returns_to_execution", "task_completes")
 _STAMP = re.compile(r"^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-")
 
 
@@ -75,83 +73,17 @@ def _board_row(result: dict[str, Any], root: Path) -> dict[str, Any]:
     return rows[0]
 
 
-def _by_ref(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """View rows by every name a reference may use (id, stem, name, path)."""
-    by_ref: dict[str, dict[str, Any]] = {}
-    for row in rows:
-        keys = (str(row["fields"].get("id") or ""), Path(row["path"]).stem, row["name"], row["path"])
-        for key in keys:
-            if key:
-                by_ref.setdefault(key, row)
-    return by_ref
-
-
-def _ref_doc(lookup: dict[str, dict[str, Any]], selector: str) -> dict[str, Any] | None:
-    """A pill/atom reference as its view row's fields (None when it resolves nowhere)."""
-    selector = str(selector).strip()
-    row = lookup.get(selector) or lookup.get(Path(selector).stem)
-    if row is None and ":" in selector:
-        bare = selector.rsplit(":", 1)[-1]
-        row = lookup.get(bare) or lookup.get(Path(bare).stem)
-    return row["fields"] if row is not None else None
-
-
-def _pill(lookup: dict[str, dict[str, Any]], selector: str, source: str) -> dict[str, Any] | None:
-    data = _ref_doc(lookup, selector)
-    if data is None:
-        return None
-    pill = {"id": data.get("id") or Path(selector).stem, "title": data.get("title") or "", "source": source}
-    if source == "task":
-        pill.update({key: data.get(key) for key in ("what", "when", "how_not")})
-    return pill
-
-
-def _board_pills(lookup: dict[str, dict[str, Any]], fields: dict[str, Any]) -> list[dict[str, Any]]:
-    """The board's pills resolved to entries (unresolvable ones skipped)."""
-    return [
-        pill
-        for item in _items(fields.get("pills"))
-        if (pill := _pill(lookup, str(item), "board")) is not None
-    ]
-
-
-def _atom(lookup: dict[str, dict[str, Any]], selector: str) -> dict[str, Any] | None:
-    data = _ref_doc(lookup, selector)
-    if data is None:
-        return None
-    return {
-        "id": data.get("id") or Path(selector).stem, "title": data.get("title") or "",
-        "question": data.get("five_wh_one_plus") or "", "answer": data.get("answer") or "",
-    }
-
-
-def _gate_summary(edge: dict[str, Any]) -> str:
-    """The rule's plain-language demand of a gate (the text before its ``| predicate``), '' when it holds."""
-    for item in edge.get("findings") or []:
-        text = str(item.get("what") or "").split(" | ", 1)[0].strip()
-        if text:
-            return text
-    return ""
-
-
-def _gates(row: dict[str, Any]) -> list[dict[str, Any]]:
-    """The lifecycle gates in lifecycle order, from the row's holding, blocked and waiting edges."""
-    edges: dict[str, tuple[dict[str, Any], bool]] = {}
-    for key, holds in (("holding", True), ("blocked", False), ("waiting", False)):
-        for edge in row.get(key) or []:
-            edges.setdefault(str(edge.get("relation")), (edge, holds))
-    gates = []
-    for relation in RELATIONS:
-        if relation not in edges:
-            continue
-        edge, holds = edges[relation]
-        gates.append({
-            "relation_type": relation, "target": str(edge.get("target") or "").rsplit(":", 1)[-1],
-            "condition": str((edge.get("metadata") or {}).get("condition") or ""), "holds": holds,
-            "summary": _gate_summary(edge),
-            "findings": [dict(item) for item in (edge.get("findings") or [])],
-        })
-    return gates
+def _pills(row: dict[str, Any]) -> list[dict[str, Any]]:
+    """A row's joined pills (``pill_docs``) flattened to the contract; a task's carry their text."""
+    pills = []
+    for entry in row.get("pill_docs") or []:
+        data = entry["fields"]
+        name = entry["export_id"].rsplit(":", 1)[-1]
+        pill = {"id": data.get("id") or name, "title": data.get("title") or "", "source": entry["source"]}
+        if entry["source"] == "task":
+            pill.update({key: data.get(key) for key in ("what", "when", "how_not")})
+        pills.append(pill)
+    return pills
 
 
 def _closeout(root: Path, fields: dict[str, Any]) -> dict[str, Any]:
@@ -176,107 +108,63 @@ def _closeout(root: Path, fields: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _card(
-    root: Path, row: dict[str, Any], lookup: dict[str, dict[str, Any]],
-    board_pills: list[dict[str, Any]] | None = None, rituals: dict[str, dict[str, Any]] | None = None,
-) -> dict[str, Any]:
+def _card(root: Path, row: dict[str, Any], rituals: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     fields = row["fields"]
     node = str(_field(fields, "current_node"))
-    tags = [str(tag) for tag in _items(fields.get("tags__effective"))]
-    gates = _gates(row)
-    pills = [
-        pill
-        for item in _items(fields.get("pills__effective"))
-        if (pill := _pill(lookup, str(item), "task")) is not None
-    ]
-    for pill in board_pills or []:
-        if not any(item["id"] == pill["id"] for item in pills):
-            pills.append(pill)
     atoms = [
-        atom
-        for item in _items(fields.get("atoms__effective"))
-        if (atom := _atom(lookup, str(item))) is not None
+        {"id": data.get("id") or entry["export_id"].rsplit(":", 1)[-1], "title": data.get("title") or "",
+         "question": data.get("five_wh_one_plus") or "", "answer": data.get("answer") or ""}
+        for entry in row.get("atom_docs") or [] for data in [entry["fields"]]
     ]
     return {
         "id": _field(fields, "id", row["name"]), "title": _field(fields, "title"),
         "status": _field(fields, "status"), "task_type": _field(fields, "task_type"),
-        "current_node": str(_field(fields, "current_node")), "tags": tags,
+        "current_node": node, "tags": [str(tag) for tag in _items(fields.get("tags__effective"))],
         "why": _field(fields, "why"), "goal": _field(fields, "goal"),
         "owner": fields.get("owner"), "host": fields.get("host"), "path": row["path"],
         "next": _ritual_next(node, (rituals or {}).get(node)),
-        "gates": gates, "gates_holding": sum(1 for gate in gates if gate["holds"]), "gates_total": len(gates),
-        "closeout": _closeout(root, fields), "pills": pills, "atoms": atoms,
+        "gates": row["gates"], "gates_holding": row["gates_holding"], "gates_total": row["gates_total"],
+        "closeout": _closeout(root, fields), "pills": _pills(row), "atoms": atoms,
     }
 
 
-def _column_cards(
-    root: Path, rows: list[dict[str, Any]], lookup: dict[str, dict[str, Any]],
-    board_pills: list[dict[str, Any]], errors: list[dict[str, str]],
-    rituals: dict[str, dict[str, Any]] | None = None,
-) -> list[dict[str, Any]]:
-    """The rows as cards; unreadable rows become errors, not crashes."""
+def _column(
+    node: str, rows: list[dict[str, Any]], root: Path, rituals: dict[str, dict[str, Any]], errors: list[dict[str, str]]
+) -> dict[str, Any]:
+    """One board column; unreadable rows become errors, not crashes, and a node off the lifecycle is one too."""
     cards = []
     for row in rows:
         try:
-            cards.append(_card(root, row, lookup, board_pills, rituals))
+            cards.append(_card(root, row, rituals))
         except Exception as exc:  # noqa: BLE001
             errors.append({"reference": row["path"], "cause": str(exc)})
-    return cards
-
-
-def _board_phases(
-    board_row: dict[str, Any], rows: list[dict[str, Any]]
-) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    """The board's phases (a field of the board row) with each task's state, joined to the view's task rows."""
-    by_ref = _by_ref(rows)
-    ordered = sorted(rows, key=lambda row: row["path"])
-    phases, errors = [], []
-    for mapping in board_row["fields"].get("phases") or []:
-        phase_id = str(_field(mapping, "id"))
-        ids = _items(mapping.get("tasks"))
-        ids += [
-            str(_field(item["fields"], "id", item["name"])) for item in ordered
-            if item["fields"].get("current_node") and str(_field(item["fields"], "phase")) == phase_id
-        ]
-        tasks = []
-        for task_id in dict.fromkeys(ids):
-            row = by_ref.get(str(task_id))
-            if row is None:
-                tasks.append({"id": task_id, "complete": False})
-                errors.append({
-                    "reference": str(task_id),
-                    "cause": f"phase task does not resolve: {task_id} is not a task of the desk",
-                })
-                continue
-            fields = row["fields"]
-            tasks.append({
-                "id": _field(fields, "id", row["name"]), "title": _field(fields, "title"),
-                "status": _field(fields, "status"), "current_node": _field(fields, "current_node"),
-                "complete": _field(fields, "status") == "closed" or _field(fields, "current_node") == "complete",
-            })
-        phases.append({
-            "id": phase_id, "complete": all(task.get("complete") for task in tasks), "tasks": tasks,
-            "integration": mapping.get("integration") or {"validation": [], "closing_commit": None},
-        })
-    return phases, errors
-
-
-def _extra_columns(
-    root: Path, groups: list[dict[str, Any]], lookup: dict[str, dict[str, Any]],
-    board_pills: list[dict[str, Any]], errors: list[dict[str, str]],
-    rituals: dict[str, dict[str, Any]] | None = None,
-) -> list[dict[str, Any]]:
-    """One column per off-lifecycle node (each reported as an error)."""
-    columns = []
-    for node in sorted({(group["value"] or "") for group in groups} - set(NODES)):
-        rows = next(group["rows"] for group in groups if (group["value"] or "") == node)
-        mine = _column_cards(root, rows, lookup, board_pills, errors, rituals)
-        columns.append({
-            "node": node, "phase": node, "purpose": "", "in_lifecycle": False,
-            "count": len(mine), "tasks": mine,
-        })
+    ritual = (rituals.get(node) or {}).get("fields") or {}
+    if node not in NODES:
         errors.append({"reference": node, "cause": "task node is not in the task lifecycle"})
-    return columns
+    return {
+        "node": node, "phase": node.removeprefix("ritual-"),
+        "purpose": _field(ritual, "purpose") or _field(ritual, "trigger") if node in NODES else "",
+        "in_lifecycle": node in NODES, "count": len(cards), "tasks": cards,
+    }
+
+
+def _phases(board: dict[str, Any]) -> list[dict[str, Any]]:
+    """The board's phases, each task entry joined by the view (``complete`` from the task's computed field)."""
+    return [
+        {
+            "id": str(_field(phase, "id")), "complete": phase.get("complete", True),
+            "tasks": [
+                {
+                    "id": _field(entry["fields"], "id", entry["export_id"].rsplit(":", 1)[-1]),
+                    "title": _field(entry["fields"], "title"), "status": _field(entry["fields"], "status"),
+                    "current_node": _field(entry["fields"], "current_node"), "complete": entry["fields"]["complete"],
+                } if entry.get("resolved", True) else {"id": entry["ref"], "complete": False}
+                for entry in phase.get("tasks") or []
+            ],
+            "integration": phase.get("integration") or {"validation": [], "closing_commit": None},
+        }
+        for phase in board["fields"].get("phases") or []
+    ]
 
 
 def _detail_sections(detail: dict[str, Any], fields: dict[str, Any]) -> None:

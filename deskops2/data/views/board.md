@@ -18,6 +18,21 @@ sections:
   - relation: pills
     direction: out
     as: pills
+  joins:
+  - over: self
+    from_field: pills
+    section: pills
+    as: pill_docs
+    unresolved: skip
+    source: board
+  - over: phases
+    from_field: tasks
+    section: tasks
+    as: tasks
+    back_by: phase
+    unresolved: error
+    error: 'phase task does not resolve: {ref} is not a task of the desk'
+    complete: complete
   group_by: ''
   group_order: []
   rules: []
@@ -59,6 +74,8 @@ sections:
     tag_prefix: 'owner:'
   - name: host
     tag_prefix: 'host:'
+  - name: complete
+    expr: 'status = "closed" or current_node = "complete"'
   group_by: current_node
   group_order:
   - ritual-execution
@@ -73,6 +90,23 @@ sections:
     - task_hands_to_closeout
     - task_returns_to_execution
     - task_completes
+    gates: gates
+  joins:
+  - over: self
+    from_field: pills__effective
+    section: pills
+    as: pill_docs
+    unresolved: skip
+    source: task
+    also:
+      section: board
+      from_field: pills
+      source: board
+  - over: self
+    from_field: atoms__effective
+    section: atoms
+    as: atom_docs
+    unresolved: skip
 - key: rituals
   select:
     model: RitualDoc
