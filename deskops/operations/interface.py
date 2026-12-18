@@ -212,6 +212,7 @@ from .flow import add_pill, add_task, advance_task, bind_pill, edit_document  # 
 from .flujo import view_flow  # noqa: E402
 from .hitl import answer, ask, decide  # noqa: E402
 from .mantenimiento import bootstrap, desk_install, desk_update, doctor, status  # noqa: E402
+from .oyente import listen  # noqa: E402
 from .poda import desk_prune  # noqa: E402
 from .review import (  # noqa: E402
     review_bundle,
@@ -260,6 +261,7 @@ __all__ += [
     "ask",
     "decide",
     "desk_prune",
+    "listen",
     "desk_update",
     "bootstrap",
     "doctor",
