@@ -1182,9 +1182,6 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-una-pill-declara-el-trabajo-al-que-pertenece-y-como-termina.md
 graph_backend: networkx
 policy: {}
 seeds:
