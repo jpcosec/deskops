@@ -273,3 +273,4 @@
 {"path": "desk/contexts/pill-materialization-contracts-declare-source-intent-and-target.md", "reason": "obsoleta: Comandos de materialize/materializacion retirados; no hay contratos de materializacion declarados por deskops", "refs": []}
 {"path": "desk/contexts/pill-phase-closeout-reconciles-pills-and-surfaces-next-work.md", "reason": "obsoleta: Fases y ritual de fase retirados", "refs": []}
 {"path": "desk/contexts/pill-ready-phases-prove-dependencies-and-non-overlap.md", "reason": "obsoleta: Fases retiradas; la lista de tareas listas la da el DAG de dependencias, no una fase", "refs": []}
+{"path": "desk/inbox/20261218-082225-alert-database-is-locked-otra-vez-en-el-segundo-advance-seguido.md", "reason": "Reenviado a sldb (dueño del índice SQLite) con la hipótesis de BEGIN IMMEDIATE; sldb ya arregló dos carreras hoy (b7281d98c, 937fb0f73).", "refs": []}
