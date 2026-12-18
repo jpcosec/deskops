@@ -30,8 +30,7 @@ from typing import Any
 from sldb.api import indexed_documents, take_transition
 
 from ..desk import init_desk
-from ..documents import address, read, resolve
-from ..models.task_types import TASK_TYPE_MODELS
+from ..documents import address, is_task_model, read, resolve
 
 __all__ = [
     "init",
@@ -58,7 +57,6 @@ __all__ = [
     "repo_whoami",
 ]
 
-_TASK_MODELS = {model.__name__ for model in TASK_TYPE_MODELS.values()}
 
 
 class OperationError(Exception):
@@ -133,7 +131,7 @@ def _task_row(root: str, task: str) -> dict[str, str]:
         row = resolve(root, task)
     except LookupError as exc:  # a missing task is a domain refusal, like every other one
         raise OperationError(str(exc), fix="list tasks") from exc
-    if row["model"] not in _TASK_MODELS:
+    if not is_task_model(root, row["model"]):
         raise OperationError(f"{task!r} is not a task (it is a {row['model']})", fix="list tasks")
     return row
 
@@ -170,7 +168,7 @@ def list_tasks(*, root: str = ".", tag: list[str] | None = None) -> list[dict[st
     """List the tasks on the board, optionally only those carrying every given tag."""
     cards = []
     for row in indexed_documents(_store(root)):
-        if row["model"] not in _TASK_MODELS:
+        if not is_task_model(root, row["model"]):
             continue
         card = _summary(root, row)
         if tag and not set(tag) <= set(read(root, address(row['model'], row['name'])).get("tags") or []):
@@ -211,6 +209,7 @@ from .closeout import (  # noqa: E402
 )
 from .comentarios import comment_add, comment_list, comment_resolve  # noqa: E402
 from .despacho import dispatch_prepare, dispatch_start, dispatch_status, runs_list, runs_register  # noqa: E402
+from .esquema import schema  # noqa: E402
 from .flow import add_pill, add_task, advance_task, bind_pill, edit_document  # noqa: E402
 from .flujo import view_flow  # noqa: E402
 from .hitl import answer, ask, decide  # noqa: E402
@@ -265,6 +264,7 @@ __all__ += [
     "decide",
     "desk_prune",
     "listen",
+    "schema",
     "desk_update",
     "bootstrap",
     "doctor",

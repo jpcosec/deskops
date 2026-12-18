@@ -79,3 +79,32 @@ cd <carpeta con deskops, sldb y specir>
 uv tool install --reinstall --editable ./deskops --with-editable ./sldb --with-editable ./specir
 deskops --help
 ```
+
+## Tipos de tarea declarados (C4b, 2026-12-18)
+
+Los siete tipos de tarea (`TaskCodeDoc`, `TaskDocsDoc`, `TaskDebugDoc`, `TaskRefactorDoc`,
+`TaskDecisionDoc`, `TaskAggregateDoc`, `TaskExternalDoc`) ya no son clases de `deskops.models`:
+son modelos declarados (`deskops/data/task_types.yaml`, `declared_models` del paquete) que sldb
+genera en `sldb_generated/` del proyecto del store. Un store que los tenía registrados como
+`deskops.models:TaskCodeDoc` apunta a una clase que ya no existe hasta que se migra.
+
+Requiere sldb main desde 064a7fbca (repoint de modelos que pasan a `declared_models`). Por repo,
+desde su raíz:
+
+1. Ponerse al día con la rama de integración y con deskops y sldb instalados en su última main.
+2. `deskops init .` reinstala el paquete: genera los siete tipos y cambia su `model_ref` en
+   `.sldb/store.yaml` sin tocar los documentos (sldb lo informa como "models repointed").
+3. `sldb stores check --store .sldb`: no debe aparecer `store/model-unresolved` para un `Task*Doc`.
+4. `git add .sldb/store.yaml sldb_generated/` (nunca `git add -A`) y commit con `[skip ci]`.
+
+`sldb_generated/` va en git: es el código de los modelos que el store registra.
+
+Un desk agrega un tipo propio sin Python, por ejemplo una tarea de UI con un campo `screen`:
+`sldb.api.create_model(store, {"name": "TaskUiDoc", "base": "TaskDoc", "example": {"status": "draft"},
+"fields": [{"name": "task_type", "type": "str", "enum": ["task.ui"], "default": "task.ui", ...},
+{"name": "screen", "type": "str", "default": "", ...}]})`. `deskops add task --task-type task.ui`
+lo usa, y la pantalla Tarea de la UI muestra y edita `screen` sola (C8, `deskops schema`).
+
+Las vistas del paquete (agents, board, drawer, inbox, task) se siembran en `desk/views/`, no en la
+raíz del repo. Si un `deskops init` anterior dejó `views/` en la raíz: `sldb docs untrack views/<v>.md
+--store .sldb` por cada una, borra `views/` y vuelve a correr `deskops init .`.

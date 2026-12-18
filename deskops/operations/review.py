@@ -12,8 +12,7 @@ from typing import Any
 import yaml
 from sldb.api import document_contract_hash, frontmatter_mapping, transaction
 
-from .. import models
-from ..documents import address, create, read, resolve
+from ..documents import address, create, model_type, read, resolve
 from .interface import OperationError, StaleVersion, _operation, _store, _task_row
 
 DEFAULT_ENGINE = "runtime-claude-haiku-reviewer"
@@ -36,13 +35,13 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _model_class(row: dict[str, str]) -> Any:
-    return getattr(models, row["model"])
+def _model_class(root: str, row: dict[str, str]) -> Any:
+    return model_type(root, row["model"])
 
 
 def _contract_sha(root: str, row: dict[str, str]) -> str:
     path = Path(root).resolve() / row["path"]
-    return document_contract_hash(_model_class(row), path.read_text(encoding="utf-8"))
+    return document_contract_hash(_model_class(root, row), path.read_text(encoding="utf-8"))
 
 
 def _review_number(review_dir: Path, prefix: str) -> int:
@@ -337,7 +336,7 @@ def _review_task(root: str, task: str, kind: str, *, run: str = "", engine: str 
         subject_ref="",
         input_data=input_data,
         sources=sources,
-        contract_sha=document_contract_hash(_model_class(row), task_md),
+        contract_sha=document_contract_hash(_model_class(root, row), task_md),
         engine=engine_id,
     )
     result.update({"task": task_id, "run_dir": run_dir or "", "engine": engine_id})
@@ -403,7 +402,7 @@ def review_record(
         actor=operator or "operator",
         run_dir="",
         input_sha=_sha(task_md.encode()),
-        contract_sha=document_contract_hash(_model_class(row), task_md),
+        contract_sha=document_contract_hash(_model_class(root, row), task_md),
         output_sha="",
         verdict="pending",
         reason=reason,

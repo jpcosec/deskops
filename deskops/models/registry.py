@@ -22,7 +22,7 @@ MODEL_REFS = {
 }
 
 VIEW_MODEL_REF = "sldb.models.notation_models:ViewDoc"
-VIEWS_SEED_DIR = "views"
+VIEWS_SEED_DIR = "desk/views"
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 
@@ -50,7 +50,14 @@ def package_declaration() -> Any:
     """The package declaration ``install_package`` consumes: models, view seeds, builtin relation types."""
     from sldb.api import PackageDeclaration
 
-    return PackageDeclaration(name="deskops", models=[*MODEL_REFS.values(), VIEW_MODEL_REF], seeds=view_seeds())
+    from .task_types import task_type_declarations
+
+    return PackageDeclaration(
+        name="deskops",
+        models=[*MODEL_REFS.values(), VIEW_MODEL_REF],
+        declared_models=task_type_declarations(),
+        seeds=view_seeds(),
+    )
 
 
 #: The plugin contribution, as data (`module:function` installs too). Not registered as an

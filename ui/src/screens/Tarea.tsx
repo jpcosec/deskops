@@ -25,6 +25,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {ArrowLeftIcon} from '@heroicons/react/24/outline';
 import {faltaItems, cleanMd} from './falta';
+import {CamposDelTipo} from './CamposDelTipo';
 import {postJson, useView, type Receipt, type TaskView, type UiConfig} from '../api';
 import {
   ADVANCE_PATH,
@@ -178,6 +179,7 @@ export function TareaView({taskId, onReview, onBack, open, desk, refreshKey, con
                 <MetadataListItem label="Revisión"><Text type="supporting" color="secondary">{shortRevision(view.revision)}</Text></MetadataListItem>
               </MetadataList>
             </VStack>
+            <CamposDelTipo task={task.id} />
             <VStack gap={4}>
               <Heading level={3}>Elementos enlazados</Heading>
               <VStack gap={1}>

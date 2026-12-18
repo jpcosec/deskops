@@ -14,31 +14,29 @@ from typing import Any
 
 from sldb.api import indexed_documents, normalize_address, retire_document, untrack_document
 
-from .. import models
-from ..documents import address, read
+from ..documents import address, is_task_model, read
 from .closeout import _commit
 from .interface import OperationError, _operation, _store
 
 
-def _is_task(model_name: str) -> bool:
-    cls = getattr(models, model_name, None)
-    return isinstance(cls, type) and issubclass(cls, models.TaskDoc)
+def _is_task(root: Path, model_name: str) -> bool:
+    return is_task_model(root, model_name)
 
 
-def _subject_task(subject: str) -> str:
+def _subject_task(root: Path, subject: str) -> str:
     """The task a receipt is about, from ``doc:<address>[@pin]``; empty when it is not a task."""
     if not subject.startswith("doc:"):
         return ""
     target = normalize_address(subject[len("doc:"):].partition("@")[0])
-    return str(target.document) if _is_task(str(target.model)) else ""
+    return str(target.document) if _is_task(root, str(target.model)) else ""
 
 
 def _ended(root: Path, rows: list[dict[str, str]]) -> tuple[list[tuple[dict[str, str], str]], list[str]]:
     """The ended execution documents with their reason, and the pills no open task uses."""
-    open_tasks = {row["name"] for row in rows if _is_task(row["model"])}
+    open_tasks = {row["name"] for row in rows if _is_task(root, row["model"])}
     used_pills: set[str] = set()
     for row in rows:
-        if _is_task(row["model"]):
+        if _is_task(root, row["model"]):
             used_pills.update(str(pill) for pill in read(root, address(row["model"], row["name"])).get("pills") or [])
     ended: list[tuple[dict[str, str], str]] = []
     idle_pills: list[str] = []
@@ -47,7 +45,7 @@ def _ended(root: Path, rows: list[dict[str, str]]) -> tuple[list[tuple[dict[str,
         if model in ("ReviewDoc", "RunDoc", "CommentDoc", "PillDoc"):
             data = read(root, address(model, row["name"])) if (root / row["path"]).is_file() else {}
         if model == "ReviewDoc":
-            task = _subject_task(str(data.get("subject") or "")) if data else row["path"].split("/")[2]
+            task = _subject_task(root, str(data.get("subject") or "")) if data else row["path"].split("/")[2]
             if task and task not in open_tasks:
                 ended.append((row, f"su tarea {task} cerró"))
         elif model == "RunDoc":

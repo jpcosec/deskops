@@ -105,6 +105,7 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "review_doc",
         "review_node",
         "review_preflight",
+        "schema",
         "review_record",
         "review_status",
         "runs_list",

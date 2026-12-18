@@ -15,8 +15,7 @@ from typing import Any
 
 from sldb.api import build_store, render_payload, take_transition
 
-from .. import models
-from ..documents import address, create, read
+from ..documents import address, create, model_type, read
 from .interface import OperationError, _finding_text, _operation, _store, _task_row
 
 _URL = re.compile(r"^https?://\S+$")
@@ -625,7 +624,7 @@ def closeout_defer(
     payload["current_node"] = ""
     payload["history"] = []
     payload["from_drawer"] = ""
-    model_cls = getattr(models, row["model"])
+    model_cls = model_type(root, row["model"])
     try:
         validated = model_cls(**payload)
         markdown = render_payload(model_cls, validated.model_dump(mode="json", exclude_none=True))

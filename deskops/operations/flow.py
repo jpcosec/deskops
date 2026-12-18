@@ -12,9 +12,9 @@ import yaml
 from sldb.api import edges_from, take_transition
 
 from .. import models
-from ..documents import address, create, read, resolve, update_field
+from ..documents import address, create, is_task_model, model_type, read, resolve, task_models, update_field
 from ..models._tags import dropped_tags
-from ..models.task_types import TASK_TYPE_MODELS, validate_task_draft
+from ..models.task_types import validate_task_draft
 from ._comun import _create_doc, _has_store, _validated
 from .interface import (
     OperationError,
@@ -95,8 +95,8 @@ def _subject_row(root: str, subject: str, selector: str) -> dict[str, str]:
     return row
 
 
-def _parse_value(model_name: str, field: str, raw: str) -> Any:
-    model = getattr(models, model_name, None)
+def _parse_value(root: str, model_name: str, field: str, raw: str) -> Any:
+    model = model_type(root, model_name)
     fields = getattr(model, "model_fields", {})
     if field not in fields:
         raise OperationError(f"{model_name} has no field {field!r}")
@@ -116,15 +116,15 @@ def _parse_value(model_name: str, field: str, raw: str) -> Any:
 def edit_document(subject: str, selector: str, field: str, value: str, *, root: str = ".") -> dict[str, Any]:
     """Edit one field of a document, validating the value against its type."""
     row = _subject_row(root, subject, selector)
-    if row["model"].startswith("Task") and field in _LIFECYCLE_FIELDS:
+    if is_task_model(root, row["model"]) and field in _LIFECYCLE_FIELDS:
         raise OperationError(
             f"edit {subject} cannot change lifecycle field {field!r}; only advance and closeout change it",
             fix=f"next {selector}",
         )
-    parsed = _parse_value(row["model"], field, value)
+    parsed = _parse_value(root, row["model"], field, value)
     dropped: list[dict[str, str]] = []
     if field == "tags" and isinstance(parsed, list):
-        dropped = dropped_tags(parsed, getattr(models, row["model"], None))
+        dropped = dropped_tags(parsed, model_type(root, row["model"]))
     try:
         update_field(root, address(row['model'], row['name']), field, parsed)
     except Exception as exc:  # noqa: BLE001
@@ -454,10 +454,11 @@ def add_task(
     if str(given.get("from_drawer") or "").strip():
         given["from_drawer"] = _resolve_drawer(root, str(given["from_drawer"]))
     try:
-        kind = validate_task_draft(given)
+        kinds = task_models(root)
+        kind = validate_task_draft(given, kinds)
     except ValueError as exc:
         raise OperationError(str(exc)) from exc
-    model = TASK_TYPE_MODELS[kind]
+    model = kinds[kind]
     task_id = str(given.get("id") or f"task-{_slug(str(given['title']))}")
     try:
         row = create(root, model.__name__, _task_payload(task_id, given, kind))

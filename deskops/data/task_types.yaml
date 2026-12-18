@@ -1,0 +1,12 @@
+# The factory task types, declared as data (sldb ModelDeclaration, PackageDeclaration.declared_models).
+# install_package generates each one over its base (sldb_generated/ of the desk's project) and
+# registers it; a desk adds its own type the same way (sldb.api.create_model, base TaskDoc).
+# Each type only fixes task_type; its gates are the RuleDoc seeds in rules/, which name the
+# model (subject: model <= TaskCodeDoc), so the names stay.
+- {name: TaskCodeDoc, base: TaskDoc, kind: task.code, about: "gated by tests, a commit and an atom or materialization link"}
+- {name: TaskDocsDoc, base: TaskDoc, kind: task.docs, about: "document-only work gated by a commit and a document"}
+- {name: TaskDebugDoc, base: TaskDoc, kind: task.debug, about: "gated like task.code but activated by a reproduction, not a bundle"}
+- {name: TaskRefactorDoc, base: TaskCodeDoc, kind: task.refactor, about: "a task.code that also requires goldens before and after"}
+- {name: TaskDecisionDoc, base: TaskDoc, kind: task.decision, about: "gated by an owner receipt, a commit and a document"}
+- {name: TaskAggregateDoc, base: TaskDoc, kind: task.aggregate, about: "closes when its children do"}
+- {name: TaskExternalDoc, base: TaskDoc, kind: task.external, about: "external work evidenced by an http(s) URL"}
