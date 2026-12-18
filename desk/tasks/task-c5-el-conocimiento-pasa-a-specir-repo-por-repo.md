@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T14:56:08Z'
+  at: '2026-12-18T03:30:15Z'
   authority: generated
   via: save_document_payload
 id: task-c5-el-conocimiento-pasa-a-specir-repo-por-repo
@@ -10,7 +10,11 @@ summary: ''
 tags: []
 current_node: ritual-execution
 history: []
-references: []
+references:
+- specir/desk/drawer/plans/modelo-coherente/m3-clases-propuestas.md
+- 'Bloqueada 18-12: JP decide entre (a) los cinco modelos quedan en deskops hasta
+  que M3 los mude a kimun o (b) mudanza transitoria al paquete specir. deskops prefiere
+  (a).'
 depends_on:
 - task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado
 pills: []
