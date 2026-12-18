@@ -1298,8 +1298,6 @@ include:
     name: review-atom-specir-cumple-capacidades-no-reproduce-el-codigo-de-spec2viz-owner-1
   - path: desk/reviews/task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev/preflight-1.md
     name: review-task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev-preflight-1
-  - path: desk/reviews/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado/preflight-1.md
-    name: review-task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-1.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados/preflight-1.md
@@ -1314,14 +1312,6 @@ include:
     name: review-task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana-preflight-2
   - path: desk/reviews/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados/preflight-2.md
     name: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-preflight-2
-  - path: desk/reviews/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado/preflight-2.md
-    name: review-task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado-preflight-2
-  - path: desk/reviews/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado/preflight-3.md
-    name: review-task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado-preflight-3
-  - path: desk/reviews/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado/preflight-4.md
-    name: review-task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado-preflight-4
-  - path: desk/reviews/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado/bundle-1.md
-    name: review-task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado-bundle-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1389,7 +1379,6 @@ include:
   name_prefix: drawer-
 - model: TaskRefactorDoc
   paths:
-  - desk/tasks/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado.md
   - desk/tasks/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo.md
 - model: GlyphDoc
   paths:
