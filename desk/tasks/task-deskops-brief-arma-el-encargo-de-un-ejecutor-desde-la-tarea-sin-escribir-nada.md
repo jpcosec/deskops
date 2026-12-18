@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T06:54:56Z'
+  at: '2026-12-18T06:58:23Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-deskops-brief-arma-el-encargo-de-un-ejecutor-desde-la-tarea-sin-escribir-nada
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- b2e96a62b
+- tests/deskops/test_brief.py
+- desk/atoms/atom-un-coordinador-externo-arma-el-encargo-de-un-ejecutor-con-deskops-brief.md
 depends_on: []
 pills: []
 files: []
