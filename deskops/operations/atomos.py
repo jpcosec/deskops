@@ -25,6 +25,7 @@ from sldb.api import (
     tag_tree,
 )
 
+from ..documents import address
 from ..models import ATOM_TYPE_MODELS, AtomDoc, CrossroadDoc, PillDoc, ProtoAtomDoc
 from ..models._tags import check_tag_namespace
 from ..models.crossroad import CROSSROAD_PREFIX
@@ -865,7 +866,7 @@ def _write_citations(root: Path, wanted: set[tuple[str, str]]) -> tuple[list[str
                 {
                     "title": f"{source} cites {atom_id}",
                     "source_id": source,
-                    "target_id": f"AtomDoc:{atom_id}",
+                    "target_id": address("AtomDoc", atom_id),
                     "relation_type": CITED_BY,
                     "condition": "",
                     "attributes": {},

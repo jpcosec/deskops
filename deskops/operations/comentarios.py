@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from sldb.api import add_model, indexed_documents, is_model_registered, transaction
 
-from ..documents import create, read, resolve
+from ..documents import address, create, read, resolve
 from .interface import OperationError, StaleVersion, _operation, _store, _task_row
 
 
@@ -22,7 +22,7 @@ def _comment_rows(root: str) -> list[dict[str, str]]:
 
 
 def _view(root: str, row: dict[str, str]) -> dict[str, Any]:
-    data = read(root, f"CommentDoc:{row['name']}")
+    data = read(root, address("CommentDoc", row['name']))
     revision = hashlib.sha256((Path(root).resolve() / row["path"]).read_bytes()).hexdigest()
     return {**data, "revision": revision, "path": row["path"]}
 
@@ -76,7 +76,7 @@ def comment_list(
 def comment_resolve(comment: str, *, by: str = "", version: str = "", root: str = ".") -> dict[str, Any]:
     """Mark one comment resolved. ``version`` is its ``revision`` as the caller read it (stale: refused)."""
     try:
-        row = resolve(root, f"CommentDoc:{comment}")
+        row = resolve(root, address("CommentDoc", comment))
     except LookupError as exc:
         raise OperationError(str(exc), fix="comment list") from exc
     current = _view(root, row)
@@ -84,7 +84,7 @@ def comment_resolve(comment: str, *, by: str = "", version: str = "", root: str 
         raise StaleVersion(f"{row['name']} changed since it was read; read it again.", fix="comment list")
     if current["status"] == "resolved":
         raise OperationError(f"{row['name']} is already resolved")
-    payload = read(root, f"CommentDoc:{row['name']}")
+    payload = read(root, address("CommentDoc", row['name']))
     payload.update(status="resolved", resolved_by=by.strip() or "humano", resolved_at=_now())
     with transaction(_store(root)) as tx:
         tx.update(row["path"], payload)

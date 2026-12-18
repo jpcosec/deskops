@@ -10,6 +10,7 @@ import yaml
 from sldb.api import frontmatter_mapping
 from specir.visual import render_to_file
 
+from ..documents import name_of
 from ..models.task_lifecycle import ENTRY_NODE, LIFECYCLE_SEEDS_DIR
 from .interface import OperationError, _operation
 
@@ -36,7 +37,7 @@ def _edges(directory: Path) -> tuple[list[dict[str, Any]], dict[str, list[str]]]
 
 
 def _name(ref: str) -> str:
-    return str(ref).rsplit(":", 1)[-1]
+    return name_of(ref)
 
 
 def _label(edge: dict[str, Any]) -> str:

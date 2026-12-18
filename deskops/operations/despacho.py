@@ -14,7 +14,7 @@ from typing import Any
 from sldb.api import document_contract_hash, indexed_documents
 
 from .. import models
-from ..documents import create, read, resolve, update_field
+from ..documents import address, create, read, resolve, update_field
 from ._comun import _config, _frontmatter, _git, _now
 from .interface import OperationError, _operation, _store, _task_row
 
@@ -60,7 +60,7 @@ def _commit(root: Path, paths: list[str], message: str) -> str:
 def _agent_name(root: Path, task_row: dict[str, str], role: str) -> str:
     task_path = root / task_row["path"]
     try:
-        task_id = str(read(root, f"{task_row['model']}:{task_row['name']}").get("id") or task_row["name"])
+        task_id = str(read(root, address(task_row['model'], task_row['name'])).get("id") or task_row["name"])
         contract = document_contract_hash(models.TaskDoc, task_path.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001 - identity still derives from the task row
         task_id = task_row["name"]
@@ -76,7 +76,7 @@ def _resolve_role_id(root: Path, requested: str) -> str:
         row = resolve(root, requested)
         if row["model"] != "RoleDoc":
             return requested
-        return str(read(root, f"{row['model']}:{row['name']}").get("id") or row["name"])
+        return str(read(root, address(row['model'], row['name'])).get("id") or row["name"])
     except Exception:  # noqa: BLE001 - a configured role id need not have a RoleDoc yet
         if requested.startswith("role-"):
             return requested
@@ -87,7 +87,7 @@ def _read_profile(root: Path, configured: str, kind: str) -> tuple[str, str]:
     """(profile id, kind) of the configured profile; the configured name when it has no doc."""
     try:
         row = resolve(root, configured)
-        data = read(root, f"{row['model']}:{row['name']}")
+        data = read(root, address(row['model'], row['name']))
     except Exception:  # noqa: BLE001 - a configured profile need not have a doc yet
         return configured, kind
     return str(data.get("id") or row["name"]), str(data.get("kind") or kind)
@@ -99,7 +99,7 @@ def _profile_matching_kind(root: Path, kind: str) -> tuple[str, str] | None:
         if record["model"] != "RuntimeProfileDoc":
             continue
         try:
-            data = read(root, f"{record['model']}:{record['name']}")
+            data = read(root, address(record['model'], record['name']))
         except Exception:  # noqa: BLE001 - an unreadable profile cannot match
             continue
         if kind in {str(data.get("kind") or ""), record["name"], str(data.get("id") or "")}:
@@ -259,7 +259,7 @@ def _run_row(root: Path, run: str) -> tuple[dict[str, str], dict[str, Any]]:
         raise OperationError(str(exc)) from exc
     if row["model"] != "RunDoc":
         raise OperationError(f"{run!r} is a {row['model']}, not a run")
-    return row, read(root, f"{row['model']}:{row['name']}")
+    return row, read(root, address(row['model'], row['name']))
 
 
 @_operation(writes=True, cli=("dispatch", "prepare"))
@@ -271,7 +271,7 @@ def dispatch_prepare(role: str, *, task: str, root: str = ".", attempt: int = 0)
         raise OperationError(f"role must be executor or tester, got {role!r}")
     task_row = _task_row(str(root_path), task)
     task_id = task_row["name"]
-    task_data = read(str(root_path), f"{task_row['model']}:{task_row['name']}")
+    task_data = read(str(root_path), address(task_row['model'], task_row['name']))
     done = {record["name"] for record in indexed_documents(_store(root_path)) if record["model"] == "RunDoc"}
     agent = _agent_name(root_path, task_row, role_name)
     chosen = attempt or 1
@@ -389,9 +389,9 @@ def _read_run_index(root: Path) -> list[dict[str, Any]]:
         try:
             entry = json.loads(line)
         except ValueError as exc:
-            raise OperationError(f"{RUN_INDEX}:{number}: run index line does not parse: {exc}") from exc
+            raise OperationError(f"{RUN_INDEX} line {number}: run index line does not parse: {exc}") from exc
         if not isinstance(entry, dict):
-            raise OperationError(f"{RUN_INDEX}:{number}: run index entry is not an object")
+            raise OperationError(f"{RUN_INDEX} line {number}: run index entry is not an object")
         entries.append(entry)
     return entries
 
@@ -501,11 +501,11 @@ def dispatch_status(run: str, *, root: str = ".") -> dict[str, Any]:
     changed = {field: value for field, value in updates.items() if data.get(field) != value}
     for field, value in changed.items():
         try:
-            update_field(str(root_path), f"RunDoc:{row['name']}", field, value)
+            update_field(str(root_path), address("RunDoc", row['name']), field, value)
         except Exception as exc:  # noqa: BLE001
             raise OperationError(str(exc)) from exc
     commit = _commit(root_path, [run_rel, ".sldb/store.yaml"], f"run: {run_id}")
-    updated = read(str(root_path), f"RunDoc:{row['name']}")
+    updated = read(str(root_path), address("RunDoc", row['name']))
     return {
         "run": run_id,
         "run_dir": run_rel,

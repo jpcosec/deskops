@@ -7,7 +7,7 @@ kind: ⸢rev•kind⸥
 fact: ⸢rev•fact⸥
 # kind evidence only: what the producer verified, one item per line
 value: ⸢rev•value⸥
-# doc:<Model>:<id> or empty for reviews of plan nodes
+# doc:st/<Model>/<id> or empty for reviews of plan nodes
 subject: ⸢rev•subject⸥
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ⸢rev•subject_ref⸥

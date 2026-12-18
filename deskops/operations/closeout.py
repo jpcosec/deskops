@@ -16,7 +16,7 @@ from typing import Any
 from sldb.api import build_store, render_payload, take_transition
 
 from .. import models
-from ..documents import create, read
+from ..documents import address, create, read
 from .interface import OperationError, _finding_text, _operation, _store, _task_row
 
 _URL = re.compile(r"^https?://\S+$")
@@ -207,7 +207,7 @@ def _evidence_receipt(
         "kind": "evidence",
         "fact": kind,
         "value": "\n".join(items),
-        "subject": f"doc:{row['model']}:{task_id}",
+        "subject": "doc:" + address(row['model'], task_id),
         "subject_ref": "",
         "engine": "deskops-closeout",
         "actor": "deskops",
@@ -235,7 +235,7 @@ def closeout_verify(*, task: str, root: str = ".") -> dict[str, Any]:
     root_path = Path(root).resolve()
     row = _task_row(root, task)
     task_id = row["name"]
-    payload = read(root, f"{row['model']}:{row['name']}")
+    payload = read(root, address(row['model'], row['name']))
     floor = _declared_floor(str(payload.get("task_type") or "task.code"))
     extras = [str(item) for item in (payload.get("closeout_evidence") or []) if str(item) not in floor]
     declared = _order_kinds([*floor, *extras])
@@ -360,7 +360,7 @@ def _delete_for_close(root: Path, row: dict[str, str], *, paths: list[str] | Non
 
 def _task_refs(root: Path, row: dict[str, str]) -> list[str]:
     """The task's ``references``, read before the close deletes it."""
-    return [str(item) for item in read(root, f"{row['model']}:{row['name']}").get("references") or []]
+    return [str(item) for item in read(root, address(row['model'], row['name'])).get("references") or []]
 
 
 def _avisar_spec(root: Path, task_id: str, refs: list[str], sha: str) -> dict[str, Any] | None:
@@ -477,7 +477,7 @@ def closeout_commit(
     task_id = row["name"]
     taken = take_transition(
         _store(root),
-        f"{row['model']}:{row['name']}",
+        address(row['model'], row['name']),
         relation="task_completes",
         pythonpath=str(root_path),
         dry_run=True,
@@ -561,7 +561,7 @@ def closeout_resolved_by(
     _require_resolved_tests(root_path, tests)
     row = _task_row(root_path, task)
     task_id = row["name"]
-    payload = read(root_path, f"{row['model']}:{row['name']}")
+    payload = read(root_path, address(row['model'], row['name']))
     floor = _declared_floor(str(payload.get("task_type") or "task.code"))
     _require_task_evidence(floor, tests, validations, authorized)
     task_refs = _task_refs(root_path, row)
@@ -616,7 +616,7 @@ def closeout_defer(
     refs = _require_refs(root_path, ref, "need an ancestor commit or an existing path", _ref_resolves)
     row = _task_row(root_path, task)
     task_id = row["name"]
-    payload = read(root_path, f"{row['model']}:{row['name']}")
+    payload = read(root_path, address(row['model'], row['name']))
     payload["id"] = task_id
     payload["status"] = "deferred"
     payload["current_node"] = ""

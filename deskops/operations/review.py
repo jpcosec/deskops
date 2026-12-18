@@ -13,7 +13,7 @@ import yaml
 from sldb.api import document_contract_hash, frontmatter_mapping, transaction
 
 from .. import models
-from ..documents import create, read, resolve
+from ..documents import address, create, read, resolve
 from .interface import OperationError, StaleVersion, _operation, _store, _task_row
 
 DEFAULT_ENGINE = "runtime-claude-haiku-reviewer"
@@ -61,7 +61,7 @@ def _engine_id(root: Path, engine: str) -> str:
 def _profile(root: Path, engine_id: str) -> dict[str, Any]:
     """The RuntimeProfileDoc ``engine_id``: tracked, else its file in desk/runtimes/, else built in."""
     try:
-        return read(root, f"RuntimeProfileDoc:{engine_id}")
+        return read(root, address("RuntimeProfileDoc", engine_id))
     except LookupError:
         pass
     path = root / "desk" / "runtimes" / f"{engine_id}.md"
@@ -235,7 +235,7 @@ def _bundle_input(root: Path, row: dict[str, str], task_md: str, task_id: str) -
     sources: list[dict[str, Any]] = [
         {"path": f"desk/tasks/{task_id}.md", "sha256": _sha(task_md.encode())}
     ]
-    payload = read(root, f"{row['model']}:{row['name']}")
+    payload = read(root, address(row['model'], row['name']))
     board_path = root / "desk" / "tasks" / "Board.md"
     if board_path.is_file():
         board = frontmatter_mapping(board_path.read_text(encoding="utf-8")) or {}
@@ -333,7 +333,7 @@ def _review_task(root: str, task: str, kind: str, *, run: str = "", engine: str 
         kind=kind,
         title=f"{kind.capitalize()} review of {task_id}",
         summary=f"{kind} review of {task_id}",
-        subject=f"doc:{row['model']}:{task_id}",
+        subject="doc:" + address(row['model'], task_id),
         subject_ref="",
         input_data=input_data,
         sources=sources,
@@ -397,7 +397,7 @@ def review_record(
         review_id=review_id,
         title=f"{kind.capitalize()} review of {task_id}",
         kind=kind,
-        subject=f"doc:{row['model']}:{task_id}",
+        subject="doc:" + address(row['model'], task_id),
         subject_ref="",
         engine="human",
         actor=operator or "operator",
@@ -436,7 +436,7 @@ def review_dispose(
         raise OperationError(f"{review!r} is a {row['model']}, not a review receipt")
     if version and _sha((Path(root).resolve() / row["path"]).read_bytes()) != version:
         raise StaleVersion(f"{row['name']} changed since it was read; read it again.", fix=f"show review {row['name']}")
-    payload = read(root, f"{row['model']}:{row['name']}")
+    payload = read(root, address(row['model'], row['name']))
     if str(payload.get("verdict") or "pending") != "pending":
         raise OperationError(f"review {row['name']} already has verdict {payload.get('verdict')!r}")
     now = _now()
@@ -532,7 +532,7 @@ def review_doc(selector: str, *, run: str = "", root: str = ".") -> dict[str, An
         kind="doc",
         title=f"Document review of {name}",
         summary=f"document review of {name}",
-        subject=f"doc:{row['model']}:{name}",
+        subject="doc:" + address(row['model'], name),
         subject_ref="",
         input_data=(
             f"FILE:{row['path']}\n{markdown.rstrip()}\n\n"

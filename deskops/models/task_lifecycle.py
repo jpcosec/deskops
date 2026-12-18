@@ -7,7 +7,16 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from sldb.api import frontmatter_mapping
+from sldb.api import frontmatter_mapping, normalize_address
+
+
+def _document_name(ref: str) -> str:
+    """The document name of an address in either spelling; a bare name is returned as is."""
+    try:
+        return str(normalize_address(ref).document)
+    except ValueError:
+        return ref
+
 
 LIFECYCLE_SEEDS_DIR = Path(__file__).resolve().parents[1] / "data" / "lifecycle"
 COMPLETE = "complete"
@@ -62,9 +71,9 @@ def _edge_from_seed(path: Path) -> LifecycleEdge | None:
     if not relation_type or "target_id" not in data:
         return None  # a RelationTypeDoc, not an edge
     attributes = data.get("attributes") or {}
-    target = COMPLETE if attributes.get("terminal") else str(data["target_id"]).rsplit(":", 1)[-1]
+    target = COMPLETE if attributes.get("terminal") else _document_name(str(data["target_id"]))
     status = str((attributes.get("sets") or {}).get("status") or "")
-    source = str(data.get("source_id") or "").rsplit(":", 1)[-1]
+    source = _document_name(str(data.get("source_id") or ""))
     return LifecycleEdge(relation_type, target, status, str(data.get("condition") or ""), source)
 
 

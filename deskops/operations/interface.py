@@ -30,7 +30,7 @@ from typing import Any
 from sldb.api import indexed_documents, take_transition
 
 from ..desk import init_desk
-from ..documents import read, resolve
+from ..documents import address, read, resolve
 from ..models.task_types import TASK_TYPE_MODELS
 
 __all__ = [
@@ -137,7 +137,7 @@ def _task_row(root: str, task: str) -> dict[str, str]:
 
 def _summary(root: str, row: dict[str, str]) -> dict[str, Any]:
     """One task as plain data: its identifying fields plus where it lives."""
-    data = read(root, f"{row['model']}:{row['name']}")
+    data = read(root, address(row['model'], row['name']))
     return {
         "id": data.get("id", row["name"]),
         "title": data.get("title", ""),
@@ -158,7 +158,7 @@ def init(root: str = ".") -> dict[str, Any]:
 def show_task(task: str, *, root: str = ".") -> dict[str, Any]:
     """Show one task by id, ``Tipo:id`` or unique prefix."""
     row = _task_row(root, task)
-    data = read(root, f"{row['model']}:{row['name']}")
+    data = read(root, address(row['model'], row['name']))
     return {**data, "path": row["path"]}
 
 
@@ -170,7 +170,7 @@ def list_tasks(*, root: str = ".", tag: list[str] | None = None) -> list[dict[st
         if row["model"] not in _TASK_MODELS:
             continue
         card = _summary(root, row)
-        if tag and not set(tag) <= set(read(root, f"{row['model']}:{row['name']}").get("tags") or []):
+        if tag and not set(tag) <= set(read(root, address(row['model'], row['name'])).get("tags") or []):
             continue
         cards.append(card)
     return sorted(cards, key=lambda card: card["id"])
@@ -180,9 +180,9 @@ def list_tasks(*, root: str = ".", tag: list[str] | None = None) -> list[dict[st
 def next_task(task: str, *, root: str = ".") -> dict[str, Any]:
     """Report the next action for a task without changing anything."""
     row = _task_row(root, task)
-    data = read(root, f"{row['model']}:{row['name']}")
+    data = read(root, address(row['model'], row['name']))
     taken = take_transition(
-        _store(root), f"{row['model']}:{row['name']}", pythonpath=str(Path(root).resolve()), dry_run=True
+        _store(root), address(row['model'], row['name']), pythonpath=str(Path(root).resolve()), dry_run=True
     )
     return {
         "task": row["name"],

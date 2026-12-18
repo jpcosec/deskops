@@ -12,7 +12,7 @@ import yaml
 from sldb.api import edges_from, take_transition
 
 from .. import models
-from ..documents import create, read, resolve, update_field
+from ..documents import address, create, read, resolve, update_field
 from ..models._tags import dropped_tags
 from ..models.task_types import TASK_TYPE_MODELS, validate_task_draft
 from ._comun import _create_doc, _has_store, _validated
@@ -126,7 +126,7 @@ def edit_document(subject: str, selector: str, field: str, value: str, *, root: 
     if field == "tags" and isinstance(parsed, list):
         dropped = dropped_tags(parsed, getattr(models, row["model"], None))
     try:
-        update_field(root, f"{row['model']}:{row['name']}", field, parsed)
+        update_field(root, address(row['model'], row['name']), field, parsed)
     except Exception as exc:  # noqa: BLE001
         message = _namespace_hint(exc)
         raise OperationError(message) from exc
@@ -199,13 +199,13 @@ def bind_pill(task: str, pill: str, *, root: str = ".") -> dict[str, Any]:
         raise OperationError(str(exc)) from exc
     if pill_row["model"] != "PillDoc":
         raise OperationError(f"{pill!r} is a {pill_row['model']}, not a pill")
-    payload = read(root, f"{row['model']}:{row['name']}")
+    payload = read(root, address(row['model'], row['name']))
     pills = [str(item) for item in (payload.get("pills") or [])]
     pill_id = pill_row["name"]
     if pill_id not in pills:
         pills.append(pill_id)
     try:
-        update_field(root, f"{row['model']}:{row['name']}", "pills", pills)
+        update_field(root, address(row['model'], row['name']), "pills", pills)
     except Exception as exc:  # noqa: BLE001
         raise OperationError(str(exc)) from exc
     return {"task": row["name"], "pill": pill_id, "pills": pills}
@@ -468,7 +468,7 @@ def _is_manual_back(edge: Any) -> bool:
 
 def _manual_back_relation(store: Path, node: str, task: str) -> str:
     """The manual way back from ``node``; the refusal points at what to read instead."""
-    manual = [edge.relation for edge in edges_from(store, f"RitualDoc:{node}") if _is_manual_back(edge)]
+    manual = [edge.relation for edge in edges_from(store, address("RitualDoc", node)) if _is_manual_back(edge)]
     if not manual:
         raise OperationError(f"there is no manual way back from {node}", fix=f"next {task}")
     return manual[0]
@@ -509,7 +509,7 @@ def advance_task(
             raise StaleVersion(
                 f"{task} changed since it was read (version {version[:12]}); read it again.", fix=f"show task {task}"
             )
-    data = read(root, f"{row['model']}:{row['name']}")
+    data = read(root, address(row['model'], row['name']))
     relation: str | None = None
     note: str | None = None
     if back:
@@ -517,7 +517,7 @@ def advance_task(
         note = reason.strip()
     taken = take_transition(
         _store(root),
-        f"{row['model']}:{row['name']}",
+        address(row['model'], row['name']),
         relation=relation,
         note=note,
         pythonpath=str(Path(root).resolve()),
@@ -526,7 +526,7 @@ def advance_task(
         raise OperationError(_blocked_detail(taken), fix=f"next {task}")
     return {
         "task": row["name"],
-        "status": read(root, f"{row['model']}:{row['name']}").get("status", ""),
+        "status": read(root, address(row['model'], row['name'])).get("status", ""),
         "current_node": taken.target,
         "relation": taken.relation,
         "taken": True,

@@ -29,6 +29,7 @@ from sldb.api import (
     frontmatter_mapping,
     indexed_documents,
     memoized_project_graph,
+    normalize_address,
     project_graph,
     referrers,
     render_payload,
@@ -37,6 +38,7 @@ from sldb.api import (
     transaction,
 )
 
+from ..documents import address
 from ..models import RepositoryDoc
 from .interface import OperationError
 
@@ -310,10 +312,19 @@ def _graph_name(root: Path, graph: ProjectGraph, tracked: dict[str, tuple[str, s
     return node.id if node is not None else None
 
 
+def _canonical(ref: str) -> str:
+    """``ref`` in the canonical ``st/Modelo/nombre`` form when it is an address; otherwise unchanged."""
+    try:
+        parsed = normalize_address(str(ref))
+    except ValueError:
+        return str(ref)
+    return address(parsed.model, parsed.document)
+
+
 def _graph_lookup(root: Path) -> tuple[ProjectGraph, dict[str, tuple[str, str]], dict[str, str]]:
     """(graph, tracked map, ``model:name`` -> path) for reference reads and rewrites."""
     tracked = _tracked_map(root)
-    by_ref = {f"{model}:{name}": rel for rel, (model, name) in tracked.items()}
+    by_ref = {address(model, name): rel for rel, (model, name) in tracked.items()}
     return _graph(root), tracked, by_ref
 
 
@@ -328,7 +339,7 @@ def _inbound(root: Path, path: Path, *, exclude: tuple[Path, ...] = ()) -> list[
     locations = []
     for ref in referrers(store, target, graph=graph):
         if ref.origin == "schema":
-            holder = by_ref.get(ref.source, ref.source)
+            holder = by_ref.get(_canonical(ref.source), ref.source)
             location = f"{holder} ({ref.field})"
         else:
             holder, location = ref.source, ref.location or ref.source
@@ -361,7 +372,7 @@ def _rewrite_inbound(root: Path, source: Path, target: Path, *, exclude: tuple[P
     changed = []
     for change in report.changed:
         if change.get("field"):
-            changed.append(f"{by_ref.get(change['source'], change['source'])} ({change['field']})")
+            changed.append(f"{by_ref.get(_canonical(change['source']), change['source'])} ({change['field']})")
         else:
             changed.append(str(change.get("location") or change["source"]))
     return list(dict.fromkeys(changed))

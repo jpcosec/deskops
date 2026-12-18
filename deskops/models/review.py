@@ -14,7 +14,7 @@ REVIEW_ID_PATTERN = (
     r"^review-.+-(preflight|bundle|reproduction|goldens|owner|node|doc"
     r"|evidence-(tests|commit|atom|materialization|document|external))-[0-9]+$"
 )
-SUBJECT_PATTERN = r"^(doc:[A-Z][A-Za-z0-9_]*:[^\s:@]+(@sha256:[0-9a-f]{64})?)?$"
+SUBJECT_PATTERN = r"^(doc:(st/[A-Z][A-Za-z0-9_]*/[^\s:@/]+|[A-Z][A-Za-z0-9_]*:[^\s:@]+)(@sha256:[0-9a-f]{64})?)?$"
 SUBJECT_REF_PATTERN = r"^([^\s#]+#node:[A-Za-z0-9_.-]+)?$"
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
@@ -65,7 +65,7 @@ class ReviewDoc(StructuredNLDoc):
     )
     subject: str = Field(
         default="",
-        description="Document anchor 'doc:<Model>:<id>' (optionally pinned with @sha256:<hash>); "
+        description="Document anchor 'doc:st/<Model>/<id>' (optionally pinned with @sha256:<hash>); "
         "empty for reviews of plan nodes.",
         pattern=SUBJECT_PATTERN,
     )

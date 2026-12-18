@@ -15,6 +15,7 @@ from typing import Any
 
 from sldb.api import ViewDoc, extract_payload, run_view
 
+from ..documents import name_of
 from .closeout import _declared_floor, _evidence_found, _order_kinds
 from .interface import OperationError, _store
 
@@ -78,7 +79,7 @@ def _pills(row: dict[str, Any]) -> list[dict[str, Any]]:
     pills = []
     for entry in row.get("pill_docs") or []:
         data = entry["fields"]
-        name = entry["export_id"].rsplit(":", 1)[-1]
+        name = name_of(entry["export_id"])
         pill = {"id": data.get("id") or name, "title": data.get("title") or "", "source": entry["source"]}
         if entry["source"] == "task":
             pill.update({key: data.get(key) for key in ("what", "when", "how_not")})
@@ -112,7 +113,7 @@ def _card(root: Path, row: dict[str, Any], rituals: dict[str, dict[str, Any]] | 
     fields = row["fields"]
     node = str(_field(fields, "current_node"))
     atoms = [
-        {"id": data.get("id") or entry["export_id"].rsplit(":", 1)[-1], "title": data.get("title") or "",
+        {"id": data.get("id") or name_of(entry["export_id"]), "title": data.get("title") or "",
          "question": data.get("five_wh_one_plus") or "", "answer": data.get("answer") or ""}
         for entry in row.get("atom_docs") or [] for data in [entry["fields"]]
     ]
@@ -155,7 +156,7 @@ def _phases(board: dict[str, Any]) -> list[dict[str, Any]]:
             "id": str(_field(phase, "id")), "complete": phase.get("complete", True),
             "tasks": [
                 {
-                    "id": _field(entry["fields"], "id", entry["export_id"].rsplit(":", 1)[-1]),
+                    "id": _field(entry["fields"], "id", name_of(entry["export_id"])),
                     "title": _field(entry["fields"], "title"), "status": _field(entry["fields"], "status"),
                     "current_node": _field(entry["fields"], "current_node"), "complete": entry["fields"]["complete"],
                 } if entry.get("resolved", True) else {"id": entry["ref"], "complete": False}

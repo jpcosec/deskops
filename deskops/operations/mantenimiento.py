@@ -5,11 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from sldb.api import check_store, indexed_documents, init_store, install_package
+from sldb.api import check_store, indexed_documents, init_store, install_package, normalize_address
 
 from .. import models
 from ..desk import _declared, _ensure_merge_driver, _merge_driver_missing, _seed_text
-from ..documents import read
+from ..documents import address, read, update_field
 from ..models.registry import package_declaration
 from .interface import OperationError, _operation, _store
 
@@ -75,13 +75,41 @@ def desk_update(*, apply: bool = False, root: str = ".") -> dict[str, Any]:
         repaired = _ensure_merge_driver(root_path)
         missing = _merge_driver_missing(root_path)
     drifted = _drifted_lifecycle(root_path)
+    old_subjects = _old_review_subjects(root_path)
     if apply:
         for path, text in drifted:
             (root_path / path).write_text(text, encoding="utf-8")
             repaired.append(path)
         drifted = []
-    divergences = [*missing, *(f"{path} differs from the deskops package" for path, _ in drifted)]
+        for row, subject in old_subjects:
+            update_field(root_path, address("ReviewDoc", row["name"]), "subject", subject)
+            repaired.append(row["path"])
+        old_subjects = []
+    divergences = [
+        *missing,
+        *(f"{path} differs from the deskops package" for path, _ in drifted),
+        *(f"{row['path']}: subject in the old address form (AD08)" for row, _ in old_subjects),
+    ]
     return {"root": str(root_path), "divergences": divergences, "repaired": repaired, "changed": bool(repaired)}
+
+
+def _old_review_subjects(root: Path) -> list[tuple[dict[str, str], str]]:
+    """Review receipts whose subject is still ``doc:<Modelo>:<nombre>``, with its canonical form.
+
+    sldb treats both spellings as the same anchor, but AD09 makes the old one an error and the
+    task view looks receipts up by the canonical subject.
+    """
+    found: list[tuple[dict[str, str], str]] = []
+    for row in indexed_documents(_store(root)):
+        if row["model"] != "ReviewDoc":
+            continue
+        subject = str(read(root, address("ReviewDoc", row["name"])).get("subject") or "")
+        if not subject.startswith("doc:") or subject.startswith("doc:st/"):
+            continue
+        ref, at, pin = subject[len("doc:"):].partition("@")
+        target = normalize_address(ref)
+        found.append((row, "doc:" + address(str(target.model), str(target.document)) + at + pin))
+    return found
 
 
 def _drifted_lifecycle(root: Path) -> list[tuple[str, str]]:
@@ -128,7 +156,7 @@ def _unreadable_documents(root: Path) -> list[str]:
         if getattr(models, row["model"], None) is None:
             continue
         try:
-            read(str(root), f"{row['model']}:{row['name']}")
+            read(str(root), address(row['model'], row['name']))
         except Exception as exc:  # noqa: BLE001
             errors.append(f"invalid document {row['path']}: {exc}")
     return errors

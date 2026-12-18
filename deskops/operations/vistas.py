@@ -14,7 +14,7 @@ from typing import Any, Literal
 from sldb.api import extract_payload, frontmatter_mapping
 
 from .. import models
-from ..documents import read
+from ..documents import address, read
 from ._comun import _git
 from ._vistas_forma import (
     _STAMP,
@@ -141,8 +141,8 @@ def _recent_closures(root: Path, limit: int = 10) -> list[dict[str, Any]]:
 def _task_view(task: str, root_path: Path) -> dict[str, Any]:
     """One task card plus its sections, next ritual, receipts and revision ETag."""
     row = _task_row(str(root_path), task)
-    task_id = str(read(root_path, f"{row['model']}:{row['name']}").get("id") or row["name"])
-    result = _run(root_path, "task", {"id": task_id, "needle": f"doc:{row['model']}:{task_id}"})
+    task_id = str(read(root_path, address(row['model'], row['name'])).get("id") or row["name"])
+    result = _run(root_path, "task", {"id": task_id, "needle": "doc:" + address(row['model'], task_id)})
     task_rows = _rows(result, "task")
     if not task_rows:
         raise OperationError(f"Task {task_id!r} does not resolve: it is not tracked in the desk's store.")
@@ -164,8 +164,8 @@ def _task_view(task: str, root_path: Path) -> dict[str, Any]:
 def task_revision(task: str, root_path: Path) -> str:
     """The task view's ETag: what ``advance_task`` compares a caller's ``version`` against."""
     row = _task_row(str(root_path), task)
-    task_id = str(read(root_path, f"{row['model']}:{row['name']}").get("id") or row["name"])
-    return str(_run(root_path, "task", {"id": task_id, "needle": f"doc:{row['model']}:{task_id}"})["revision"])
+    task_id = str(read(root_path, address(row['model'], row['name'])).get("id") or row["name"])
+    return str(_run(root_path, "task", {"id": task_id, "needle": "doc:" + address(row['model'], task_id)})["revision"])
 
 
 def _drawer_view(root_path: Path) -> dict[str, Any]:
