@@ -1182,9 +1182,6 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-deskops-brief-arma-el-encargo-de-un-ejecutor-desde-la-tarea-sin-escribir-nada.md
 graph_backend: networkx
 policy: {}
 seeds:
