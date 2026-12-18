@@ -1,16 +1,22 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T04:18:26Z'
+  at: '2026-12-18T05:26:10Z'
   authority: generated
   via: save_document_payload
 id: task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 625dc6748
+- tests/aceptacion_impl/test_esquema.py
+- ui/tests/esquema.test.ts
+- desk/atoms/atom-un-tipo-de-tarea-es-un-modelo-declarado-que-el-desk-genera-no-una-clase-de-deskops.md
 depends_on:
 - task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado
 pills: []
