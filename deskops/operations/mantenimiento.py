@@ -249,7 +249,46 @@ def _inherited_criteria_check(root: Path) -> tuple[list[str], list[str], list[st
     return [], alerts, []
 
 
-_HEALTH_CHECKS = (_scaffold_check, _store_check, _board_check, _inherited_criteria_check)
+_HEAVY_DEFAULT = ("playwright", "e2e", "screenshot", "captura", "make check", "mutmut", "benchmark")
+
+
+def _heavy_patterns(root: Path) -> list[str]:
+    from ._comun import _config
+
+    value = _config(root).get("heavy_validation")
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        return [item.lower() for item in value if item.strip()]
+    return list(_HEAVY_DEFAULT)
+
+
+def _heavy_validation_check(root: Path) -> tuple[list[str], list[str], list[str]]:
+    """Alert when a child of a task.aggregate validates with a heavy command (browser, e2e,
+    screenshots, full check...): heavy tests run once in the aggregate's final phase. The patterns
+    are ``heavy_validation`` in desk/config.json."""
+    patterns = _heavy_patterns(root)
+    if not patterns:
+        return [], [], []
+    tasks: dict[str, dict[str, Any]] = {}
+    for row in indexed_documents(_store(str(root))):
+        if is_task_model(str(root), row["model"]):
+            data = read(str(root), address(row["model"], row["name"]))
+            tasks[str(data.get("id") or row["name"])] = data
+    alerts = []
+    for task_id, task in sorted(tasks.items()):
+        parents = [tasks.get(str(item)) for item in task.get("inherits_from") or []]
+        if not any(parent and parent.get("task_type") == "task.aggregate" for parent in parents):
+            continue
+        for command in task.get("validation") or []:
+            hits = [pattern for pattern in patterns if pattern in str(command).lower()]
+            if hits:
+                alerts.append(
+                    f"{task_id} validates with a heavy command ({', '.join(hits)}): {command}. "
+                    "Heavy tests run once in its aggregate's final phase; validate the child with its own tests."
+                )
+    return [], alerts, []
+
+
+_HEALTH_CHECKS = (_scaffold_check, _store_check, _board_check, _inherited_criteria_check, _heavy_validation_check)
 
 
 def _health(root: Path) -> tuple[list[str], list[str], list[str]]:
