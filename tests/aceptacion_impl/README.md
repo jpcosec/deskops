@@ -1,21 +1,16 @@
 # Suite de aceptación independiente de la implementación (R1)
 
 Prueba deskops **solo por su CLI**: cada test corre el comando como proceso
-(`python -m deskops` o `python -m deskops2`), con HOME en un temporal, y mira la salida,
+(`python -m deskops`), con HOME en un temporal, y mira la salida,
 los archivos del desk y git. Ningún `test_*.py` importa `deskops` (verificable con
 `grep -lE '^(from|import) deskops' tests/aceptacion_impl/test_*.py`).
 
-- `DESKOPS_IMPL=viejo` (default): corre `python -m deskops`.
-- `DESKOPS_IMPL=nuevo`: corre `python -m deskops2`; como el paquete todavía no existe, la
-  suite entera se salta con un motivo claro, sin fallar. Cuando `deskops2` exista, corre
-  contra él sin cambios.
-
-El fixture `desk` (en `conftest.py`) crea el template una vez por sesión con `<impl> init`
+El fixture `desk` (en `conftest.py`) crea el template una vez por sesión con `init`
 en subproceso y por test entrega una copia en un repo git temporal con un commit semilla;
-`run(*argv)` ejecuta el CLI elegido ahí dentro. Este conftest además anula los fixtures
+`run(*argv)` ejecuta el CLI ahí dentro. Este conftest además anula los fixtures
 autouse homónimos de `tests/conftest.py`, que importan el paquete en proceso.
 
-Correr: `DESKOPS_IMPL=viejo python -m pytest -q -n 4 --timeout 300 tests/aceptacion_impl`
+Correr: `python -m pytest -q -n 4 --timeout 300 tests/aceptacion_impl`
 (~5 min en esta máquina: cada llamada al CLI es un proceso).
 
 ## xfail conocidos (bug real del paquete viejo)

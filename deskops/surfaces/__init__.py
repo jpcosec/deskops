@@ -1,1 +1,1 @@
-"""Surfaces layer: the CLI and MCP extension that expose ``deskops.operations``."""
+"""Generated surfaces: thin CLI (cyclopts) and MCP (FastMCP) bases over the operations interface."""

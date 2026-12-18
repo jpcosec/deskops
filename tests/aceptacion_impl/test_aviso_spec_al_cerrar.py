@@ -9,11 +9,8 @@ import json
 import subprocess
 from pathlib import Path
 
-import pytest
-from conftest import CLI, IMPL, Desk
+from conftest import CLI, Desk
 from test_acceptance_tasks import URL, _advance_to_closeout
-
-pytestmark = pytest.mark.skipif(IMPL != "nuevo", reason="el aviso existe solo en deskops2")
 
 
 def _specir_desk(desk: Desk, tmp_path: Path) -> Path:

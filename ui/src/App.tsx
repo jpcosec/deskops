@@ -1,7 +1,7 @@
-// UI de deskops sobre plantillas de Astryx. Los datos son las vistas de `deskops2 view`
-// servidas por deskops2/surfaces/http.py (`deskops2 ui`).
+// UI de deskops sobre plantillas de Astryx. Los datos son las vistas de `deskops view`
+// servidas por deskops/surfaces/http.py (`deskops ui`).
 // Cada pantalla vive en src/screens/ y lee su GET /api/view?vista=<vista> real; las escrituras
-// (advance, ack/promote del inbox) van a la misma superficie HTTP, que las delega a las operaciones de deskops2.
+// (advance, ack/promote del inbox) van a la misma superficie HTTP, que las delega a las operaciones de deskops.
 // El shell (selector de desks, refresco manual, contadores, enlaces externos) sigue al
 // shell vanilla retirado: GET /api/desk/list y ?desk=, GET /api/config, botón Actualizar.
 import {useEffect, useMemo, useState} from 'react';

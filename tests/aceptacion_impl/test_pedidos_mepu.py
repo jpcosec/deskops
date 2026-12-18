@@ -5,10 +5,7 @@ Especificación: desk/drawer/plans/pedidos-de-mepu-16-12 (puntos 4, 5 y 6).
 
 from __future__ import annotations
 
-import pytest
-from conftest import IMPL, Desk
-
-pytestmark = pytest.mark.skipif(IMPL != "nuevo", reason="arreglos solo en deskops2; el paquete viejo sale en R8")
+from conftest import Desk
 
 
 def test_nota_vacia_se_rechaza(desk: Desk) -> None:

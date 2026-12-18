@@ -1,7 +1,7 @@
-"""`edit` avisa los tags derivados que descarta, en el paquete viejo y en deskops2.
+"""`edit` avisa los tags derivados que descarta,.
 
 Prueba por CLI (proceso): con `--format json` el resultado trae `dropped_tags` con cada tag
-y su razón; sin tags descartados la lista va vacía. Corre con `DESKOPS_IMPL=viejo` o `nuevo`.
+y su razón; sin tags descartados la lista va vacía.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
-"""Entry point for ``python -m deskops``: dispatch to the same CLI as the ``deskops`` script."""
+"""``python -m deskops``: the generated CLI."""
 
-from .surfaces.cli.thin import main
+from .surfaces.cli import main
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

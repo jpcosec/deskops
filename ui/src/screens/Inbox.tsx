@@ -1,5 +1,5 @@
 // Pantalla Inbox: notas de GET /api/view?vista=inbox y las escrituras que serve.py
-// delega a deskops2 — Reconocer (POST /api/message/ack) y Pasar al drawer
+// delega a deskops — Reconocer (POST /api/message/ack) y Pasar al drawer
 // (POST /api/promote/inbox-to-drawer-task), ambas con guarda version (sha256 de la nota).
 import {useState} from 'react';
 import {HStack, VStack} from '@astryxdesign/core/Layout';

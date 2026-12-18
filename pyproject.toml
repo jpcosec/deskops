@@ -18,12 +18,12 @@ dependencies = [
 specir = { path = "../specir", editable = true }
 
 [project.scripts]
-deskops = "deskops.surfaces.cli.thin:main"
+deskops = "deskops.surfaces.cli:main"
 
 # deskops as a package of sldb (sldb's docs/architecture/packages.md): `sldb stores
 # install-package deskops` installs its declaration (MODEL_REFS models + the views).
 [project.entry-points."sldb.plugins"]
-deskops = "deskops.core.models.registry:PLUGIN"
+deskops = "deskops.models.registry:PLUGIN"
 
 [build-system]
 requires = ["setuptools>=61.0"]
@@ -34,7 +34,6 @@ dev = [
     "pytest>=8.0",
     "pytest-xdist>=3.5",
     "ruff==0.17.7",
-    "import-linter",
 ]
 
 [tool.setuptools.packages.find]
@@ -42,8 +41,7 @@ where = ["."]
 include = ["deskops*"]
 
 [tool.setuptools.package-data]
-deskops = ["data/faq.md", "data/templates/**/*", "data/lifecycle/**/*", "data/rules/**/*", "data/views/**/*", "data/desk_declaration.yaml"]
-deskops2 = ["data/faq.md", "data/reviewer_system_prompt.txt", "data/templates/**/*", "data/lifecycle/**/*", "data/rules/**/*", "data/views/**/*", "data/model_templates/*.md", "data/desk_declaration.yaml"]
+deskops = ["data/faq.md", "data/reviewer_system_prompt.txt", "data/templates/**/*", "data/lifecycle/**/*", "data/rules/**/*", "data/views/**/*", "data/model_templates/*.md", "data/desk_declaration.yaml"]
 
 [tool.ruff]
 line-length = 120
@@ -68,80 +66,7 @@ max-complexity = 15
 pythonpath = ["."]
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
-# tests/aceptacion_impl is a separate suite (DESKOPS_IMPL=viejo|nuevo); its file names repeat
-# the originals, so it runs on its own: pytest tests/aceptacion_impl.
-norecursedirs = [".*", "build", "dist", "*.egg", "venv", "node_modules", "aceptacion_impl"]
+norecursedirs = [".*", "build", "dist", "*.egg", "venv", "node_modules"]
 # A passing test's tmp_path (a git repo plus its .sldb, ~2 MB) is deleted when the
 # test ends; without this the 1,500 tests keep ~3 GB until the session ends.
 tmp_path_retention_policy = "failed"
-
-# Import contracts (layer task E1, see desk/drawer/plans/deskops-plugin-de-sldb/capas.md).
-# Run with `lint-imports`; tests/arquitectura/test_import_contracts.py runs it in CI.
-[tool.importlinter]
-root_package = "deskops"
-include_external_packages = true
-
-[[tool.importlinter.contracts]]
-name = "core no importa ops, runtime, operations, surfaces ni subprocess"
-type = "forbidden"
-source_modules = ["deskops.core"]
-forbidden_modules = ["deskops.ops", "deskops.runtime", "deskops.operations", "deskops.surfaces", "subprocess"]
-
-[[tool.importlinter.contracts]]
-name = "runtime no importa ops, operations ni surfaces"
-type = "forbidden"
-source_modules = ["deskops.runtime"]
-forbidden_modules = ["deskops.ops", "deskops.operations", "deskops.surfaces"]
-
-[[tool.importlinter.contracts]]
-name = "ops no importa operations ni surfaces"
-type = "forbidden"
-source_modules = ["deskops.ops"]
-forbidden_modules = ["deskops.operations", "deskops.surfaces"]
-
-[[tool.importlinter.contracts]]
-name = "surfaces importa solo operations y tipos/datos de core"
-type = "forbidden"
-source_modules = ["deskops.surfaces"]
-forbidden_modules = ["deskops.core", "deskops.ops", "deskops.runtime"]
-allow_indirect_imports = true
-ignore_imports = [
-    "deskops.surfaces.cli.commands.config -> deskops.core.config",
-    "deskops.surfaces.cli.commands.config -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.core -> deskops.core.project_identity",
-    "deskops.surfaces.cli.commands.desk -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.desk -> deskops.core.paths",
-    "deskops.surfaces.cli.commands.dispatch -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.doctor -> deskops.core.about",
-    "deskops.surfaces.cli.commands.doctor -> deskops.core.config",
-    "deskops.surfaces.cli.commands.doctor -> deskops.core.doc_readability",
-    "deskops.surfaces.cli.commands.doctor -> deskops.core.models",
-    "deskops.surfaces.cli.commands.doctor -> deskops.core.paths",
-    "deskops.surfaces.cli.commands.drift -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.faq -> deskops.core.paths",
-    "deskops.surfaces.cli.commands.graph -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.integrate -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.message -> deskops.core.config",
-    "deskops.surfaces.cli.commands.message -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.message -> deskops.core.models",
-    "deskops.surfaces.cli.commands.operations -> deskops.core.models.task_types",
-    "deskops.surfaces.cli.commands.promote -> deskops.core.models",
-    "deskops.surfaces.cli.commands.queue -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.repo -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.repo -> deskops.core.models",
-    "deskops.surfaces.cli.commands.repo -> deskops.core.project_identity",
-    "deskops.surfaces.cli.commands.review -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.runtime -> deskops.core.config",
-    "deskops.surfaces.cli.commands.tags -> deskops.core.errors",
-    "deskops.surfaces.cli.commands.view -> deskops.core.models",
-    "deskops.surfaces.cli.main -> deskops.core.about",
-    "deskops.surfaces.cli.main -> deskops.core.config",
-    "deskops.surfaces.cli.main -> deskops.core.errors",
-    "deskops.surfaces.cli.main -> deskops.core.paths",
-    "deskops.surfaces.cli.model_introspection -> deskops.core.models",
-    "deskops.surfaces.cli.model_introspection -> deskops.core.models.base",
-    "deskops.surfaces.cli.parse_input -> deskops.core.models",
-    "deskops.surfaces.cli.registry -> deskops.core.errors",
-    "deskops.surfaces.cli.registry -> deskops.core.models",
-    "deskops.surfaces.view.desk_agents -> deskops.core.models",
-]

@@ -1,4 +1,4 @@
-// Cliente mínimo de la superficie HTTP de deskops2 (deskops2/surfaces/http.py, `deskops2 ui`).
+// Cliente mínimo de la superficie HTTP de deskops (deskops/surfaces/http.py, `deskops ui`).
 import {useEffect, useState} from 'react';
 
 export type Gate = {relation_type: string; target: string; holds: boolean; condition?: string; summary?: string; findings?: {code: string; what?: string; level?: string; subject?: string}[]};

@@ -10,6 +10,9 @@ params:
 - name: id
   required: true
   default: null
+- name: needle
+  required: true
+  default: null
 sections:
 - key: board
   select:
@@ -24,6 +27,13 @@ sections:
   - relation: pills
     direction: out
     as: pills
+  joins:
+  - over: self
+    from_field: pills
+    section: pills
+    as: pill_docs
+    unresolved: skip
+    source: board
   group_by: ''
   group_order: []
   rules: []
@@ -45,6 +55,69 @@ sections:
   - relation: tasks
     direction: in
     as: boards
+  computed:
+  - name: owner
+    tag_prefix: 'owner:'
+  - name: host
+    tag_prefix: 'host:'
+  group_by: ''
+  group_order: []
+  rules: []
+  transitions:
+    from_field: current_node
+    from_model: RitualDoc
+    relation:
+    - task_hands_to_testing
+    - task_hands_to_closeout
+    - task_returns_to_execution
+    - task_completes
+    gates: gates
+  joins:
+  - over: self
+    from_field: pills__effective
+    section: pills
+    as: pill_docs
+    unresolved: skip
+    source: task
+    also:
+      section: board
+      from_field: pills
+      source: board
+  - over: self
+    from_field: atoms__effective
+    section: atoms
+    as: atom_docs
+    unresolved: skip
+- key: receipts
+  select:
+    model: ReviewDoc
+    where: '{needle} in subject'
+  fields:
+  - id
+  - kind
+  - verdict
+  - subject
+  - subject__anchor_state
+  - created_at
+  - engine
+  - actor
+  - reason
+  - summary
+  - disposed_at
+  - disposed_by
+  edges: []
+  group_by: ''
+  group_order: []
+  rules: []
+  transitions: null
+- key: rituals
+  select:
+    model: RitualDoc
+  fields:
+  - next_actions
+  - steps
+  - advance_when
+  edges: []
   group_by: ''
   group_order: []
   rules: []

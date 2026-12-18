@@ -1,16 +1,12 @@
 """Suite de aceptación independiente de la implementación (R1).
 
-Caja negra: cada test habla con el CLI como proceso (``python -m deskops`` o
-``python -m deskops2`` según ``DESKOPS_IMPL``), mira archivos del desk, la salida y git.
+Caja negra: cada test habla con el CLI como proceso (``python -m deskops``), mira archivos del desk, la salida y git.
 Ningún test importa el paquete bajo prueba.
 
 El template de sesión se crea UNA vez corriendo ``<impl> init`` en subproceso (es lento:
 levanta el store global y el local); cada test recibe una copia con git inicializado —usuario,
 ``.gitignore`` de cachés y un commit semilla—, igual que lo que deja ``init`` en un repo
 recién creado. HOME va siempre a un directorio temporal: la suite no toca ``~/.sldb``.
-
-Con ``DESKOPS_IMPL=nuevo`` y sin CLI de ``deskops2`` (``deskops2/__main__.py``), la suite entera se salta
-con un motivo claro, sin fallar: todavía no hay implementación nueva que probar.
 
 Este conftest anula los fixtures autouse homónimos de ``tests/conftest.py``
 (``_isolated_home`` y ``_clear_global_caches``): aquelllos importan ``deskops`` en proceso,
@@ -19,7 +15,6 @@ y esta suite solo lo alcanza como subproceso.
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import shutil
@@ -29,11 +24,7 @@ from pathlib import Path
 
 import pytest
 
-IMPL = os.environ.get("DESKOPS_IMPL", "viejo")
-if IMPL not in ("viejo", "nuevo"):
-    raise pytest.UsageError(f"DESKOPS_IMPL={IMPL!r} no vale: usá 'viejo' o 'nuevo'")
-
-MODULE = "deskops" if IMPL == "viejo" else "deskops2"
+MODULE = "deskops"
 CLI = [sys.executable, "-m", MODULE]
 SLDB = [sys.executable, "-m", "sldb"]
 
@@ -46,19 +37,6 @@ print(
     "FUTURO: otro nodo o un humano."
 )
 """
-
-
-def _impl_missing() -> bool:
-    return IMPL == "nuevo" and importlib.util.find_spec("deskops2.__main__") is None
-
-
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    if _impl_missing():
-        marker = pytest.mark.skip(
-            reason="DESKOPS_IMPL=nuevo: deskops2 todavía no tiene CLI (llega en R3); la suite se salta entera"
-        )
-        for item in items:
-            item.add_marker(marker)
 
 
 @pytest.fixture(autouse=True)

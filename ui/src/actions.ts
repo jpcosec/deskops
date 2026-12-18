@@ -1,6 +1,6 @@
-// Lógica pura de las escrituras hacia las operaciones de deskops2 y del dibujo de
+// Lógica pura de las escrituras hacia las operaciones de deskops y del dibujo de
 // recibos/títulos. Sin React ni DOM, para probarla con vitest en node.
-// Contratos (deskops2/surfaces/http.py, un POST por operación, cuerpo = sus argumentos):
+// Contratos (deskops/surfaces/http.py, un POST por operación, cuerpo = sus argumentos):
 // POST /api/advance/task {task, version} (version = revision/ETag de la vista task),
 // POST /api/message/ack y /api/promote/inbox-to-drawer-task {selector, version}
 // (version = sha256 de los bytes de la nota); si la operación rechaza responden
@@ -35,7 +35,7 @@ export function inboxBody(note: string, revision: string): {selector: string; ve
   return {selector: note, version: revision};
 }
 
-/** Ruta POST de cada acción del Inbox: la operación de deskops2 que la hace. */
+/** Ruta POST de cada acción del Inbox: la operación de deskops que la hace. */
 export const INBOX_PATHS = {ack: '/api/message/ack', promote: '/api/promote/inbox-to-drawer-task'} as const;
 export const ADVANCE_PATH = '/api/advance/task';
 
@@ -48,7 +48,7 @@ export function canPromote(note: Note): boolean {
   return Boolean(note.revision);
 }
 
-/** El mensaje de error de deskops2 tal cual lo sirve el sobre HTTP, con el prefijo por estado. */
+/** El mensaje de error de deskops tal cual lo sirve el sobre HTTP, con el prefijo por estado. */
 export function formatActionError(status: number, body: unknown): string {
   const error = (body as {error?: unknown} | null)?.error;
   const message = typeof error === 'string'

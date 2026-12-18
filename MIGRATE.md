@@ -1,61 +1,68 @@
-# MIGRATE: fuera los shims de compatibilidad de la raíz de `deskops`
+# MIGRATE: deskops reescrito sobre sldb
 
-Los shims de compatibilidad que vivían directamente en la raíz del paquete
-`deskops/` se borraron: el código importa ahora por su ruta de capa. La única
-excepción temporaria es `deskops/models` (ver abajo).
+El paquete viejo (`deskops/core`, `deskops/ops`, `deskops/runtime`, `deskops/surfaces/cli/commands`)
+se borró. `deskops` es ahora el paquete nuevo, de ~8.600 líneas, construido sobre `sldb.api`:
+los 25 modelos (con `CommentDoc`), las reglas, el ciclo de vida y las vistas son datos; el CLI y el MCP se generan
+de una sola declaración de operaciones.
 
-| Ruta borrada | Ruta nueva |
+| Antes | Ahora |
 |---|---|
-| `deskops.doc_access` | `deskops.core.doc_access` |
-| `deskops.bootstrap` | `deskops.ops.bootstrap` |
-| `deskops.paths` | `deskops.core.paths` |
-| `deskops.lifecycle` | `deskops.core.lifecycle` |
-| `deskops.mcp_extension:register` | `deskops.surfaces.mcp_extension:register` |
-| `deskops.cli.main` | `deskops.surfaces.cli.main` |
-| `deskops.cli.thin:main` | `deskops.surfaces.cli.thin:main` (el entry point de consola ya apuntaba ahí) |
-| `deskops.cli.commands.*` | `deskops.surfaces.cli.commands.*` |
-| `deskops.services` (paquete vacío, solo docstring) | sin destino: usar `deskops.operations` y los módulos de `deskops.core.*` |
-| `deskops.models:<Doc>` en un `.sldb/store.yaml` | `deskops.core.models:<Doc>` (cómo, abajo) |
+| `deskops.core.models:<Doc>` en `.sldb/store.yaml` | `deskops.models:<Doc>` |
+| `path: deskops/core/models/...` | `path: deskops/models/...` |
+| `deskops.doc_access`, `deskops.paths`, `deskops.lifecycle` | `deskops.documents`, `deskops.desk`, datos en `desk/lifecycle/` |
+| `deskops.cli.*`, `deskops.mcp_extension:register` | `deskops.surfaces.cli:main`, `deskops.surfaces.mcp:main` |
+| `deskops.services.*`, `deskops.operations.DeskopsOperations` | `deskops.operations.<familia>` (funciones) |
+| `deskops.models:FAQDoc` | `DeskFAQDoc`; reconstruir store si aparece el viejo |
 
-`deskops.operations` no cambió de ruta; sigue siendo la fachada de operaciones.
+El entry point de consola sigue siendo `deskops`; el plugin de sldb pasa a
+`deskops.models.registry:PLUGIN`. El paquete nuevo se instala como el viejo
+(`pip install -e .` / reinstalar distribución) y el MCP se sirve con
+`python -m deskops.surfaces.mcp`.
 
 ## Qué tiene que hacer un repo consumidor
 
-Solo si su `.sldb/store.yaml` todavía declara la forma vieja (ver el grep de
-abajo): reemplazar `deskops.models:` por `deskops.core.models:` y
-`path: deskops/models/` por `path: deskops/core/models/`:
+1. Si su `.sldb/store.yaml` o el `~/.sldb` global declaran la forma intermedia
+   `deskops.core.models`, volver a `deskops.models` y `path: deskops/models/`:
 
 ```bash
-sed -i 's|deskops\.models:|deskops.core.models:|g; s|path: deskops/models/|path: deskops/core/models/|g' .sldb/store.yaml
+sed -i 's|deskops\.core\.models:|deskops.models:|g; s|path: deskops/core/models/|path: deskops/models/|g' .sldb/store.yaml
+# y lo mismo en ~/.sldb/store.yaml si lo migró antes
+sldb stores install-package deskops --store .sldb --apply
 sldb stores build --store .sldb
+deskops bootstrap
 deskops doctor --root .
-git commit -am "[skip ci] store: modelos deskops a deskops.core.models"
+git commit -am "[skip ci] store: modelos deskops a deskops.models"
 ```
 
-## Cómo saber si tu repo está afectado
+Si el store ya usa `deskops.models:` y `path: deskops/models/`, no hay nada que cambiar en el store.
 
-```bash
-grep -rn "deskops\.models:\|path: deskops/models/" .sldb/store.yaml
-```
+2. Reinstalar el paquete en el entorno que use el CLI/MCP (`pip install -e <ruta-deskops>`).
+   Después migrar el repo consumidor con su propia tarea.
 
-Si el grep no devuelve nada, no hay nada que migrar.
+## Comandos y responsabilidades que cambiaron
 
-## Modelo FAQ viejo (`FAQDoc`)
+- **Vistas:** `deskops view board|task|drawer|inbox|agents` sale de `ViewDoc` en sldb;
+  la UI ya no arma el tablero por su cuenta.
+- **Despacho:** deskops solo escribe el run y lee su resultado (`dispatch prepare`,
+  `dispatch start`, `dispatch status`). Lanzar, supervisar, cosechar e integrar pasan a
+  scion y paseo; los comandos viejos de orquestación (`dispatch reap`, `dispatch harvest`,
+  `integrate`, cola) no existen. Ver `docs/reconstruccion/integraciones.md`.
+- **Operaciones quitadas por no tener uso medido en el ecosistema:** `atoms crossroad`,
+  `atoms proto`, `atoms tree`, `atoms type`, `atoms split`, `issue list`, `issue close`,
+  `repo remove` y `message wake`. Sus documentos se conservan como datos; las demos o
+  scripts que las llamaban se retiran o se reemplazan por `deskops atoms create/merge/delete`,
+  `deskops drawer remove`, `deskops message ack/send` y `deskops repo register/whoami`.
+- **Mantenimiento:** `deskops doctor` (y su alias `status`) detecta y repara estructura y
+  documentos; `deskops desk install` deja solo las carpetas mínimas de `desk/` sin crear
+  store; `deskops bootstrap` instala/registra sldb y los modelos del desk.
+- **Alias deprecados:** los que quedan (`status`, `atoms list/show`) se conservan solo si
+  la aceptación los cubre; el resto de los alias viejos desapareció.
 
-`desk update` ya no migra el modelo FAQ viejo (`FAQDoc` registrado como
-`deskops.models:FAQDoc`; el nombre actual es `DeskFAQDoc`): sldb decidió no
-exponer los loaders del layout viejo que esa migración usaba. Si `desk update`
-detecta ese modelo, imprime el aviso y hay que reconstruir el store:
+## Modelo FAQ viejo
+
+Si un store declara `FAQDoc` con `model_ref deskops.models:FAQDoc`, `desk update` avisa y
+hay que reconstruir:
 
 ```bash
 sldb stores build --store .sldb
 ```
-
-## Por qué `deskops.models` sigue existiendo (por ahora)
-
-El shim `deskops/models/__init__.py` se mantiene **solo** porque los
-`.sldb/store.yaml` de los repos consumidores (y el `~/.sldb` global) declaran
-`model_ref deskops.models:<Doc>` con `path: deskops/models/<archivo>.py`.
-Borrarlo los rompería a todos a la vez, y nadie migra repos ajenos desde aquí:
-cada repo migra cuando quiere, con el `sed` de arriba. El shim se borra cuando
-ningún store lo declare. El repo `deskops` y sus fixtures ya usan la forma nueva.

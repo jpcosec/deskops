@@ -1,1 +1,0 @@
-"""deskops CLI package."""

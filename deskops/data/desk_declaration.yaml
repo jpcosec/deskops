@@ -49,6 +49,7 @@ folders:
 - desk/roles
 - desk/inbox
 - desk/reviews
+- desk/comments
 - desk/drawer
 - desk/runtimes
 - desk/materializations
@@ -168,36 +169,24 @@ seeds:
 - path: desk/lifecycle/type-resolved-by.md
   mode: managed
   file: lifecycle/type-resolved-by.md
-- path: desk/lifecycle/type-legacy-resolved.md
-  mode: managed
-  file: lifecycle/type-legacy-resolved.md
 - path: desk/lifecycle/execution-superseded.md
   mode: managed
   file: lifecycle/execution-superseded.md
 - path: desk/lifecycle/execution-resolved-by.md
   mode: managed
   file: lifecycle/execution-resolved-by.md
-- path: desk/lifecycle/execution-legacy-resolved.md
-  mode: managed
-  file: lifecycle/execution-legacy-resolved.md
 - path: desk/lifecycle/testing-superseded.md
   mode: managed
   file: lifecycle/testing-superseded.md
 - path: desk/lifecycle/testing-resolved-by.md
   mode: managed
   file: lifecycle/testing-resolved-by.md
-- path: desk/lifecycle/testing-legacy-resolved.md
-  mode: managed
-  file: lifecycle/testing-legacy-resolved.md
 - path: desk/lifecycle/closeout-superseded.md
   mode: managed
   file: lifecycle/closeout-superseded.md
 - path: desk/lifecycle/closeout-resolved-by.md
   mode: managed
   file: lifecycle/closeout-resolved-by.md
-- path: desk/lifecycle/closeout-legacy-resolved.md
-  mode: managed
-  file: lifecycle/closeout-legacy-resolved.md
 - path: desk/lifecycle/rule-activation-task-code.md
   mode: managed
   file: rules/rule-activation-task-code.md
@@ -273,13 +262,10 @@ include:
   - desk/lifecycle/closeout-task_completes.md
   - desk/lifecycle/execution-superseded.md
   - desk/lifecycle/execution-resolved-by.md
-  - desk/lifecycle/execution-legacy-resolved.md
   - desk/lifecycle/testing-superseded.md
   - desk/lifecycle/testing-resolved-by.md
-  - desk/lifecycle/testing-legacy-resolved.md
   - desk/lifecycle/closeout-superseded.md
   - desk/lifecycle/closeout-resolved-by.md
-  - desk/lifecycle/closeout-legacy-resolved.md
 - model: RuleDoc
   glob: desk/lifecycle/rule-activation-*.md
 - model: RuleDoc
@@ -476,6 +462,7 @@ project_graph:
     step: []
     atom: [supersedes, partial_supersedes]
     pill: []
+    comment: []
     task: [references, depends_on, inherits_from, current_node, pills, atoms]
     role: []
     runtime_profile: []
@@ -488,6 +475,7 @@ project_graph:
     OperationalArtifactDoc: []
     PrimitiveDoc: []
     BoardDoc: [tasks, pills, rituals]
+    CommentDoc: []
     CrossroadDoc: []
     DeskFAQDoc: []
     InboxNoteDoc: []
@@ -513,6 +501,7 @@ project_graph:
     AtomAdrDoc: atom
     AtomDoc: atom
     BoardDoc: board
+    CommentDoc: comment
     CrossroadDoc: crossroad
     DeskFAQDoc: faq
     InboxNoteDoc: inbox-note
