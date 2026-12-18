@@ -824,83 +824,6 @@ The one close a human can authorize by name is `closeout resolved-by
 cycle (see "Close a task whose work already entered the history"); it writes no
 review receipt and the activation and closeout rules stay as they are.
 
-## Host queue
-
-Átomo: `atom-deskops-queue-job-set-edita-los-trabajos-de-la-cola`
-
-Post-hooks run wherever `deskops advance task` runs, which can be a container
-without the host's test lock, memory control or push credentials. Heavy work
-(the full suite, integration, push) is therefore enqueued by the hook and run
-on the host, one job at a time, by `deskops queue run`.
-
-Declare job kinds in `desk/config.json`:
-
-```json
-{
-  "queue_jobs": {
-    "full-suite": {"run": ["sh", "-c", "pytest -q"], "timeout": 3600}
-  },
-  "queue_min_available_gb": 8,
-  "queue_max_psi_avg60": 10
-}
-```
-
-- `queue_jobs` maps a kind to `{"run": [argv...], "timeout": seconds}`. `run` is
-  executed without a shell, from the repository root; `timeout` is an integer
-  above zero and defaults to 3600. The default map is empty.
-- `retry_exit_codes` (optional list of integers per kind, default empty): when the
-  job's command exits with one of them (`dispatch start` uses 3 for "ocupado"),
-  `queue run` leaves the job in `pending` without an inbox note, prints
-  `en espera: <id> ocupado (exit <n>)`, increments the job's `attempts` counter and exits 0 without failing. Without `--all` the run stops there; with `--all` it skips that job for the rest of the run and continues with the next pending ones (so a `dispatch-reap` behind a waiting executor still runs), and ends when no runnable job is left. The next run retries it.
-  Any other non-zero code is still a failure.
-- Edit a job with `deskops queue job set <job> <field> <value> --root .` (for example
-  `deskops queue job set dispatch-reap retry_exit_codes '[3]' --root .`): the value is JSON or a
-  plain string, the job is validated and only that entry of `desk/config.json` changes.
-  A kind that is not declared yet is created by `job set` (for example
-  `deskops queue job set dispatch-new run '["sh", "-c", "..."]' --root .`), validated as a whole
-  `QueueJob`, so a new kind must start with the required `run` field; an entry that does not
-  validate is rejected and `desk/config.json` is left untouched.
-- `queue_min_available_gb` (default 8) and `queue_max_psi_avg60` (default 10)
-  are the memory gates: `queue run` leaves the job pending and prints
-  `en espera: ...` when `MemAvailable` is below the first or the `some avg60`
-  of `/proc/pressure/memory` is at or above the second.
-
-The queue lives in `runs/queue/{pending,running,done,failed,logs}` (run output,
-not tracked in the store). A job is `<UTC timestamp>-<kind>-<task id>.json`.
-
-```bash
-deskops queue add full-suite --task <task-id> --transition <relation> --root .
-deskops queue run --root .          # at most one job
-deskops queue run --all --root .    # until empty or a job fails
-deskops queue list --root . --format json
-```
-
-- `queue add` takes `--task` and `--transition` from `DESKOPS_TASK_ID` and
-  `DESKOPS_TRANSITION` when they are not given (the variables post-hooks
-  receive). An undeclared kind, or a missing task id, exits 2. For
-  `integrate`, a task that belongs to a Board phase enqueues nothing while
-  other tasks of the phase are still open (it says so and exits 0); when the
-  last one closes it enqueues a single job carrying `phase_id` (and
-  `DESKOPS_PHASE_ID` for the job command), never a second one while another
-  already covers the phase. A task in no phase enqueues its integrate as
-  before, so the declared `integrate` job should branch on
-  `DESKOPS_PHASE_ID` as in the `integrate` example below.
-- `queue run` takes an exclusive lock on `runs/queue/run.lock`; if another
-  `queue run` holds it, it prints `ocupado: otro queue run en curso` and exits 0.
-  It then fails jobs left in `running` by a dead run (`interrupted: true`),
-  and prints `sin trabajos` when nothing is pending. The job gets
-  `DESKOPS_ROOT`, `DESKOPS_TASK_ID`, `DESKOPS_TRANSITION`, `DESKOPS_JOB_ID` and
-  `DESKOPS_JOB_KIND`; its output goes to `logs/<id>.log`. Exit 0 moves the job to
-  `done`; any other code or a timeout moves it to `failed`, leaves an
-  `unclear` inbox note titled `queue: <id>`, and `queue run` exits 1.
-- `queue list` shows the jobs grouped by state.
-
-A post-hook that enqueues (in the lifecycle hook declaration):
-
-```yaml
-run: [deskops, queue, add, full-suite, --root, .]
-```
-
 ### Launching the executor and tester (scion or paseo)
 
 Átomo: `atom-cada-ejecutor-de-dispatch-trabaja-en-su-propio-git-worktree-y-reap-integra-su-rama`
@@ -920,11 +843,6 @@ subcommands exit 2 with `falta el campo dispatch en desk/config.json`):
       "executor": {"role": "deskops-executor", "harness": "pi", "model_alias": "medium", "env_config": "/abs/path/env.yaml"},
       "tester": {"role": "deskops-tester", "harness": "claude", "model_alias": "medium", "harness_auth": "oauth-token"}
     }
-  },
-  "queue_jobs": {
-    "dispatch-executor": {"run": ["sh", "-c", "deskops dispatch start executor --task \"$DESKOPS_TASK_ID\" --root \"$DESKOPS_ROOT\""], "timeout": 600},
-    "dispatch-tester": {"run": ["sh", "-c", "deskops dispatch start tester --task \"$DESKOPS_TASK_ID\" --root \"$DESKOPS_ROOT\""], "timeout": 600},
-    "dispatch-reap": {"run": ["sh", "-c", "deskops dispatch reap --task \"$DESKOPS_TASK_ID\" --root \"$DESKOPS_ROOT\""], "timeout": 600}
   }
 }
 ```
@@ -1039,150 +957,20 @@ then finds the RoleDoc and writes the template from there, with `task_repo`
 run_dir, RunDoc and prompt stay under the task root. `reap` uses no roles and
 works as is with the `--root` of such a desk.
 
-## Integrate
+## Configuration: `config.json` and `config.local.json`
 
-Átomo: `atom-integrate-en-modo-pr-termina-en-un-pr-hacia-la-rama-base-declarada`
+`desk/config.json` is versioned and holds only what is the same on every machine
+and what deskops reads: `project_identity`, `dispatch` (the roles), `heavy_validation`,
+`unowned_target`, `queue_min_available_gb` and `queue_max_psi_avg60`.
+`desk/config.local.json` is not versioned (it is in `.gitignore`) and is merged over
+`config.json`, so a key set in both takes the local value; machine paths and
+credentials go there.
 
-`deskops integrate` runs the integration of a closed task: gates in a clean
-copy, then the push of its code commit and of its closing tip. It is meant to
-run as a host queue job.
-
-Declare the `integrate` field in `desk/config.json` (without it the command
-exits 2 with `falta el campo integrate en desk/config.json`):
-
-```json
-{
-  "integrate": {
-    "remote_url": "git@host:org/repo.git",
-    "branch": "main",
-    "suite": ["pytest", "-q"],
-    "suite_timeout": 5400,
-    "tests_lock": "/abs/path/tests.lock",
-    "tools_checkout": "/abs/path/tools-checkout",
-    "push_env": {"GIT_SSH_COMMAND": "ssh -i /abs/path/key"}
-  },
-  "queue_jobs": {
-    "integrate": {
-      "run": [
-        "sh",
-        "-c",
-        "if [ -n \"$DESKOPS_PHASE_ID\" ]; then deskops integrate --phase \"$DESKOPS_PHASE_ID\" --root .; else deskops integrate --task-from-env --root .; fi"
-      ],
-      "timeout": 7200
-    }
-  }
-}
-```
-
-### Integrate modes: `push` and `pr`
-
-Átomo: `atom-integrate-en-modo-pr-termina-en-un-pr-hacia-la-rama-base-declarada`
-
-`integrate.mode` is `"push"` (default) or `"pr"`.
-
-- `push`: today's behavior. `reap` fast-forwards or cherry-picks the executor's
-  commits onto the local `integrate.branch` and `integrate` pushes the code and
-  the closing tip straight to that remote branch.
-- `pr`: for repos whose base branch (for example `dev`) is protected. Nothing is
-  merged locally into the base and nothing is pushed to it. The main checkout
-  never changes branch (other sessions share it): the task branch
-  `task/<task-id>` lives only in its own worktree, `<root>/.worktrees/<task-id>`
-  (`.worktrees/task-<id>` when the id does not start with `task-`).
-  `dispatch reap` creates that branch from the base the first time, adds the
-  worktree and brings the executor's commits onto it there (fast-forward, or
-  cherry-pick when the branch moved). A second executor attempt starts from
-  `task/<task-id>`, not from the base. `closeout verify`, `closeout commit` and
-  `integrate` with `--root <main checkout>` notice the `task/<task-id>` branch
-  and run in its worktree (they say so: `modo pr: ... worktree <path>`; the
-  worktree is created from the branch when missing), so the closeout is
-  committed on `task/<task-id>` and travels inside the PR. RunDoc commits
-  (`run: <agent>`) still go to the main checkout's branch, which must be the
-  base. `integrate` runs the same gates on the tip of `task/<task-id>`, pushes
-  it to the remote as `task/<task-id>` and opens a PR with
-  `gh pr create --base <integrate.branch> --head task/<task-id>` (title: the
-  task title; body: the task id, the code and closing commits and the closeout
-  message). When an open PR for that branch exists it only pushes. It prints
-  `PR: <url>`. `tools_checkout` is not touched in this mode. After the PR is
-  merged, remove the worktree and the branch (`git worktree remove
-  .worktrees/<task-id>`, `git branch -D task/<task-id>`). If `task/<task-id>`
-  is checked out somewhere else (an older reap left it in the main checkout),
-  return that checkout to the base first: git checks a branch out in one
-  worktree only.
-
-A `dispatch start` whose launch fails before the agent runs (`scion templates
-sync` or `scion start` exit non-zero, or the agent shows phase `error`/`failed`
-right after start) is a technical failure: it removes the run dir, the RunDoc
-and its commit (soft reset while it is still HEAD; otherwise a
-`run: <agent> deshecho` commit), the worktree and the agent branch, deletes the
-broken agent, and prints `fallo tecnico: ...` and `no se gasto el intento N`.
-The next `dispatch start` uses the same attempt.
-
-### What goes in `config.json` and what in `config.local.json`
-
-Átomo: `atom-docs-configuration-md-explica-que-es-configuracion-en-deskops-y-como-se-declara-un-tipo-de-tarea`
-
-`desk/config.json` is versioned and holds what is the same on every machine:
-`integrate.branch`, `integrate.mode`, `integrate.suite`, the roles of
-`dispatch`. `desk/config.local.json` is not versioned (it is in `.gitignore`)
-and `DeskConfig.load` merges it over `config.json`; put there what depends on
-the machine: `integrate.remote_url` (it may carry credentials),
-`integrate.push_env`, `integrate.tools_checkout`, `integrate.tests_lock`, suite
-paths and the `dispatch` workspace/templates/context paths. Do not version new
-machine paths in `config.json`. Write a local key with
-`deskops config set --local <dotted.key> <value> --root .` (the value is JSON
-or a plain string; the merged config must validate as a `DeskConfig`), and
-`deskops doctor` alerts on any absolute path or `credential.helper` left in
-the versioned `config.json`. Write a shared key (the same on every machine,
-e.g. `closeout_test_patterns` for a Go suite: `*_test.go`) with
-`deskops config set --shared <dotted.key> <value> --root .`, which writes
-`desk/config.json` instead; a `--shared` write refuses absolute paths and
-`credential.helper`, and `config.local.json` still wins over `config.json`
-when both set the same key.
-
-- `remote_url`, `branch` and `suite` (argv) are required. `suite_timeout`
-  (seconds, default 5400), `tests_lock` (lock file), `tools_checkout` and
-  `push_env` (environment added to the push commands) are optional.
-- `--task <id>` or `--task-from-env` (the id from `DESKOPS_TASK_ID`) is
-  required and they exclude each other; so does any missing or empty id (exit 2).
-- The task must be closed: `closeout commit` removes the task and leaves the
-  commit with subject `closeout: <task id>` (the tip, the most recent one in
-  `HEAD`). The code commit is the first 40-hex entry of the task's
-  `references`. A task still on disk counts as closed only if its status and
-  last `history` item are the `closed` pair of `CLOSEOUT_STATES`. Not closed,
-  or a missing commit, exits 2 and says which.
-
-Steps, in order; the first failure stops everything, pushes nothing, removes
-the copies and exits 1 printing `fallo: <paso>: <detalle>`:
-
-1. `memoria`: the memory gates of `queue run` (`queue_min_available_gb`,
-   `queue_max_psi_avg60`).
-2. `copia`: `git clone --no-hardlinks` of the root under `TMPDIR`, checkout of
-   the tip, `origin` pointed at `remote_url`, fetch of `branch`.
-3. `fast-forward`: `origin/<branch>` must be an ancestor of the tip.
-4. `suite`: only if the range `origin/<branch>..tip` touches a path outside
-   `desk/`, `.sldb/` and `runs/`. Runs `suite` in the copy with `PYTHONPATH`
-   set to the copy, under the exclusive `tests_lock` if declared and the
-   `suite_timeout` limit (`fallo: suite: timeout tras <N> s`). Its output goes
-   to `runs/queue/logs/integrate-<task id>.log`.
-5. `store`: every `path:` of `.sldb/store.yaml` that does not start with `../`
-   must exist in the tip commit.
-6. `graph`: the missing references of `deskops graph missing` in the tip may
-   not exceed those of `origin/<branch>`.
-7. `push`: `git push origin <code sha>:<branch>` and then
-   `git push origin <tip>:<branch>`, never forced. With `--dry-run` they are
-   printed, not run.
-8. `herramientas`: with `tools_checkout`, `git fetch origin` and
-   `git checkout --detach origin/<branch>` there (not run with `--dry-run`).
-9. Always at the end: the copies are removed and
-   `runs/hooks/events.log` gains `<UTC date> <task id> integrate <ok|fallo:<paso>> <short tip>`
-   (`dry-run` instead of `ok` with `--dry-run`).
-
-After the fetch of step 1, if the tip is already an ancestor of
-`origin/<branch>`, it prints `ya integrado: <short tip>`, exits 0, does not
-push nor run the suite, and logs result `ya-integrado` in `events.log`.
-
-On success it prints `integrado <short code sha> <short tip> en <branch>` (with
-`--dry-run`, `simulado ...`) and exits 0.
+- `deskops config set <dotted.key> <value> --local --root .` writes the local file;
+  without `--local` it writes `config.json`. The value is read as JSON when it
+  parses, else as text.
+- `deskops doctor` alerts on every top-level key of `config.json` that deskops does
+  not read, and on every absolute path or URL with credentials in it.
 
 ## Closeout
 

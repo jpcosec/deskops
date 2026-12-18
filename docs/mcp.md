@@ -152,7 +152,6 @@ Sonda (sin comando CLI): `deskops_probe_ping`, `deskops_probe_models`.
 | `deskops graph build` | proceso: genera el artefacto snapshot del grafo (runtime) |
 | `deskops graph reflect` | proceso: escribe el informe de auto-reflexión del grafo |
 | `deskops init` | instalación: crea el store y el scaffold antes de que exista un desk servible |
-| `deskops integrate` | proceso: corre gates en copia limpia e integra/pushea ramas |
 | `deskops list faq-docs` | documentación de ayuda versionada, no uso diario sobre el desk |
 | `deskops list materializations` | materializadores: contratos de materialización, configuración del desk |
 | `deskops list repositories` | registro de repos: identidad canónica del ecosistema |
@@ -161,8 +160,6 @@ Sonda (sin comando CLI): `deskops_probe_ping`, `deskops_probe_models`.
 | `deskops materialize` | materializadores: renderiza documentos fuente a archivos instalados |
 | `deskops mcp install` | instalación: registra este mismo servidor MCP en el cliente |
 | `deskops owner` | registro de repos: consulta al registro del ecosistema, no al desk |
-| `deskops queue job set` | configuración de jobs en desk/config.json |
-| `deskops queue run` | proceso: ejecuta jobs pesados del host hasta vaciar la cola |
 | `deskops repo register` | registro de repos en el registro del ecosistema |
 | `deskops repo remove` | registro de repos en el registro del ecosistema |
 | `deskops repo whoami` | registro de repos: identidad canónica de la máquina |

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -321,6 +323,44 @@ def _pill_work_check(root: Path) -> tuple[list[str], list[str], list[str]]:
     return [], alerts, []
 
 
+_CONFIG_KEYS = (
+    "project_identity",
+    "dispatch",
+    "heavy_validation",
+    "unowned_target",
+    "queue_min_available_gb",
+    "queue_max_psi_avg60",
+)
+_CREDENTIAL_URL = re.compile(r"://[^/@\s]+:[^/@\s]+@")
+
+
+def _machine_values(value: Any, where: str) -> list[str]:
+    """Paths to values of the versioned config that only make sense on one machine."""
+    if isinstance(value, dict):
+        return [hit for key, item in value.items() for hit in _machine_values(item, f"{where}.{key}")]
+    if isinstance(value, list):
+        return [hit for index, item in enumerate(value) for hit in _machine_values(item, f"{where}[{index}]")]
+    if isinstance(value, str) and (value.startswith(("/", "~/")) or _CREDENTIAL_URL.search(value)):
+        return [where]
+    return []
+
+
+def _config_check(root: Path) -> tuple[list[str], list[str], list[str]]:
+    """Alert on keys of desk/config.json that deskops does not read, and on machine values (absolute
+    paths, URLs with credentials) that belong in the unversioned desk/config.local.json."""
+    try:
+        data = json.loads((root / "desk" / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [], [], []
+    alerts = [f"desk/config.json: deskops does not read the key {key}" for key in data if key not in _CONFIG_KEYS]
+    alerts += [
+        f"desk/config.json: {where} is a machine value; move it with deskops config set --local"
+        for key, value in data.items()
+        for where in _machine_values(value, key)
+    ]
+    return [], alerts, []
+
+
 _HEALTH_CHECKS = (
     _scaffold_check,
     _store_check,
@@ -328,6 +368,7 @@ _HEALTH_CHECKS = (
     _inherited_criteria_check,
     _heavy_validation_check,
     _pill_work_check,
+    _config_check,
 )
 
 
@@ -391,3 +432,31 @@ def doctor(*, root: str = ".", repair: bool = False) -> dict[str, Any]:
 def status(*, root: str = ".", repair: bool = False) -> dict[str, Any]:
     """Deprecated alias for ``doctor``."""
     return doctor(root=root, repair=repair)
+
+
+@_operation(writes=True, cli=("config", "set"))
+def config_set(key: str, value: str, *, local: bool = False, root: str = ".") -> dict[str, Any]:
+    """Set a dotted key (``dispatch.roles.executor.harness``) in desk/config.json, or with ``local``
+    in the unversioned desk/config.local.json (machine paths and credentials). The value is read
+    as JSON when it parses, else as text."""
+    parts = [part for part in key.split(".") if part]
+    if not parts:
+        raise OperationError("config set needs a key")
+    target = Path(root).resolve() / "desk" / ("config.local.json" if local else "config.json")
+    try:
+        data = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else {}
+    except ValueError as exc:
+        raise OperationError(f"{target.name} is not valid JSON: {exc}") from exc
+    try:
+        parsed: Any = json.loads(value)
+    except ValueError:
+        parsed = value
+    node = data
+    for part in parts[:-1]:
+        if not isinstance(node.get(part), dict):
+            node[part] = {}
+        node = node[part]
+    node[parts[-1]] = parsed
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {"file": f"desk/{target.name}", "key": key, "value": parsed}
