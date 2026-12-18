@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T12:03:03Z'
+  at: '2026-12-18T12:04:13Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-add-task-desde-yaml-ata-las-pills-y-rechaza-los-campos-que-no-conoce-evidence-materialization-1
+id: review-task-deskops-flow-usa-activity-from-edges-de-specir-y-borra-su-copia-evidence-tests-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: materialization
+fact: tests
 # kind evidence only: what the producer verified, one item per line
-value: ''
+value: tests/deskops/test_flujo.py
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-add-task-desde-yaml-ata-las-pills-y-rechaza-los-campos-que-no-conoce@sha256:58220ac3f19a82fd9858079a2214fb8901f156af5fa593351a9db6b08414a822
+subject: doc:st/TaskCodeDoc/task-deskops-flow-usa-activity-from-edges-de-specir-y-borra-su-copia@sha256:d48e1d5ee03d1d4cdfe60c41570442165ea2c9ee7dcf0a1530ac960e705500bb
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -26,27 +26,27 @@ input_sha256: ''
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
-verdict: rejected
-reason: not found
+verdict: accepted
+reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-18T12:03:02+00:00'
+created_at: '2026-12-18T12:03:55+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-18T12:03:02+00:00'
+disposed_at: '2026-12-18T12:03:55+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence materialization of task-add-task-desde-yaml-ata-las-pills-y-rechaza-los-campos-que-no-conoce
+# Closeout evidence tests of task-deskops-flow-usa-activity-from-edges-de-specir-y-borra-su-copia
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked materialization: (nothing found)
+closeout verify checked tests: tests/deskops/test_flujo.py
 
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
 
-Verdict rejected: not found
+Verdict accepted: verified
