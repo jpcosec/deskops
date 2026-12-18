@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T13:16:28Z'
+  at: '2026-12-18T13:22:20Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-los-artefactos-generados-se-registran-en-el-desk-y-doctor-avisa-los-que-nadie-usa
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- d11ee4085
+- tests/deskops/test_artefactos.py
+- desk/atoms/atom-un-artefacto-generado-se-registra-con-quien-lo-lee-y-doctor-avisa-el-que-nadie-usa.md
 depends_on: []
 pills: []
 files: []
