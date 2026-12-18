@@ -1182,6 +1182,9 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-desk-config-json-guarda-solo-lo-que-deskops-lee-y-lo-de-maquina-va-a-config-local-json.md
 graph_backend: networkx
 policy: {}
 seeds:
