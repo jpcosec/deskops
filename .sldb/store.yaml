@@ -1187,6 +1187,9 @@ include:
   glob: desk/faq/*.md
 - model: PRDoc
   glob: desk/PRS/pr-*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-el-aviso-de-cierre-a-specir-nombra-el-repo-que-cierra.md
 graph_backend: networkx
 policy: {}
 seeds:
