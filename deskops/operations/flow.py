@@ -532,7 +532,13 @@ def advance_task(
     )
     if not taken.taken:
         raise OperationError(_blocked_detail(taken), fix=f"next {task}")
+    retired: list[str] = []
+    if not back:  # C6: an answered question ends when its task moves on
+        from .hitl import retire_answered_questions
+
+        retired = retire_answered_questions(root, row["name"])
     return {
+        "retired_questions": retired,
         "task": row["name"],
         "status": read(root, address(row['model'], row['name'])).get("status", ""),
         "current_node": taken.target,

@@ -210,6 +210,7 @@ from .comentarios import comment_add, comment_list, comment_resolve  # noqa: E40
 from .despacho import dispatch_prepare, dispatch_start, dispatch_status, runs_list, runs_register  # noqa: E402
 from .flow import add_pill, add_task, advance_task, bind_pill, edit_document  # noqa: E402
 from .flujo import view_flow  # noqa: E402
+from .hitl import answer, ask, decide  # noqa: E402
 from .mantenimiento import bootstrap, desk_install, desk_update, doctor, status  # noqa: E402
 from .poda import desk_prune  # noqa: E402
 from .review import (  # noqa: E402
@@ -255,6 +256,9 @@ __all__ += [
     "promote_inbox_to_drawer_task",
     "ui",
     "desk_install",
+    "answer",
+    "ask",
+    "decide",
     "desk_prune",
     "desk_update",
     "bootstrap",

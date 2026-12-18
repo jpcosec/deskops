@@ -82,9 +82,12 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "dispatch_prepare",
         "dispatch_start",
         "dispatch_status",
+        "answer",
+        "ask",
         "comment_add",
         "comment_list",
         "comment_resolve",
+        "decide",
         "desk_list",
         "doctor",
         "drawer_remove",
@@ -121,7 +124,7 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "closeout_commit", "closeout_verify", "review_preflight", "atoms_citations", "atoms_create",
         "atoms_delete", "atoms_merge",
         "drawer_remove", "message_ack", "message_send", "promote_inbox_to_drawer_task",
-        "comment_add", "comment_resolve",
+        "comment_add", "comment_resolve", "ask", "answer", "decide",
         "dispatch_prepare", "dispatch_start", "dispatch_status", "runs_register", "doctor",
     ):
         assert tools[name].annotations.read_only_hint is False, name  # type: ignore[attr-defined]

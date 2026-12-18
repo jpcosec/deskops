@@ -347,11 +347,14 @@ def _record_task(root: Path, rel: str, task_id: str) -> None:
 def _delete_for_close(root: Path, row: dict[str, str], *, paths: list[str] | None = None) -> list[str]:
     rel = row["path"]
     task_id = row["name"]
+    from .hitl import retire_decisions  # C6: decisions end with their task; durable ones become atoms
+
+    decision_paths = retire_decisions(root, task_id)
     _record_task(root, rel, task_id)
     if (root / rel).exists():
         (root / rel).unlink()
     removed = _retire_closed_review_dirs(root, keep=task_id)
-    commit_paths = [rel, *removed, *list(paths or [])]
+    commit_paths = [rel, *removed, *decision_paths, *list(paths or [])]
     reviews_rel = f"desk/reviews/{task_id}"
     if (root / reviews_rel).is_dir():
         commit_paths.append(reviews_rel)

@@ -11,6 +11,7 @@ from .inbox import InboxNoteDoc
 from .materialization import MaterializationContractDoc
 from .pill import PillDoc
 from .protoatom import ProtoAtomDoc
+from .question import LightDecisionDoc, QuestionDoc
 from .repository import RepositoryDoc
 from .review import ReviewDoc
 from .ritual import RitualDoc
@@ -35,6 +36,8 @@ __all__ = [
     "AtomDoc",
     "BoardDoc",
     "CommentDoc",
+    "LightDecisionDoc",
+    "QuestionDoc",
     "CrossroadDoc",
     "DeskFAQDoc",
     "InboxNoteDoc",
