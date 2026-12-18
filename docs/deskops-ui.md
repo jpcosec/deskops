@@ -1,14 +1,16 @@
 # deskops view: el contrato de datos de la UI de deskops
 
 `deskops view {board,task <id>,drawer,inbox,agents} --root <repo> --format json|text`
-produce las vistas que dibuja la UI de deskops (graph_ui, `frontends/desk/`).
+produce las vistas que dibuja la UI de deskops: la app de `ui/` (React con Astryx) que sirve
+`deskops ui` (`deskops/surfaces/http.py`). graph_ui ya no tiene UI de deskops (`frontends/desk/` se
+retira; decisión de JP del 16-12).
 
 `board` y `task` son `ViewDoc` de sldb: las semillas `deskops/data/views/board.md` y
 `task.md` (viven solo en el paquete, sin `desk/views/`), trackeadas como `ViewDoc` en el
 store del propio repo deskops. `deskops view` las evalúa con `sldb.api.run_view` sobre el
-store del desk y `deskops.surfaces.cli.commands.view.project(view, resultado, root)` proyecta el
-resultado a este contrato. graph_ui lee `GET /views/<vista>` de `sldb serve` (con ETag) y
-llama a la misma `project` en proceso, así que sirve exactamente el mismo JSON. `drawer`,
+store del desk y proyecta el resultado a este contrato. La UI lo pide como `GET /api/view?vista=<vista>`
+al servidor de `deskops ui`, cuyas rutas salen de las operaciones (`/api/<palabras del CLI>`), así que
+recibe exactamente el mismo JSON que `deskops view --format json`. `drawer`,
 `inbox` y `agents` los arma el CLI (ver «Fuentes de cada campo»).
 
 Mientras sldb no resuelva una `ViewDoc` de un store enlazado (hipótesis H9), `board` y
@@ -152,7 +154,7 @@ extra con `in_lifecycle: false` y además en `errors`.
 - `next` viene de `next_action_report`; si falla, `next` es `null` y la causa va a `errors`.
 - `revision` = el ETag de la vista `task` (`run_view(...)["revision"]`, GD25): cambia cuando
   cambia la tarea, el Board o una pill o un atom que la vista leyó. Es la guarda que usa
-  `POST /api/desk/advance` de graph_ui: con un `revision` viejo responde 409.
+  `POST /api/advance/task` de `deskops ui`: con un `revision` viejo responde 409.
 
 ## drawer
 
@@ -263,7 +265,7 @@ Copiado del alcance del plan deskops-ui (2026-11-04; plan retirado del drawer el
 | Atoms | `atoms` y referencias `atom-*` → `AtomDoc` | `CARD.atoms` (+ `answer` en task) | id en `errors` |
 | "Promover a Atom" | no hay operación | — | botón deshabilitado: "requiere operación de graduación (no existe)" |
 | "Iniciar ejecución" | no hay dispatch | — | deshabilitado: "llega con runtime dispatch (fábrica E3)" |
-| Avanzar | `POST /api/desk/advance` de graph_ui | `task.revision` (ETag) | — |
+| Avanzar | `POST /api/advance/task` de `deskops ui` | `task.revision` (ETag) | — |
 | Diferir a drawer | no hay operación | — | deshabilitado con motivo |
 | Drawer: lista y vista raw | `desk/drawer/tasks/*.md` | `drawer.tasks` | — |
 | Drawer: "Promover a Desk" | `add task --from-drawer` | `drawer.tasks[].command` | se muestra el comando, no un botón |
