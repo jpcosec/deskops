@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T07:59:42Z'
+  at: '2026-12-18T08:11:38Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-los-documentos-y-la-skill-nombran-solo-comandos-de-deskops-que-existen
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 85c1c4fc3
+- tests/deskops/test_docs_nombran_comandos_vivos.py
+- desk/atoms/atom-un-documento-de-deskops-nombra-solo-comandos-que-existen-y-un-test-lo-comprueba.md
 depends_on: []
 pills: []
 files: []
