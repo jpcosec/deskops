@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-17T14:56:27Z'
+  at: '2026-12-18T03:17:11Z'
   authority: generated
   via: save_document_payload
 id: task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev
@@ -14,7 +14,10 @@ references: []
 depends_on:
 - task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado
 pills: []
-files: []
+files:
+- deskops/operations/comentarios.py
+- deskops/operations/interface.py
+- deskops/operations/_comun.py
 pointers: []
 task_type: task.code
 inherits_from: []
@@ -35,28 +38,29 @@ Reglas de JP (2026-12-16): declarar un tipo de documento declara sus hooks (al c
 
 _Describe the concrete result this task must produce._
 
-Cada tipo declarado puede listar comandos on_create, on_state y on_delete; `deskops listen` escucha los eventos de escritura de sldb y corre esos comandos; un ancla que cambia de estado (intact, changed, lost son los estados de ancla de sldb) es un evento más.
+`deskops listen` corre los hooks que disparan las escrituras del store. Los de documento los declara cada modelo en __hooks__ = [{name, on, when, run}] (mecanismo de sldb main: on es create, update, delete o move; when un predicado sobre el payload; sldb.api.hooks_due dice qué dispara y no corre nada). Los de ancla (sldb publica sldb.anchor.<estado> cuando el código anclado cambia: intact, changed, lost) los declara el desk en desk/config.json como anchor_hooks = [{name, states, run}]. listen corre cada run como comando (sin shell), guarda el cursor y sigue.
 
 ## Scope
 
 _State what is in scope and what is out of scope._
 
-Dentro: el campo de hooks en la declaración del tipo, el comando deskops listen y sus tests. Jev es un modelo de juicio tipado de TypeSafe: se usa solo en hooks que necesitan decidir algo no determinista (por ejemplo, si una nota del inbox es un bug); el resto de los hooks son comandos. Precondición: sldb publica eventos de escritura (`sldb --help` lista un comando de eventos); si no, bloqueada por la nota 'Seis capacidades que deskops necesita de sldb' en el inbox de sldb.
+Dentro: deskops listen con --once (procesa lo pendiente y sale) y modo continuo con --interval; el cursor en .sldb/runtime/deskops-listen.cursor (no va a git); la primera vez arranca desde el presente salvo --from-start; cada run se parte con shlex y corre con las variables DESKOPS_HOOK, DESKOPS_SUBJECT, DESKOPS_MODEL, DESKOPS_NAME, DESKOPS_EVENT; anchor_hooks con {anchor} y {state} en run; la salida lista cada disparo con su código de salida, y un hook que falla no frena a los demás. Fuera: hooks por desk para tipos de documento (llegan con los tipos declarados de C4b), Jev (un hook puede llamar cualquier comando, también un juicio de Jev; integrarlo es otra tarea), los hooks viejos de las aristas del ciclo de vida.
 
 ## Implementation Path
 
 _Outline the expected implementation route or affected surface._
 
-["Verificar la precondición en sldb", "Campo hooks en la declaración de tipo", "deskops listen consume eventos y ejecuta hooks", "Evento de cambio de ancla", "Tests de aceptación"]
+["Operaci\u00f3n listen en deskops/operations/oyente.py sobre sldb.api.hooks_due y sldb.api.events", "anchor_hooks le\u00eddos de desk/config.json", "Tests de aceptaci\u00f3n con un modelo de prueba que declara __hooks__, registrado en el store temporal"]
 
 ## Validation
 
 _List the checks required before this task can close._
 
-- python -m pytest -q -n 2 tests/aceptacion/test_hooks.py
+- python -m pytest -q -n 2 tests/aceptacion_impl/test_hooks.py
+- ruff check deskops tests
 
 ## Done When
 
 _Name the observable condition that makes the task complete._
 
-tests/aceptacion/test_hooks.py comprueba: crear una nota de inbox corre su on_create; avanzar una tarea corre su on_state; modificar un archivo anclado corre el hook de cambio de ancla; todo sin llamar deskops advance.
+["tests/aceptacion_impl/test_hooks.py comprueba por el CLI: crear un documento de un modelo con un hook on create y correr deskops listen --once corre ese hook", "un update que cumple el when corre su hook y uno que no lo cumple no", "un cambio de estado de ancla corre el anchor_hook declarado para ese estado", "un segundo deskops listen --once sin escrituras nuevas no corre nada"]

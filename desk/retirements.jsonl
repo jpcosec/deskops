@@ -242,3 +242,5 @@
 {"path": "desk/inbox/20261217-190003-suggestion-respuesta-de-sldb-las-seis-capacidades-y-las-tres-expresiones-de-viewdoc.md", "reason": "Revisadas las tres tareas task-viewdoc-* contra board.md y task.md; respuesta a sldb: calzan, con un ajuste al summary de gates. R6 sigue cuando se integren.", "refs": []}
 {"path": "desk/inbox/20261217-204248-suggestion-m6-de-specir-propuesta-del-aviso-al-cerrar-una-tarea.md", "reason": "Contrato aceptado: plan desk/drawer/plans/aviso-a-specir-al-cerrar y su tarea", "refs": []}
 {"path": "desk/atoms/atom-build-neighbours-de-absolute-paths-resuelve-el-registro-con-resolve-registered-root.md", "reason": "deskops2 no tiene build_neighbours (JP 17-12); se fue con el paquete viejo en el corte", "refs": ["6f23b622f"]}
+{"path": "desk/inbox/20261217-214159-alert-deskops-0-2-corte-r8-revisi-n-con-motor-fijo-sin-saldo-y-doctor-contra-sldb-ignorado.md", "reason": "", "refs": []}
+{"path": "desk/inbox/20261218-000109-suggestion-sldb-declared-models-para-los-tipos-de-tarea-c4b.md", "reason": "", "refs": []}
