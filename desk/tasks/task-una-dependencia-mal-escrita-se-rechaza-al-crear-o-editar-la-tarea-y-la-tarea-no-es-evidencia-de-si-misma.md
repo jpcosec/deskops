@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T06:01:11Z'
+  at: '2026-12-18T06:05:35Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-una-dependencia-mal-escrita-se-rechaza-al-crear-o-editar-la-tarea-y-la-tarea-no-es-evidencia-de-si-misma
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 30b282bd7
+- tests/deskops/test_dependencias_y_autorreferencia.py
+- desk/atoms/atom-una-dependencia-se-valida-al-escribirla-y-una-ya-podada-cuenta-como-cerrada.md
 depends_on: []
 pills: []
 files: []
