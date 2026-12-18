@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T12:37:56Z'
+  at: '2026-12-18T12:41:28Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-el-aviso-de-cierre-a-specir-nombra-el-repo-que-cierra
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 5399fe4f3
+- tests/aceptacion_impl/test_aviso_spec_al_cerrar.py
+- desk/atoms/atom-cerrar-una-tarea-con-spec-avisa-a-specir-con-un-cuerpo-yaml-fijo.md
 depends_on: []
 pills: []
 files: []
