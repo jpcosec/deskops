@@ -68,7 +68,7 @@ class TaskDoc(OperationalArtifactDoc):
         "atoms": ["AtomDoc"],
     }
     model_config = {"extra": "ignore"}
-    __semantics__ = {"type": ["workflow", "task"], "workspace": ["desk"], "board": ["tareas"]}
+    __semantics__ = {"type": ["workflow", "task"], "class": ["execution"], "workspace": ["desk"], "board": ["tareas"]}
 
     __template__ = _template("TaskDoc")
 

@@ -15,7 +15,7 @@ class InboxNoteDoc(StructuredNLDoc):
         "tags": [],
     }
     __semantics__ = {
-        "type": ["desk", "inbox-note"],
+        "type": ["desk", "inbox-note"], "class": ["execution"],
         "workspace": ["desk", "inbox"],
     }
     __template__ = _template("InboxNoteDoc")

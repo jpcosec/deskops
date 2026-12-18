@@ -13,7 +13,7 @@ class PillDoc(OperationalArtifactDoc):
         "status_default": "active",
         "tags": [],
     }
-    __semantics__ = {"type": ["workflow", "pill"], "workspace": ["desk"]}
+    __semantics__ = {"type": ["workflow", "pill"], "class": ["execution"], "workspace": ["desk"]}
     __template__ = _template("PillDoc")
 
     title: str = Field(description="Pill title, including semantic prefix when useful, such as 'ADR:' or 'Pattern:'.")

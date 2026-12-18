@@ -16,7 +16,7 @@ class CommentDoc(StructuredNLDoc):
     """One comment: who said what about which text of which task, and whether it is settled."""
 
     __references__ = []
-    __semantics__ = {"type": ["workflow", "comment"], "workspace": ["desk"]}
+    __semantics__ = {"type": ["workflow", "comment"], "class": ["execution"], "workspace": ["desk"]}
     __template__ = _template("CommentDoc")
 
     id: str = Field(description="Stable comment identifier: 'comment-<task-id>-<n>'.", pattern=COMMENT_ID_PATTERN)

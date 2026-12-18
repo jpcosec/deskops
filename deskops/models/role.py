@@ -16,7 +16,7 @@ class RoleDoc(StructuredNLDoc):
         "tags": [],
     }
     __semantics__ = {
-        "type": ["workflow", "role"],
+        "type": ["workflow", "role"], "class": ["declaration"],
         "workspace": ["desk", "roles"],
     }
 

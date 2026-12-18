@@ -31,7 +31,7 @@ class ReviewDoc(StructuredNLDoc):
     #: save; no Python here fakes the anchor edge or its state.
     __doc_anchors__ = ["subject"]
     __references__ = []
-    __semantics__ = {"type": ["workflow", "review"], "workspace": ["desk", "runs"]}
+    __semantics__ = {"type": ["workflow", "review"], "class": ["execution"], "workspace": ["desk", "runs"]}
     __template__ = _template("ReviewDoc")
 
     @model_validator(mode="before")

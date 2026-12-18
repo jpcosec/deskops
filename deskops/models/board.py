@@ -33,7 +33,7 @@ class BoardDoc(OperationalArtifactDoc):
         "tags": [],
     }
     __containment__ = {"tasks": ["TaskDoc"], "pills": ["PillDoc"], "rituals": ["RitualDoc"]}
-    __semantics__ = {"type": ["workflow", "board"], "workspace": ["desk"]}
+    __semantics__ = {"type": ["workflow", "board"], "class": ["generated"], "workspace": ["desk"]}
     __compositions__ = {
         "task_summaries": {
             "source_field": "tasks",

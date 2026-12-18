@@ -15,7 +15,11 @@ class RuntimeProfileDoc(PrimitiveDoc):
         "status_default": None,
         "tags": [],
     }
-    __semantics__ = {"type": ["workflow", "runtime_profile"], "workspace": ["desk", "runtimes"]}
+    __semantics__ = {
+        "type": ["workflow", "runtime_profile"],
+        "class": ["declaration"],
+        "workspace": ["desk", "runtimes"],
+    }
     __template__ = _template("RuntimeProfileDoc")
 
     kind: str = Field(

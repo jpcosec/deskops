@@ -141,6 +141,9 @@ models:
   model_ref: sldb.models.notation_models:PaletteDoc
 - name: CatalogCompositionDoc
   model_ref: specir.models.catalog_composition:CatalogCompositionDoc
+- name: CommentDoc
+  model_ref: deskops.models:CommentDoc
+  path: deskops/models/comment.py
 predicates:
   applies_to_source:
     axis: WHAT
@@ -1313,6 +1316,12 @@ include:
     name: review-task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados-preflight-2
   - path: desk/reviews/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado/preflight-2.md
     name: review-task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado-preflight-2
+  - path: desk/reviews/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado/preflight-3.md
+    name: review-task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado-preflight-3
+  - path: desk/reviews/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado/preflight-4.md
+    name: review-task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado-preflight-4
+  - path: desk/reviews/task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado/bundle-1.md
+    name: review-task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado-bundle-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1366,6 +1375,7 @@ include:
   - desk/tasks/task-c6-documentos-de-pregunta-a-una-persona-hitl-y-decision-liviana.md
   - desk/tasks/task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev.md
   - desk/tasks/task-c8-la-ui-arma-sus-pantallas-desde-los-tipos-declarados.md
+  - desk/tasks/task-c4b-los-tipos-de-tarea-son-modelos-declarados-que-heredan-de-taskdoc.md
 - model: AtomAdrDoc
   paths:
   - desk/atoms/atom-sldb-absorbe-kgdb-un-sustrato-con-dos-capas-internas.md

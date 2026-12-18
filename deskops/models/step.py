@@ -12,7 +12,7 @@ class StepDoc(StructuredNLDoc):
         "status_default": "active",
         "tags": [],
     }
-    __semantics__ = {"type": ["workflow", "step"], "workspace": ["desk"]}
+    __semantics__ = {"type": ["workflow", "step"], "class": ["declaration"], "workspace": ["desk"]}
     __template__ = _template("StepDoc")
 
     title: str = Field(description="Short step title.")

@@ -10,7 +10,7 @@ class RunDoc(StructuredNLDoc):
     """One supervised agent execution attempt: ``run-<agent>`` / ``run-<agent>-a2``."""
 
     __references__ = ["task_id", "role_id"]
-    __semantics__ = {"type": ["workflow", "run"], "workspace": ["desk", "runs"]}
+    __semantics__ = {"type": ["workflow", "run"], "class": ["execution"], "workspace": ["desk", "runs"]}
     __template__ = _template("RunDoc")
 
     id: str = Field(

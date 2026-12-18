@@ -12,7 +12,7 @@ class RitualDoc(OperationalArtifactDoc):
         "status_default": "active",
         "tags": [],
     }
-    __semantics__ = {"type": ["workflow", "ritual"], "workspace": ["desk"]}
+    __semantics__ = {"type": ["workflow", "ritual"], "class": ["declaration"], "workspace": ["desk"]}
     __template__ = _template("RitualDoc")
 
     title: str = Field(description="Short ritual title.")
