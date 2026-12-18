@@ -37,12 +37,28 @@ def _sldb(desk: Desk, *argv: str) -> None:
     assert result.returncode == 0, result.stderr or result.stdout
 
 
-# Los hooks de documento (__hooks__ con on create/update) esperan a sldb: hooks_due recibe los
-# eventos como sldb.document.write y no los traduce a create ni update (avisado el 18-12).
-
-
 def _listen(desk: Desk) -> dict:
     return json.loads(desk.run("listen", "--once", "--format", "json").stdout)
+
+
+def test_listen_corre_los_hooks_de_crear_y_de_un_update_que_cumple_el_when(desk: Desk) -> None:
+    (desk.root / "hookmodels.py").write_text(MODEL, encoding="utf-8")
+    _sldb(desk, "models", "add", "hookmodels:HookNoteDoc")
+    assert _listen(desk)["started"] is True, "la primera vez arranca desde el presente"
+
+    (desk.root / "notes").mkdir()
+    _sldb(desk, "docs", "create", "--model", "HookNoteDoc", "-o", "notes/n1.md", "--name", "n1",
+          '{"title": "Uno", "status": "open"}')
+    ran = _listen(desk)["ran"]
+    assert [item["hook"] for item in ran] == ["al-crear"] and ran[0]["returncode"] == 0
+    assert (desk.root / "fired-create-n1").is_file()
+
+    _sldb(desk, "docs", "update", "n1", '{"title": "Uno", "status": "open"}', "--merge")
+    assert _listen(desk)["ran"] == [], "un update que no cumple el when no corre nada"
+    _sldb(desk, "docs", "update", "n1", '{"status": "closed"}', "--merge")
+    assert [item["hook"] for item in _listen(desk)["ran"]] == ["al-cerrar"]
+    assert (desk.root / "fired-closed-n1").is_file()
+    assert _listen(desk)["ran"] == [], "sin escrituras nuevas no corre nada"
 
 
 def test_listen_corre_el_anchor_hook_cuando_cambia_el_codigo_anclado(desk: Desk) -> None:
