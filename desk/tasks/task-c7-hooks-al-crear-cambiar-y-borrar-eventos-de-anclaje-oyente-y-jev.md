@@ -1,16 +1,22 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T03:17:11Z'
+  at: '2026-12-18T04:08:19Z'
   authority: generated
   via: save_document_payload
 id: task-c7-hooks-al-crear-cambiar-y-borrar-eventos-de-anclaje-oyente-y-jev
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- a759b60ff
+- 5ea7be8a2
+- tests/aceptacion_impl/test_hooks.py
+- desk/atoms/atom-deskops-listen-corre-los-hooks-que-disparan-las-escrituras-del-store.md
 depends_on:
 - task-c4-modelos-en-tres-clases-tipos-declarados-y-borrado-declarado
 pills: []
