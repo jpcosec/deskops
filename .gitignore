@@ -36,3 +36,6 @@ runs/hooks/
 ui/node_modules
 ui/dist
 uv.lock
+
+# Las vistas viven en deskops/data/views (fuente del paquete); init las siembra aquí en los demás repos.
+/desk/views/

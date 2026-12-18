@@ -62,10 +62,16 @@ def model_type(root: str | Path, model_name: str) -> Any:
     cls = getattr(models, model_name, None)
     if isinstance(cls, type):
         return cls
+    if model_name not in {entry.name for entry in registered_models(_store(root))}:
+        return None
     try:
         return load_registered_model(_store(root), model_name, str(Path(root).resolve())).model_type
-    except Exception:  # noqa: BLE001  an unregistered or broken model has no class
-        return None
+    except Exception as exc:  # a registered model that does not import is a broken desk, not "no class"
+        raise RuntimeError(
+            f"model {model_name} is registered in {_store(root)} but does not import ({exc}). "
+            "If store.yaml was just migrated, the derived index is stale: "
+            "move .sldb/core away and run `sldb stores build --store .sldb`."
+        ) from exc
 
 
 def task_models(root: str | Path) -> dict[str, Any]:

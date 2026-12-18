@@ -108,3 +108,9 @@ lo usa, y la pantalla Tarea de la UI muestra y edita `screen` sola (C8, `deskops
 Las vistas del paquete (agents, board, drawer, inbox, task) se siembran en `desk/views/`, no en la
 raíz del repo. Si un `deskops init` anterior dejó `views/` en la raíz: `sldb docs untrack views/<v>.md
 --store .sldb` por cada una, borra `views/` y vuelve a correr `deskops init .`.
+
+Después de `deskops init .`, reconstruye el índice derivado desde cero: `sldb stores build` no
+refresca un `model_ref` que cambió en store.yaml, y el índice viejo sigue apuntando a
+`deskops.models:Task*Doc` (síntoma: `'task.code' is not a registered task type`). Con
+`mv .sldb/core /tmp/core-viejo && sldb stores build --store .sldb` queda bien; `.sldb/core` es
+derivado y no va en git.

@@ -76,3 +76,17 @@ def test_a_task_that_does_not_exist_is_an_operation_error(desk: str) -> None:
         interface.view("task", "task-que-no-existe", root=desk)
     with pytest.raises(OperationError):
         interface.advance_task("task-que-no-existe", root=desk)
+
+
+def test_a_registered_model_that_does_not_import_is_reported_not_hidden(
+    desk: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from deskops import documents
+
+    def broken(*_args, **_kwargs):
+        raise ImportError("No module named 'deskops.models.viejo'")
+
+    monkeypatch.setattr(documents, "load_registered_model", broken)
+    with pytest.raises(RuntimeError, match="derived index is stale"):
+        documents.task_models(desk)
+    assert documents.model_type(desk, "NoSuchModelDoc") is None
