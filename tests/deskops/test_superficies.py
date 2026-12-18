@@ -85,6 +85,7 @@ def test_mcp_exposes_the_domain_operations_and_marks_writes() -> None:
         "answer",
         "ask",
         "brief",
+        "origin",
         "comment_add",
         "comment_list",
         "comment_resolve",

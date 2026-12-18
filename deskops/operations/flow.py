@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -465,8 +466,10 @@ def add_task(
         evidence=evidence,
         inherit_acceptance_context=inherit_acceptance_context,
     ).apply(given)
+    source = ""
     if str(given.get("from_drawer") or "").strip():
-        given["from_drawer"] = _resolve_drawer(root, str(given["from_drawer"]))
+        source = _resolve_drawer(root, str(given["from_drawer"]))
+        given["from_drawer"] = f"{source}@{_committed_sha(root, source)}"
     try:
         kinds = task_models(root)
         kind = validate_task_draft(given, kinds)
@@ -482,7 +485,22 @@ def add_task(
         if message != str(exc):
             raise OperationError(message) from exc
         raise
+    if source.startswith("desk/drawer/tasks/"):
+        (Path(root).resolve() / source).unlink(missing_ok=True)
     return _summary(root, row)
+
+
+def _committed_sha(root: str, rel: str) -> str:
+    """The last commit that has ``rel`` as it is now; the task's pointer to its deleted origin."""
+    top = Path(root).resolve()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", rel], cwd=top, capture_output=True, text=True)
+    sha = subprocess.run(["git", "log", "-1", "--format=%H", "--", rel], cwd=top, capture_output=True, text=True)
+    if dirty.returncode or dirty.stdout.strip() or not sha.stdout.strip():
+        raise OperationError(
+            f"{rel} has changes that are not committed; the task's pointer to it would not resolve",
+            fix=f"commit {rel} first",
+        )
+    return sha.stdout.strip()
 
 
 def _is_manual_back(edge: Any) -> bool:

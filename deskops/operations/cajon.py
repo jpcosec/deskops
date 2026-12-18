@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 from typing import Any
 
+from ..documents import address, read
 from ..models import TaskDoc
 from ._comun import (
     _create_doc,
@@ -92,7 +94,7 @@ def _tasks_recording(root: Path, rel: str) -> list[str]:
             payload = _frontmatter(path)
         except (OSError, ValueError):
             continue
-        if payload.get("from_drawer") == rel:
+        if str(payload.get("from_drawer") or "").split("@", 1)[0] == rel:
             owners.append(str(payload.get("id") or path.stem))
     return owners
 
@@ -282,3 +284,20 @@ def promote_inbox_to_drawer_task(
     return {
         "id": task_id, "path": rel, "title": note_title, "status": "deferred", "source": source, "source_deleted": True,
     }
+
+
+@_operation(cli=("origin",))
+def origin(task: str, *, root: str = ".") -> dict[str, str]:
+    """Where a task came from: the drawer document it was authored from, read from git at the
+    commit its ``from_drawer`` pointer records (the document itself is deleted)."""
+    from .interface import _task_row
+
+    row = _task_row(root, task)
+    pointer = str(read(root, address(row["model"], row["name"])).get("from_drawer") or "")
+    path, _, commit = pointer.partition("@")
+    if not path or not commit:
+        return {"path": path, "commit": commit, "text": ""}
+    shown = subprocess.run(
+        ["git", "show", f"{commit}:{path}"], cwd=Path(root).resolve(), capture_output=True, text=True
+    )
+    return {"path": path, "commit": commit, "text": shown.stdout if shown.returncode == 0 else ""}

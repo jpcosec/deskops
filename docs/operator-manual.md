@@ -638,8 +638,10 @@ deskops retire desk/steps/step-manual-step.md --root . \
 Átomo: `atom-drawers-feed-tasks-through-promotion`
 
 There is no direct drawer-to-active promotion. A person or agent authors the
-active task explicitly and records the drawer file with `--from-drawer`. The
-drawer file is kept for manual cleanup. Like every task, its type declares its
+active task explicitly with `--from-drawer`. The task records `<path>@<sha>`
+(the last commit of the item, which must be committed) and a `desk/drawer/tasks/`
+item is deleted; a plan under `desk/drawer/plans/` is kept. `deskops origin
+<task>` reads the deleted item back from git. Like every task, its type declares its
 closeout evidence: `--task-type task.decision` declares `commit` and `document`.
 
 When the `files` of a task name another repository of the desk's registry

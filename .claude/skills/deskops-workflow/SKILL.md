@@ -44,8 +44,10 @@ execute belongs in the drawer or inbox. An inbox note that is work becomes a tas
 report. `deskops promote inbox-to-drawer-task` deletes the source note and is not the path for notes
 that are work. A drawer item never becomes a task directly — the drawer is
 loose by design and a task is a fully authored, compiled bundle. Author the task in full with
-`deskops add task ... --from-drawer <selector>`, which records the drawer file in the task's own
-`from_drawer` field and keeps it for manual cleanup. Never jump straight to code.
+`deskops add task ... --from-drawer <selector>`, which records `<path>@<sha>` in the task's own
+`from_drawer` field and deletes a `desk/drawer/tasks/` item (a plan under `desk/drawer/plans/` is
+kept); the item must be committed first, and `deskops origin <task>` reads it back from git.
+Never jump straight to code.
 
 ## Hard rules
 
@@ -73,7 +75,7 @@ loose by design and a task is a fully authored, compiled bundle. Author the task
   inbox-to-drawer-task` deletes the source note and is not that path. There is no
   drawer-to-task promotion: write the task
   yourself with `deskops add task --from-drawer <selector> --title ... --goal ... --scope ...
-  --validation ...`, then remove the drawer item by hand once the task supersedes it. Do not
+  --validation ...`; the drawer item is deleted and goes in the task's commit. Do not
   silently start implementing something that only exists as an inbox note, a drawer item, or a
   chat request.
 - **Close code changes with tests and a commit.** Run the task's validation command, then commit.

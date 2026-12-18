@@ -22,14 +22,23 @@ def _write(root: Path, relative_path: str, content: str) -> Path:
 
 
 def _from_drawer(task_path: Path) -> str:
+    """The drawer path the task records, without the ``@<sha>`` of its git pointer."""
     match = re.search(r"^from_drawer: (.+)$", task_path.read_text(encoding="utf-8"), re.MULTILINE)
     assert match, f"no from_drawer field in {task_path}"
-    return match.group(1).strip()
+    return match.group(1).strip().split("@", 1)[0]
+
+
+def _commit(root: Path, relative_path: str) -> None:
+    """A drawer item is committed before a task is authored from it (the task points at that commit)."""
+    for argv in (["add", relative_path], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "drawer"]):
+        subprocess.run(["git", *argv], cwd=root, check=True, capture_output=True)
 
 
 def test_payload_and_flag_resolve_the_same_drawer_path(desk: Desk) -> None:
     root = desk.root
-    _write(root, "desk/drawer/tasks/task-rw-f0-x.md", "# Drawer candidate\n")
+    for item in ("x", "y", "z"):
+        _write(root, f"desk/drawer/tasks/task-rw-f0-{item}.md", f"# Drawer candidate {item}\n")
+        _commit(root, f"desk/drawer/tasks/task-rw-f0-{item}.md")
 
     flag = _cli(
         root,
@@ -47,7 +56,7 @@ def test_payload_and_flag_resolve_the_same_drawer_path(desk: Desk) -> None:
     yaml_payload = _write(
         root,
         "yaml-payload.yml",
-        "title: YAML drawer\ntask_type: task.docs\nid: task-yaml-drawer\nfrom_drawer: rw-f0-x\n",
+        "title: YAML drawer\ntask_type: task.docs\nid: task-yaml-drawer\nfrom_drawer: rw-f0-y\n",
     )
     yaml_arg = _cli(root, "add", "task", "--from-yaml", str(yaml_payload))
     assert yaml_arg.returncode == 0, yaml_arg.stderr or yaml_arg.stdout
@@ -57,18 +66,19 @@ def test_payload_and_flag_resolve_the_same_drawer_path(desk: Desk) -> None:
         "add",
         "task",
         json.dumps(
-            {"title": "JSON drawer", "task_type": "task.docs", "id": "task-json-drawer", "from_drawer": "rw-f0-x"}
+            {"title": "JSON drawer", "task_type": "task.docs", "id": "task-json-drawer", "from_drawer": "rw-f0-z"}
         ),
     )
     assert inline.returncode == 0, inline.stderr or inline.stdout
 
-    expected = "desk/drawer/tasks/task-rw-f0-x.md"
     paths = [
         root / "desk" / "tasks" / "task-flag-drawer.md",
         root / "desk" / "tasks" / "task-yaml-drawer.md",
         root / "desk" / "tasks" / "task-json-drawer.md",
     ]
-    assert [_from_drawer(path) for path in paths] == [expected, expected, expected]
+    assert [_from_drawer(path) for path in paths] == [
+        f"desk/drawer/tasks/task-rw-f0-{item}.md" for item in ("x", "y", "z")
+    ]
 
 
 def test_unknown_drawer_selector_in_json_payload_fails(desk: Desk) -> None:
@@ -126,9 +136,17 @@ def test_a_drawer_plan_path_is_a_drawer_selector(desk: Desk) -> None:
     """Un plan del cajón (desk/drawer/plans/<x>/README.md) se nombra por su ruta."""
     root = desk.root
     _write(root, "desk/drawer/plans/un-plan/README.md", "# Un plan\n")
+    _commit(root, "desk/drawer/plans/un-plan/README.md")
     result = _cli(
-        root, "add", "task", "--title", "Desde un plan", "--task-type", "task.docs",
-        "--from-drawer", "desk/drawer/plans/un-plan/README.md",
+        root,
+        "add",
+        "task",
+        "--title",
+        "Desde un plan",
+        "--task-type",
+        "task.docs",
+        "--from-drawer",
+        "desk/drawer/plans/un-plan/README.md",
     )
     assert result.returncode == 0, result.stderr or result.stdout
     task = next((root / "desk" / "tasks").glob("task-desde-un-plan*.md"))
