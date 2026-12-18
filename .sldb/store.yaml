@@ -1182,9 +1182,6 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
-- model: TaskDocsDoc
-  paths:
-  - desk/tasks/task-los-documentos-y-la-skill-nombran-solo-comandos-de-deskops-que-existen.md
 graph_backend: networkx
 policy: {}
 seeds:
