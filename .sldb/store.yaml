@@ -771,10 +771,6 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
-  - path: desk/reviews/task-deskops-trae-el-documento-de-pr-y-deskops-pr-check-para-ci/preflight-1.md
-    name: review-task-deskops-trae-el-documento-de-pr-y-deskops-pr-check-para-ci-preflight-1
-  - path: desk/reviews/task-deskops-trae-el-documento-de-pr-y-deskops-pr-check-para-ci/bundle-1.md
-    name: review-task-deskops-trae-el-documento-de-pr-y-deskops-pr-check-para-ci-bundle-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1188,9 +1184,6 @@ include:
   glob: desk/steps/*.md
 - model: DeskFAQDoc
   glob: desk/faq/*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-deskops-trae-el-documento-de-pr-y-deskops-pr-check-para-ci.md
 - model: PRDoc
   glob: desk/PRS/pr-*.md
 graph_backend: networkx
