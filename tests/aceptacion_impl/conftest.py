@@ -196,10 +196,11 @@ def template_home(_desk_template: tuple[Path, Path]) -> Path:
 
 @pytest.fixture
 def fake_pi_env(tmp_path: Path) -> dict[str, str]:
-    """PATH con un ``pi`` falso primero: ``review preflight|node`` corren sin modelo real."""
+    """PATH con ``pi`` y ``claude`` falsos primero: ``review preflight|node`` corren sin modelo real."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
-    pi = bin_dir / "pi"
-    pi.write_text(FAKE_PI, encoding="utf-8")
-    pi.chmod(0o755)
+    for name in ("pi", "claude"):  # the default reviewer is Claude Haiku; a profile may name pi
+        fake = bin_dir / name
+        fake.write_text(FAKE_PI, encoding="utf-8")
+        fake.chmod(0o755)
     return {"PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}

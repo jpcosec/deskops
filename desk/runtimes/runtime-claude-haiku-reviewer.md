@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-17T00:04:55Z'
+  at: '2026-12-18T01:05:37Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # runtime-xxx
 id: runtime-claude-haiku-reviewer
 # draft | active | archived
@@ -19,16 +19,21 @@ fallback_models_join: comma
 tools_flag: ''
 # comma | space | repeat
 tools_join: comma
-system_prompt_flag: ''
+system_prompt_flag: --system-prompt
 # inline | file
 system_prompt_delivery: inline
 # Optional fixed system prompt text; empty means role-provided
-system_prompt: ⸢rev•system_prompt⸥
+system_prompt: null
 session_flag: ''
 extra_args:
 - --print
 - --model
 - haiku
+- --tools
+- ''
+- --strict-mcp-config
+- --setting-sources
+- ''
 # RoleDoc fields this runtime cannot honor
 unsupported_role_fields:
 - fallback_models

@@ -16,7 +16,15 @@ from .. import models
 from ..documents import create, read, resolve
 from .interface import OperationError, StaleVersion, _operation, _store, _task_row
 
-_ENGINE = "runtime-pi-deepseek-flash"
+DEFAULT_ENGINE = "runtime-claude-haiku-reviewer"
+# The default reviewer when a desk has no profile of that id: Claude Haiku, print mode, no tools.
+_BUILTIN_PROFILES: dict[str, dict[str, Any]] = {
+    DEFAULT_ENGINE: {
+        "kind": "claude", "binary": "claude", "system_prompt_flag": "--system-prompt",
+        "extra_args": ["--print", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", ""],
+    },
+}
+_PLACEHOLDER = "\u2e22"  # an unfilled template marker in a profile field
 _MODEL_KINDS = ("preflight", "bundle", "reproduction", "goldens", "owner")
 
 
@@ -43,10 +51,49 @@ def _review_number(review_dir: Path, prefix: str) -> int:
     return len(list(review_dir.glob(f"{prefix}-*.md"))) + 1
 
 
-def _run_pi(prompt: bytes, *, cwd: Path, timeout: int = 120) -> tuple[str, str, int | None]:
+def _engine_id(root: Path, engine: str) -> str:
+    """The reviewer profile: ``engine``, else ``review_engine`` in desk/config.json, else Haiku."""
+    from ._comun import _config  # _comun imports interface at load time
+
+    return engine.strip() or str(_config(root).get("review_engine") or "").strip() or DEFAULT_ENGINE
+
+
+def _profile(root: Path, engine_id: str) -> dict[str, Any]:
+    """The RuntimeProfileDoc ``engine_id``: tracked, else its file in desk/runtimes/, else built in."""
+    try:
+        return read(root, f"RuntimeProfileDoc:{engine_id}")
+    except LookupError:
+        pass
+    path = root / "desk" / "runtimes" / f"{engine_id}.md"
+    if path.is_file():
+        return frontmatter_mapping(path.read_text(encoding="utf-8")) or {}
+    if engine_id in _BUILTIN_PROFILES:
+        return _BUILTIN_PROFILES[engine_id]
+    raise OperationError(
+        f"no reviewer profile {engine_id!r} in desk/runtimes/",
+        fix=f"review preflight <task> --engine {DEFAULT_ENGINE}",
+    )
+
+
+def _engine_argv(root: Path, engine_id: str) -> tuple[list[str], str]:
+    """The reviewer command and the text to put ahead of its stdin (the system prompt when the
+    profile has no flag for it), from the desk's RuntimeProfileDoc or the built-in default."""
+    profile = _profile(root, engine_id)
+    prompt = str(profile.get("system_prompt") or "").strip()
+    if not prompt or prompt.startswith(_PLACEHOLDER):
+        prompt = (Path(__file__).resolve().parents[1] / "data" / "reviewer_system_prompt.txt").read_text(
+            encoding="utf-8"
+        )
+    binary = str(profile.get("binary") or profile.get("kind") or "")
+    argv = [binary, *[str(arg) for arg in profile.get("extra_args") or []]]
+    flag = str(profile.get("system_prompt_flag") or "").strip()
+    return ([*argv, flag, prompt], "") if flag else (argv, prompt + "\n\n")
+
+
+def _run_pi(prompt: bytes, *, cwd: Path, argv: list[str], timeout: int = 600) -> tuple[str, str, int | None]:
     try:
         proc = subprocess.run(
-            ["pi"],
+            argv,
             input=prompt,
             cwd=str(cwd),
             capture_output=True,
@@ -69,6 +116,7 @@ def _write_attempt(
     kind: str,
     input_data: bytes,
     sources: list[dict[str, Any]] | None = None,
+    engine: str = DEFAULT_ENGINE,
 ) -> tuple[Path, str, str, str | None, str, int | None]:
     input_sha = _sha(input_data)
     base = root / "runs" / "subagents" / run_name / "context-review" / key / kind / input_sha
@@ -78,8 +126,9 @@ def _write_attempt(
     attempt_dir = base / f"attempt-{attempt}"
     attempt_dir.mkdir(parents=True, exist_ok=True)
     (attempt_dir / "input.md").write_bytes(input_data)
+    argv, stdin_prefix = _engine_argv(root, engine)
     started = _now()
-    stdout, stderr, returncode = _run_pi(input_data, cwd=root)
+    stdout, stderr, returncode = _run_pi(stdin_prefix.encode() + input_data, cwd=root, argv=argv)
     finished = _now()
     (attempt_dir / "output.md").write_text(stdout, encoding="utf-8")
     (attempt_dir / "stderr.log").write_text(stderr, encoding="utf-8")
@@ -88,12 +137,12 @@ def _write_attempt(
         "key": key,
         "kind": kind,
         "input_sha256": input_sha,
-        "argv": ["pi"],
-        "binary": "pi",
-        "model": "deepseek-flash",
+        "argv": [arg if len(arg) < 200 else "<system prompt>" for arg in argv],
+        "binary": argv[0],
+        "model": next((argv[i + 1] for i, arg in enumerate(argv[:-1]) if arg == "--model"), ""),
         "input_delivery": "stdin",
         "isolation_flags": [],
-        "profile": _ENGINE,
+        "profile": engine,
         "selection_reason": "default context reviewer",
         "sources": sources or [],
         "omitted_sources": [],
@@ -231,6 +280,7 @@ def _run_review(
     input_data: bytes,
     sources: list[dict[str, Any]],
     contract_sha: str,
+    engine: str = DEFAULT_ENGINE,
 ) -> tuple[dict[str, Any], str | None]:
     """One review assay: run the reviewer, then file its receipt; the run dir comes back too."""
     _attempt, input_sha, output_sha, run_dir, _stdout, _rc = _write_attempt(
@@ -240,6 +290,7 @@ def _run_review(
         kind=kind,
         input_data=input_data,
         sources=sources,
+        engine=engine,
     )
     technical_ok = run_dir is not None and _technical_ok(root_path, run_dir)
     review_dir = root_path / "desk" / "reviews" / key
@@ -251,7 +302,7 @@ def _run_review(
         kind=kind,
         subject=subject,
         subject_ref=subject_ref,
-        engine=_ENGINE,
+        engine=engine,
         actor="deskops",
         run_dir=run_dir or "",
         input_sha=input_sha,
@@ -265,8 +316,9 @@ def _run_review(
     return result, run_dir
 
 
-def _review_task(root: str, task: str, kind: str, *, run: str = "") -> dict[str, Any]:
+def _review_task(root: str, task: str, kind: str, *, run: str = "", engine: str = "") -> dict[str, Any]:
     root_path = Path(root).resolve()
+    engine_id = _engine_id(root_path, engine)
     row = _task_row(root, task)
     task_id = row["name"]
     task_md = (root_path / row["path"]).read_text(encoding="utf-8")
@@ -286,8 +338,9 @@ def _review_task(root: str, task: str, kind: str, *, run: str = "") -> dict[str,
         input_data=input_data,
         sources=sources,
         contract_sha=document_contract_hash(_model_class(row), task_md),
+        engine=engine_id,
     )
-    result.update({"task": task_id, "run_dir": run_dir or "", "engine": _ENGINE})
+    result.update({"task": task_id, "run_dir": run_dir or "", "engine": engine_id})
     return result
 
 
@@ -300,15 +353,19 @@ def _technical_ok(root: Path, run_dir: str) -> bool:
 
 
 @_operation(writes=True, cli=("review", "preflight"))
-def review_preflight(task: str, *, run: str = "", root: str = ".") -> dict[str, Any]:
-    """Review a task from its TaskDoc alone (before dispatch)."""
-    return _review_task(root, task, "preflight", run=run)
+def review_preflight(task: str, *, run: str = "", engine: str = "", root: str = ".") -> dict[str, Any]:
+    """Review a task from its TaskDoc alone (before dispatch).
+
+    ``engine`` names a RuntimeProfileDoc in desk/runtimes/; empty uses ``review_engine`` from
+    desk/config.json, else Claude Haiku (built in when the desk has no such profile).
+    """
+    return _review_task(root, task, "preflight", run=run, engine=engine)
 
 
 @_operation(writes=True, cli=("review", "bundle"))
-def review_bundle(task: str, *, run: str = "", root: str = ".") -> dict[str, Any]:
-    """Review a task with its full cold bundle (rituales, pills, átomos, files)."""
-    return _review_task(root, task, "bundle", run=run)
+def review_bundle(task: str, *, run: str = "", engine: str = "", root: str = ".") -> dict[str, Any]:
+    """Review a task with its full cold bundle (rituales, pills, átomos, files); ``engine`` as in preflight."""
+    return _review_task(root, task, "bundle", run=run, engine=engine)
 
 
 @_operation(writes=True, cli=("review", "record"))
