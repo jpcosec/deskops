@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T09:46:06Z'
+  at: '2026-12-18T09:50:47Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-deskops-reconcile-avisa-las-tareas-abiertas-cuyo-commit-ya-esta-integrado
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- afd82450b
+- tests/deskops/test_reconcile.py
+- desk/atoms/atom-deskops-reconcile-y-doctor-avisan-la-tarea-integrada-que-sigue-abierta.md
 depends_on: []
 pills: []
 files: []
