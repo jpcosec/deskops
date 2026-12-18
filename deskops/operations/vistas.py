@@ -157,7 +157,7 @@ def _task_view(task: str, root_path: Path) -> dict[str, Any]:
     next_report = _next_report(result, node)
     return {
         "view": "task", "contract": CONTRACT, "root": str(root_path),
-        "task": detail, "next": next_report, "revision": found["version"], "errors": [],
+        "task": detail, "next": next_report, "revision": str(result["revision"]), "errors": [],
     }
 
 

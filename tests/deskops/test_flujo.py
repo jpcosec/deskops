@@ -50,3 +50,20 @@ def test_view_flow_is_a_bpmn_of_the_lifecycle(desk: str) -> None:
 def test_view_flow_places_open_tasks_on_their_ritual(desk: str) -> None:
     flow = interface.view_flow(root=desk)
     assert [t["id"] for t in flow["tasks"].get("ritual-execution", [])] == ["task-en-flujo"]
+
+
+def test_the_task_views_revision_is_the_version_advance_accepts(desk: str) -> None:
+    from deskops.documents import update_field
+    from deskops.operations.interface import OperationError, StaleVersion
+
+    revision = interface.view("task", "task-en-flujo", root=desk)["revision"]
+    try:
+        interface.advance_task("task-en-flujo", version=revision, root=desk)
+    except StaleVersion as exc:  # pragma: no cover - the bug this guards against
+        pytest.fail(f"a revision read just now is stale: {exc}")
+    except OperationError:
+        pass  # the activation gate may refuse; what matters is that the guard let it through
+
+    update_field(desk, "task-en-flujo", "goal", "Otro objetivo.")
+    with pytest.raises(StaleVersion):
+        interface.advance_task("task-en-flujo", version=revision, root=desk)
