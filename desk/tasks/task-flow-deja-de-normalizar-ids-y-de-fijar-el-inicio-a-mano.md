@@ -1,16 +1,22 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T12:05:44Z'
+  at: '2026-12-18T12:16:31Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-flow-deja-de-normalizar-ids-y-de-fijar-el-inicio-a-mano
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 50d5c1cf0
+- tests/deskops/test_flujo.py
+- desk/atoms/atom-deskops-flow-dibuja-el-ciclo-de-vida-con-el-activity-de-specir.md
+- desk/materializations/materialization-deskops-flow-dibuja-el-ciclo-con-specir.md
 depends_on: []
 pills: []
 files: []
