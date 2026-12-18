@@ -155,15 +155,15 @@ deskops doctor --root . --repair
 
 Átomo: `atom-las-transiciones-del-ciclo-de-vida-de-una-tarea-son-aristas-con-efectos-declarados`
 
-On a fresh desk, `next --diagram` renders the state machine as Mermaid from the
-source spec. The states are ritual docs and the transitions are sldb relation
-docs.
+`deskops flow` renders the desk lifecycle as BPMN 2.0 XML, drawn by specIR, with
+the open tasks per ritual. The states are ritual docs and the transitions are sldb
+relation docs.
 
 ```bash runnable
-deskops next --diagram --root .
+deskops flow --root .
 ```
 
-The rendered edges include their conditions:
+The edges include their conditions:
 
 - `task_hands_to_testing` moves a task from the execution ritual into the testing ritual.
 - `task_hands_to_closeout` requires a non-empty `validation` field.
@@ -184,7 +184,7 @@ registry entries exist.
 
 ```bash runnable
 identity="$(deskops repo whoami --root .)"
-deskops repo register "$identity" . --store .sldb --pythonpath .
+deskops repo register "$identity" . --root .
 deskops repo whoami --root .
 ```
 
@@ -204,6 +204,7 @@ not create a store, register a repository, or write the lifecycle graph.
 ```bash runnable
 mkdir -p ../sibling
 deskops desk install ../sibling
+deskops init ../sibling
 deskops desk update --root ../sibling --apply
 ```
 
@@ -369,22 +370,29 @@ deskops add atom --root . \
   --title "Operator manual evidence" \
   --five-wh-one-plus what \
   --answer "The operator manual examples run against the real CLI." \
-  --tags system:manual topic:docs
+  --tags system:manual --tags topic:docs
+
+mkdir -p desk/drawer/plans
+echo "# Manual plan" > desk/drawer/plans/manual-plan.md
 
 deskops add pill --root . \
   --title "Pattern: Manual examples stay runnable" \
   --summary "Executable documentation." \
   --what "What." --why "Why." --when "When." --where "Where." \
   --how "How." --how-not "How not." \
-  --tags topic:docs
+  --tags topic:docs \
+  --work desk/drawer/plans/manual-plan.md --exit atom
 ```
+
+A pill names the work it belongs to (`--work`: a task id, or the path of a file under
+`desk/drawer/plans/`) and how it ends (`--exit`: `code`, `atom` or `delete`).
 
 Required and commonly used flags per subject:
 
 | Subject | Required flags | Common extras |
 |---|---|---|
 | `task` | `--title` | `--why`, `--goal`, `--scope`, `--task-type` (default `task.code`), `--implementation-path`, `--done-when`, `--validation`, `--from-drawer`, `--depends-on`, `--evidence` (adds kinds only), `--inherits-from`, `--atom`, `--inherit-acceptance-context` |
-| `pill` | `--what`, `--why`, `--when`, `--where`, `--how`, `--how-not` | `--summary`, `--tags` |
+| `pill` | `--title`, `--what`, `--why`, `--when`, `--where`, `--how`, `--how-not`, `--work` | `--summary`, `--tags`, `--exit` |
 | `atom` | `--five-wh-one-plus`, `--answer` | `--title`, `--tags`, `--provenance` |
 
 `--validation`, `--depends-on`, `--atom`, and similar list flags accept repeated
@@ -501,6 +509,8 @@ in the report. `promote inbox-to-drawer-task` deletes the source note and is not
 for notes that are work.
 
 ```bash runnable
+deskops message send "Candidate work from the manual." \
+  --kind suggestion --title "Manual inbox note" --root .
 deskops promote inbox-to-drawer-task manual-inbox-note --root .
 ```
 
@@ -559,6 +569,8 @@ open task (not closed, resolved, done, complete, superseded or cancelled) that i
 `task.external` and has such files; it does not change doctor's exit code.
 
 ```bash runnable
+git add desk/drawer/tasks/task-manual-inbox-note.md
+git commit -q -m "desk: manual drawer candidate" -- desk/drawer/tasks/task-manual-inbox-note.md
 deskops add task --root . \
   --title "Close a manual task" \
   --task-type task.decision \
@@ -1051,7 +1063,7 @@ nothing. The closing commit is the same, made in the desk's repository, and its
 `closeout supersede` still accept only local evidence.
 
 ```bash
-deskops repo register infra --path /srv/infra --id infra --store .sldb
+deskops repo register infra --path /srv/infra --id infra
 deskops closeout resolved-by --root . \
   --task task-wire-infra \
   --reason "The code entered infra through PR #7" \
