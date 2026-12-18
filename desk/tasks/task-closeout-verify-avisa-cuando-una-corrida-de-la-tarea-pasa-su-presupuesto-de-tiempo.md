@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T12:46:07Z'
+  at: '2026-12-18T12:49:39Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-closeout-verify-avisa-cuando-una-corrida-de-la-tarea-pasa-su-presupuesto-de-tiempo
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 0a69c937a
+- tests/deskops/test_presupuesto_tiempo.py
+- desk/atoms/atom-el-presupuesto-de-tiempo-de-una-tarea-es-una-alerta-del-cierre-no-una-compuerta.md
 depends_on: []
 pills: []
 files: []
