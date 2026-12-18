@@ -1319,6 +1319,14 @@ include:
     name: review-task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo-preflight-2
   - path: desk/reviews/task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo/bundle-1.md
     name: review-task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo-bundle-1
+  - path: desk/reviews/task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo/evidence-tests-1.md
+    name: review-task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo-evidence-tests-1
+  - path: desk/reviews/task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo/evidence-commit-1.md
+    name: review-task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo-evidence-commit-1
+  - path: desk/reviews/task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo/evidence-atom-1.md
+    name: review-task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo-evidence-atom-1
+  - path: desk/reviews/task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo/evidence-materialization-1.md
+    name: review-task-r8-corte-a-deskops2-aceptacion-en-verde-renombre-migrate-md-y-borrar-el-paquete-viejo-evidence-materialization-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
