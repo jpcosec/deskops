@@ -1,17 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T11:16:05Z'
+  at: '2026-12-18T11:19:14Z'
   authority: generated
   via: save_document_payload
 id: task-el-cierre-de-una-tarea-va-dentro-de-su-pr-y-pr-check-lo-comprueba
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
-- desk/drawer/tasks/task-governance-el-cierre-de-la-tarea-ocurre-dentro-del-pr-y-deskops-reconcile-lo-cruza-con-github.md@f24d0f1bf^
+- 7a9e2fc64
+- tests/deskops/test_pr_check.py
+- desk/atoms/atom-el-cierre-de-una-tarea-viaja-en-su-pr-y-pr-check-base-lo-exige.md
 depends_on: []
 pills: []
 files: []
