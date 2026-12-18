@@ -1,16 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T07:16:13Z'
+  at: '2026-12-18T07:29:20Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-una-pill-declara-el-trabajo-al-que-pertenece-y-como-termina
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- 67932a075
+- tests/deskops/test_pill_trabajo.py
+- desk/atoms/atom-una-pill-nace-con-el-trabajo-al-que-pertenece-y-como-termina.md
 depends_on: []
 pills: []
 files: []
