@@ -1186,6 +1186,10 @@ include:
   glob: desk/faq/*.md
 - model: PRDoc
   glob: desk/PRS/pr-*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-add-task-desde-yaml-ata-las-pills-y-rechaza-los-campos-que-no-conoce.md
+  - desk/tasks/task-deskops-flow-usa-activity-from-edges-de-specir-y-borra-su-copia.md
 graph_backend: networkx
 policy: {}
 seeds:
