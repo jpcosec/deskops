@@ -94,6 +94,19 @@ loose by design and a task is a fully authored, compiled bundle. Author the task
   store are missing, run `deskops bootstrap` then `deskops init .` — do not scaffold `desk/`
   by copying files from another repo.
 
+## Tests by level
+
+- A child task of an aggregate (it inherits from the aggregate, or the aggregate lists it in its
+  `depends_on`) validates with the smallest thing that covers it: its build and its own unit
+  tests. Heavy checks (browser, e2e, screenshots, full `make check`, mutation, benchmarks) run
+  once, in the aggregate's final test phase.
+- Never copy the aggregate's Done When or Validation into its children. `deskops doctor` alerts
+  when a child repeats them or validates with a heavy command (patterns in `desk/config.json`,
+  key `heavy_validation`).
+- An executor's brief comes from deskops, not from a coordinator's own template:
+  `deskops dispatch prepare` writes it, and `deskops brief <task>` prints it without writing
+  anything. A coordinator's notes never add tests the task does not list.
+
 ## Quick command map
 
 | Intent | Command |
