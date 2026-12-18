@@ -1,7 +1,0 @@
-Task: task-migration-never-touches-kimun
-Title: The store migration never touches /home/jp/proyectos/kimun
-Status: draft
-Current node: ritual-execution
-Task type: implementation
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]

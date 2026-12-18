@@ -1,9 +1,0 @@
-{
-  "key": "task-cc37-cerrar-vías-de-escape-ninguna-escritura-deja-el-ciclo-de-vida-fuera-de-las-reglas/bundle",
-  "technical_ok": false,
-  "returncode": null,
-  "input_sha256": "7962ae62ba43b18375167c6a85bf8f9f2a5aada0822e1968f797d87331351f9e",
-  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "start": "2026-11-09T19:31:32.918410+00:00",
-  "end": "2026-11-09T19:46:33.026349+00:00"
-}

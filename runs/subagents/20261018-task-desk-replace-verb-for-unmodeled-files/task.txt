@@ -1,7 +1,0 @@
-Task: task-desk-replace-verb-for-unmodeled-files
-Title: `deskops desk replace` edits unmodeled desk files through the CLI with an exact text replacement
-Status: draft
-Current node: ritual-execution
-Task type: implementation
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]

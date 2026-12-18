@@ -1,7 +1,0 @@
-Task: task-desk-update-skips-copied-check-in-the-owner-store
-Title: `desk update` does not report the deskops store's own models as copies
-Status: draft
-Current node: ritual-execution
-Task type: implementation
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]

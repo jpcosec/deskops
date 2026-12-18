@@ -1,1 +1,0 @@
-python -m pytest -q -p no:cacheprovider tests/test_dispatch.py -> rc 0 (40 passed)

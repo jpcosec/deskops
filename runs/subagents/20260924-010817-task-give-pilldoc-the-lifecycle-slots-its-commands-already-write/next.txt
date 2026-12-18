@@ -1,1 +1,0 @@
-Error: No artifact.task file found for selector '010817-task-give-pilldoc-the-lifecycle-slots-its-commands-already-write' in /home/jp/proyectos/hum-ecosystem/tools/deskops/desk/tasks

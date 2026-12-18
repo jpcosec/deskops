@@ -1,7 +1,0 @@
-Task: task-require-python-3-11
-Title: deskops requires Python >=3.11
-Status: draft
-Current node: ritual-execution
-Task type: implementation
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]

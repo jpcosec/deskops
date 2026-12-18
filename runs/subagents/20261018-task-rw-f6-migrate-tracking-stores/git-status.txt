@@ -1,3 +1,0 @@
-?? runs/subagents/20261018-task-rw-f6-migrate-tracking-stores/
-?? scripts/
-?? tests/test_migrate_desk_stores.py

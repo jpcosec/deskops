@@ -1,8 +1,0 @@
-Missing graph references:
-- missing_declared_target: task:task-closeout-without-atoms -> test_file:tests/test_operations.py
-  provenance: desk/tasks/task-closeout-without-atoms.md:line:20:source-file-reference
-  reason: declared target was not found among extracted graph nodes
-- missing_declared_target: task:task-closeout-without-atoms -> test_file:tests/test_operations.py
-  provenance: desk/tasks/task-closeout-without-atoms.md:line:63:source-file-reference
-  reason: declared target was not found among extracted graph nodes
-2 missing, 0 informational

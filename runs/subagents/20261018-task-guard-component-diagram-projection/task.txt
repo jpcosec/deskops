@@ -1,7 +1,0 @@
-Task: task-guard-component-diagram-projection
-Title: Guard the SLDB components diagram projection
-Status: draft
-Current node: ritual-execution
-Task type: implementation
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]

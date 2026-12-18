@@ -1,7 +1,0 @@
-Task: task-detect-and-clean-task-policy-leaks
-Title: Detect and clean global policy leaks in task files
-Status: draft
-Current node: ritual-execution
-Task type: implementation
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]

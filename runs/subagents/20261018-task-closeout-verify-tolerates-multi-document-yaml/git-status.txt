@@ -1,5 +1,0 @@
- M deskops/graph/extract_docs.py
- M deskops/graph/extract_edges.py
- M tests/test_closeout.py
-?? desk/inbox/20261018-003127-unclear-closeout-verify-revienta-con-un-yaml-multi-documento-del-repo.md
-?? runs/subagents/20261018-task-closeout-verify-tolerates-multi-document-yaml/

@@ -1,7 +1,0 @@
-Task: task-test-ci-knowledge-integrity-flow
-Title: Test the CI knowledge-integrity flow
-Status: draft
-Current node: ritual-execution
-Task type: implementation
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]

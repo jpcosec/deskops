@@ -1,6 +1,0 @@
-{
-  "key": "GC06-preflight",
-  "exit": "timeout",
-  "technical_ok": false,
-  "disposition": "technical_failure"
-}

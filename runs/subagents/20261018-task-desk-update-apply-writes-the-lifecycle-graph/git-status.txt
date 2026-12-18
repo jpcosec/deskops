@@ -1,3 +1,0 @@
- M deskops/cli/commands/desk.py
- M tests/test_desk_sync.py
-?? runs/subagents/20261018-task-desk-update-apply-writes-the-lifecycle-graph/

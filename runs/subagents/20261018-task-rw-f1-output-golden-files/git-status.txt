@@ -1,6 +1,0 @@
- M tests/conftest.py
-?? desk/inbox/20261018-003127-unclear-closeout-verify-revienta-con-un-yaml-multi-documento-del-repo.md
-?? runs/subagents/20261018-task-rw-f1-output-golden-files/
-?? tests/fixtures/golden/
-?? tests/fixtures/golden_desk/
-?? tests/test_output_goldens.py

@@ -1,5 +1,0 @@
-## main...origin/main [ahead 13]
- M .deskops.log
- M desk/tasks/task-ritual-zero-context-subagent-stress-test.md
- M runs/subagents/20260902-wave1-ritual-preflight/board.txt
- M runs/subagents/20260902-wave1-ritual-preflight/git-status.txt

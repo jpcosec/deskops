@@ -1,1 +1,0 @@
-{"argv":"pi --provider deepseek --model deepseek-flash --thinking low --no-session --no-context-files --no-skills --no-extensions --no-prompt-templates --tools read,grep,find,ls --print @runs/subagents/20261031-correccion-revision9/tester-input.md","stdin":"devnull","pane":"w3Y:pF","tools":"read,grep,find,ls"}

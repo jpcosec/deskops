@@ -1,5 +1,0 @@
-## main...origin/main [ahead 16]
- M .deskops.log
- M desk/tasks/task-empaquetar-deskops-como-m-dulo-de-pi-subagents.md
- M runs/subagents/20260902-wave1-piworker/board.txt
- M runs/subagents/20260902-wave1-piworker/git-status.txt

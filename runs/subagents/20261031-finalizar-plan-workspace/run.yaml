@@ -1,6 +1,0 @@
-role: executor
-run_dir: runs/subagents/20261031-finalizar-plan-workspace
-run_id: 20261031-finalizar-plan-workspace
-session: null
-session_sha256: null
-task_id: task-finalizar-plan-workspace-documental

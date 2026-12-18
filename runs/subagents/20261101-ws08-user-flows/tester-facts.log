@@ -1,7 +1,0 @@
-DATOS DEL SUPERVISOR, no verificación tuya.
-HEAD 4a227220
-all reviews current
-Generated table/task files/diagram spec match dag.yaml
-No product code changed; this validates planning artifacts, not user journeys or functionality.
-13 passed in 1.60s
-Revisiones renovadas: 9 de 73. dag.yaml: 0 líneas fuera de evidence e input_sha256.

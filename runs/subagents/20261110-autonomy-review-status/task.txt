@@ -1,9 +1,0 @@
-Task: task-scion-autonomy-review-status
-Title: Scion autonomy: preserve current accepted review status
-Status: draft
-Current node: ritual-execution
-Task type: task.code
-From drawer: desk/drawer/tasks/task-scion-autonomy-review-status.md
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]
-  blocked by: error: [rules/rule-activation-task-code] TaskCodeDoc:task-scion-autonomy-review-status: Una tarea task.code se activa con recibos preflight y bundle aceptados e intactos y sus dependencias cerradas. | any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "preflight") (seen: {})

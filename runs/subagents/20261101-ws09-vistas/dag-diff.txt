@@ -1,9 +1,0 @@
-diff --git a/desk/drawer/plans/workspace-documental/dag.yaml b/desk/drawer/plans/workspace-documental/dag.yaml
-index 188ade00..1e50820c 100644
---- a/desk/drawer/plans/workspace-documental/dag.yaml
-+++ b/desk/drawer/plans/workspace-documental/dag.yaml
-@@ -641,2 +641,2 @@ tasks:
--    - runs/subagents/20261031-workspace-context-reviews/context-review/WS09/996f1503de6c89b4c0e5df51fc58ee719a976295f7624de69634b38f8df05c8b/attempt-1
--    input_sha256: 996f1503de6c89b4c0e5df51fc58ee719a976295f7624de69634b38f8df05c8b
-+    - runs/subagents/20261031-workspace-context-reviews/context-review/WS09/06bd65de72b3d20b51db08fab1cb4e432dfb80bb663cdeb49c9a4e9f095dd87f/attempt-1
-+    input_sha256: 06bd65de72b3d20b51db08fab1cb4e432dfb80bb663cdeb49c9a4e9f095dd87f

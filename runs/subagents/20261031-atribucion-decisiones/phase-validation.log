@@ -1,8 +1,0 @@
-$ context_review.py status
-all reviews current
-exit 0
-Generated table/task files/diagram spec match dag.yaml
-build exit 0
-No product code changed; this validates planning artifacts, not user journeys or functionality.
-validate exit 0
-13 passed in 1.40s

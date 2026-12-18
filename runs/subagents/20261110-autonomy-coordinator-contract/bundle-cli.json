@@ -1,9 +1,0 @@
-{
-  "key": "task-scion-autonomy-coordinator-contract/bundle",
-  "state": "reviewed",
-  "input_sha256": "797de1be92eaaf1d2e363d0f0f4d58cf7614d97bf46f92f43df5c8960ddc066e",
-  "review_id": "review-task-scion-autonomy-coordinator-contract-bundle-2",
-  "review_path": "desk/reviews/task-scion-autonomy-coordinator-contract/bundle-2.md",
-  "run_dir": "runs/subagents/20261110-autonomy-coordinator-contract/context-review/task-scion-autonomy-coordinator-contract/bundle/797de1be92eaaf1d2e363d0f0f4d58cf7614d97bf46f92f43df5c8960ddc066e/attempt-1",
-  "technical_ok": true
-}

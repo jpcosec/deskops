@@ -1,7 +1,0 @@
-Task: task-goldens-hold-across-sldb-extraction-and-python-versions
-Title: The golden and readability tests hold across sldb's extraction fix and Python 3.12
-Status: draft
-Current node: ritual-execution
-Task type: implementation
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]

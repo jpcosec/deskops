@@ -1,8 +1,0 @@
- M desk/inbox/20261029-122044-suggestion-declare-write-ya-conserva-los-globs-autorados.md
- M desk/inbox/20261029-122115-suggestion-traspaso-de-sesi-n-scion-piloto-coordinador-de-deskops-en-marcha.md
- M desk/tasks/task-aplicar-disponibilidad-de-alias-en-el-contrato-ws11.md
-?? desk/drawer/tasks/task-integracion-opsys-kimun-frontera-de-autoridad-y-modelos-del-desk.md
-?? desk/inbox/20261029-213633-unclear-advance-to-superseded-no-cambia-status.md
-?? runs/subagents/20261101-ws11-disponibilidad/board.txt
-?? runs/subagents/20261101-ws11-disponibilidad/git-status.txt
-?? runs/subagents/20261101-ws11-disponibilidad/task.txt

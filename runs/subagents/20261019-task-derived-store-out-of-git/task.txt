@@ -1,7 +1,0 @@
-Task: task-derived-store-out-of-git
-Title: deskops declares its store in .sldb/store.yaml and takes .sldb/core out of git
-Status: draft
-Current node: ritual-execution
-Task type: implementation
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]

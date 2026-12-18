@@ -1,7 +1,0 @@
-Task: task-edit-keeps-text-values-literal
-Title: `deskops edit` keeps text field values literal
-Status: draft
-Current node: ritual-execution
-Task type: implementation
-Lifecycle gates:
-- task_activates -> ritual-testing: open [(none)]

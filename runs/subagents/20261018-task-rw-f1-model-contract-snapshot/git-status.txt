@@ -1,3 +1,0 @@
-?? runs/subagents/20261018-task-rw-f1-model-contract-snapshot/
-?? tests/fixtures/model_contract_hashes.json
-?? tests/test_model_contract_snapshot.py
