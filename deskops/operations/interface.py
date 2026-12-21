@@ -275,10 +275,12 @@ from .review import (  # noqa: E402
     review_record,
     review_status,
 )
+from .sincronia import sync  # noqa: E402
 from .ui import ui  # noqa: E402
 from .vistas import view  # noqa: E402
 
 __all__ += [
+    "sync",
     "comment_add",
     "comment_list",
     "comment_resolve",
