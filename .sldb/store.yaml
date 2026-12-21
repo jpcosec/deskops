@@ -1191,6 +1191,9 @@ include:
   glob: desk/PRS/pr-*.md
 - model: ArtifactDoc
   glob: desk/artifacts/artifact-*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas.md
 graph_backend: networkx
 policy: {}
 seeds:
