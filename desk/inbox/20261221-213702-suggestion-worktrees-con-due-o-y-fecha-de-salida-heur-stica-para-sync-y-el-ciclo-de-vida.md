@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-22T00:38:05Z'
+  at: '2026-12-22T02:17:40Z'
   authority: generated
   via: save_document_payload
 # unclear | suggestion | alert
@@ -27,12 +27,17 @@ _Describe the incoming message with enough evidence to triage._
 
 Pedido de JP (2026-12-21): tratar los worktrees distinto de los repos, para que no queden abandonados. Un repo es permanente; un worktree es temporal, con dueño y fecha de salida.
 
-Medición de ese día en las tres máquinas: 56 repos distintos y 120 worktrees (15 en el equipo local, 16 en robocop1, 89 en robocop2). De los 89 de robocop2, 79 eran fantasmas: la carpeta se borró sin `git worktree remove` y git seguía anotándola. Doce de esos estaban en ramas con commits sin subir; ningún commit quedó fuera de una rama. Los 79 registros se limpiaron ese día, con respaldo en robocop2:/mnt/ssd/respaldo-worktrees-fantasma-20261221, sin borrar ramas.
+Tres niveles que sync hoy mezcla:
+- Proyecto: el repo en GitHub. Es uno solo, sin importar en cuántas máquinas esté. Es la fila del informe.
+- Copia: el clon de ese proyecto en una máquina, parado en su rama principal (dev, main o master). Es la misma rama principal repetida, no otro repo ni trabajo aparte. Debería estar limpia, igual a GitHub y avanzar sola con fast-forward; se trabaja en worktrees, no en la copia. Si está sucia, atrasada o con commits propios, eso es lo que se informa.
+- Worktree: trabajo temporal de una tarea, colgado de una copia.
+
+Medición del 2026-12-21, aproximada (sin legacy, repos sin remoto ni clones incrustados): 46 proyectos, 32 de ellos en más de una máquina. Esos 32 suman 80 copias y 23 no estaban iguales a GitHub. Worktrees registrados: unos 147 (15 en el equipo local, 16 en robocop1 y 116 en robocop2, de los cuales 23 son de mepu). 83 de los de robocop2 eran fantasmas: la carpeta se borró sin `git worktree remove`. Se limpiaron 79, con respaldo en robocop2:/mnt/ssd/respaldo-worktrees-fantasma-20261221 y sin borrar ramas; quedan 4 (3 de Chatbot_Infra y 1 de shared_ui-estilos).
 
 Reglas propuestas:
 1. Nacen con dueño: se crean con deskops, ligados a una tarea, siempre en <repo>/.worktrees/<tarea>. Nunca en /tmp, /dev/shm ni carpetas hermanas.
 2. Mueren con la tarea: al integrar el PR y cerrar la tarea se borran el worktree y su rama.
-3. `deskops sync` cuenta repos distintos (hoy da una fila por repo y máquina, y eso infla el número) y muestra los worktrees en su propia tabla, con un estado:
+3. `deskops sync` da una fila por proyecto, con sus copias por máquina dentro (hoy da una fila por repo y máquina, y eso infla el número), y muestra los worktrees en su propia tabla, con un estado:
    - activo (tarea abierta): nada.
    - terminado (PR integrado en ese mismo commit y sin cambios): lo borra.
    - fantasma (la carpeta ya no existe): guarda en una rama los commits que no estén en ninguna y limpia el registro.
