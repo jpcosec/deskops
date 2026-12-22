@@ -70,5 +70,7 @@ Los comandos vigentes de `deskops` con la descripción de una línea de `deskops
 | `deskops schema` | The fields a task type adds on top of TaskDoc (name, type, description, enum, default). |
 | `deskops show task` | Show one task by id, Tipo:id or unique prefix. |
 | `deskops status` | Deprecated alias for doctor. |
+| `deskops sync` | Report, without changing anything, the work not integrated and the desks behind on every machine of sync.hosts. |
+| `deskops worktrees finish` | Merge and remove the worktrees of this repo that are done; without --apply only say which ones and why the others stay. |
 | `deskops ui` | Serve the desk UI and the operations over HTTP on 127.0.0.1 until interrupted. |
 | `deskops view` | Run a desk view for the desk UI: board, task, drawer, inbox or agents. |

@@ -41,7 +41,7 @@ where = ["."]
 include = ["deskops*"]
 
 [tool.setuptools.package-data]
-deskops = ["data/faq.md", "data/reviewer_system_prompt.txt", "data/templates/**/*", "data/lifecycle/**/*", "data/rules/**/*", "data/views/**/*", "data/model_templates/*.md", "data/desk_declaration.yaml"]
+deskops = ["data/faq.md", "data/reviewer_system_prompt.txt", "data/templates/**/*", "data/lifecycle/**/*", "data/rules/**/*", "data/views/**/*", "data/model_templates/*.md", "data/*.yaml"]
 
 [tool.ruff]
 line-length = 120
