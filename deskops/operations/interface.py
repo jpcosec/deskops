@@ -278,9 +278,11 @@ from .review import (  # noqa: E402
 from .sincronia import sync  # noqa: E402
 from .ui import ui  # noqa: E402
 from .vistas import view  # noqa: E402
+from .worktrees import worktrees_finish  # noqa: E402
 
 __all__ += [
     "sync",
+    "worktrees_finish",
     "comment_add",
     "comment_list",
     "comment_resolve",

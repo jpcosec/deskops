@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -72,30 +73,50 @@ def _in_desk(line: str) -> bool:
     return line[3:].strip('"').startswith("desk/")
 
 
+def _age_days(path: str) -> int | None:
+    """Days since the worktree last moved: its last commit or its last checkout, the newer one."""
+    committed = git(path, "log", "-1", "--format=%ct")
+    log = git(path, "rev-parse", "--path-format=absolute", "--git-path", "logs/HEAD")
+    try:
+        moved = os.path.getmtime(log) if log else 0
+    except OSError:
+        moved = 0
+    newest = max(float(committed or 0), moved)
+    return int((time.time() - newest) // 86400) if newest else None
+
+
+def _worktree(path: str, base: str | None) -> dict[str, Any] | None:
+    """What one checkout holds; None when the folder is not a work tree (a bare repo)."""
+    status = git(path, "status", "--porcelain")
+    if git(path, "rev-parse", "--is-inside-work-tree") != "true":
+        return None
+    lines = (status or "").splitlines()
+    return {
+        "branch": git(path, "branch", "--show-current") or "",
+        "head": git(path, "rev-parse", "--verify", "--quiet", "HEAD") or "",
+        "dirty": None if status is None else len(lines),
+        "dirty_desk": sum(_in_desk(item) for item in lines),
+        "only_here": count(path, "HEAD", "--not", "--remotes"),
+        "outside_base": count(path, "HEAD", f"^{base}") if base else None,
+        "age_days": _age_days(path),
+    }
+
+
 def _worktrees(directory: str, base: str | None) -> list[dict[str, Any]]:
+    """Every checkout of the repo; ``main`` marks the clone itself, the others hang from it."""
     rows: list[dict[str, Any]] = []
-    for line in (git(directory, "worktree", "list", "--porcelain") or "").splitlines():
-        if not line.startswith("worktree "):
-            continue
-        path = line[len("worktree ") :]
-        if not os.path.isdir(path):
-            rows.append({"path": path, "missing": True})
-            continue
-        status = git(path, "status", "--porcelain")
-        if git(path, "rev-parse", "--is-inside-work-tree") != "true":
-            continue
-        lines = (status or "").splitlines()
-        rows.append(
-            {
-                "path": path,
-                "branch": git(path, "branch", "--show-current") or "",
-                "head": git(path, "rev-parse", "--verify", "--quiet", "HEAD") or "",
-                "dirty": None if status is None else len(lines),
-                "dirty_desk": sum(_in_desk(item) for item in lines),
-                "only_here": count(path, "HEAD", "--not", "--remotes"),
-                "outside_base": count(path, "HEAD", f"^{base}") if base else None,
-            }
-        )
+    listing = git(directory, "worktree", "list", "--porcelain") or ""
+    for index, block in enumerate(filter(None, listing.split("\n\n"))):
+        fields = dict(line.partition(" ")[::2] for line in block.splitlines())
+        path = fields["worktree"]
+        row = {"path": path, "main": index == 0, "locked": "locked" in fields}
+        if os.path.isdir(path):
+            found = _worktree(path, base)
+            if found is not None:
+                rows.append({**row, **found})
+        else:
+            branch = fields.get("branch", "").removeprefix("refs/heads/")
+            rows.append({**row, "missing": True, "branch": branch, "head": fields.get("HEAD", "")})
     return rows
 
 

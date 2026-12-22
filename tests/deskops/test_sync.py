@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -72,9 +73,14 @@ class Mundo:
         return interface.sync(root=str(self.desk), **kwargs)
 
     def only(self) -> tuple[str, str]:
-        rows = [row for row in self.sync() if row["host"] == "local"]
-        assert len(rows) == 1
-        return rows[0]["estado"], " | ".join(rows[0]["causas"])
+        """State and every cause (project, copies, worktrees) of the only project."""
+        (row,) = self.sync()
+        parts = [row, *row["copias"], *row["worktrees"]]
+        return row["estado"], " | ".join(cause for part in parts for cause in part["causas"])
+
+    def worktree(self) -> dict[str, Any]:
+        (found,) = self.sync()[0]["worktrees"]
+        return found
 
 
 @pytest.fixture()
@@ -111,7 +117,7 @@ def test_dirty_files_say_how_many_are_of_the_desk(mundo: Mundo) -> None:
     mundo.publish(_git(mundo.repo, "rev-parse", "HEAD"))
     (mundo.repo / "desk" / "nota.md").write_text("x", encoding="utf-8")
     (mundo.repo / "a.txt").write_text("x", encoding="utf-8")
-    assert "checkout principal: 2 sin commitear (1 en desk/)" in mundo.only()[1]
+    assert "copia: 2 sin commitear (1 en desk/)" in mundo.only()[1]
 
 
 def _worktree(mundo: Mundo) -> tuple[Path, str]:
@@ -120,19 +126,62 @@ def _worktree(mundo: Mundo) -> tuple[Path, str]:
     return path, _commit(path, "feat.txt")
 
 
+def _aged(monkeypatch: pytest.MonkeyPatch, days: int) -> None:
+    """The local probe runs in another process: its answer is aged on the way back."""
+    probe = sincronia._probe_host
+
+    def aged(*args: Any) -> dict[str, Any]:
+        answer = probe(*args)
+        for repo in answer["repos"]:
+            for row in repo["worktrees"]:
+                row["age_days"] = days
+        return answer
+
+    monkeypatch.setattr(sincronia, "_probe_host", aged)
+
+
+def test_worktree_with_an_open_pull_request_is_active(mundo: Mundo, monkeypatch: pytest.MonkeyPatch) -> None:
+    _, head = _worktree(mundo)
+    mundo.pulls = [{"number": 7, "state": "OPEN", "headRefOid": head}]
+    _aged(monkeypatch, 30)
+    assert mundo.worktree()["estado"] == "activo"
+
+
+def test_worktree_without_own_commits_is_a_copy_of_the_base_after_a_day(
+    mundo: Mundo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _git(mundo.repo, "worktree", "add", "-q", "--detach", str(mundo.repo.parent.parent / "wt"))
+    assert mundo.worktree()["estado"] == "activo"
+    _aged(monkeypatch, 1)
+    assert mundo.worktree()["estado"] == "base"
+
+
+def test_worktree_whose_folder_is_gone(mundo: Mundo) -> None:
+    path, _ = _worktree(mundo)
+    shutil.rmtree(path)
+    assert mundo.worktree()["estado"] == "fantasma"
+
+
+def test_worktree_with_github_down_is_not_judged(mundo: Mundo) -> None:
+    _worktree(mundo)
+    mundo.failing = ("gh",)
+    assert mundo.worktree()["estado"] == "no_revisado"
+
+
 def test_squash_merged_worktree_is_closable_by_its_pull_request_head(mundo: Mundo) -> None:
     _, head = _worktree(mundo)
     mundo.pulls = [{"number": 7, "state": "MERGED", "headRefOid": head}]
-    assert mundo.only() == ("aplicable", "worktree wt: PR #7 integrado, cerrar")
+    assert mundo.only() == ("aplicable", "PR #7 integrado")
+    assert mundo.worktree()["estado"] == "terminado"
 
 
-def test_commit_after_the_merged_pull_request_is_not_closable(mundo: Mundo) -> None:
+def test_commit_after_the_merged_pull_request_is_not_closable(mundo: Mundo, monkeypatch: pytest.MonkeyPatch) -> None:
     path, head = _worktree(mundo)
     mundo.pulls = [{"number": 7, "state": "MERGED", "headRefOid": head}]
     _commit(path, "despues.txt")
-    state, causes = mundo.only()
-    assert state == "requiere_decision"
-    assert "worktree wt: 2 commits solo aquí" in causes
+    assert mundo.worktree()["estado"] == "activo"
+    _aged(monkeypatch, 8)
+    assert mundo.only() == ("requiere_decision", "8 días quieto y sin PR abierto | 2 commits solo aquí")
 
 
 def test_dirty_merged_worktree_is_not_closable(mundo: Mundo) -> None:
@@ -174,7 +223,7 @@ def test_repo_without_commits(mundo: Mundo) -> None:
     (vacio / "desk").mkdir(parents=True)
     (vacio / "desk" / "nota.md").write_text("x", encoding="utf-8")
     _git(vacio, "init", "-q")
-    causes = [" | ".join(row["causas"]) for row in mundo.sync() if row["repo"] == "vacio"]
+    causes = [" | ".join(row["copias"][0]["causas"]) for row in mundo.sync() if row["repo"] == "vacio"]
     assert "repo sin ningún commit, 1 archivos" in causes[0]
 
 
@@ -200,14 +249,25 @@ def test_github_down_is_never_up_to_date(mundo: Mundo) -> None:
 
 def test_machine_down_is_reported_and_the_others_still_answer(mundo: Mundo) -> None:
     mundo.configure(hosts=[{"name": "torre", "ssh": "torre", "roots": ["/srv"]}])
-    assert {row["host"]: row["estado"] for row in mundo.sync()} == {"local": "al_dia", "torre": "al_dia"}
+    (row,) = mundo.sync()
+    assert [(copy["host"], copy["estado"]) for copy in row["copias"]] == [("local", "al_dia"), ("torre", "al_dia")]
     mundo.failing = ("ssh",)
-    assert {row["host"]: row["estado"] for row in mundo.sync()} == {"local": "al_dia", "torre": "no_revisado"}
+    down, row = mundo.sync()
+    assert (down["estado"], down["causas"]) == ("no_revisado", ["torre: ssh: caído"])
+    assert [copy["host"] for copy in row["copias"]] == ["local"]
+
+
+def test_two_copies_in_one_machine_are_one_project(mundo: Mundo) -> None:
+    otra = mundo.repo.parent / "otra"
+    _git(mundo.repo.parent, "clone", "-q", str(mundo.repo), str(otra))
+    _git(otra, "remote", "set-url", "origin", f"git@github.com:{SLUG}.git")
+    (row,) = mundo.sync()
+    assert [copy["causas"] for copy in row["copias"]] == [["2 copias en la misma máquina"]] * 2
 
 
 def test_missing_folder_is_not_silent(mundo: Mundo) -> None:
     mundo.configure(roots=[str(mundo.repo.parent), "/no/existe"])
-    assert ["no existe la carpeta /no/existe"] in [row["causas"] for row in mundo.sync()]
+    assert ["local: no existe la carpeta /no/existe"] in [row["causas"] for row in mundo.sync()]
 
 
 def test_identity_and_alias_of_the_organization(mundo: Mundo) -> None:
@@ -219,7 +279,7 @@ def test_identity_and_alias_of_the_organization(mundo: Mundo) -> None:
 
 def test_open_pull_requests_have_one_row_and_org_filters(mundo: Mundo) -> None:
     mundo.pulls = [{"number": 3, "state": "OPEN", "headRefOid": "e" * 40}]
-    assert [row["causas"] for row in mundo.sync() if row["host"] == "github"] == [["1 PRs abiertos: #3"]]
+    assert [row["causas"] for row in mundo.sync()] == [["1 PRs abiertos: #3"]]
     assert mundo.sync(org="otra") == []
 
 
