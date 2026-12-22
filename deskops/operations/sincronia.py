@@ -305,16 +305,18 @@ def _copy_causes(repo: dict[str, Any], github: dict[str, Any], account: dict[str
     return causes + (_account_causes(repo, account) if host == LOCAL else [])
 
 
+def _github_causes(github: dict[str, Any]) -> list[Cause]:
+    if github.get("error"):
+        return [(UNKNOWN, f"GitHub no respondió: {github['error']}")]
+    numbers = [f"#{pull['number']}" for pull in github["pulls"] if pull["state"] == "OPEN"]
+    return [(DECIDE, f"{len(numbers)} PRs abiertos: {', '.join(numbers)}")] if numbers else []
+
+
 def _project_row(
     slug: str, copies: list[tuple[str, dict[str, Any]]], github: dict[str, Any], account: dict[str, Any]
 ) -> dict[str, Any]:
     """The row of one GitHub repo: its copies per machine, their worktrees and its pull requests."""
-    causes: list[Cause] = []
-    if github.get("error"):
-        causes.append((UNKNOWN, f"GitHub no respondió: {github['error']}"))
-    numbers = [f"#{pull['number']}" for pull in github.get("pulls", []) if pull["state"] == "OPEN"]
-    if numbers:
-        causes.append((DECIDE, f"{len(numbers)} PRs abiertos: {', '.join(numbers)}"))
+    causes = _github_causes(github)
     desk = next((repo["desk"] for _, repo in copies if repo["desk"] and _current(repo, github)), None)
     causes += _desk_causes(desk)
     levels, rows, worktrees = [], [], []
