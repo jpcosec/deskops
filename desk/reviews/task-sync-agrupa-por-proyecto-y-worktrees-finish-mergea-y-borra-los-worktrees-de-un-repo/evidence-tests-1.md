@@ -1,21 +1,25 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-21T22:39:17Z'
+  at: '2026-12-22T02:50:20Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-atom-1
+id: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-tests-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: atom
+fact: tests
 # kind evidence only: what the producer verified, one item per line
-value: 'atom-deskops-sync-informa-el-trabajo-sin-integrar-de-todas-las-maquinas-y-no-cambia-nada
+value: 'tests/deskops/test_worktrees.py
 
-  atom-la-sonda-de-deskops-sync-no-depende-del-deskops-instalado-en-la-maquina-remota'
+  tests/deskops/test_sync.py
+
+  tests/deskops/test_sync.py
+
+  tests/deskops/test_worktrees.py'
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas@sha256:6d7044794080f9bd7dbe57c9d54cb5119220a30ad206c4fc48a20094d790afc8
+subject: doc:st/TaskCodeDoc/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo@sha256:e6a904247e52b761cfc60aa999e10c1ce044e26ae9a9292d9b4ec8d594daec07
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -31,21 +35,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-21T22:39:17+00:00'
+created_at: '2026-12-22T02:50:09+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-21T22:39:17+00:00'
+disposed_at: '2026-12-22T02:50:09+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence atom of task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas
+# Closeout evidence tests of task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked atom: atom-deskops-sync-informa-el-trabajo-sin-integrar-de-todas-las-maquinas-y-no-cambia-nada, atom-la-sonda-de-deskops-sync-no-depende-del-deskops-instalado-en-la-maquina-remota
+closeout verify checked tests: tests/deskops/test_worktrees.py, tests/deskops/test_sync.py, tests/deskops/test_sync.py, tests/deskops/test_worktrees.py
 
 ## Disposition
 

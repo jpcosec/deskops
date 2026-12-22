@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-21T22:40:36Z'
+  at: '2026-12-22T02:50:22Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-materialization-2
+id: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-commit-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: materialization
+fact: commit
 # kind evidence only: what the producer verified, one item per line
-value: ''
+value: 3df47a05b
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas@sha256:6d7044794080f9bd7dbe57c9d54cb5119220a30ad206c4fc48a20094d790afc8
+subject: doc:st/TaskCodeDoc/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo@sha256:e6a904247e52b761cfc60aa999e10c1ce044e26ae9a9292d9b4ec8d594daec07
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -26,27 +26,27 @@ input_sha256: ''
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
-verdict: rejected
-reason: not found
+verdict: accepted
+reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-21T22:40:35+00:00'
+created_at: '2026-12-22T02:50:20+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-21T22:40:35+00:00'
+disposed_at: '2026-12-22T02:50:20+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence materialization of task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas
+# Closeout evidence commit of task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked materialization: (nothing found)
+closeout verify checked commit: 3df47a05b
 
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
 
-Verdict rejected: not found
+Verdict accepted: verified
