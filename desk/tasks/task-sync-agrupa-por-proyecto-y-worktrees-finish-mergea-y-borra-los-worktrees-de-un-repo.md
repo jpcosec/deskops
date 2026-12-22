@@ -1,17 +1,24 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-22T02:43:15Z'
+  at: '2026-12-22T02:50:03Z'
   authority: generated
   via: save_document_payload
 id: task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references:
-- desk/inbox/20261221-213702-suggestion-worktrees-con-due-o-y-fecha-de-salida-heur-stica-para-sync-y-el-ciclo-de-vida.md
+- 3df47a05b
+- tests/deskops/test_worktrees.py
+- tests/deskops/test_sync.py
+- atom-deskops-worktrees-finish-mergea-y-borra-solo-los-worktrees-que-no-pierden-nada
+- atom-deskops-sync-informa-el-trabajo-sin-integrar-de-todas-las-maquinas-y-no-cambia-nada
+- .claude/skills/deskops-workflow/references/deskops-cli.md
 depends_on: []
 pills: []
 files:
@@ -25,7 +32,9 @@ pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
-atoms: []
+atoms:
+- atom-deskops-worktrees-finish-mergea-y-borra-solo-los-worktrees-que-no-pierden-nada
+- atom-deskops-sync-informa-el-trabajo-sin-integrar-de-todas-las-maquinas-y-no-cambia-nada
 ---
 
 # sync agrupa por proyecto y worktrees finish mergea y borra los worktrees de un repo

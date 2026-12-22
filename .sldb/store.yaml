@@ -800,6 +800,8 @@ include:
     name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-preflight-1
   - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/preflight-2.md
     name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-preflight-2
+  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/bundle-1.md
+    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-bundle-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
