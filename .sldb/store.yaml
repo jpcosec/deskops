@@ -774,34 +774,20 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/preflight-1.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-preflight-1
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/preflight-2.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-preflight-2
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/bundle-1.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-bundle-1
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/evidence-tests-1.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-tests-1
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/evidence-commit-1.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-commit-1
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/evidence-atom-1.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-atom-1
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/evidence-materialization-1.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-materialization-1
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/evidence-tests-2.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-tests-2
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/evidence-commit-2.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-commit-2
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/evidence-atom-2.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-atom-2
-  - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/evidence-materialization-2.md
-    name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-materialization-2
   - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/preflight-1.md
     name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-preflight-1
   - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/preflight-2.md
     name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-preflight-2
   - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/bundle-1.md
     name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-bundle-1
+  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/evidence-tests-1.md
+    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-tests-1
+  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/evidence-commit-1.md
+    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-commit-1
+  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/evidence-atom-1.md
+    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-atom-1
+  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/evidence-materialization-1.md
+    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-materialization-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1219,9 +1205,6 @@ include:
   glob: desk/PRS/pr-*.md
 - model: ArtifactDoc
   glob: desk/artifacts/artifact-*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo.md
 graph_backend: networkx
 policy: {}
 seeds:
