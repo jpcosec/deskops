@@ -796,6 +796,10 @@ include:
     name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-atom-2
   - path: desk/reviews/task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas/evidence-materialization-2.md
     name: review-task-deskops-sync-informa-el-trabajo-sin-integrar-y-el-estado-de-los-desks-en-todas-las-maquinas-evidence-materialization-2
+  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/preflight-1.md
+    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-preflight-1
+  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/preflight-2.md
+    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-preflight-2
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md

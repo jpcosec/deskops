@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-22T02:33:37Z'
+  at: '2026-12-22T02:43:15Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo
 status: draft
 summary: ''
@@ -52,7 +52,7 @@ Entra: la salida de sync por proyecto, los estados de worktree, el comando workt
 
 _Outline the expected implementation route or affected surface._
 
-deskops/sync_probe.py agrega la fecha del último commit, si el worktree está bloqueado y si su HEAD suelto está en alguna rama. deskops/operations/sincronia.py agrupa las filas por proyecto (owner/name del remoto) y clasifica cada worktree: activo (PR abierto o último commit de 7 días o menos), terminado (PR integrado en ese commit), base (sin commits propios), fantasma (la carpeta no existe), abandonado (más de 7 días y sin PR abierto) o no_revisado. deskops/operations/worktrees.py implementa finish: sin --apply solo informa. Con --apply mergea con squash, uno a la vez, solo el PR abierto que no es borrador, que GitHub da por CLEAN y cuyo head es el commit local; después borra el worktree y su rama local. Nunca toca un worktree con cambios, con archivos ignorados que no sean caché, con submódulos con trabajo, bloqueado o en uso por un proceso.
+deskops/sync_probe.py agrega los días sin movimiento (último commit o último checkout), si el worktree está bloqueado y cuál es el clon mismo. deskops/operations/sincronia.py agrupa por owner/name del remoto; la máquina es el name de sync.hosts, y un repo sin remoto va en su propia fila. Estado de cada worktree, gana la primera regla que calce: fantasma (la carpeta no existe), no_revisado (git o GitHub no respondió), activo (PR abierto en ese commit), terminado (PR integrado en ese commit), base (sin commits propios y con un día o más), activo (7 días o menos), abandonado. deskops/operations/worktrees.py implementa finish: los estados terminado y base se borran, el fantasma pierde solo su registro (su rama queda; si sus commits están sueltos se guardan en rescate/<nombre>-<sha>) y el activo con PR se mergea con squash si no es borrador, su head es el commit local, apunta a la base, GitHub lo da por CLEAN y tiene checks en verde. Se consulta con gh parado en el repo. Un worktree con cambios, ignorados que no sean caché, submódulos con trabajo, bloqueado, con una operación de git a medias o usado por un proceso (/proc) se queda.
 
 ## Validation
 
