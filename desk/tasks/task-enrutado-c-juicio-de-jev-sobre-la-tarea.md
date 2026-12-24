@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T16:58:04Z'
+  at: '2026-12-24T17:10:04Z'
   authority: generated
   via: save_document_payload
 id: task-enrutado-c-juicio-de-jev-sobre-la-tarea
@@ -78,6 +78,8 @@ Contrato completo (copiado del plan; no hace falta leer otro archivo). Rutas rel
   Decisiones de borde (comunes): desk/drawer/plans/enrutado-de-modelos/ está dentro de este repo deskops (ruta relativa a su raíz). Los tests leen fixtures con `Path(__file__).parent.parent / "fixtures" / "enrutado" / <archivo>`. Las búsquedas de texto distinguen mayúsculas. Toda fecha es datetime con tz UTC e ISO 8601 completo. Los átomos citados en atoms son contexto, no imponen nada más que lo escrito aquí. El parseo de ~/.pi/agent/secrets.env (resuelto con Path.home(), así un HOME de prueba lo cambia): líneas `NOMBRE=valor` o `export NOMBRE=valor`, se ignoran líneas vacías y las que empiezan con `#`, se quitan espacios y comillas simples o dobles envolventes, gana la última ocurrencia; archivo ausente = sin key.
 
   Decisiones de borde (C): en el camino sin-jev: `dificultad_score=None`, `confianza=None`, `tipo=None`, `probabilidades={}`, `modelo_jev=None`. `dificultad_score` es el campo `score` de la respuesta; `confianza` el `confidence` del score; `dificultad` = int de la clave string con mayor probabilidad (empate: la menor); si `probabilities` falta o la clave no está en 0..3, se usa round(score) acotado a 0..3. `tipo` se guarda tal cual venga el `choice` (o None si falta `answers.tipo`). Respuesta válida = tiene `answers.dificultad` con `probabilities` o `score`; solo esa se cachea. Un caché corrupto (JSON inválido) se ignora y se vuelve a enviar. La clave de caché incluye también MODELO y los criterios: SHA-256 de `json.dumps({"modelo": MODELO, "state": ..., "criterios": [CRITERIOS_DIFICULTAD, CRITERIOS_TIPO]}, sort_keys=True, ensure_ascii=False)`. `cache_dir/"jev"` se crea si no existe. La prueba de humo se salta si TYPESAFE_API_KEY no está en el entorno (no mira secrets.env).
+
+  Decisiones finales (C): la fórmula de caché de 'Decisiones de borde (C)' reemplaza a la del contrato. `answers.dificultad` sin `probabilities` ni `score` es inválida: sin-jev con motivo `respuesta sin dificultad utilizable`. Una respuesta sin `answers.tipo` es válida (tipo None). Un `choice` fuera de CRITERIOS_TIPO se guarda tal cual. Si todas las probabilidades son 0, se usa round(score). secrets.env mal formado = sin key.
 
 ## Validation
 

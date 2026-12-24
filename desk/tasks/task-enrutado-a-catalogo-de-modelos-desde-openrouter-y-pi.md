@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T16:57:27Z'
+  at: '2026-12-24T17:09:23Z'
   authority: generated
   via: save_document_payload
 id: task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi
@@ -79,6 +79,8 @@ Contrato completo (copiado del plan; no hace falta leer otro archivo). Rutas rel
   Decisiones de borde (comunes): desk/drawer/plans/enrutado-de-modelos/ está dentro de este repo deskops (ruta relativa a su raíz). Los tests leen fixtures con `Path(__file__).parent.parent / "fixtures" / "enrutado" / <archivo>`. Las búsquedas de texto distinguen mayúsculas. Toda fecha es datetime con tz UTC e ISO 8601 completo. Los átomos citados en atoms son contexto, no imponen nada más que lo escrito aquí. El parseo de ~/.pi/agent/secrets.env (resuelto con Path.home(), así un HOME de prueba lo cambia): líneas `NOMBRE=valor` o `export NOMBRE=valor`, se ignoran líneas vacías y las que empiezan con `#`, se quitan espacios y comillas simples o dobles envolventes, gana la última ocurrencia; archivo ausente = sin key.
 
   Decisiones de borde (A): las claves exactas son `m["benchmarks"]["artificial_analysis"]["intelligence_index"]` y `["coding_agent_index"]`. Un `pricing` ausente o un precio no numérico da 0.0. La respuesta de red se parsea antes de escribir el caché; si no es JSON con lista `data`, se trata como fallo de red (caché viejo o CatalogoNoDisponible) y no se escribe. `descargado` = mtime del caché como ISO UTC con segundos. inventario_pi salta solo la primera fila no vacía si su primer campo es `provider`, y salta filas con menos de dos columnas.
+
+  Decisiones finales (A): el parseo de secrets.env no aplica a esta tarea (A no usa keys). `descargado` es `str` (ISO UTC con segundos). `gratis` = id termina en `:free`, o `pricing` presente con prompt y completion numéricos e iguales a 0; un pricing ausente o no numérico da precios 0.0 pero NO hace gratis. Un caché que existe pero no es JSON válido con lista `data` se trata como ausente. La raíz del repo es el directorio que contiene pyproject.toml; pytest ya tiene `pythonpath = ["."]`, así que `import deskops.enrutado.catalogo` funciona sin conftest nuevo; tests/enrutado/ no necesita __init__.py.
 
 ## Validation
 

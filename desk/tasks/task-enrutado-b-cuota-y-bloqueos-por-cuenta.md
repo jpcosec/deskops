@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T16:57:45Z'
+  at: '2026-12-24T17:09:40Z'
   authority: generated
   via: save_document_payload
 id: task-enrutado-b-cuota-y-bloqueos-por-cuenta
@@ -86,6 +86,8 @@ Contrato completo (copiado del plan; no hace falta leer otro archivo). Rutas rel
   Decisiones de borde (comunes): desk/drawer/plans/enrutado-de-modelos/ está dentro de este repo deskops (ruta relativa a su raíz). Los tests leen fixtures con `Path(__file__).parent.parent / "fixtures" / "enrutado" / <archivo>`. Las búsquedas de texto distinguen mayúsculas. Toda fecha es datetime con tz UTC e ISO 8601 completo. Los átomos citados en atoms son contexto, no imponen nada más que lo escrito aquí. El parseo de ~/.pi/agent/secrets.env (resuelto con Path.home(), así un HOME de prueba lo cambia): líneas `NOMBRE=valor` o `export NOMBRE=valor`, se ignoran líneas vacías y las que empiezan con `#`, se quitan espacios y comillas simples o dobles envolventes, gana la última ocurrencia; archivo ausente = sin key.
 
   Decisiones de borde (B): codex toma la última línea por posición en el archivo. La ventana de sesiones es mtime >= ahora - ventana_h (sin cota superior: un mtime posterior a `ahora` entra). Los éxitos que levantan un bloqueo se buscan en los mismos archivos de la ventana y solo cuentan si su momento es <= ahora. El levantamiento por éxito aplica solo a bloqueos de la fuente pi-sesiones. `estado()` llama `leer_key("OPENROUTER_API_KEY")` y `leer_key("DEEPSEEK_API_KEY")` y pasa a `openrouter` y `deepseek` el mismo `obtener(url, headers) -> dict`; cada fuente sabe su URL. El orden de `estado.bloqueos` es pi-auth, deepseek, openrouter, codex, pi-sesiones; `bloqueado` devuelve el primero que aplique en ese orden.
+
+  Decisiones finales (B): si `pi` no existe, excede el timeout o su salida no es JSON, auth_pi no bloquea y agrega la advertencia `pi-auth: desconocido (<causa>)`. El `timestamp` de codex y de las sesiones es ISO 8601 (con `Z`). Si `used_percent` falta, uso None. Un bloqueo con `hasta=None` nunca expira por tiempo. En `estado.uso` se omite la clave cuando el uso es None. `bloqueado` usa la `clase` que recibe como argumento.
 
 ## Validation
 
