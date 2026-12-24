@@ -1,1 +1,1 @@
-"""Model routing across provider accounts."""
+"""Enrutado de modelos por rol."""
