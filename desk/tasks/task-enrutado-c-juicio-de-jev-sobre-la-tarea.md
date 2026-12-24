@@ -1,19 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T17:23:23Z'
+  at: '2026-12-24T17:44:13Z'
   authority: generated
   via: save_document_payload
 id: task-enrutado-c-juicio-de-jev-sobre-la-tarea
-status: active
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-testing
+current_node: ritual-closeout
 history:
 - task_hands_to_testing
+- task_hands_to_closeout
 references:
 - desk/drawer/plans/enrutado-de-modelos/README.md
 - https://docs.typesafe.ai/api.md
+- b5267fd3df53650782ce91604c449de1e77993b0
 depends_on: []
 pills: []
 files:
