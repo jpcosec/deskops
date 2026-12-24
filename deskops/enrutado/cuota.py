@@ -79,7 +79,9 @@ def leer_key(nombre: str, secrets: Path | None = None) -> str | None:
             continue
         clave, separador, resto = linea.removeprefix("export ").partition("=")
         if separador and clave.strip() == nombre:
-            valor = resto.strip().strip("\"'").strip()
+            valor = resto.strip()
+            if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
+                valor = valor[1:-1]
     return valor or None
 
 
@@ -237,12 +239,12 @@ def codex(
             uso = usado / 100
             if usado < 100:
                 return uso, []
-            # Real rollouts carry `resets_at` (epoch); others a relative offset.
-            if primario.get("resets_at") is not None:
-                hasta = datetime.fromtimestamp(primario["resets_at"], UTC)
-            else:
+            # The relative offset wins; real rollouts only carry `resets_at` (epoch).
+            if primario.get("resets_in_seconds") is not None:
                 segundos = timedelta(seconds=primario["resets_in_seconds"])
                 hasta = _fecha(ultima["timestamp"]) + segundos
+            else:
+                hasta = datetime.fromtimestamp(primario["resets_at"], UTC)
         except Exception as error:
             _advertir(advertencias, "codex", type(error).__name__)
             return None, []
