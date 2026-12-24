@@ -13,6 +13,8 @@ import yaml
 from sldb.api import document_contract_hash, frontmatter_mapping, transaction
 
 from ..documents import address, create, model_type, read, resolve
+from ..enrutado.catalogo import CatalogoNoDisponible
+from ..enrutado.decision import Decision, SinCandidatos, config_de, decidir
 from .interface import OperationError, StaleVersion, _operation, _store, _task_row
 
 DEFAULT_ENGINE = "runtime-claude-haiku-reviewer"
@@ -89,6 +91,29 @@ def _engine_argv(root: Path, engine_id: str) -> tuple[list[str], str]:
     return ([*argv, flag, prompt], "") if flag else (argv, prompt + "\n\n")
 
 
+def _routes(root: Path, engine: str) -> bool:
+    """Whether the reviewer model is routed: nobody chose an engine and ``routing.enabled`` is on."""
+    from ._comun import _config  # _comun imports interface at load time
+
+    chosen = engine.strip() or str(_config(root).get("review_engine") or "").strip()
+    return not chosen and bool(config_de(root)["enabled"])
+
+
+def _with_flag(argv: list[str], flag: str, value: str) -> list[str]:
+    """``argv`` with the value after ``flag`` replaced, or both appended when the flag is absent."""
+    if flag not in argv[:-1]:
+        return [*argv, flag, value]
+    at = argv.index(flag) + 1
+    return [*argv[:at], value, *argv[at + 1 :]]
+
+
+def _routed_argv(root: Path, decision: Decision) -> tuple[list[str], str]:
+    """The reviewer command of ``routing.revisor_perfil`` with the decided provider and model."""
+    argv, stdin_prefix = _engine_argv(root, config_de(root)["revisor_perfil"])
+    argv = _with_flag(argv, "--provider", decision.provider)
+    return _with_flag(argv, "--model", decision.model), stdin_prefix
+
+
 def _run_pi(prompt: bytes, *, cwd: Path, argv: list[str], timeout: int = 600) -> tuple[str, str, int | None]:
     try:
         proc = subprocess.run(
@@ -116,6 +141,7 @@ def _write_attempt(
     input_data: bytes,
     sources: list[dict[str, Any]] | None = None,
     engine: str = DEFAULT_ENGINE,
+    enrutar: bool = False,
 ) -> tuple[Path, str, str, str | None, str, int | None]:
     input_sha = _sha(input_data)
     base = root / "runs" / "subagents" / run_name / "context-review" / key / kind / input_sha
@@ -125,7 +151,19 @@ def _write_attempt(
     attempt_dir = base / f"attempt-{attempt}"
     attempt_dir.mkdir(parents=True, exist_ok=True)
     (attempt_dir / "input.md").write_bytes(input_data)
-    argv, stdin_prefix = _engine_argv(root, engine)
+    decision, selection_reason = None, "default context reviewer"
+    if enrutar:
+        try:
+            decision = decidir(root, "revisor", None)
+        except (SinCandidatos, CatalogoNoDisponible) as exc:
+            selection_reason = f"default context reviewer; no se enrutó: {exc}"
+    if decision is None:
+        argv, stdin_prefix = _engine_argv(root, engine)
+    else:
+        argv, stdin_prefix = _routed_argv(root, decision)
+        engine, selection_reason = f"routed:{decision.provider}/{decision.model}", decision.motivo
+        routing_text = json.dumps(decision.como_dict(), indent=2, ensure_ascii=False) + "\n"
+        (attempt_dir / "routing.json").write_text(routing_text, encoding="utf-8")
     started = _now()
     stdout, stderr, returncode = _run_pi(stdin_prefix.encode() + input_data, cwd=root, argv=argv)
     finished = _now()
@@ -142,7 +180,7 @@ def _write_attempt(
         "input_delivery": "stdin",
         "isolation_flags": [],
         "profile": engine,
-        "selection_reason": "default context reviewer",
+        "selection_reason": selection_reason,
         "sources": sources or [],
         "omitted_sources": [],
         "started": started,
@@ -280,9 +318,10 @@ def _run_review(
     sources: list[dict[str, Any]],
     contract_sha: str,
     engine: str = DEFAULT_ENGINE,
+    enrutar: bool = False,
 ) -> tuple[dict[str, Any], str | None]:
     """One review assay: run the reviewer, then file its receipt; the run dir comes back too."""
-    _attempt, input_sha, output_sha, run_dir, _stdout, _rc = _write_attempt(
+    attempt_dir, input_sha, output_sha, run_dir, _stdout, _rc = _write_attempt(
         root_path,
         run_name=run_name,
         key=key,
@@ -290,7 +329,10 @@ def _run_review(
         input_data=input_data,
         sources=sources,
         engine=engine,
+        enrutar=enrutar,
     )
+    # The receipt names the reviewer that ran, which routing may have changed.
+    engine = json.loads((attempt_dir / "manifest.json").read_text(encoding="utf-8"))["profile"]
     technical_ok = run_dir is not None and _technical_ok(root_path, run_dir)
     review_dir = root_path / "desk" / "reviews" / key
     n = _review_number(review_dir, kind)
@@ -312,6 +354,7 @@ def _run_review(
         summary=summary,
         path=review_dir / f"{kind}-{n}.md",
     )
+    result["engine"] = engine
     return result, run_dir
 
 
@@ -338,8 +381,9 @@ def _review_task(root: str, task: str, kind: str, *, run: str = "", engine: str 
         sources=sources,
         contract_sha=document_contract_hash(_model_class(root, row), task_md),
         engine=engine_id,
+        enrutar=_routes(root_path, engine),
     )
-    result.update({"task": task_id, "run_dir": run_dir or "", "engine": engine_id})
+    result.update({"task": task_id, "run_dir": run_dir or "", "engine": result.pop("engine")})
     return result
 
 
@@ -356,7 +400,8 @@ def review_preflight(task: str, *, run: str = "", engine: str = "", root: str = 
     """Review a task from its TaskDoc alone (before dispatch).
 
     ``engine`` names a RuntimeProfileDoc in desk/runtimes/; empty uses ``review_engine`` from
-    desk/config.json, else Claude Haiku (built in when the desk has no such profile).
+    desk/config.json, else the model routed for the reviewer when ``routing.enabled`` is on
+    (``route explain revisor``), else Claude Haiku (built in when the desk has no such profile).
     """
     return _review_task(root, task, "preflight", run=run, engine=engine)
 

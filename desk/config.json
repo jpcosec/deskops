@@ -17,6 +17,19 @@
       }
     }
   },
+  "routing": {
+    "enabled": true,
+    "cache_dir": "~/.cache/deskops/enrutado",
+    "aliases": {"deepseek/deepseek-flash": "deepseek/deepseek-v4.1-flash-1214"},
+    "local_providers": ["local"],
+    "ventana_h": 24,
+    "cooldown_min": 60,
+    "dificultad_por_defecto": 2,
+    "umbrales": [0, 40, 49, 55],
+    "gratis_sin_benchmark_arriba": false,
+    "revisor_excluidos": [],
+    "revisor_perfil": "runtime-pi-deepseek-flash"
+  },
   "queue_min_available_gb": 8,
   "queue_max_psi_avg60": 10
 }

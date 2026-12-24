@@ -15,6 +15,7 @@ from sldb.api import document_contract_hash, indexed_documents
 
 from .. import models
 from ..documents import address, create, read, resolve, update_field
+from ..enrutado.decision import config_de, decidir, vendor_de
 from ._comun import _config, _frontmatter, _git, _now
 from .interface import OperationError, _operation, _store, _task_row
 
@@ -249,6 +250,26 @@ def _limits(dispatch: dict[str, Any], role_cfg: dict[str, Any]) -> dict[str, Any
     return defaults
 
 
+def _executor_vendor(root: Path, task_row: dict[str, str]) -> str | None:
+    """The model vendor of the task's executor run (its ``-a2`` when there is one); None when unknown."""
+    base = root / RUNS_DIR / f"run-{_agent_name(root, task_row, 'executor')}"
+    second = base.with_name(f"{base.name}-a2")
+    try:
+        request = json.loads(((second if second.is_dir() else base) / "request.json").read_text(encoding="utf-8"))
+        return vendor_de(request["model"]["or_id"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def _model_decision(root: Path, role: str, task_row: dict[str, str], task: dict[str, Any]) -> dict[str, Any]:
+    """The routed model for the request; a failure is recorded there and never stops the dispatch."""
+    try:
+        vendor = _executor_vendor(root, task_row) if role == "tester" else None
+        return decidir(root, role, task, excluir_vendor=vendor).como_dict()
+    except Exception as exc:  # noqa: BLE001 - routing informs the runtime, it does not gate it
+        return {"error": str(exc) or type(exc).__name__}
+
+
 def _run_row(root: Path, run: str) -> tuple[dict[str, str], dict[str, Any]]:
     selector = str(run).strip().rstrip("/")
     if selector.startswith("runs/subagents/"):
@@ -297,6 +318,8 @@ def dispatch_prepare(role: str, *, task: str, root: str = ".", attempt: int = 0)
         "validation": _validation(task_data, dispatch),
         "limits": _limits(dispatch, role_cfg),
     }
+    if config_de(root_path)["enabled"]:
+        request["model"] = _model_decision(root_path, role_name, task_row, task_data)
     prompt = _prompt(root_path, task_row, task_data, role_name, task_id, agent, run_dir, branch, worktree)
     now = _now()
     payload = {
