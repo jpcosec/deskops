@@ -774,36 +774,10 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
-  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/preflight-1.md
-    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-preflight-1
-  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/preflight-2.md
-    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-preflight-2
-  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/bundle-1.md
-    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-bundle-1
-  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/evidence-tests-1.md
-    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-tests-1
-  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/evidence-commit-1.md
-    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-commit-1
-  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/evidence-atom-1.md
-    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-atom-1
-  - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/evidence-materialization-1.md
-    name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-materialization-1
-  - path: desk/reviews/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi/preflight-1.md
-    name: review-task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi-preflight-1
   - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/preflight-1.md
     name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-preflight-1
-  - path: desk/reviews/task-enrutado-b-cuota-y-bloqueos-por-cuenta/preflight-1.md
-    name: review-task-enrutado-b-cuota-y-bloqueos-por-cuenta-preflight-1
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-1.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-1
-  - path: desk/reviews/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi/preflight-2.md
-    name: review-task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi-preflight-2
-  - path: desk/reviews/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi/bundle-1.md
-    name: review-task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi-bundle-1
-  - path: desk/reviews/task-enrutado-b-cuota-y-bloqueos-por-cuenta/preflight-2.md
-    name: review-task-enrutado-b-cuota-y-bloqueos-por-cuenta-preflight-2
-  - path: desk/reviews/task-enrutado-b-cuota-y-bloqueos-por-cuenta/bundle-1.md
-    name: review-task-enrutado-b-cuota-y-bloqueos-por-cuenta-bundle-1
   - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/preflight-2.md
     name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-preflight-2
   - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/bundle-1.md
@@ -812,14 +786,6 @@ include:
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-2
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-1.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-1
-  - path: desk/reviews/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi/preflight-3.md
-    name: review-task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi-preflight-3
-  - path: desk/reviews/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi/bundle-2.md
-    name: review-task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi-bundle-2
-  - path: desk/reviews/task-enrutado-b-cuota-y-bloqueos-por-cuenta/preflight-3.md
-    name: review-task-enrutado-b-cuota-y-bloqueos-por-cuenta-preflight-3
-  - path: desk/reviews/task-enrutado-b-cuota-y-bloqueos-por-cuenta/bundle-2.md
-    name: review-task-enrutado-b-cuota-y-bloqueos-por-cuenta-bundle-2
   - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/preflight-3.md
     name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-preflight-3
   - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/bundle-2.md
@@ -828,14 +794,6 @@ include:
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-3
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-2.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-2
-  - path: desk/reviews/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi/preflight-4.md
-    name: review-task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi-preflight-4
-  - path: desk/reviews/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi/bundle-3.md
-    name: review-task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi-bundle-3
-  - path: desk/reviews/task-enrutado-b-cuota-y-bloqueos-por-cuenta/preflight-4.md
-    name: review-task-enrutado-b-cuota-y-bloqueos-por-cuenta-preflight-4
-  - path: desk/reviews/task-enrutado-b-cuota-y-bloqueos-por-cuenta/bundle-3.md
-    name: review-task-enrutado-b-cuota-y-bloqueos-por-cuenta-bundle-3
   - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/preflight-4.md
     name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-preflight-4
   - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/bundle-3.md
@@ -844,6 +802,14 @@ include:
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-4
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-3.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-3
+  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/evidence-tests-1.md
+    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-evidence-tests-1
+  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/evidence-commit-1.md
+    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-evidence-commit-1
+  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/evidence-atom-1.md
+    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-evidence-atom-1
+  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/evidence-materialization-1.md
+    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-evidence-materialization-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1263,9 +1229,6 @@ include:
   glob: desk/artifacts/artifact-*.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi.md
-  - desk/tasks/task-enrutado-b-cuota-y-bloqueos-por-cuenta.md
-  - desk/tasks/task-enrutado-c-juicio-de-jev-sobre-la-tarea.md
   - desk/tasks/task-enrutado-d-decision-por-rol-cli-review-y-dispatch.md
 - model: RunDoc
   paths:
