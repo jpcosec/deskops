@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T16:36:39Z'
+  at: '2026-12-24T16:47:32Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi
 status: draft
 summary: ''
@@ -40,7 +40,7 @@ Pieza A del plan desk/drawer/plans/enrutado-de-modelos/README.md (pedido de JP 2
 
 _Describe the concrete result this task must produce._
 
-Existe deskops/enrutado/catalogo.py con cargar_catalogo, ModeloOR, CatalogoNoDisponible, inventario_pi, listar_pi y mapear, tal como los define la sección "Pieza A — catálogo" del plan, con tests sobre los fixtures reales.
+Existe deskops/enrutado/catalogo.py con CatalogoNoDisponible, ModeloOR, Catalogo, cargar_catalogo, listar_pi, inventario_pi, VENDOR y mapear según el contrato de Implementation Path, probado con fixtures reales.
 
 ## Scope
 
@@ -52,7 +52,29 @@ Entra: el paquete deskops/enrutado/ (crear deskops/enrutado/__init__.py vacío s
 
 _Outline the expected implementation route or affected surface._
 
-1) Leer la sección "Pieza A — catálogo" del plan; es el contrato exacto (nombres, firmas, orden de mapear, ruta del caché). 2) Escribir catalogo.py: cargar_catalogo descarga con urllib (inyectable: un parámetro opcional `abrir` con la firma de urllib.request.urlopen para que el test no use red), escribe y reusa <cache_dir>/openrouter-models.json según max_age_h, usa el caché viejo sin red marcando viejo=True, y lanza CatalogoNoDisponible sin red ni caché. 3) inventario_pi parsea el texto de pi --list-models saltando el encabezado; listar_pi corre `pi --list-models` con subprocess.run(timeout=60). 4) mapear con el orden alias → openrouter → vendor + normalización '-' entre dígitos a '.' → None. 5) Tests con los fixtures copiados: el catálogo parsea los 10 modelos reales; anthropic/claude-sonnet-5.6 trae coding_agent_index 57; los :free salen gratis=True; inventario_pi del texto real devuelve pares (provider, model) sin el encabezado e incluye ("anthropic", "claude-opus-5-6"); mapear("anthropic", "claude-sonnet-5-6") da "anthropic/claude-sonnet-5.6"; mapear("deepseek","deepseek-flash") da None sin alias y el id del alias con alias; el caché se reusa sin llamar a `abrir` y sin red ni caché se lanza CatalogoNoDisponible. Los valores esperados salen de leer el fixture en el test, no de literales copiados a mano, salvo los ids de ejemplo citados aquí.
+Contrato completo (copiado del plan; no hace falta leer otro archivo). Rutas relativas a la raíz del repo deskops.
+
+1) deskops/enrutado/__init__.py: vacío; crearlo solo si no existe.
+
+2) deskops/enrutado/catalogo.py:
+- `URL_MODELOS = "https://openrouter.ai/api/v1/models"`.
+- `class CatalogoNoDisponible(Exception)`.
+- `@dataclass(frozen=True) class ModeloOR`: `id: str`, `precio_prompt: float`, `precio_completion: float` (USD por token, `float(pricing["prompt"])` y `float(pricing["completion"])`; si falta, 0.0), `gratis: bool` (`id` termina en `":free"`, o ambos precios == 0), `intelligence_index: float | None` y `coding_agent_index: float | None` (de `benchmarks.artificial_analysis` de cada modelo; `None` si `benchmarks` o el índice faltan).
+- `@dataclass class Catalogo`: `modelos: dict[str, ModeloOR]` (por id), `viejo: bool`, `descargado: str` (fecha ISO de modificación del archivo de caché).
+- `cargar_catalogo(cache_dir: Path, *, max_age_h: float = 24, red: bool = True, abrir=urllib.request.urlopen) -> Catalogo`. Archivo de caché: `cache_dir / "openrouter-models.json"`. Si existe y su mtime tiene menos de `max_age_h` horas, se usa sin llamar a `abrir`. Si no, y `red` es True, `abrir(URL_MODELOS, timeout=30)`, se leen los bytes, se escribe el caché (creando `cache_dir`) y se parsea. Si `red` es False o `abrir` lanza cualquier `Exception`: se usa el caché aunque esté viejo, con `viejo=True`; si no hay caché, `CatalogoNoDisponible` con la causa en el mensaje. El JSON tiene la forma `{"data": [modelo, ...]}`.
+- `listar_pi() -> str`: `subprocess.run(["pi", "--list-models"], capture_output=True, text=True, timeout=60)`; devuelve stdout. Si el binario no existe o hay timeout, lanza `CatalogoNoDisponible` con la causa.
+- `inventario_pi(texto: str) -> list[tuple[str, str]]`: cada línea no vacía se separa con `str.split()` (espacios); la primera fila, cuyo primer campo es `provider`, es el encabezado y se salta; de cada fila se toman las dos primeras columnas `(provider, model)`. El formato real está en tests/fixtures/enrutado/pi-list-models.txt.
+- `VENDOR = {"anthropic": "anthropic", "openai-codex": "openai", "deepseek": "deepseek", "mistral": "mistralai", "google-gemini-cli": "google", "google-antigravity": "google", "meta": "meta"}`.
+- `mapear(provider: str, model: str, catalogo: Catalogo, alias: dict[str, str] | None = None) -> str | None`, en este orden: (a) si `f"{provider}/{model}"` está en `alias`, devuelve ese valor; (b) si `provider == "openrouter"`, devuelve `model` si está en el catálogo, si no None; (c) si `provider` está en VENDOR: normaliza el modelo reemplazando con `re.sub(r"(?<=\d)-(?=\d)", ".", model)` (todo guion que tenga un dígito a cada lado: `claude-opus-5-6` → `claude-opus-5.6`, `gpt-6.2-sol` queda igual) y devuelve `f"{VENDOR[provider]}/{normalizado}"` si está en el catálogo; (d) si no, None.
+
+3) Fixtures: copiar con bytes idénticos desk/drawer/plans/enrutado-de-modelos/fixtures/openrouter-models.json y pi-list-models.txt a tests/fixtures/enrutado/.
+
+4) tests/enrutado/test_catalogo.py (sin red; `abrir` se reemplaza por una función que devuelve un objeto con `.read()` sobre los bytes del fixture, o que lanza OSError):
+- Cargar con caché vacío en tmp_path: hay tantos modelos como entradas en el fixture; `anthropic/claude-sonnet-5.6` tiene `coding_agent_index` igual al valor leído del fixture (57); todo id con `:free` sale `gratis=True`.
+- Segunda carga con caché fresco no llama a `abrir`; con `red=False` y caché, `viejo=True`; sin caché y `abrir` que lanza OSError: `CatalogoNoDisponible`.
+- `inventario_pi` sobre el texto del fixture: no contiene el par del encabezado, contiene `("anthropic", "claude-opus-5-6")`, y su largo es el número de filas no vacías menos una.
+- `mapear("anthropic", "claude-sonnet-5-6", cat)` == "anthropic/claude-sonnet-5.6"; `mapear("deepseek", "deepseek-flash", cat)` is None; con `alias={"deepseek/deepseek-flash": "deepseek/deepseek-v4.1-flash-1214"}` devuelve ese id; `mapear("openrouter", "z-ai/glm-5.3:free", cat)` == "z-ai/glm-5.3:free".
+- Los esperados salen de leer el fixture, salvo los ids citados aquí. Nada de mocks del módulo bajo prueba.
 
 ## Validation
 
@@ -65,4 +87,4 @@ _List the checks required before this task can close._
 
 _Name the observable condition that makes the task complete._
 
-python -m pytest -q tests/enrutado/test_catalogo.py pasa y ruff no reporta errores en deskops/enrutado.
+Pasan todos los comandos de Validation de esta tarea.

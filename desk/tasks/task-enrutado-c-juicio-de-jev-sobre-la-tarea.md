@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T16:36:42Z'
+  at: '2026-12-24T16:48:41Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-enrutado-c-juicio-de-jev-sobre-la-tarea
 status: draft
 summary: ''
@@ -40,7 +40,7 @@ Pieza C del plan desk/drawer/plans/enrutado-de-modelos/README.md (pedido de JP 2
 
 _Describe the concrete result this task must produce._
 
-Existe deskops/enrutado/juicio.py con juzgar_tarea y Juicio, tal como los define la sección "Pieza C — juicio de Jev" del plan, con caché y con el camino sin Jev explícito.
+Existe deskops/enrutado/juicio.py con Juicio, estado_de_tarea, cuerpo y juzgar_tarea según el contrato de Implementation Path, con caché y con el camino sin Jev explícito.
 
 ## Scope
 
@@ -52,7 +52,28 @@ Entra: deskops/enrutado/juicio.py (crear deskops/enrutado/__init__.py vacío si 
 
 _Outline the expected implementation route or affected surface._
 
-1) Leer "Pieza C — juicio de Jev" del plan: endpoint, modelo jev-latest, state, las dos preguntas con sus criterios textuales, Juicio, caché por SHA-256 del state y camino sin-jev con routing.dificultad_por_defecto (por defecto 2). 2) La función HTTP es inyectable (parámetro opcional `enviar` que recibe el cuerpo JSON y devuelve el dict de respuesta) para que los tests no usen red; la key: TYPESAFE_API_KEY del entorno, luego ~/.pi/agent/secrets.env. 3) Tests: el cuerpo armado tiene model jev-latest, el state con los 7 campos de la tarea y las preguntas dificultad (score, 4 criterios en orden) y tipo (choice); con jev-response.json como respuesta (el fixture real tiene preguntas `difficulty` y `kind`; el test renombra esas claves a `dificultad` y `tipo` sobre el dict leído del archivo, sin tocar valores) el Juicio sale con dificultad 0, fuente "jev" y modelo_jev "jev-1.14.0"; la segunda llamada con el mismo state lee el caché sin llamar a `enviar`; sin key o con `enviar` que lanza error sale fuente "sin-jev", dificultad 2 y el motivo nombra la causa. 4) Una prueba de humo real, marcada para saltarse si no hay TYPESAFE_API_KEY, llama a Jev con una tarea pequeña y verifica solo la forma del Juicio.
+Contrato completo (copiado del plan; no hace falta leer otro archivo). Rutas relativas a la raíz del repo deskops.
+
+1) deskops/enrutado/__init__.py: vacío; crearlo solo si no existe.
+
+2) deskops/enrutado/juicio.py:
+- `URL = "https://api.typesafe.ai/v1/systemone"`, `MODELO = "jev-latest"`.
+- `CRITERIOS_DIFICULTAD` (lista, en este orden): `"Trivial: un cambio mecánico en uno o dos archivos, sin decisiones"`, `"Rutinaria: cambio localizado que sigue patrones existentes del repo"`, `"Difícil: varios módulos, un contrato o comando nuevo, o decisiones de diseño"`, `"Muy difícil: modelo de datos compartido, migración, varios repos o mucha ambigüedad"`.
+- `CRITERIOS_TIPO` (dict): `implementar: "agrega comportamiento nuevo"`, `corregir: "arregla un defecto de comportamiento existente"`, `refactorizar: "reordena código sin cambiar el comportamiento"`, `documentar: "solo documentos o texto"`, `investigar: "averiguar o medir sin cambiar el producto"`, `configurar: "cambia configuración, dependencias o entorno"`.
+- `@dataclass class Juicio`: `dificultad: int` (0–3, la clave de mayor probabilidad en `probabilities` del score), `dificultad_score: float | None`, `confianza: float | None`, `tipo: str | None`, `probabilidades: dict` (`{"dificultad": {...}, "tipo": {...}}`), `fuente: str` (`"jev"` o `"sin-jev"`), `motivo: str`, `modelo_jev: str | None` (el campo `model` de la respuesta).
+- `estado_de_tarea(task: dict) -> dict`: los campos `title`, `goal`, `scope`, `implementation_path`, `files`, `done_when`, `task_type` de la tarea (faltantes como "" o []).
+- `cuerpo(task) -> dict`: `{"model": MODELO, "state": estado_de_tarea(task), "questions": {"dificultad": {"type": "score", "instructions": "¿Qué tan difícil es esta tarea de software para un agente de código?", "criteria": CRITERIOS_DIFICULTAD}, "tipo": {"type": "choice", "instructions": "¿Qué se pide en esta tarea?", "criteria": CRITERIOS_TIPO}}}`.
+- `juzgar_tarea(task: dict, *, cache_dir: Path, dificultad_por_defecto: int = 2, enviar=None, key: str | None = None) -> Juicio`. Clave de caché: SHA-256 hex de `json.dumps(estado_de_tarea(task), sort_keys=True, ensure_ascii=False)`; archivo `cache_dir / "jev" / f"{sha}.json"` con la respuesta cruda. Si existe, se usa sin enviar. Si no: key = `key` o `TYPESAFE_API_KEY` del entorno o, si falta, una línea `TYPESAFE_API_KEY=valor` o `export TYPESAFE_API_KEY=valor` de `~/.pi/agent/secrets.env`. Sin key → `Juicio(fuente="sin-jev", dificultad=dificultad_por_defecto, motivo="sin TYPESAFE_API_KEY", resto None/{})`. Con key: `enviar(cuerpo) -> dict` (por defecto POST JSON con urllib, `Authorization: Bearer <key>`, timeout 20). Cualquier `Exception` de `enviar` o una respuesta sin `answers.dificultad` → `fuente="sin-jev"`, dificultad por defecto, motivo con el tipo y texto de la excepción. Solo una respuesta válida se guarda en caché. La key nunca se loguea.
+- Forma de la respuesta (real): `{"model": "jev-1.14.0", "answers": {"<nombre>": {"type": "score", "score": 0.0, "confidence": 1.0, "legend": {...}, "probabilities": {"0": 1.0, ...}}, "<nombre>": {"type": "choice", "choice": "docs", "confidence": 0.55, "probabilities": {...}}}, "usage": {...}}`.
+
+3) Fixture: copiar con bytes idénticos desk/drawer/plans/enrutado-de-modelos/fixtures/jev-response.json a tests/fixtures/enrutado/jev-response.json. Ese fixture real usó los nombres de pregunta `difficulty` y `kind`; el test lo lee y, solo en el dict en memoria, renombra `answers.difficulty` → `answers.dificultad` y `answers.kind` → `answers.tipo` sin tocar valores. El archivo no se modifica.
+
+4) tests/enrutado/test_juicio.py:
+- `cuerpo` trae model jev-latest, el state con exactamente esos 7 campos, dificultad de tipo score con los 4 criterios en orden y tipo de tipo choice.
+- Con `enviar` que devuelve el dict renombrado y `key="x"`: fuente "jev", dificultad 0, modelo_jev "jev-1.14.0" (leído del fixture), tipo = el choice del fixture.
+- Segunda llamada con la misma tarea y `enviar` que falla si se llama: sale del caché igual.
+- Sin key (`key=None`, monkeypatch.delenv de TYPESAFE_API_KEY, HOME en tmp_path): fuente "sin-jev", dificultad 2, motivo menciona TYPESAFE_API_KEY. Con `enviar` que lanza `TimeoutError("lento")`: fuente "sin-jev" y motivo contiene "TimeoutError".
+- Prueba de humo real `test_jev_real`, con `@pytest.mark.skipif` si no hay TYPESAFE_API_KEY en el entorno: tarea `{"title": "Corregir un typo en README.md", "goal": "Arreglar el typo", "files": ["README.md"], "task_type": "task.docs"}`, cache en tmp_path; verifica solo fuente "jev", dificultad entre 0 y 3 y tipo en CRITERIOS_TIPO.
 
 ## Validation
 
@@ -65,4 +86,4 @@ _List the checks required before this task can close._
 
 _Name the observable condition that makes the task complete._
 
-python -m pytest -q tests/enrutado/test_juicio.py pasa y ruff no reporta errores en deskops/enrutado.
+Pasan todos los comandos de Validation de esta tarea.

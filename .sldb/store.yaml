@@ -788,6 +788,14 @@ include:
     name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-atom-1
   - path: desk/reviews/task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo/evidence-materialization-1.md
     name: review-task-sync-agrupa-por-proyecto-y-worktrees-finish-mergea-y-borra-los-worktrees-de-un-repo-evidence-materialization-1
+  - path: desk/reviews/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi/preflight-1.md
+    name: review-task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi-preflight-1
+  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/preflight-1.md
+    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-preflight-1
+  - path: desk/reviews/task-enrutado-b-cuota-y-bloqueos-por-cuenta/preflight-1.md
+    name: review-task-enrutado-b-cuota-y-bloqueos-por-cuenta-preflight-1
+  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-1.md
+    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
