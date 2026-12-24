@@ -10,6 +10,7 @@ import urllib.request
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 
 Correr = Callable[[list[str]], str]
@@ -255,9 +256,9 @@ def codex(
     return None, []
 
 
-def _obtener(url: str, headers: dict) -> dict:
+def _obtener(url: str, headers: dict, timeout: float = 20) -> dict:
     peticion = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(peticion, timeout=20) as respuesta:
+    with urllib.request.urlopen(peticion, timeout=timeout) as respuesta:
         return json.load(respuesta)
 
 
@@ -308,6 +309,34 @@ def deepseek(
     return []
 
 
+def locales(
+    providers_locales: Iterable[str],
+    modelos_json: Path | None = None,
+    obtener: Obtener | None = None,
+    advertencias: list[str] | None = None,
+) -> list[Bloqueo]:
+    """Block each local provider whose server does not answer ``GET <baseUrl>/models``."""
+    modelos_json = modelos_json or Path.home() / ".pi/agent/models.json"
+    obtener = obtener or partial(_obtener, timeout=3)
+    bloqueos = []
+    for provider in providers_locales:
+        try:
+            datos = json.loads(modelos_json.read_text(encoding="utf-8"))
+            base = datos["providers"][provider]["baseUrl"].rstrip("/")
+        except Exception as error:
+            _advertir(advertencias, "local", f"{provider} sin baseUrl: {type(error).__name__}")
+            continue
+        try:
+            obtener(f"{base}/models", {})
+        except Exception:
+            bloqueos.append(Bloqueo(provider, None, "servidor local no responde", "local"))
+    return bloqueos
+
+
+# `estado` takes a parameter named `locales`, which hides the function.
+_bloqueos_locales = locales
+
+
 def clase(
     provider: str,
     model: str,
@@ -337,12 +366,15 @@ def estado(
     cooldown_min: float = 60,
     correr: Correr | None = None,
     obtener: Obtener | None = None,
+    locales: Iterable[str] = ("local",),
 ) -> EstadoCuentas:
     ahora = ahora or datetime.now(UTC)
     dir_sesiones = dir_sesiones or Path.home() / ".pi/agent/sessions"
     dir_codex = dir_codex or Path.home() / ".codex/sessions"
     avisos: list[str] = []
-    clases, bloqueos = auth_pi(providers, correr, avisos)
+    bloqueos = _bloqueos_locales(locales, obtener=obtener, advertencias=avisos)
+    clases, bloqueos_auth = auth_pi(providers, correr, avisos)
+    bloqueos += bloqueos_auth
     bloqueos += deepseek(leer_key("DEEPSEEK_API_KEY"), obtener, avisos)
     uso_or, bloqueos_or = openrouter(leer_key("OPENROUTER_API_KEY"), obtener, avisos)
     uso_codex, bloqueos_codex = codex(dir_codex, ahora, avisos)

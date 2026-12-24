@@ -19,7 +19,6 @@
   },
   "routing": {
     "enabled": true,
-    "cache_dir": "~/.cache/deskops/enrutado",
     "aliases": {"deepseek/deepseek-flash": "deepseek/deepseek-v4.1-flash-1214"},
     "local_providers": ["local"],
     "ventana_h": 24,

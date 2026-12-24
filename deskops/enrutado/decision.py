@@ -225,7 +225,12 @@ def elegir(
 def cuentas_de(inventario: list[tuple[str, str]], config: dict) -> EstadoCuentas:
     """El estado de las cuentas de los providers del inventario."""
     providers = list(dict.fromkeys(provider for provider, _model in inventario))
-    return estado(providers, ventana_h=config["ventana_h"], cooldown_min=config["cooldown_min"])
+    return estado(
+        providers,
+        ventana_h=config["ventana_h"],
+        cooldown_min=config["cooldown_min"],
+        locales=config["local_providers"],
+    )
 
 
 def decidir(root: Path, rol: str, task: dict | None, *, excluir_vendor: str | None = None) -> Decision:

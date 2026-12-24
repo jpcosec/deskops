@@ -1,7 +1,11 @@
 import copy
 import json
 import os
+import socket
+import threading
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from deskops.enrutado import cuota
@@ -209,6 +213,7 @@ def test_estado(tmp_path, monkeypatch):
         ["anthropic"],
         correr=_correr_fixture(),
         obtener=lambda url, headers: respuestas[url],
+        locales=(),
     )
     assert resultado.clases == {"anthropic": "plan"}
     assert [b.fuente for b in resultado.bloqueos] == ["deepseek"]
@@ -228,6 +233,77 @@ def test_estado_ordena_pi_auth_antes_que_pi_sesiones(tmp_path, monkeypatch):
         correr=_correr_fixture(),
     )
     assert [b.fuente for b in resultado.bloqueos] == ["pi-auth", "pi-sesiones"]
+
+
+@contextmanager
+def _servidor_local(rutas):
+    class Modelos(BaseHTTPRequestHandler):
+        def do_GET(self):
+            rutas.append(self.path)
+            cuerpo = b'{"data": []}'
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(cuerpo)))
+            self.end_headers()
+            self.wfile.write(cuerpo)
+
+        def log_message(self, *args):
+            pass
+
+    servidor = HTTPServer(("127.0.0.1", 0), Modelos)
+    hilo = threading.Thread(target=servidor.serve_forever)
+    hilo.start()
+    try:
+        yield servidor.server_port
+    finally:
+        servidor.shutdown()
+        hilo.join()
+        servidor.server_close()
+
+
+def _puerto_cerrado():
+    with socket.socket() as libre:
+        libre.bind(("127.0.0.1", 0))
+        return libre.getsockname()[1]
+
+
+def _modelos_json(home, puerto):
+    archivo = home / ".pi" / "agent" / "models.json"
+    archivo.parent.mkdir(parents=True, exist_ok=True)
+    datos = {"providers": {"local": {"baseUrl": f"http://127.0.0.1:{puerto}/v1"}}}
+    archivo.write_text(json.dumps(datos))
+    return archivo
+
+
+def test_locales_vivo(tmp_path):
+    rutas, avisos = [], []
+    with _servidor_local(rutas) as puerto:
+        modelos = _modelos_json(tmp_path, puerto)
+        assert cuota.locales(["local"], modelos, advertencias=avisos) == []
+    assert rutas == ["/v1/models"]
+    assert avisos == []
+
+
+def test_locales_muerto(tmp_path):
+    modelos = _modelos_json(tmp_path, _puerto_cerrado())
+    esperado = cuota.Bloqueo("local", None, "servidor local no responde", "local")
+    assert cuota.locales(["local"], modelos) == [esperado]
+
+
+def test_locales_sin_base_url_advierte(tmp_path):
+    modelos = tmp_path / "models.json"
+    modelos.write_text('{"providers": {"local": {}}}')
+    avisos = []
+    assert cuota.locales(["local"], modelos, advertencias=avisos) == []
+    assert avisos == ["local: desconocido (local sin baseUrl: KeyError)"]
+
+
+def test_estado_pone_primero_el_servidor_local_muerto(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    _modelos_json(tmp_path, _puerto_cerrado())
+    resultado = cuota.estado(["google-gemini-cli"], correr=_correr_fixture())
+    assert [b.fuente for b in resultado.bloqueos] == ["local", "pi-auth"]
 
 
 def test_leer_key(tmp_path, monkeypatch):
