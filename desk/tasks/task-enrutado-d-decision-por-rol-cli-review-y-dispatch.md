@@ -1,18 +1,20 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T17:53:57Z'
+  at: '2026-12-24T18:26:27Z'
   authority: generated
   via: save_document_payload
 id: task-enrutado-d-decision-por-rol-cli-review-y-dispatch
-status: active
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-testing
+current_node: ritual-closeout
 history:
 - task_hands_to_testing
+- task_hands_to_closeout
 references:
 - desk/drawer/plans/enrutado-de-modelos/README.md
+- 7fecd39e7f525f900a30ec767148d26ad23e9037
 depends_on:
 - task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi
 - task-enrutado-b-cuota-y-bloqueos-por-cuenta
