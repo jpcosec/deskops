@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T17:09:40Z'
+  at: '2026-12-24T17:23:01Z'
   authority: generated
   via: save_document_payload
 id: task-enrutado-b-cuota-y-bloqueos-por-cuenta
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_hands_to_testing
 references:
 - desk/drawer/plans/enrutado-de-modelos/README.md
 depends_on: []
