@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -117,10 +118,13 @@ def test_sesiones_saldo_insuficiente_y_exito_posterior(tmp_path):
 
 def test_sesiones_reset_after(tmp_path):
     linea = _linea("reset after")
-    assert "reset after 59s" in linea["message"]["errorMessage"]
+    reset = cuota._RESET_AFTER.search(linea["message"]["errorMessage"])
+    horas, minutos, segundos = (int(g or 0) for g in reset.groups())
+    duracion = timedelta(hours=horas, minutes=minutos, seconds=segundos)
+    assert duracion
     (bloqueo,) = _bloqueos(tmp_path, linea)
     assert bloqueo.alcance == "google-gemini-cli"
-    assert bloqueo.hasta == _fecha(linea["timestamp"]) + timedelta(seconds=59)
+    assert bloqueo.hasta == _fecha(linea["timestamp"]) + duracion
 
 
 def test_sesiones_try_again(tmp_path):
@@ -156,10 +160,29 @@ def test_codex(tmp_path):
     assert bloqueo.hasta == datetime.fromtimestamp(primario["resets_at"], UTC)
 
     primario["resets_in_seconds"] = 60
-    del primario["resets_at"]
+    assert "resets_at" in primario
     archivo.write_text(json.dumps(linea) + "\n")
     _, (bloqueo,) = cuota.codex(tmp_path, ahora)
     assert bloqueo.hasta == _fecha(linea["timestamp"]) + timedelta(seconds=60)
+
+
+def test_codex_toma_el_archivo_mas_nuevo(tmp_path):
+    linea = _json("codex-rate-limits.jsonl")
+    ahora = _fecha(linea["timestamp"])
+    # Names sort opposite to mtime, so only mtime can pick the right one.
+    for nombre, usado, mtime in (("a.jsonl", 30, 2000), ("b.jsonl", 70, 1000)):
+        linea["payload"]["rate_limits"]["primary"]["used_percent"] = usado
+        archivo = tmp_path / nombre
+        archivo.write_text(json.dumps(linea) + "\n")
+        os.utime(archivo, (mtime, mtime))
+    assert cuota.codex(tmp_path, ahora) == (0.3, [])
+
+
+def test_codex_sin_used_percent(tmp_path):
+    linea = _json("codex-rate-limits.jsonl")
+    del linea["payload"]["rate_limits"]["primary"]["used_percent"]
+    (tmp_path / "s.jsonl").write_text(json.dumps(linea) + "\n")
+    assert cuota.codex(tmp_path, _fecha(linea["timestamp"])) == (None, [])
 
 
 def test_clase_y_bloqueado():
@@ -193,8 +216,24 @@ def test_estado(tmp_path, monkeypatch):
     assert resultado.advertencias == []
 
 
+def test_estado_ordena_pi_auth_antes_que_pi_sesiones(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    linea = _linea("No capacity available for model")
+    resultado = cuota.estado(
+        ["google-gemini-cli"],
+        ahora=_fecha(linea["timestamp"]) + timedelta(seconds=1),
+        dir_sesiones=_sesiones(tmp_path, linea),
+        correr=_correr_fixture(),
+    )
+    assert [b.fuente for b in resultado.bloqueos] == ["pi-auth", "pi-sesiones"]
+
+
 def test_leer_key(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     secrets = tmp_path / "secrets.env"
     secrets.write_text("export OPENROUTER_API_KEY=abc\n")
     assert cuota.leer_key("OPENROUTER_API_KEY", secrets) == "abc"
+    secrets.write_text("OPENROUTER_API_KEY=\"'abc'\"\n")
+    assert cuota.leer_key("OPENROUTER_API_KEY", secrets) == "'abc'"
