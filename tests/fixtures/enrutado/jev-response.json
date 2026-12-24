@@ -1,0 +1,1 @@
+{"model":"jev-1.14.0","answers":{"difficulty":{"type":"score","score":0.0,"confidence":1.0,"legend":{"0":"Trivial","1":"Routine","2":"Hard","3":"Very hard"},"probabilities":{"0":1.0,"1":0.0,"2":0.0,"3":0.0}},"kind":{"type":"choice","choice":"docs","confidence":0.55,"probabilities":{"implement":0.0,"fix":0.3,"docs":0.7}}},"usage":{"input_tokens":402,"output_tokens":51}}
