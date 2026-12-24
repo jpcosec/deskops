@@ -774,42 +774,28 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/preflight-1.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-preflight-1
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-1.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-1
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/preflight-2.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-preflight-2
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/bundle-1.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-bundle-1
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-2.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-2
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-1.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-1
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/preflight-3.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-preflight-3
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/bundle-2.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-bundle-2
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-3.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-3
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-2.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-2
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/preflight-4.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-preflight-4
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/bundle-3.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-bundle-3
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-4.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-4
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-3.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-3
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/evidence-tests-1.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-evidence-tests-1
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/evidence-commit-1.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-evidence-commit-1
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/evidence-atom-1.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-evidence-atom-1
-  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/evidence-materialization-1.md
-    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-evidence-materialization-1
+  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/evidence-tests-1.md
+    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-tests-1
+  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/evidence-commit-1.md
+    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-commit-1
+  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/evidence-atom-1.md
+    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-atom-1
+  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/evidence-materialization-1.md
+    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-materialization-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1227,9 +1213,6 @@ include:
   glob: desk/PRS/pr-*.md
 - model: ArtifactDoc
   glob: desk/artifacts/artifact-*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-enrutado-d-decision-por-rol-cli-review-y-dispatch.md
 - model: RunDoc
   paths:
   - path: runs/subagents/run-deskops-e-cb758244c078/run.md
