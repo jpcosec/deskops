@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T16:47:32Z'
+  at: '2026-12-24T16:57:27Z'
   authority: generated
   via: save_document_payload
 id: task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi
@@ -75,6 +75,10 @@ Contrato completo (copiado del plan; no hace falta leer otro archivo). Rutas rel
 - `inventario_pi` sobre el texto del fixture: no contiene el par del encabezado, contiene `("anthropic", "claude-opus-5-6")`, y su largo es el número de filas no vacías menos una.
 - `mapear("anthropic", "claude-sonnet-5-6", cat)` == "anthropic/claude-sonnet-5.6"; `mapear("deepseek", "deepseek-flash", cat)` is None; con `alias={"deepseek/deepseek-flash": "deepseek/deepseek-v4.1-flash-1214"}` devuelve ese id; `mapear("openrouter", "z-ai/glm-5.3:free", cat)` == "z-ai/glm-5.3:free".
 - Los esperados salen de leer el fixture, salvo los ids citados aquí. Nada de mocks del módulo bajo prueba.
+
+  Decisiones de borde (comunes): desk/drawer/plans/enrutado-de-modelos/ está dentro de este repo deskops (ruta relativa a su raíz). Los tests leen fixtures con `Path(__file__).parent.parent / "fixtures" / "enrutado" / <archivo>`. Las búsquedas de texto distinguen mayúsculas. Toda fecha es datetime con tz UTC e ISO 8601 completo. Los átomos citados en atoms son contexto, no imponen nada más que lo escrito aquí. El parseo de ~/.pi/agent/secrets.env (resuelto con Path.home(), así un HOME de prueba lo cambia): líneas `NOMBRE=valor` o `export NOMBRE=valor`, se ignoran líneas vacías y las que empiezan con `#`, se quitan espacios y comillas simples o dobles envolventes, gana la última ocurrencia; archivo ausente = sin key.
+
+  Decisiones de borde (A): las claves exactas son `m["benchmarks"]["artificial_analysis"]["intelligence_index"]` y `["coding_agent_index"]`. Un `pricing` ausente o un precio no numérico da 0.0. La respuesta de red se parsea antes de escribir el caché; si no es JSON con lista `data`, se trata como fallo de red (caché viejo o CatalogoNoDisponible) y no se escribe. `descargado` = mtime del caché como ISO UTC con segundos. inventario_pi salta solo la primera fila no vacía si su primer campo es `provider`, y salta filas con menos de dos columnas.
 
 ## Validation
 

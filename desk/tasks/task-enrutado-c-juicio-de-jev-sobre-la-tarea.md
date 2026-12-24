@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T16:48:41Z'
+  at: '2026-12-24T16:58:04Z'
   authority: generated
   via: save_document_payload
 id: task-enrutado-c-juicio-de-jev-sobre-la-tarea
@@ -74,6 +74,10 @@ Contrato completo (copiado del plan; no hace falta leer otro archivo). Rutas rel
 - Segunda llamada con la misma tarea y `enviar` que falla si se llama: sale del caché igual.
 - Sin key (`key=None`, monkeypatch.delenv de TYPESAFE_API_KEY, HOME en tmp_path): fuente "sin-jev", dificultad 2, motivo menciona TYPESAFE_API_KEY. Con `enviar` que lanza `TimeoutError("lento")`: fuente "sin-jev" y motivo contiene "TimeoutError".
 - Prueba de humo real `test_jev_real`, con `@pytest.mark.skipif` si no hay TYPESAFE_API_KEY en el entorno: tarea `{"title": "Corregir un typo en README.md", "goal": "Arreglar el typo", "files": ["README.md"], "task_type": "task.docs"}`, cache en tmp_path; verifica solo fuente "jev", dificultad entre 0 y 3 y tipo en CRITERIOS_TIPO.
+
+  Decisiones de borde (comunes): desk/drawer/plans/enrutado-de-modelos/ está dentro de este repo deskops (ruta relativa a su raíz). Los tests leen fixtures con `Path(__file__).parent.parent / "fixtures" / "enrutado" / <archivo>`. Las búsquedas de texto distinguen mayúsculas. Toda fecha es datetime con tz UTC e ISO 8601 completo. Los átomos citados en atoms son contexto, no imponen nada más que lo escrito aquí. El parseo de ~/.pi/agent/secrets.env (resuelto con Path.home(), así un HOME de prueba lo cambia): líneas `NOMBRE=valor` o `export NOMBRE=valor`, se ignoran líneas vacías y las que empiezan con `#`, se quitan espacios y comillas simples o dobles envolventes, gana la última ocurrencia; archivo ausente = sin key.
+
+  Decisiones de borde (C): en el camino sin-jev: `dificultad_score=None`, `confianza=None`, `tipo=None`, `probabilidades={}`, `modelo_jev=None`. `dificultad_score` es el campo `score` de la respuesta; `confianza` el `confidence` del score; `dificultad` = int de la clave string con mayor probabilidad (empate: la menor); si `probabilities` falta o la clave no está en 0..3, se usa round(score) acotado a 0..3. `tipo` se guarda tal cual venga el `choice` (o None si falta `answers.tipo`). Respuesta válida = tiene `answers.dificultad` con `probabilities` o `score`; solo esa se cachea. Un caché corrupto (JSON inválido) se ignora y se vuelve a enviar. La clave de caché incluye también MODELO y los criterios: SHA-256 de `json.dumps({"modelo": MODELO, "state": ..., "criterios": [CRITERIOS_DIFICULTAD, CRITERIOS_TIPO]}, sort_keys=True, ensure_ascii=False)`. `cache_dir/"jev"` se crea si no existe. La prueba de humo se salta si TYPESAFE_API_KEY no está en el entorno (no mira secrets.env).
 
 ## Validation
 
