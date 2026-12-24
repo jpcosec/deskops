@@ -1275,6 +1275,8 @@ include:
     name: run-deskops-e-1012efe855f6
   - path: runs/subagents/run-deskops-e-5ca32532ec8c/run.md
     name: run-deskops-e-5ca32532ec8c
+  - path: runs/subagents/run-deskops-t-86b05a1cfaf5/run.md
+    name: run-deskops-t-86b05a1cfaf5
 graph_backend: networkx
 policy: {}
 seeds:
