@@ -1,18 +1,20 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T17:22:40Z'
+  at: '2026-12-24T17:44:45Z'
   authority: generated
   via: save_document_payload
 id: task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi
-status: active
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-testing
+current_node: ritual-closeout
 history:
 - task_hands_to_testing
+- task_hands_to_closeout
 references:
 - desk/drawer/plans/enrutado-de-modelos/README.md
+- c7ac9e96a4cc81a8f44e2ccd328781f0ad1b4135
 depends_on: []
 pills: []
 files:
