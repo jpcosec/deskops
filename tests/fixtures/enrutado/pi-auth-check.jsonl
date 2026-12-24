@@ -1,0 +1,7 @@
+{"status":"ready","provider":"anthropic","authType":"oauth"}
+{"status":"ready","provider":"openai-codex","authType":"oauth"}
+{"status":"not_ready","provider":"google-gemini-cli","reason":"provider_not_found"}
+{"status":"ready","provider":"deepseek","authType":"api_key"}
+{"status":"ready","provider":"openrouter","authType":"api_key"}
+{"status":"ready","provider":"meta","authType":"oauth"}
+{"status":"ready","provider":"mistral","authType":"api_key"}
