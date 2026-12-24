@@ -68,7 +68,7 @@ def test_juicio_y_cache(tmp_path):
     juicio = juzgar_tarea(TAREA, cache_dir=tmp_path, key="x", enviar=lambda _: datos)
     assert juicio.fuente == "jev"
     assert juicio.dificultad == 0
-    assert juicio.modelo_jev == "jev-1.14.0"
+    assert juicio.modelo_jev == datos["model"]
     assert juicio.tipo == datos["answers"]["tipo"]["choice"]
     assert juzgar_tarea(TAREA, cache_dir=tmp_path, key="x", enviar=no_enviar) == juicio
 
@@ -99,6 +99,24 @@ def test_key_de_secrets_env(sin_key):
     assert juicio.fuente == "jev"
 
 
+@pytest.mark.parametrize("comilla", ["'", '"'])
+def test_secrets_env_con_comilla_sin_cierre_se_ignora(sin_key, comilla):
+    secretos = sin_key / ".pi" / "agent" / "secrets.env"
+    secretos.parent.mkdir(parents=True)
+    secretos.write_text(f"TYPESAFE_API_KEY={comilla}abc\n")
+    juicio = juzgar_tarea(TAREA, cache_dir=sin_key, enviar=no_enviar)
+    assert juicio.fuente == "sin-jev"
+    assert juicio.motivo == "sin TYPESAFE_API_KEY"
+
+
+def test_empate_con_ganadora_fuera_de_rango_usa_score(tmp_path):
+    datos = {
+        "answers": {"dificultad": {"probabilities": {"-1": 0.5, "1": 0.5}, "score": 2.1}}
+    }
+    juicio = juzgar_tarea(TAREA, cache_dir=tmp_path, key="x", enviar=lambda _: datos)
+    assert juicio.dificultad == 2
+
+
 def test_error_de_envio(tmp_path):
     def falla(_):
         raise TimeoutError("lento")
@@ -110,13 +128,29 @@ def test_error_de_envio(tmp_path):
     assert not (tmp_path / "jev").exists()
 
 
-def test_respuesta_invalida_no_se_cachea(tmp_path):
-    juicio = juzgar_tarea(
-        TAREA, cache_dir=tmp_path, key="x", enviar=lambda _: {"answers": {"dificultad": {}}}
-    )
+@pytest.mark.parametrize(
+    ("datos", "motivo"),
+    [
+        ({"answers": {}}, "respuesta sin answers.dificultad"),
+        ({"answers": {"dificultad": {}}}, "respuesta sin dificultad utilizable"),
+    ],
+)
+def test_respuesta_invalida_no_se_cachea(tmp_path, datos, motivo):
+    juicio = juzgar_tarea(TAREA, cache_dir=tmp_path, key="x", enviar=lambda _: datos)
     assert juicio.fuente == "sin-jev"
-    assert juicio.motivo == "respuesta sin dificultad utilizable"
+    assert juicio.motivo == motivo
     assert not (tmp_path / "jev").exists()
+
+
+@pytest.mark.parametrize(
+    "texto", ["respuesta sin answers.dificultad", "respuesta sin dificultad utilizable"]
+)
+def test_excepcion_de_envio_siempre_lleva_tipo(tmp_path, texto):
+    def falla(_):
+        raise ValueError(texto)
+
+    juicio = juzgar_tarea(TAREA, cache_dir=tmp_path, key="x", enviar=falla)
+    assert juicio.motivo == f"ValueError: {texto}"
 
 
 @pytest.mark.skipif(not os.environ.get("TYPESAFE_API_KEY"), reason="sin TYPESAFE_API_KEY")
