@@ -30,6 +30,10 @@ CRITERIOS_TIPO = {
 }
 
 
+class _RespuestaInvalida(ValueError):
+    """La respuesta llegó, pero no trae una dificultad utilizable."""
+
+
 @dataclass
 class Juicio:
     dificultad: int
@@ -90,7 +94,10 @@ def _key_de_secrets() -> str | None:
             continue
         nombre, igual, valor = linea.removeprefix("export ").partition("=")
         if igual and nombre.strip() == "TYPESAFE_API_KEY":
-            key = valor.strip().strip("\"'").strip()
+            valor = valor.strip()
+            if valor[:1] in ('"', "'") and (len(valor) < 2 or valor[-1] != valor[0]):
+                continue  # comilla sin cierre: línea mal formada
+            key = valor.strip("\"'").strip()
     return key or None
 
 
@@ -105,23 +112,34 @@ def _enviar_http(datos: dict, key: str) -> dict:
         return json.load(respuesta)
 
 
+def _orden_de_clave(clave: str) -> tuple[float, str]:
+    try:
+        return float(clave), clave
+    except ValueError:
+        return float("inf"), clave
+
+
 def _interpretar(respuesta: dict) -> Juicio:
     """Convierte una respuesta cruda; lanza ValueError si no sirve."""
-    invalida = ValueError("respuesta sin dificultad utilizable")
     try:
         answers = respuesta["answers"]
         dificultad = answers["dificultad"]
+    except (KeyError, TypeError):
+        raise _RespuestaInvalida("respuesta sin answers.dificultad") from None
+    invalida = _RespuestaInvalida("respuesta sin dificultad utilizable")
+    try:
         probabilidades = dificultad.get("probabilities") or {}
         score = dificultad.get("score")
-    except (KeyError, TypeError, AttributeError):
+    except AttributeError:
         raise invalida from None
 
     nivel = None
     if probabilidades and max(probabilidades.values()) > 0:
         maximo = max(probabilidades.values())
         claves = [k for k, p in probabilidades.items() if p == maximo]
-        validas = [int(k) for k in claves if k in ("0", "1", "2", "3")]
-        nivel = min(validas, default=None)
+        ganadora = min(claves, key=_orden_de_clave)
+        if ganadora in ("0", "1", "2", "3"):
+            nivel = int(ganadora)
     if nivel is None:
         if score is None:
             raise invalida
@@ -156,6 +174,10 @@ def _sin_jev(dificultad: int, motivo: str) -> Juicio:
     )
 
 
+def _motivo_de_error(error: Exception, key: str) -> str:
+    return f"{type(error).__name__}: {str(error).replace(key, '***')}"
+
+
 def juzgar_tarea(
     task: dict,
     *,
@@ -177,12 +199,15 @@ def juzgar_tarea(
     try:
         datos = cuerpo(task)
         respuesta = enviar(datos) if enviar else _enviar_http(datos, key)
-        juicio = _interpretar(respuesta)
     except Exception as error:
-        texto = str(error).replace(key, "***")
-        if str(error) == "respuesta sin dificultad utilizable":
-            return _sin_jev(dificultad_por_defecto, texto)
-        return _sin_jev(dificultad_por_defecto, f"{type(error).__name__}: {texto}")
+        return _sin_jev(dificultad_por_defecto, _motivo_de_error(error, key))
+
+    try:
+        juicio = _interpretar(respuesta)
+    except _RespuestaInvalida as error:
+        return _sin_jev(dificultad_por_defecto, str(error))
+    except Exception as error:
+        return _sin_jev(dificultad_por_defecto, _motivo_de_error(error, key))
 
     archivo.parent.mkdir(parents=True, exist_ok=True)
     archivo.write_text(json.dumps(respuesta, ensure_ascii=False), encoding="utf-8")
