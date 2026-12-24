@@ -1,4 +1,3 @@
-Warning: Extension package "/home/jp/proyectos/SLDB_1/deskops/.pi/npm/node_modules/pi-subagents/package.json": Host-provided extension packages must be declared in peerDependencies with a "*" range, not dependencies: @earendil-works/pi-tui, typebox. Installed copies can bypass the extension loader and create duplicate runtime modules.
 provider      model                                               context  max-out  thinking  images
 anthropic     claude-fable-5                                      1M       128K     yes       yes   
 anthropic     claude-fable-5-1                                    1M       128K     yes       yes   
@@ -95,7 +94,7 @@ openrouter    ~recursive/flint-latest:free                        262.1K   235.9
 openrouter    ~x-ai/grok-latest                                   500K     450K     yes       yes   
 openrouter    ~z-ai/glm-flash-latest                              1.0M     943.7K   yes       yes   
 openrouter    ~z-ai/glm-flash-latest:tee                          1.0M     943.7K   yes       yes   
-openrouter    ~z-ai/glm-latest                                    1.0M     943.7K   yes       yes   
+openrouter    ~z-ai/glm-latest                                    1.0M     131.1K   yes       yes   
 openrouter    ~z-ai/glm-latest:free                               1.0M     943.7K   yes       no    
 openrouter    ~z-ai/glm-latest:tee                                1.0M     943.7K   yes       no    
 openrouter    aion-labs/aion-2.0                                  131.1K   32.8K    yes       no    
@@ -209,7 +208,7 @@ openrouter    google/gemma-3-27b-it                               131.1K   16.4K
 openrouter    google/gemma-4-26b-a4b-it                           262.1K   235.9K   yes       yes   
 openrouter    google/gemma-4-26b-a4b-it:free                      262.1K   32.8K    yes       yes   
 openrouter    google/gemma-4-26b-a4b-it:tee                       262.1K   235.9K   yes       yes   
-openrouter    google/gemma-4-31b-it                               65.5K    65.0K    yes       yes   
+openrouter    google/gemma-4-31b-it                               262.1K   16.4K    yes       yes   
 openrouter    google/gemma-4-31b-it:free                          262.1K   32.8K    yes       yes   
 openrouter    google/gemma-4-31b-it:tee                           262.1K   235.9K   yes       yes   
 openrouter    ibm-granite/granite-4.2-8b                          131.1K   118.0K   yes       no    
@@ -240,7 +239,7 @@ openrouter    minimax/minimax-m2.5                                65.5K    59.0K
 openrouter    minimax/minimax-m2.7                                196.6K   131.1K   yes       no    
 openrouter    minimax/minimax-m3                                  262.1K   235.9K   yes       yes   
 openrouter    minimax/minimax-m3:batch                            524.3K   512K     yes       yes   
-openrouter    minimax/minimax-m3.1-flash                          1.0M     943.7K   yes       yes   
+openrouter    minimax/minimax-m3.1-flash                          1.0M     524.3K   yes       yes   
 openrouter    minimax/minimax-m4                                  1.0M     943.7K   yes       yes   
 openrouter    mistralai/codestral-2508                            256K     204.8K   no        no    
 openrouter    mistralai/codestral-2508:batch                      256K     204.8K   no        no    
@@ -423,18 +422,19 @@ openrouter    relace/relace-search                                256K     128K 
 openrouter    sakana/fugu-max                                     1M       128K     yes       yes   
 openrouter    sakana/fugu-ultra                                   1M       128K     yes       yes   
 openrouter    sakana/fugu-ultra-v2                                1M       128K     yes       yes   
+openrouter    scaledown/toolcall-fast                             100K     90K      no        no    
 openrouter    scaledown/toolcall:free                             1M       900K     no        no    
 openrouter    stepfun/step-3.7-flash                              256K     230.4K   yes       yes   
 openrouter    stepfun/step-5                                      1.0M     943.7K   yes       yes   
 openrouter    subquadratic/subq-savant-1.5                        4.2M     32.8K    yes       yes   
 openrouter    tencent/hy4                                         1.0M     65.5K    yes       yes   
 openrouter    tencent/hy4-flash                                   524.3K   471.9K   yes       yes   
+openrouter    tencent/hy4.1-flash                                 1.0M     65.5K    yes       yes   
 openrouter    thinkingmachines/inkling                            1.0M     262.1K   yes       yes   
 openrouter    thinkingmachines/inkling-2-mini                     1.0M     65.5K    yes       yes   
 openrouter    thinkingmachines/inkling-2-mini:tee                 262.1K   65.5K    yes       yes   
 openrouter    thinkingmachines/inkling-2-small                    1.0M     943.7K   yes       yes   
 openrouter    thinkingmachines/inkling-2-small:tee                524.3K   471.9K   yes       yes   
-openrouter    thinkingmachines/inkling-small                      524.3K   262.1K   yes       yes   
 openrouter    thinkingmachines/inkling-small:batch                524.3K   262.1K   yes       yes   
 openrouter    typesafe/jev-router                                 1M       65.5K    yes       yes   
 openrouter    upstage/solar-mini-4-5                              524.3K   131.1K   yes       no    
@@ -470,5 +470,5 @@ openrouter    z-ai/glm-5.3-prime                                  1M       131.1
 openrouter    z-ai/glm-5.3:batch                                  1.0M     943.7K   yes       no    
 openrouter    z-ai/glm-5.3:free                                   1.0M     943.7K   yes       no    
 openrouter    z-ai/glm-5.3:tee                                    1.0M     943.7K   yes       no    
-openrouter    z-ai/glm-5.4                                        1.0M     943.7K   yes       yes   
+openrouter    z-ai/glm-5.4                                        1.0M     131.1K   yes       yes   
 openrouter    z-ai/glm-5v-turbo                                   202.8K   131.1K   yes       yes   

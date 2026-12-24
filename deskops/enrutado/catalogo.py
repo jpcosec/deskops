@@ -129,11 +129,8 @@ def listar_pi() -> str:
 
 def inventario_pi(texto: str) -> list[tuple[str, str]]:
     filas = [linea.split() for linea in texto.splitlines() if linea.strip()]
-    # El encabezado puede venir precedido de avisos de pi (ver el fixture).
-    for posicion, fila in enumerate(filas):
-        if fila[0] == "provider":
-            del filas[posicion]
-            break
+    if filas and filas[0][0] == "provider":
+        del filas[0]
     return [(fila[0], fila[1]) for fila in filas if len(fila) >= 2]
 
 

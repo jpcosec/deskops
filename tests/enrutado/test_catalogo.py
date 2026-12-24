@@ -93,9 +93,12 @@ def test_precios_y_gratis(tmp_path):
 
 def test_inventario_pi():
     pares = inventario_pi(TEXTO_PI)
-    assert ("provider", "model") not in pares
     assert ("anthropic", "claude-opus-5-6") in pares
     assert len(pares) == len([x for x in TEXTO_PI.splitlines() if x.strip()]) - 1
+
+
+def test_inventario_pi_sin_encabezado():
+    assert all(provider != "provider" for provider, _ in inventario_pi(TEXTO_PI))
 
 
 def test_mapear(cat):
