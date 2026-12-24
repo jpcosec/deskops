@@ -248,6 +248,7 @@ from .closeout import (  # noqa: E402
 )
 from .comentarios import comment_add, comment_list, comment_resolve  # noqa: E402
 from .despacho import brief, dispatch_prepare, dispatch_start, dispatch_status, runs_list, runs_register  # noqa: E402
+from .enrutado import route_accounts, route_explain  # noqa: E402
 from .esquema import schema  # noqa: E402
 from .flow import add_pill, add_task, add_tasks, advance_task, bind_pill, edit_document, pill_retire  # noqa: E402
 from .flujo import view_flow  # noqa: E402
@@ -307,6 +308,8 @@ __all__ += [
     "dispatch_status",
     "runs_register",
     "runs_list",
+    "route_accounts",
+    "route_explain",
     "view",
     "view_flow",
     "desk_list",

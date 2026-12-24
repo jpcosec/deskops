@@ -323,6 +323,7 @@ def _pill_work_check(root: Path) -> tuple[list[str], list[str], list[str]]:
 _CONFIG_KEYS = (
     "project_identity",
     "dispatch",
+    "routing",
     "heavy_validation",
     "unowned_target",
     "time_budget_minutes",
