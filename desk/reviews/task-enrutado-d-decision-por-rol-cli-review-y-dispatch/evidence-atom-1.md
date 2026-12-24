@@ -1,21 +1,23 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T17:46:27Z'
+  at: '2026-12-24T18:26:42Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-evidence-tests-1
+id: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-atom-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: tests
+fact: atom
 # kind evidence only: what the producer verified, one item per line
-value: 'tests/enrutado/test_juicio.py
+value: 'atom-workflow-role-model-routing
 
-  tests/fixtures/enrutado/jev-response.json'
+  atom-jev-filtra-y-propone-en-deskops-no-reemplaza-las-compuertas-ni-decide-por-jp
+
+  desk/atoms/atom-workflow-role-model-routing.md'
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-enrutado-c-juicio-de-jev-sobre-la-tarea@sha256:81f56cfe97a8cc96bd8e102088bceb90437bc06dfe128c338cf7ccc6ba14f423
+subject: doc:st/TaskCodeDoc/task-enrutado-d-decision-por-rol-cli-review-y-dispatch@sha256:1aaaaa1f493b7e33fde4a1ade3d7eb138db5b2a3981abb88cf3a90048592bbb4
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -31,21 +33,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-24T17:46:16+00:00'
+created_at: '2026-12-24T18:26:41+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-24T17:46:16+00:00'
+disposed_at: '2026-12-24T18:26:41+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence tests of task-enrutado-c-juicio-de-jev-sobre-la-tarea
+# Closeout evidence atom of task-enrutado-d-decision-por-rol-cli-review-y-dispatch
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked tests: tests/enrutado/test_juicio.py, tests/fixtures/enrutado/jev-response.json
+closeout verify checked atom: atom-workflow-role-model-routing, atom-jev-filtra-y-propone-en-deskops-no-reemplaza-las-compuertas-ni-decide-por-jp, desk/atoms/atom-workflow-role-model-routing.md
 
 ## Disposition
 

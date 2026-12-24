@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T17:46:28Z'
+  at: '2026-12-24T18:26:42Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-evidence-commit-1
+id: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-materialization-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: commit
+fact: materialization
 # kind evidence only: what the producer verified, one item per line
-value: b5267fd3df53650782ce91604c449de1e77993b0
+value: ''
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-enrutado-c-juicio-de-jev-sobre-la-tarea@sha256:81f56cfe97a8cc96bd8e102088bceb90437bc06dfe128c338cf7ccc6ba14f423
+subject: doc:st/TaskCodeDoc/task-enrutado-d-decision-por-rol-cli-review-y-dispatch@sha256:1aaaaa1f493b7e33fde4a1ade3d7eb138db5b2a3981abb88cf3a90048592bbb4
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -26,27 +26,27 @@ input_sha256: ''
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
-verdict: accepted
-reason: verified
+verdict: rejected
+reason: not found
 # ISO 8601 timestamp
-created_at: '2026-12-24T17:46:28+00:00'
+created_at: '2026-12-24T18:26:42+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-24T17:46:28+00:00'
+disposed_at: '2026-12-24T18:26:42+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence commit of task-enrutado-c-juicio-de-jev-sobre-la-tarea
+# Closeout evidence materialization of task-enrutado-d-decision-por-rol-cli-review-y-dispatch
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked commit: b5267fd3df53650782ce91604c449de1e77993b0
+closeout verify checked materialization: (nothing found)
 
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
 
-Verdict accepted: verified
+Verdict rejected: not found
