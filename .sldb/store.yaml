@@ -828,6 +828,22 @@ include:
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-3
   - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-2.md
     name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-2
+  - path: desk/reviews/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi/preflight-4.md
+    name: review-task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi-preflight-4
+  - path: desk/reviews/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi/bundle-3.md
+    name: review-task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi-bundle-3
+  - path: desk/reviews/task-enrutado-b-cuota-y-bloqueos-por-cuenta/preflight-4.md
+    name: review-task-enrutado-b-cuota-y-bloqueos-por-cuenta-preflight-4
+  - path: desk/reviews/task-enrutado-b-cuota-y-bloqueos-por-cuenta/bundle-3.md
+    name: review-task-enrutado-b-cuota-y-bloqueos-por-cuenta-bundle-3
+  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/preflight-4.md
+    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-preflight-4
+  - path: desk/reviews/task-enrutado-c-juicio-de-jev-sobre-la-tarea/bundle-3.md
+    name: review-task-enrutado-c-juicio-de-jev-sobre-la-tarea-bundle-3
+  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-4.md
+    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-4
+  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-3.md
+    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-3
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
