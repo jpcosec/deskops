@@ -1205,6 +1205,12 @@ include:
   glob: desk/PRS/pr-*.md
 - model: ArtifactDoc
   glob: desk/artifacts/artifact-*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-enrutado-a-catalogo-de-modelos-desde-openrouter-y-pi.md
+  - desk/tasks/task-enrutado-b-cuota-y-bloqueos-por-cuenta.md
+  - desk/tasks/task-enrutado-c-juicio-de-jev-sobre-la-tarea.md
+  - desk/tasks/task-enrutado-d-decision-por-rol-cli-review-y-dispatch.md
 graph_backend: networkx
 policy: {}
 seeds:
