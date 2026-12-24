@@ -1267,6 +1267,10 @@ include:
   - desk/tasks/task-enrutado-b-cuota-y-bloqueos-por-cuenta.md
   - desk/tasks/task-enrutado-c-juicio-de-jev-sobre-la-tarea.md
   - desk/tasks/task-enrutado-d-decision-por-rol-cli-review-y-dispatch.md
+- model: RunDoc
+  paths:
+  - path: runs/subagents/run-deskops-e-cb758244c078/run.md
+    name: run-deskops-e-cb758244c078
 graph_backend: networkx
 policy: {}
 seeds:
