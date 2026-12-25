@@ -37,7 +37,13 @@ Pedidos individuales diferidos el 2026-11-25 hasta después de las etapas E1-E4 
 - task-los-botones-de-graph-ui-frontends-desk-llaman-a-las-operaciones-de-deskops: Los botones de graph_ui/frontends/desk llaman a las operaciones de deskops
 - task-evaluar-el-code-mode-de-fastmcp-para-que-los-agentes-encadenen-operaciones-de-deskops-en-codigo: Evaluar el code mode de FastMCP para que los agentes encadenen operaciones de deskops en código
 
-- task-governance-levantamiento-de-que-puede-juzgar-jev-typesafe-en-el-workflow-de-deskops: exploración, diferida (JP, 2026-11-25).
+- task-governance-levantamiento-de-que-puede-juzgar-jev-typesafe-en-el-workflow-de-deskops: exploración, diferida (JP, 2026-11-25). Jev ya juzga la dificultad y el tipo de tarea en el enrutado de modelos (2026-12-24).
+
+Huecos del enrutado de modelos, hallados al cerrar sus tareas (2026-12-24):
+
+- task-enrutado-detecta-un-oauth-de-pi-invalido-aunque-auth-check-no-refresh-diga-ready: Enrutado: detecta un OAuth de pi inválido aunque auth check --no-refresh diga ready
+- task-enrutado-el-tester-excluye-el-vendor-del-executor-aunque-su-request-no-traiga-model: Enrutado: el tester excluye el vendor del executor aunque su request.json no traiga model
+- task-enrutado-route-explain-y-route-accounts-tambien-como-herramientas-mcp: Enrutado: route explain y route accounts también como herramientas MCP
 - task-governance-agente-interno-por-desk-en-scion-activado-por-hooks-de-deskops: idea afín al agente de coherencia, diferida con él (JP, 2026-11-25).
 - task-decidir-si-se-construye-el-agente-de-coherencia-del-desk-y-como: decidir si se construye el agente de coherencia del desk; propuesta en desk/drawer/plans/deskops-plugin-de-sldb/propuesta-agente-coherencia.md. Diferida por JP el 2026-11-25.
 
