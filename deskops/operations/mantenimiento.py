@@ -15,6 +15,7 @@ from sldb.api import (
     normalize_address,
     registered_models,
     remove_model,
+    track_document_file,
 )
 
 from ..desk import _declared, _ensure_merge_driver, _merge_driver_missing, _seed_text
@@ -104,6 +105,7 @@ def desk_update(*, apply: bool = False, root: str = ".") -> dict[str, Any]:
         repaired = _ensure_merge_driver(root_path)
         missing = _merge_driver_missing(root_path)
     drifted = _drifted_lifecycle(root_path)
+    unregistered: list[str] = []
     old_subjects = _old_review_subjects(root_path)
     if apply:
         for path, text in drifted:
@@ -114,10 +116,21 @@ def desk_update(*, apply: bool = False, root: str = ".") -> dict[str, Any]:
             update_field(root_path, address("ReviewDoc", row["name"]), "subject", subject)
             repaired.append(row["path"])
         old_subjects = []
+    for path in _unregistered_rules(root_path):
+        if not apply:
+            unregistered.append(f"{path} is not registered as RuleDoc")
+            continue
+        try:
+            track_document_file(_store(str(root_path)), "RuleDoc", path, name=Path(path).stem)
+        except Exception as exc:  # noqa: BLE001 - a rule sldb rejects stays reported, with its reason
+            unregistered.append(f"{path} is not registered as RuleDoc: {exc}")
+        else:
+            repaired.append(path)
     divergences = [
         *missing,
         *(f"{path} differs from the deskops package" for path, _ in drifted),
         *(f"{row['path']}: subject in the old address form (AD08)" for row, _ in old_subjects),
+        *unregistered,
     ]
     return {"root": str(root_path), "divergences": divergences, "repaired": repaired, "changed": bool(repaired)}
 
@@ -152,6 +165,13 @@ def _drifted_lifecycle(root: Path) -> list[tuple[str, str]]:
         if path.read_text(encoding="utf-8") != text:
             drifted.append((seed.path, text))
     return drifted
+
+
+def _unregistered_rules(root: Path) -> list[str]:
+    """``desk/lifecycle/rule-*.md`` files with no tracked document at their path: no gate evaluates them."""
+    tracked = {row["path"] for row in indexed_documents(_store(str(root)))}
+    found = (path.relative_to(root).as_posix() for path in sorted((root / "desk" / "lifecycle").glob("rule-*.md")))
+    return [path for path in found if path not in tracked]
 
 
 _REQUIRED_DESK_FILES = (
@@ -320,6 +340,17 @@ def _pill_work_check(root: Path) -> tuple[list[str], list[str], list[str]]:
     return [], alerts, []
 
 
+def _rule_registration_check(root: Path) -> tuple[list[str], list[str], list[str]]:
+    """Alert on each desk rule the store does not know: it looks like a gate and closes nothing."""
+    if not (root / ".sldb").exists():
+        return [], [], []
+    alerts = [
+        f"{path} is not registered, so no gate evaluates it; run 'deskops desk update --apply'"
+        for path in _unregistered_rules(root)
+    ]
+    return [], alerts, []
+
+
 _CONFIG_KEYS = (
     "project_identity",
     "dispatch",
@@ -379,6 +410,7 @@ _HEALTH_CHECKS = (
     _inherited_criteria_check,
     _heavy_validation_check,
     _pill_work_check,
+    _rule_registration_check,
     _config_check,
     _reconcile_check_lazy,
     _artifact_check_lazy,

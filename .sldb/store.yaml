@@ -774,28 +774,26 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-1.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-1
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-2.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-2
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-1.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-1
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-3.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-3
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-2.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-2
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/preflight-4.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-preflight-4
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/bundle-3.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-bundle-3
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/evidence-tests-1.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-tests-1
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/evidence-commit-1.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-commit-1
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/evidence-atom-1.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-atom-1
-  - path: desk/reviews/task-enrutado-d-decision-por-rol-cli-review-y-dispatch/evidence-materialization-1.md
-    name: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-materialization-1
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/preflight-1.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-preflight-1
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/bundle-1.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-bundle-1
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/preflight-2.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-preflight-2
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/bundle-2.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-bundle-2
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/preflight-3.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-preflight-3
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/bundle-3.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-bundle-3
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-tests-1.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-tests-1
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-commit-1.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-commit-1
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-atom-1.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-atom-1
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-materialization-1.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-materialization-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1213,28 +1211,6 @@ include:
   glob: desk/PRS/pr-*.md
 - model: ArtifactDoc
   glob: desk/artifacts/artifact-*.md
-- model: RunDoc
-  paths:
-  - path: runs/subagents/run-deskops-e-cb758244c078/run.md
-    name: run-deskops-e-cb758244c078
-  - path: runs/subagents/run-deskops-e-1012efe855f6/run.md
-    name: run-deskops-e-1012efe855f6
-  - path: runs/subagents/run-deskops-e-5ca32532ec8c/run.md
-    name: run-deskops-e-5ca32532ec8c
-  - path: runs/subagents/run-deskops-t-86b05a1cfaf5/run.md
-    name: run-deskops-t-86b05a1cfaf5
-  - path: runs/subagents/run-deskops-t-67d12542d4d2/run.md
-    name: run-deskops-t-67d12542d4d2
-  - path: runs/subagents/run-deskops-t-e7c9e6c7aee2/run.md
-    name: run-deskops-t-e7c9e6c7aee2
-  - path: runs/subagents/run-deskops-t-67d12542d4d2-a2/run.md
-    name: run-deskops-t-67d12542d4d2-a2
-  - path: runs/subagents/run-deskops-t-e7c9e6c7aee2-a2/run.md
-    name: run-deskops-t-e7c9e6c7aee2-a2
-  - path: runs/subagents/run-deskops-e-bc933f8878ef/run.md
-    name: run-deskops-e-bc933f8878ef
-  - path: runs/subagents/run-deskops-t-3c6fb01c4e0e/run.md
-    name: run-deskops-t-3c6fb01c4e0e
 graph_backend: networkx
 policy: {}
 seeds:

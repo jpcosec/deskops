@@ -102,11 +102,39 @@ The activation gate of a type is not Python: it is a `RuleDoc` (sldb GO06/GO08) 
 | `rule-activation-task-aggregate` | `model <= TaskAggregateDoc` | `all(depends_on: status = "closed")` | Una tarea task.aggregate se activa con sus dependencias cerradas. |
 | `rule-activation-task-external` | `model <= TaskExternalDoc` | `any(^subject: … kind = "preflight") and all(depends_on: status = "closed")` | Una tarea task.external se activa con un recibo preflight aceptado e intacto y sus dependencias cerradas. |
 
-`…` abbreviates `anchor_state = "intact" and verdict = "accepted" and`. A dependency that closed no longer exists as a task document, so `all(depends_on: …)` omits it. `deskops review` writes `preflight`, `bundle` and `node` receipts; `reproduction`, `goldens` and `owner` have no command yet.
+`…` abbreviates `anchor_state = "intact" and verdict = "accepted" and`. A dependency that closed no longer exists as a task document, so `all(depends_on: …)` omits it. `deskops review preflight|bundle|node` writes `preflight`, `bundle` and `node` receipts; `reproduction`, `goldens` and `owner` receipts are written with `deskops review record --kind reproduction|goldens|owner <task>`.
 
 `deskops advance` passes the task to sldb as the `document` of its `on_transition` rules: when an `error` finding holds the edge back, the message lists each finding (`error: [rules/<rule>] <Model>:<task>: <message> | <clause> (seen: {...}) (witness: ...)`) instead of the edge's condition; a gate held back only by its own condition (`ritual-testing`, `ritual-closeout`) keeps the message `Gate <node> is not complete (...)`. `deskops show task` prints the same findings under each lifecycle gate (`blocked by:`; `findings` in `--format json`) and `deskops next` under `Blocked by:`. A blocked task is not a status: it stays `draft` at `ritual-execution` with the blocked edge visible in `show` and `next`.
 
+#### Marca de diseño aprobado
+
+Átomo: `atom-desk-update-registra-las-reglas-propias-del-desk-y-doctor-avisa-las-que-faltan`
+
+La marca de diseño es un recibo de kind `owner` sobre la tarea, exigido por una `RuleDoc` propia del desk. Receta:
+
+1. Crear `desk/lifecycle/rule-activation-design-approved.md`:
+
+```markdown
+---
+subject: model <= TaskCodeDoc
+where: current_node = "ritual-execution"
+condition: 'any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "owner")'
+severity: error
+moment: on_transition
+message: Una tarea task.code se activa con el diseño aprobado (recibo owner aceptado e intacto).
+---
+
+# Diseño aprobado
+```
+
+2. Registrarla con `deskops desk update --apply`. Mientras un `desk/lifecycle/rule-*.md` no esté registrado ninguna puerta lo evalúa: `deskops desk update` lo lista en `divergences` y `deskops doctor` emite una alert.
+3. Quien diseña corre `deskops review record --kind owner <task>` y `deskops review dispose <review-id> --verdict accepted --reason "<por qué>"`.
+
+El recibo se ancla al contrato de la tarea, no a archivos de declaración: cambiar esos archivos no lo invalida.
+
 #### Closeout rules
+
+`deskops closeout commit` also refuses, before any write or commit, while a `QuestionDoc` of the task has status `open`; answer each one with `deskops answer <id> --text "<respuesta>"`.
 
 Átomo: `atom-closeout-evidence-is-declared-at-task-creation-and-verified-exactly`
 
@@ -130,7 +158,7 @@ When the atom|materialization gate passes without a linking document (a desk wit
 
 Átomo: `atom-el-gate-de-tests-del-closeout-acepta-py-bajo-cualquier-tests-del-repo-o-declarados-en-files`
 
-The `tests` evidence is always a `.py` file: a reference counts only when it names an existing `.py` file under a `tests/` directory of the repository (or one the task declares in `files`). A repository whose suite is written in another language (vitest, go test, ...) does not change the gate; it declares its suite with a short pytest file that runs it through `deskops.testing.foreign_suites.run_foreign_suite`, and cites that file in the task's `references`.
+The `tests` evidence is always a `.py` file: a reference counts only when it names an existing `.py` file under a `tests/` or `test/` directory of the repository (or one the task declares in `files`). A repository whose suite is written in another language (vitest, go test, ...) does not change the gate; it declares its suite with a short pytest file that runs it through `deskops.testing.foreign_suites.run_foreign_suite`, and cites that file in the task's `references`.
 
 `run_foreign_suite(command, *, cwd, timeout=None, env=None)` runs `command` (an argument list, no shell) in `cwd` (required, `str` or `Path`). Exit code 0 passes; a non-zero exit code, an executable that is not found or a `timeout` (seconds; `None` is no limit) calls `pytest.fail` with a plain-text message naming the command, the cwd, the exit code or the cause, and the last 200 lines of stdout and then of stderr. `env` replaces the whole environment, as in `subprocess`; `None` inherits it (merge `os.environ` yourself when you need both). The module exports the canonical commands `VITEST = ["npx", "vitest", "run"]` and `GO_TEST = ["go", "test", "./..."]`. The deskops CLI never imports it; it is meant for test files only.
 

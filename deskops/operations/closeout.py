@@ -131,7 +131,8 @@ def _as_repo_path(root: Path, ref: str) -> Path:
 
 
 def _looks_like_test(ref: str, name: str) -> bool:
-    return "/tests/" in f"/{ref.lstrip('./')}" or name.startswith("test_") or name.endswith(_TEST_SUFFIXES)
+    path = f"/{ref.lstrip('./')}"
+    return "/tests/" in path or "/test/" in path or name.startswith("test_") or name.endswith(_TEST_SUFFIXES)
 
 
 _REPO_PATH = re.compile(r"^(?P<repo>[A-Za-z][\w.-]*):(?P<path>[^/:][^:]*)$")
@@ -160,7 +161,9 @@ def _is_materialization_ref(root: Path, ref: str) -> bool:
 def _tests_from_validation(scan: _EvidenceScan) -> list[str]:
     for item in scan.payload.get("validation") or []:
         for token in str(item).replace("=", " ").split():
-            if (scan.root / token).is_file() and (token.startswith("tests/") or Path(token).name.startswith("test_")):
+            if (scan.root / token).is_file() and (
+                token.startswith(("tests/", "test/")) or Path(token).name.startswith("test_")
+            ):
                 return [token]
     return []
 
@@ -472,6 +475,23 @@ def _require_no_heirs(root: str | Path, task_id: str) -> None:
         )
 
 
+def _require_no_open_questions(root: str | Path, task_id: str) -> None:
+    """A close deletes the task; refuse while one of its questions is open (it would be orphaned)."""
+    from .hitl import _rows  # hitl imports interface, which imports this module
+
+    pending = []
+    for row in _rows(root, "QuestionDoc", task_id):
+        data = read(str(root), address("QuestionDoc", row["name"]))
+        if data.get("status") == "open":
+            pending.append((row["name"], str(data.get("title") or "")))
+    if pending:
+        listed = "; ".join(f"{name} ({title})" for name, title in sorted(pending))
+        raise OperationError(
+            f"{task_id} cannot close with open questions: {listed}.",
+            fix=f'answer {sorted(pending)[0][0]} --text "<respuesta>"',
+        )
+
+
 def _delete_for_close(root: Path, row: dict[str, str], *, paths: list[str] | None = None) -> list[str]:
     rel = row["path"]
     task_id = row["name"]
@@ -661,6 +681,7 @@ def closeout_commit(
     row = _task_row(root, task)
     _require_no_heirs(root, row["name"])
     task_id = row["name"]
+    _require_no_open_questions(root, task_id)
     taken = take_transition(
         _store(root),
         address(row["model"], row["name"]),
