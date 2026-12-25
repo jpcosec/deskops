@@ -47,6 +47,7 @@ Huecos para el flujo Polylith de antonia-lab (triage 2026-12-25; los tres ejecut
 - task-el-encierro-del-ejecutor-se-declara-en-el-perfil-de-runtime-y-lo-impone-el-runtime: espera el nivel de confinamiento
 - task-la-receta-de-tipo-de-tarea-propio-de-docs-configuration-md-vuelve-a-funcionar
 - task-la-ci-de-main-vuelve-a-verde
+- task-cabos-hallados-al-cerrar-los-huecos-polylith
 
 Huecos del enrutado de modelos, hallados al cerrar sus tareas (2026-12-24):
 
