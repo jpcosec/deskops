@@ -1,15 +1,17 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T05:46:02Z'
+  at: '2026-12-25T06:20:24Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-closeout-commit-se-niega-con-preguntas-abiertas
-status: draft
+status: active
 summary: ''
 tags: []
 current_node: ritual-execution
-history: []
+history:
+- task_hands_to_testing
+- 'task_returns_to_execution: avance prematuro: falta implementar'
 references: []
 depends_on: []
 pills: []
@@ -37,13 +39,13 @@ Huecos 1 y 2 (entrega retenida con preguntas). deskops ask ya deja la pregunta l
 
 _Describe the concrete result this task must produce._
 
-closeout commit no cierra una tarea con preguntas abiertas y nombra cada una.
+deskops closeout commit falla si existe un QuestionDoc con task igual al id de la tarea y status "open" (deskops answer lo pasa a answered). El OperationError nombra cada pregunta por id y título y su fix es deskops answer <id> --text "<respuesta>". La comprobación corre antes de cualquier escritura o commit (antes de _record_task).
 
 ## Scope
 
 _State what is in scope and what is out of scope._
 
-Entra: closeout commit. Sale: supersede, resolved-by y retire (la tarea desaparece por otra vía y no cambian); advance, que sigue sin frenar el trabajo; la absorción parcial.
+Entra: closeout_commit en deskops/operations/closeout.py, como código Python (la pregunta apunta a la tarea, no al revés, y la tarea no la referencia); y en docs/workflow-policy-reference.md, bajo "Closeout rules", una frase que lo diga. Sale: closeout verify (no cambia), supersede, resolved-by, retire, advance, que no se frena.
 
 ## Implementation Path
 
@@ -61,4 +63,4 @@ _List the checks required before this task can close._
 
 _Name the observable condition that makes the task complete._
 
-En un desk temporal, closeout commit de una tarea con una pregunta abierta falla nombrándola sin crear commit, y cierra después de deskops answer.
+El archivo de pruebas nuevo, en un desk temporal con una tarea lista para cerrar y deskops ask: closeout commit sale con código distinto de 0, nombra la pregunta, no crea commit (git rev-parse HEAD igual) y la tarea sigue en desk/tasks; tras deskops answer el cierre crea el commit.

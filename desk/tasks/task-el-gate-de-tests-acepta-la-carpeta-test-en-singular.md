@@ -1,15 +1,17 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T05:45:00Z'
+  at: '2026-12-25T06:19:33Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-el-gate-de-tests-acepta-la-carpeta-test-en-singular
-status: draft
+status: active
 summary: ''
 tags: []
 current_node: ritual-execution
-history: []
+history:
+- task_hands_to_testing
+- 'task_returns_to_execution: avance prematuro: falta implementar'
 references: []
 depends_on: []
 pills: []
@@ -17,6 +19,7 @@ files:
 - deskops/operations/closeout.py
 - tests/deskops/test_gate_de_tests_singular.py
 - docs/workflow-policy-reference.md
+- desk/atoms/atom-el-gate-de-tests-del-closeout-acepta-py-bajo-cualquier-tests-del-repo-o-declarados-en-files.md
 pointers: []
 task_type: task.code
 inherits_from: []
@@ -37,13 +40,13 @@ Hueco 5 (Polylith guarda las pruebas en test/). Verificado: un test_*.py o *_tes
 
 _Describe the concrete result this task must produce._
 
-closeout verify cuenta como evidencia tests un .py bajo un directorio test/ igual que bajo tests/.
+closeout verify trata un segmento de ruta llamado exactamente test igual que uno llamado tests en las dos comprobaciones de hoy: en _looks_like_test a cualquier profundidad, y en _tests_from_validation como prefijo (test/), igual que hoy tests/. Se replica el comportamiento del código actual sin añadir ni quitar filtros: no se agrega un filtro por .py ni otras exclusiones, aunque el átomo las describa (esa diferencia no es de esta tarea; anotarla en la entrega). contest/ o testing/ no cuentan.
 
 ## Scope
 
 _State what is in scope and what is out of scope._
 
-Entra: la detección de archivo de pruebas, la búsqueda en validation y la frase de docs/workflow-policy-reference.md con su átomo. Sale: ejecutar las pruebas y cualquier ruta configurable.
+Entra: deskops/operations/closeout.py (_looks_like_test, y _tests_from_validation acepta tokens que empiezan por test/ igual que tests/); en docs/workflow-policy-reference.md la sección "Tests evidence from a suite in another language" (frase "only when it names an existing .py file under a tests/ directory") y la misma regla en el átomo desk/atoms/atom-el-gate-de-tests-del-closeout-acepta-py-bajo-cualquier-tests-del-repo-o-declarados-en-files.md. Sale: ejecutar las pruebas, rutas configurables y cambiar qué extensiones cuentan.
 
 ## Implementation Path
 
@@ -61,4 +64,4 @@ _List the checks required before this task can close._
 
 _Name the observable condition that makes the task complete._
 
-Con un desk temporal, una tarea task.code que cita test/components/ns/b/reglas.py obtiene el recibo tests aceptado, y la doc nombra tests/ y test/.
+El archivo de pruebas nuevo crea un desk temporal (como los fixtures de tests/aceptacion_impl/conftest.py) con test/components/ns/b/reglas.py existente y una tarea task.code que lo cita en references; deskops closeout verify escribe el recibo evidence tests con verdict accepted. También cubre que contest/x.py no cuenta. La doc y el átomo nombran tests/ y test/.

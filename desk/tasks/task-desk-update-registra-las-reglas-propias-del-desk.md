@@ -1,15 +1,17 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T05:45:31Z'
+  at: '2026-12-25T06:19:59Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-desk-update-registra-las-reglas-propias-del-desk
-status: draft
+status: active
 summary: ''
 tags: []
 current_node: ritual-execution
-history: []
+history:
+- task_hands_to_testing
+- 'task_returns_to_execution: avance prematuro: falta implementar'
 references: []
 depends_on: []
 pills: []
@@ -37,13 +39,13 @@ Hueco 3 (marca de diseño como condición de activación). Ya se expresa con un 
 
 _Describe the concrete result this task must produce._
 
-desk update lista las reglas desk/lifecycle/rule-*.md sin registrar y desk update --apply las registra como RuleDoc; doctor las avisa.
+Una regla propia del desk es un archivo desk/lifecycle/rule-*.md sin fila en sldb.api.indexed_documents con su ruta. deskops desk update (sin --apply) lista cada una en divergences; con --apply la registra como RuleDoc con sldb.api.track_document_file (name = nombre del archivo sin .md), sin tocar su contenido, y la nombra en repaired. deskops doctor emite una alert (no error) por cada una, con la ruta y el comando deskops desk update --apply.
 
 ## Scope
 
 _State what is in scope and what is out of scope._
 
-Entra: reglas en desk/lifecycle, la receta de la marca de diseño en docs/workflow-policy-reference.md y la corrección de su frase sobre reproduction/goldens/owner sin comando. Sale: desk/models, atar la marca al contenido de una declaración, bloquear ediciones.
+Entra: deskops/operations/mantenimiento.py; y en docs/workflow-policy-reference.md (a) un apartado corto "Marca de diseño aprobado" y (b) corregir la frase "`reproduction`, `goldens` and `owner` have no command yet": los tres tienen deskops review record --kind. La marca de diseño es solo esto: un recibo de kind owner sobre la tarea, exigido por una RuleDoc propia del desk. La receta: archivo desk/lifecycle/rule-activation-design-approved.md con subject "model <= TaskCodeDoc", where current_node = "ritual-execution", condition any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "owner"), severity error, moment on_transition y un message; luego deskops desk update --apply; quien diseña corre deskops review record --kind owner <task> y deskops review dispose <review-id> --verdict accepted --reason <por qué>. La receta dice también que el recibo se ancla al contrato de la tarea, no a archivos de declaración. Sale: desk/models, atar la marca a una declaración, bloquear ediciones, reglas fuera de desk/lifecycle.
 
 ## Implementation Path
 
@@ -61,4 +63,4 @@ _List the checks required before this task can close._
 
 _Name the observable condition that makes the task complete._
 
-En un desk temporal, una regla propia que pide recibo owner bloquea advance de una task.code tras desk update --apply, y deja de bloquear cuando el recibo se acepta.
+El archivo de pruebas nuevo, en un desk temporal creado con deskops init: escribe la regla de la receta; desk update la lista en divergences y doctor la alerta; tras desk update --apply, deskops advance task de una task.code falla nombrando rules/rule-activation-design-approved; tras record y dispose accepted del recibo owner ese nombre ya no aparece en el fallo; un segundo --apply no cambia nada y doctor no alerta.
