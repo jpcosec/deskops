@@ -39,14 +39,13 @@ Pedidos individuales diferidos el 2026-11-25 hasta después de las etapas E1-E4 
 
 - task-governance-levantamiento-de-que-puede-juzgar-jev-typesafe-en-el-workflow-de-deskops: exploración, diferida (JP, 2026-11-25). Jev ya juzga la dificultad y el tipo de tarea en el enrutado de modelos (2026-12-24).
 
-Huecos para el flujo Polylith de antonia-lab (triage 2026-12-25; los tres ejecutables pasan a tarea activa):
+Huecos para el flujo Polylith de antonia-lab (triage 2026-12-25; los tres ejecutables pasan a tarea activa; con las respuestas de diseño del 25-12, nada más se abre hasta el piloto en el repo real):
 
-- task-absorber-un-worktree-por-unidades-y-devolver-lo-que-no-pasa: espera el piloto
-- task-atar-la-aprobacion-de-diseno-al-contenido-de-la-declaracion-y-evidencia-estructural-enchufable: espera el formato de declaración
-- task-rituales-sin-tarea-ciclo-de-cambio-y-su-disparo-periodico: espera la cadencia
-- task-el-encierro-del-ejecutor-se-declara-en-el-perfil-de-runtime-y-lo-impone-el-runtime: espera el nivel de confinamiento
+- task-absorber-un-worktree-por-unidades-y-devolver-lo-que-no-pasa: espera el piloto (formato del informe ya decidido)
+- task-atar-la-aprobacion-de-diseno-al-contenido-de-la-declaracion-y-evidencia-estructural-enchufable: espera el piloto, que fija modelo y formato
+- task-rituales-sin-tarea-ciclo-de-cambio-y-su-disparo-periodico: espera el piloto (disparo por conteo de hallazgos, decidido)
+- task-el-encierro-del-ejecutor-se-declara-en-el-perfil-de-runtime-y-lo-impone-el-runtime: espera el piloto (nivel mínimo decidido)
 - task-la-receta-de-tipo-de-tarea-propio-de-docs-configuration-md-vuelve-a-funcionar
-- task-la-ci-de-main-vuelve-a-verde
 - task-cabos-hallados-al-cerrar-los-huecos-polylith
 
 Huecos del enrutado de modelos, hallados al cerrar sus tareas (2026-12-24):

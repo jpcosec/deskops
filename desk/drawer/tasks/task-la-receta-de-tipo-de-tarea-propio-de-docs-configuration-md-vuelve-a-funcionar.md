@@ -30,6 +30,8 @@ _Explain why this task exists or the business driver behind it._
 
 Hallado en el triage: la receta importa deskops.core.models (no existe), desk update --apply no carga desk/models y el test que la cubría (tests/test_docs_recipes.py) no existe. add task la rechaza con task.runbook is not a registered task type. La necesitará un desk que quiera un tipo Polylith propio.
 
+Respuesta de la sesión de diseño (25-12, diseno/concilio/entradas/diseno-respuesta-a-deskops.md y acta-26). La marca de diseño no necesita un tipo de tarea nuevo, así que esto puede seguir en el drawer. No se abre trabajo hasta el piloto en el repo real.
+
 ## Goal
 
 _Describe the concrete result this task must produce._

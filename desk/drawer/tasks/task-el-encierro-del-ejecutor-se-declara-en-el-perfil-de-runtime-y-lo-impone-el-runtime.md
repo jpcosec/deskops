@@ -30,6 +30,8 @@ _Explain why this task exists or the business driver behind it._
 
 Hueco 6. deskops prepara el despacho pero no lanza al agente: un campo de rutas o red en RoleDoc no lo haría cumplir nadie. Hoy RuntimeProfileDoc.binary y extra_args pueden apuntar a un envoltorio (juguete/encerrar.py, Landlock) en los lanzadores que usan el perfil. El mecanismo mínimo está abierto en patron/gobernanza.md. Relacionada: la tarea diferida de dispatch start con volumes propios.
 
+Respuesta de la sesión de diseño (25-12, diseno/concilio/entradas/diseno-respuesta-a-deskops.md y acta-26). El nivel mínimo está decidido (decisión 6): el ejecutor solo escribe en su worktree y lo impone el runtime; lectura y red quedan abiertas; con secretos o datos de clientes corre en contenedor sin acceso a ellos. Va en el perfil de runtime, no en RoleDoc. No se abre trabajo hasta el piloto en el repo real.
+
 ## Goal
 
 _Describe the concrete result this task must produce._

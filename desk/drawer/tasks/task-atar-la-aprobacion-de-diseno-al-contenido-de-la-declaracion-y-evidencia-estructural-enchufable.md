@@ -30,6 +30,8 @@ _Explain why this task exists or the business driver behind it._
 
 Huecos 3 y 4. El recibo owner se ancla al contrato de la tarea, no a la declaración. El formato de la declaración sigue abierto: si es un documento SLDB, el ancla de recibos que ya existe lo cubre sin código nuevo. Los productores de evidencia poly/absorción dependen del mismo formato. run_foreign_suite ya envuelve un comando externo como test, y ejecutar validation es la tarea diferida task-la-evidencia-de-tests-corre-la-validacion-de-la-tarea.
 
+Respuesta de la sesión de diseño (25-12, diseno/concilio/entradas/diseno-respuesta-a-deskops.md y acta-26). La declaración será un archivo por brick registrado en SLDB con modelo propio, y el recibo se ancla a ella; modelo y formato salen del piloto (formato de trabajo: juguete/ensayos/COMO-TRABAJAR-g.md). La marca nunca la da quien ejecuta la tarea: la da una persona o un agente diseñador distinto. Pedido pendiente para deskops: negarse a aceptar un recibo owner registrado o aceptado por la misma identidad que ejecuta la tarea; hasta entonces manda la verificación externa al absorber. La marca se exige como regla propia del desk del repo que adopte el flujo, sin tipo de tarea nuevo. No se abre trabajo hasta el piloto en el repo real.
+
 ## Goal
 
 _Describe the concrete result this task must produce._
