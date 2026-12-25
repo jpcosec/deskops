@@ -774,38 +774,26 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
-  - path: desk/reviews/task-desk-update-registra-las-reglas-propias-del-desk/preflight-1.md
-    name: review-task-desk-update-registra-las-reglas-propias-del-desk-preflight-1
-  - path: desk/reviews/task-desk-update-registra-las-reglas-propias-del-desk/bundle-1.md
-    name: review-task-desk-update-registra-las-reglas-propias-del-desk-bundle-1
   - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/preflight-1.md
     name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-preflight-1
   - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/bundle-1.md
     name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-bundle-1
-  - path: desk/reviews/task-desk-update-registra-las-reglas-propias-del-desk/preflight-2.md
-    name: review-task-desk-update-registra-las-reglas-propias-del-desk-preflight-2
-  - path: desk/reviews/task-desk-update-registra-las-reglas-propias-del-desk/bundle-2.md
-    name: review-task-desk-update-registra-las-reglas-propias-del-desk-bundle-2
   - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/preflight-2.md
     name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-preflight-2
   - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/bundle-2.md
     name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-bundle-2
-  - path: desk/reviews/task-desk-update-registra-las-reglas-propias-del-desk/preflight-3.md
-    name: review-task-desk-update-registra-las-reglas-propias-del-desk-preflight-3
-  - path: desk/reviews/task-desk-update-registra-las-reglas-propias-del-desk/bundle-3.md
-    name: review-task-desk-update-registra-las-reglas-propias-del-desk-bundle-3
   - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/preflight-3.md
     name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-preflight-3
   - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/bundle-3.md
     name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-bundle-3
-  - path: desk/reviews/task-desk-update-registra-las-reglas-propias-del-desk/evidence-tests-1.md
-    name: review-task-desk-update-registra-las-reglas-propias-del-desk-evidence-tests-1
-  - path: desk/reviews/task-desk-update-registra-las-reglas-propias-del-desk/evidence-commit-1.md
-    name: review-task-desk-update-registra-las-reglas-propias-del-desk-evidence-commit-1
-  - path: desk/reviews/task-desk-update-registra-las-reglas-propias-del-desk/evidence-atom-1.md
-    name: review-task-desk-update-registra-las-reglas-propias-del-desk-evidence-atom-1
-  - path: desk/reviews/task-desk-update-registra-las-reglas-propias-del-desk/evidence-materialization-1.md
-    name: review-task-desk-update-registra-las-reglas-propias-del-desk-evidence-materialization-1
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-tests-1.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-tests-1
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-commit-1.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-commit-1
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-atom-1.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-atom-1
+  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-materialization-1.md
+    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-materialization-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1223,9 +1211,6 @@ include:
   glob: desk/PRS/pr-*.md
 - model: ArtifactDoc
   glob: desk/artifacts/artifact-*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-closeout-commit-se-niega-con-preguntas-abiertas.md
 graph_backend: networkx
 policy: {}
 seeds:
