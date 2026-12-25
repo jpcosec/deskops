@@ -39,6 +39,15 @@ Pedidos individuales diferidos el 2026-11-25 hasta después de las etapas E1-E4 
 
 - task-governance-levantamiento-de-que-puede-juzgar-jev-typesafe-en-el-workflow-de-deskops: exploración, diferida (JP, 2026-11-25). Jev ya juzga la dificultad y el tipo de tarea en el enrutado de modelos (2026-12-24).
 
+Huecos para el flujo Polylith de antonia-lab (triage 2026-12-25; los tres ejecutables pasan a tarea activa):
+
+- task-absorber-un-worktree-por-unidades-y-devolver-lo-que-no-pasa: espera el piloto
+- task-atar-la-aprobacion-de-diseno-al-contenido-de-la-declaracion-y-evidencia-estructural-enchufable: espera el formato de declaración
+- task-rituales-sin-tarea-ciclo-de-cambio-y-su-disparo-periodico: espera la cadencia
+- task-el-encierro-del-ejecutor-se-declara-en-el-perfil-de-runtime-y-lo-impone-el-runtime: espera el nivel de confinamiento
+- task-la-receta-de-tipo-de-tarea-propio-de-docs-configuration-md-vuelve-a-funcionar
+- task-la-ci-de-main-vuelve-a-verde
+
 Huecos del enrutado de modelos, hallados al cerrar sus tareas (2026-12-24):
 
 - task-enrutado-detecta-un-oauth-de-pi-invalido-aunque-auth-check-no-refresh-diga-ready: Enrutado: detecta un OAuth de pi inválido aunque auth check --no-refresh diga ready
