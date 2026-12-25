@@ -1,21 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T07:15:45Z'
+  at: '2026-12-25T07:18:10Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-el-gate-de-tests-acepta-la-carpeta-test-en-singular-evidence-tests-1
+id: review-task-desk-update-registra-las-reglas-propias-del-desk-evidence-atom-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: tests
+fact: atom
 # kind evidence only: what the producer verified, one item per line
-value: 'tests/deskops/test_gate_de_tests_singular.py
-
-  tests/deskops/test_gate_de_tests_singular.py'
+value: desk/atoms/atom-desk-update-registra-las-reglas-propias-del-desk-y-doctor-avisa-las-que-faltan.md
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-el-gate-de-tests-acepta-la-carpeta-test-en-singular@sha256:05879c79f7f2c98d8a2b9d9c287391a67afd08514c168bd9148646d5340f1093
+subject: doc:st/TaskCodeDoc/task-desk-update-registra-las-reglas-propias-del-desk@sha256:905e21f79878dec96741fb2688887cb139e1c4f575aa4889354996a076cb20c9
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -31,21 +29,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-25T07:15:27+00:00'
+created_at: '2026-12-25T07:18:09+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-25T07:15:27+00:00'
+disposed_at: '2026-12-25T07:18:09+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence tests of task-el-gate-de-tests-acepta-la-carpeta-test-en-singular
+# Closeout evidence atom of task-desk-update-registra-las-reglas-propias-del-desk
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked tests: tests/deskops/test_gate_de_tests_singular.py, tests/deskops/test_gate_de_tests_singular.py
+closeout verify checked atom: desk/atoms/atom-desk-update-registra-las-reglas-propias-del-desk-y-doctor-avisa-las-que-faltan.md
 
 ## Disposition
 

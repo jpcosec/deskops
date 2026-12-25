@@ -1,11 +1,11 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T07:15:49Z'
+  at: '2026-12-25T07:18:11Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-el-gate-de-tests-acepta-la-carpeta-test-en-singular-evidence-materialization-1
+id: review-task-desk-update-registra-las-reglas-propias-del-desk-evidence-materialization-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
@@ -13,7 +13,7 @@ fact: materialization
 # kind evidence only: what the producer verified, one item per line
 value: ''
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-el-gate-de-tests-acepta-la-carpeta-test-en-singular@sha256:05879c79f7f2c98d8a2b9d9c287391a67afd08514c168bd9148646d5340f1093
+subject: doc:st/TaskCodeDoc/task-desk-update-registra-las-reglas-propias-del-desk@sha256:905e21f79878dec96741fb2688887cb139e1c4f575aa4889354996a076cb20c9
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -29,15 +29,15 @@ output_sha256: ''
 verdict: rejected
 reason: not found
 # ISO 8601 timestamp
-created_at: '2026-12-25T07:15:48+00:00'
+created_at: '2026-12-25T07:18:10+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-25T07:15:48+00:00'
+disposed_at: '2026-12-25T07:18:10+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence materialization of task-el-gate-de-tests-acepta-la-carpeta-test-en-singular
+# Closeout evidence materialization of task-desk-update-registra-las-reglas-propias-del-desk
 
 ## Summary
 
