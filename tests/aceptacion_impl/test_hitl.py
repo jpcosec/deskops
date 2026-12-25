@@ -36,20 +36,36 @@ def test_una_pregunta_respondida_queda_en_la_tarea_y_se_borra_al_avanzar(
     assert (desk.root / still_open["path"]).is_file(), "una pregunta abierta no se borra"
 
 
-def test_una_decision_durable_queda_como_atomo_y_se_borra_al_cerrar(
-    desk: Desk, fake_pi_env: dict[str, str]
-) -> None:
+def test_una_decision_durable_queda_como_atomo_y_se_borra_al_cerrar(desk: Desk, fake_pi_env: dict[str, str]) -> None:
     task_id = desk.add_task("Con decisiones", references=[URL])
-    durable = _json(desk, "decide", task_id, "Las preguntas viven en desk/questions",
-                    "--context", "Hacía falta un lugar", "--alternatives", "desk/inbox", "--durable")
+    durable = _json(
+        desk,
+        "decide",
+        task_id,
+        "Las preguntas viven en desk/questions",
+        "--context",
+        "Hacía falta un lugar",
+        "--alternatives",
+        "desk/inbox",
+        "--durable",
+    )
     passing = _json(desk, "decide", task_id, "Probar primero con un desk chico")
     desk.git("add", durable["path"], passing["path"], ".sldb/store.yaml")
     desk.git("commit", "-q", "-m", "decisiones")
 
     _advance_to_closeout(desk, task_id, fake_pi_env)
     desk.run("closeout", "verify", "--task", task_id)
-    desk.run("closeout", "commit", "--task", task_id, "--no-run", "--reason", "cerrada en aceptación",
-             "--paths", f"desk/tasks/{task_id}.md")
+    desk.run(
+        "closeout",
+        "commit",
+        "--task",
+        task_id,
+        "--no-run",
+        "--reason",
+        "cerrada en aceptación",
+        "--paths",
+        f"desk/tasks/{task_id}.md",
+    )
 
     assert not (desk.root / durable["path"]).exists() and not (desk.root / passing["path"]).exists()
     atom = desk.root / "desk" / "atoms" / "atom-las-preguntas-viven-en-desk-questions.md"

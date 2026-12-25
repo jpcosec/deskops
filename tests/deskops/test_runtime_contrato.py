@@ -30,21 +30,55 @@ def test_dispatch_prepare_contract_and_status(
     monkeypatch.chdir(root)
     _ok("init", ".")
     capsys.readouterr()
-    create(root, "PillDoc", {
-        "id": "pill-demo", "title": "Demo pill", "status": "active", "summary": "s", "current_node": "",
-        "history": [], "what": "Pill guidance", "why": "why", "when": "always", "where": "here",
-        "how": "do it", "how_not": "do not", "tags": [], "pointers": [],
-    })
-    create(root, "AtomDoc", {
-        "id": "atom-demo", "title": "Demo atom", "five_wh_one_plus": "what", "answer": "Atom answer",
-        "tags": ["system:deskops"],
-    })
-    _ok("add", "task", json.dumps({
-        "id": "task-demo", "title": "Demo task", "goal": "Ship it", "scope": "Only this",
-        "task_type": "task.code", "done_when": "tests pass",
-        "validation": ["python -m pytest -q tests/test_demo.py"],
-        "pills": ["pill-demo"], "atoms": ["atom-demo"], "files": ["src/demo.py"],
-    }))
+    create(
+        root,
+        "PillDoc",
+        {
+            "id": "pill-demo",
+            "title": "Demo pill",
+            "status": "active",
+            "summary": "s",
+            "current_node": "",
+            "history": [],
+            "what": "Pill guidance",
+            "why": "why",
+            "when": "always",
+            "where": "here",
+            "how": "do it",
+            "how_not": "do not",
+            "tags": [],
+            "pointers": [],
+        },
+    )
+    create(
+        root,
+        "AtomDoc",
+        {
+            "id": "atom-demo",
+            "title": "Demo atom",
+            "five_wh_one_plus": "what",
+            "answer": "Atom answer",
+            "tags": ["system:deskops"],
+        },
+    )
+    _ok(
+        "add",
+        "task",
+        json.dumps(
+            {
+                "id": "task-demo",
+                "title": "Demo task",
+                "goal": "Ship it",
+                "scope": "Only this",
+                "task_type": "task.code",
+                "done_when": "tests pass",
+                "validation": ["python -m pytest -q tests/test_demo.py"],
+                "pills": ["pill-demo"],
+                "atoms": ["atom-demo"],
+                "files": ["src/demo.py"],
+            }
+        ),
+    )
     capsys.readouterr()
     _ok("bind", "pill", "task-demo", "pill-demo")
     capsys.readouterr()
@@ -72,13 +106,29 @@ def test_dispatch_prepare_contract_and_status(
 
     pending = _json_out(capsys, "dispatch", "status", run_id)
     assert pending["outcome"] == "in_progress"
-    (folder / "started.json").write_text(json.dumps({
-        "external_ref": "scion://agent/x", "dispatch_confirmed_at": "2026-01-01T00:00:00+00:00", "pane_id": "pane-1",
-    }), encoding="utf-8")
-    (folder / "result.json").write_text(json.dumps({
-        "outcome": "success", "ended_at": "2026-01-01T01:00:00+00:00", "limits_exceeded_reason": "",
-        "branch_head": "abc123", "session_path": "runs/subagents/x/session.jsonl", "session_sha256": "deadbeef",
-    }), encoding="utf-8")
+    (folder / "started.json").write_text(
+        json.dumps(
+            {
+                "external_ref": "scion://agent/x",
+                "dispatch_confirmed_at": "2026-01-01T00:00:00+00:00",
+                "pane_id": "pane-1",
+            }
+        ),
+        encoding="utf-8",
+    )
+    (folder / "result.json").write_text(
+        json.dumps(
+            {
+                "outcome": "success",
+                "ended_at": "2026-01-01T01:00:00+00:00",
+                "limits_exceeded_reason": "",
+                "branch_head": "abc123",
+                "session_path": "runs/subagents/x/session.jsonl",
+                "session_sha256": "deadbeef",
+            }
+        ),
+        encoding="utf-8",
+    )
     done = _json_out(capsys, "dispatch", "status", run_id)
     assert done["outcome"] == "success"
     doc = done["run_doc"]
@@ -96,10 +146,21 @@ def test_dispatch_prepare_second_attempt_and_no_overwrite(
     monkeypatch.chdir(root)
     _ok("init", ".")
     capsys.readouterr()
-    _ok("add", "task", json.dumps({
-        "id": "task-two", "title": "Two", "goal": "g", "scope": "s", "task_type": "task.docs",
-        "validation": ["pytest"], "done_when": "done",
-    }))
+    _ok(
+        "add",
+        "task",
+        json.dumps(
+            {
+                "id": "task-two",
+                "title": "Two",
+                "goal": "g",
+                "scope": "s",
+                "task_type": "task.docs",
+                "validation": ["pytest"],
+                "done_when": "done",
+            }
+        ),
+    )
     capsys.readouterr()
     first = _json_out(capsys, "dispatch", "prepare", "executor", "--task", "task-two")
     second = _json_out(capsys, "dispatch", "prepare", "executor", "--task", "task-two")

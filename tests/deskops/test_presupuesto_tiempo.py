@@ -13,8 +13,14 @@ from deskops.operations import interface  # noqa: F401  loads closeout through i
 from deskops.operations.closeout import _time_budget_alerts
 
 TASK = {
-    "id": "task-obra", "title": "obra", "goal": "g", "scope": "s", "implementation_path": "i",
-    "done_when": "d", "task_type": "task.docs", "validation": ["true"],
+    "id": "task-obra",
+    "title": "obra",
+    "goal": "g",
+    "scope": "s",
+    "implementation_path": "i",
+    "done_when": "d",
+    "task_type": "task.docs",
+    "validation": ["true"],
 }
 
 
@@ -29,11 +35,22 @@ def desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     run_dir = root / "runs" / "subagents" / "r1"
     run_dir.mkdir(parents=True)
     (run_dir / "result.json").write_text(json.dumps({"validation_seconds": 1200}), encoding="utf-8")
-    create(root, "RunDoc", {
-        "id": "run-r1", "title": "r1", "summary": "s", "task_id": "task-obra", "role_id": "executor",
-        "kind": "claude", "run_dir": "runs/subagents/r1",
-        "started_at": "2026-12-18T10:00:00+00:00", "ended_at": "2026-12-18T10:25:00+00:00", "outcome": "success",
-    })
+    create(
+        root,
+        "RunDoc",
+        {
+            "id": "run-r1",
+            "title": "r1",
+            "summary": "s",
+            "task_id": "task-obra",
+            "role_id": "executor",
+            "kind": "claude",
+            "run_dir": "runs/subagents/r1",
+            "started_at": "2026-12-18T10:00:00+00:00",
+            "ended_at": "2026-12-18T10:25:00+00:00",
+            "outcome": "success",
+        },
+    )
     return root
 
 

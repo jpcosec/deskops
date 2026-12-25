@@ -241,9 +241,7 @@ def decidir(root: Path, rol: str, task: dict | None, *, excluir_vendor: str | No
     inventario = inventario_pi(listar_pi())
     juicio = None
     if rol != "revisor":
-        juicio = juzgar_tarea(
-            task or {}, cache_dir=cache_dir, dificultad_por_defecto=config["dificultad_por_defecto"]
-        )
+        juicio = juzgar_tarea(task or {}, cache_dir=cache_dir, dificultad_por_defecto=config["dificultad_por_defecto"])
     return elegir(
         rol,
         inventario=inventario,

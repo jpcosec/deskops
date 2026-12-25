@@ -40,8 +40,12 @@ def _post(base: str, path: str, body: dict) -> dict:
 
 
 def test_el_esquema_de_task_ui_sale_por_http_y_su_campo_se_edita(desk: Desk) -> None:
-    made = subprocess.run([sys.executable, "-c", DECLARE, str(desk.root / ".sldb"), str(desk.root)],
-                          cwd=desk.root, capture_output=True, text=True)
+    made = subprocess.run(
+        [sys.executable, "-c", DECLARE, str(desk.root / ".sldb"), str(desk.root)],
+        cwd=desk.root,
+        capture_output=True,
+        text=True,
+    )
     assert made.returncode == 0, made.stderr
     task_id = desk.add_task("Pantalla de tablero", task_type="task.ui")
 

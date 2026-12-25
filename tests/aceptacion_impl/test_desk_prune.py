@@ -15,8 +15,17 @@ from test_acceptance_tasks import URL, _advance_to_closeout
 def _close(desk: Desk, task_id: str, env: dict[str, str]) -> None:
     _advance_to_closeout(desk, task_id, env)
     desk.run("closeout", "verify", "--task", task_id)
-    desk.run("closeout", "commit", "--task", task_id, "--no-run", "--reason", "cerrada en aceptación",
-             "--paths", f"desk/tasks/{task_id}.md")
+    desk.run(
+        "closeout",
+        "commit",
+        "--task",
+        task_id,
+        "--no-run",
+        "--reason",
+        "cerrada en aceptación",
+        "--paths",
+        f"desk/tasks/{task_id}.md",
+    )
 
 
 def test_prune_borra_los_recibos_de_una_tarea_cerrada_en_un_commit(desk: Desk, fake_pi_env: dict[str, str]) -> None:

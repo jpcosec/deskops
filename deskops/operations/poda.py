@@ -27,7 +27,7 @@ def _subject_task(root: Path, subject: str) -> str:
     """The task a receipt is about, from ``doc:<address>[@pin]``; empty when it is not a task."""
     if not subject.startswith("doc:"):
         return ""
-    target = normalize_address(subject[len("doc:"):].partition("@")[0])
+    target = normalize_address(subject[len("doc:") :].partition("@")[0])
     return str(target.document) if _is_task(root, str(target.model)) else ""
 
 
@@ -77,8 +77,11 @@ def desk_prune(*, dry_run: bool = False, root: str = ".") -> dict[str, Any]:
             untrack_document(store, row["path"])
     body = "\n".join(f"{item['path']}: {item['reason']}" for item in pruned)
     try:
-        commit = _commit(root_path, [*(item["path"] for item in pruned), ".sldb/store.yaml"],
-                         f"desk: prune de documentos de ejecución terminados [skip ci]\n\n{body}\n")
+        commit = _commit(
+            root_path,
+            [*(item["path"] for item in pruned), ".sldb/store.yaml"],
+            f"desk: prune de documentos de ejecución terminados [skip ci]\n\n{body}\n",
+        )
     except OperationError as exc:
         raise OperationError(f"prune borró los documentos pero no pudo commitear: {exc}") from exc
     return {"pruned": pruned, "idle_pills": idle_pills, "commit": commit, "dry_run": False}

@@ -15,7 +15,8 @@ class InboxNoteDoc(StructuredNLDoc):
         "tags": [],
     }
     __semantics__ = {
-        "type": ["desk", "inbox-note"], "class": ["execution"],
+        "type": ["desk", "inbox-note"],
+        "class": ["execution"],
         "workspace": ["desk", "inbox"],
     }
     __template__ = _template("InboxNoteDoc")
@@ -33,12 +34,8 @@ class InboxNoteDoc(StructuredNLDoc):
     status: Literal["open"] = Field(
         description="The inbox note is always open: `deskops message ack` deletes it instead of closing it."
     )
-    acknowledged_by: str | None = Field(
-        default=None, description="Project identity that acknowledged the inbox note."
-    )
-    acknowledged_at: str | None = Field(
-        default=None, description="Timestamp for when the inbox note was acknowledged."
-    )
+    acknowledged_by: str | None = Field(default=None, description="Project identity that acknowledged the inbox note.")
+    acknowledged_at: str | None = Field(default=None, description="Timestamp for when the inbox note was acknowledged.")
     ack_reason: str = Field(
         default="",
         description="Why the inbox note was acknowledged, recorded by `deskops message ack --reason` in "

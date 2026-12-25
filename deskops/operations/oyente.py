@@ -27,8 +27,9 @@ CURSOR = Path(".sldb") / "runtime" / "deskops-listen.cursor"
 
 def _run(root: Path, hook: str, command: str, env: dict[str, str], timeout: int) -> dict[str, Any]:
     try:
-        proc = subprocess.run(shlex.split(command), cwd=root, env={**os.environ, **env},
-                              capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(
+            shlex.split(command), cwd=root, env={**os.environ, **env}, capture_output=True, text=True, timeout=timeout
+        )
         code, tail = proc.returncode, (proc.stderr or proc.stdout).strip()[-300:]
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         code, tail = None, str(exc)[-300:]
@@ -48,8 +49,11 @@ def _anchor_firings(root: Path, desde: str | None) -> list[tuple[str, str, dict[
         for hook in hooks:
             if state in (hook.get("states") or []):
                 command = str(hook.get("run") or "").replace("{anchor}", anchor).replace("{state}", state)
-                env = {"DESKOPS_HOOK": str(hook.get("name") or ""), "DESKOPS_SUBJECT": anchor,
-                       "DESKOPS_EVENT": event["type"]}
+                env = {
+                    "DESKOPS_HOOK": str(hook.get("name") or ""),
+                    "DESKOPS_SUBJECT": anchor,
+                    "DESKOPS_EVENT": event["type"],
+                }
                 fired.append((str(hook.get("name") or ""), command, env))
     return fired
 
@@ -58,10 +62,19 @@ def _pass(root: Path, desde: str | None, timeout: int) -> tuple[list[dict[str, A
     """Run what fired after ``desde``; return the results and the new cursor."""
     due = hooks_due(_store(root), desde=desde, pythonpath=str(root))
     ran = [
-        _run(root, firing["hook"], firing["run"], {
-            "DESKOPS_HOOK": firing["hook"], "DESKOPS_SUBJECT": firing["subject"], "DESKOPS_MODEL": firing["model"],
-            "DESKOPS_NAME": firing["name"], "DESKOPS_EVENT": firing["type"],
-        }, timeout)
+        _run(
+            root,
+            firing["hook"],
+            firing["run"],
+            {
+                "DESKOPS_HOOK": firing["hook"],
+                "DESKOPS_SUBJECT": firing["subject"],
+                "DESKOPS_MODEL": firing["model"],
+                "DESKOPS_NAME": firing["name"],
+                "DESKOPS_EVENT": firing["type"],
+            },
+            timeout,
+        )
         for firing in due["firings"]
     ]
     ran += [_run(root, name, command, env, timeout) for name, command, env in _anchor_firings(root, desde)]

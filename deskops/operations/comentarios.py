@@ -22,7 +22,7 @@ def _comment_rows(root: str) -> list[dict[str, str]]:
 
 
 def _view(root: str, row: dict[str, str]) -> dict[str, Any]:
-    data = read(root, address("CommentDoc", row['name']))
+    data = read(root, address("CommentDoc", row["name"]))
     revision = hashlib.sha256((Path(root).resolve() / row["path"]).read_bytes()).hexdigest()
     return {**data, "revision": revision, "path": row["path"]}
 
@@ -61,9 +61,7 @@ def comment_add(
 
 
 @_operation(cli=("comment", "list"))
-def comment_list(
-    *, task: str = "", status: Literal["", "open", "resolved"] = "", root: str = "."
-) -> dict[str, Any]:
+def comment_list(*, task: str = "", status: Literal["", "open", "resolved"] = "", root: str = ".") -> dict[str, Any]:
     """List comments, oldest first, optionally only those of one task and/or one status."""
     task_id = _task_row(root, task)["name"] if task else ""
     comments = [_view(root, row) for row in _comment_rows(root)]
@@ -84,7 +82,7 @@ def comment_resolve(comment: str, *, by: str = "", version: str = "", root: str 
         raise StaleVersion(f"{row['name']} changed since it was read; read it again.", fix="comment list")
     if current["status"] == "resolved":
         raise OperationError(f"{row['name']} is already resolved")
-    payload = read(root, address("CommentDoc", row['name']))
+    payload = read(root, address("CommentDoc", row["name"]))
     payload.update(status="resolved", resolved_by=by.strip() or "humano", resolved_at=_now())
     with transaction(_store(root)) as tx:
         tx.update(row["path"], payload)

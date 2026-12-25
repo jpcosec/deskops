@@ -15,12 +15,25 @@ from deskops.operations.interface import OperationError
 PERFIL = "runtime-pi-deepseek-flash"
 PERFILES = Path(__file__).parents[2] / "desk" / "runtimes"
 TASK = {
-    "id": "task-obra", "title": "obra", "goal": "g", "scope": "s", "implementation_path": "i",
-    "done_when": "d", "task_type": "task.docs", "validation": ["true"],
+    "id": "task-obra",
+    "title": "obra",
+    "goal": "g",
+    "scope": "s",
+    "implementation_path": "i",
+    "done_when": "d",
+    "task_type": "task.docs",
+    "validation": ["true"],
 }
 DECISION = Decision(
-    rol="revisor", provider="openrouter", model="z-ai/glm-5.3:free", or_id="z-ai/glm-5.3:free",
-    clase="gratis", fuerza=40, umbral=None, juicio=None, motivo="revisor: el más débil disponible; gratis",
+    rol="revisor",
+    provider="openrouter",
+    model="z-ai/glm-5.3:free",
+    or_id="z-ai/glm-5.3:free",
+    clase="gratis",
+    fuerza=40,
+    umbral=None,
+    juicio=None,
+    motivo="revisor: el más débil disponible; gratis",
 )
 
 

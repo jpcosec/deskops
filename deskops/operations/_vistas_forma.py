@@ -95,12 +95,16 @@ def _closeout(root: Path, fields: dict[str, Any]) -> dict[str, Any]:
     found_kinds = [kind for kind in declared if found.get(kind)]
     at_closeout = str(fields.get("current_node") or "") == "ritual-closeout"
     return {
-        "ok": all(found.get(kind) for kind in floor), "declared": declared, "found": found_kinds,
+        "ok": all(found.get(kind) for kind in floor),
+        "declared": declared,
+        "found": found_kinds,
         "summary": f"declared {', '.join(declared) or 'nothing'}; found {', '.join(found_kinds) or 'nothing'}",
-        "implicit_code": not bool(fields.get("closeout_evidence")), "alerts": [],
+        "implicit_code": not bool(fields.get("closeout_evidence")),
+        "alerts": [],
         "evidence": [
             {
-                "gate": kind, "evidence": found.get(kind, []),
+                "gate": kind,
+                "evidence": found.get(kind, []),
                 "state": "holds" if found.get(kind) else ("failing" if at_closeout else "pending"),
                 "findings": [] if found.get(kind) else [{"code": "missing-evidence", "message": f"no {kind} evidence"}],
             }
@@ -113,19 +117,34 @@ def _card(root: Path, row: dict[str, Any], rituals: dict[str, dict[str, Any]] | 
     fields = row["fields"]
     node = str(_field(fields, "current_node"))
     atoms = [
-        {"id": data.get("id") or name_of(entry["export_id"]), "title": data.get("title") or "",
-         "question": data.get("five_wh_one_plus") or "", "answer": data.get("answer") or ""}
-        for entry in row.get("atom_docs") or [] for data in [entry["fields"]]
+        {
+            "id": data.get("id") or name_of(entry["export_id"]),
+            "title": data.get("title") or "",
+            "question": data.get("five_wh_one_plus") or "",
+            "answer": data.get("answer") or "",
+        }
+        for entry in row.get("atom_docs") or []
+        for data in [entry["fields"]]
     ]
     return {
-        "id": _field(fields, "id", row["name"]), "title": _field(fields, "title"),
-        "status": _field(fields, "status"), "task_type": _field(fields, "task_type"),
-        "current_node": node, "tags": [str(tag) for tag in _items(fields.get("tags__effective"))],
-        "why": _field(fields, "why"), "goal": _field(fields, "goal"),
-        "owner": fields.get("owner"), "host": fields.get("host"), "path": row["path"],
+        "id": _field(fields, "id", row["name"]),
+        "title": _field(fields, "title"),
+        "status": _field(fields, "status"),
+        "task_type": _field(fields, "task_type"),
+        "current_node": node,
+        "tags": [str(tag) for tag in _items(fields.get("tags__effective"))],
+        "why": _field(fields, "why"),
+        "goal": _field(fields, "goal"),
+        "owner": fields.get("owner"),
+        "host": fields.get("host"),
+        "path": row["path"],
         "next": _ritual_next(node, (rituals or {}).get(node)),
-        "gates": row["gates"], "gates_holding": row["gates_holding"], "gates_total": row["gates_total"],
-        "closeout": _closeout(root, fields), "pills": _pills(row), "atoms": atoms,
+        "gates": row["gates"],
+        "gates_holding": row["gates_holding"],
+        "gates_total": row["gates_total"],
+        "closeout": _closeout(root, fields),
+        "pills": _pills(row),
+        "atoms": atoms,
     }
 
 
@@ -143,9 +162,12 @@ def _column(
     if node not in NODES:
         errors.append({"reference": node, "cause": "task node is not in the task lifecycle"})
     return {
-        "node": node, "phase": node.removeprefix("ritual-"),
+        "node": node,
+        "phase": node.removeprefix("ritual-"),
         "purpose": _field(ritual, "purpose") or _field(ritual, "trigger") if node in NODES else "",
-        "in_lifecycle": node in NODES, "count": len(cards), "tasks": cards,
+        "in_lifecycle": node in NODES,
+        "count": len(cards),
+        "tasks": cards,
     }
 
 
@@ -153,13 +175,18 @@ def _phases(board: dict[str, Any]) -> list[dict[str, Any]]:
     """The board's phases, each task entry joined by the view (``complete`` from the task's computed field)."""
     return [
         {
-            "id": str(_field(phase, "id")), "complete": phase.get("complete", True),
+            "id": str(_field(phase, "id")),
+            "complete": phase.get("complete", True),
             "tasks": [
                 {
                     "id": _field(entry["fields"], "id", name_of(entry["export_id"])),
-                    "title": _field(entry["fields"], "title"), "status": _field(entry["fields"], "status"),
-                    "current_node": _field(entry["fields"], "current_node"), "complete": entry["fields"]["complete"],
-                } if entry.get("resolved", True) else {"id": entry["ref"], "complete": False}
+                    "title": _field(entry["fields"], "title"),
+                    "status": _field(entry["fields"], "status"),
+                    "current_node": _field(entry["fields"], "current_node"),
+                    "complete": entry["fields"]["complete"],
+                }
+                if entry.get("resolved", True)
+                else {"id": entry["ref"], "complete": False}
                 for entry in phase.get("tasks") or []
             ],
             "integration": phase.get("integration") or {"validation": [], "closing_commit": None},
@@ -185,16 +212,21 @@ def _receipt_items(result: dict[str, Any], root_path: Path) -> list[dict[str, An
     for item in _rows(result, "receipts"):
         item_fields = item["fields"]
         file = root_path / item["path"]
-        receipts.append({
-            "id": _field(item_fields, "id", item["name"]), "kind": _field(item_fields, "kind"),
-            "verdict": _field(item_fields, "verdict"),
-            "anchor_state": _field(item_fields, "subject__anchor_state", "intact"),
-            "created_at": _field(item_fields, "created_at"),
-            "engine": _field(item_fields, "engine"), "summary": _field(item_fields, "summary"),
-            "reason": _field(item_fields, "reason"),
-            "disposed_by": _field(item_fields, "disposed_by"), "disposed_at": _field(item_fields, "disposed_at"),
-            "revision": hashlib.sha256(file.read_bytes()).hexdigest() if file.is_file() else "",
-        })
+        receipts.append(
+            {
+                "id": _field(item_fields, "id", item["name"]),
+                "kind": _field(item_fields, "kind"),
+                "verdict": _field(item_fields, "verdict"),
+                "anchor_state": _field(item_fields, "subject__anchor_state", "intact"),
+                "created_at": _field(item_fields, "created_at"),
+                "engine": _field(item_fields, "engine"),
+                "summary": _field(item_fields, "summary"),
+                "reason": _field(item_fields, "reason"),
+                "disposed_by": _field(item_fields, "disposed_by"),
+                "disposed_at": _field(item_fields, "disposed_at"),
+                "revision": hashlib.sha256(file.read_bytes()).hexdigest() if file.is_file() else "",
+            }
+        )
     return sorted(receipts, key=lambda item: (item["created_at"], item["id"]))
 
 
@@ -204,7 +236,8 @@ def _ritual_next(node: str, ritual_row: dict[str, Any] | None) -> dict[str, Any]
         return None
     ritual = ritual_row["fields"]
     return {
-        "phase": node.removeprefix("ritual-"), "ritual": ritual_row["path"],
+        "phase": node.removeprefix("ritual-"),
+        "ritual": ritual_row["path"],
         "next_actions": _items(ritual.get("next_actions") or ritual.get("steps")),
         "advance_when": _items(ritual.get("advance_when")),
     }

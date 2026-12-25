@@ -36,10 +36,24 @@ def desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
 
 def test_add_task_refuses_a_dependency_that_does_not_exist(desk: str) -> None:
     with pytest.raises(OperationError, match="task-no-existe"):
-        add_task(root=desk, title="Depende de un fantasma", goal="g", scope="s",
-                           task_type="task.docs", validation=["true"], depends_on=["task-no-existe"])
-    made = add_task(root=desk, title="Depende de la base", goal="g", scope="s",
-                              task_type="task.docs", validation=["true"], depends_on=["task-base"])
+        add_task(
+            root=desk,
+            title="Depende de un fantasma",
+            goal="g",
+            scope="s",
+            task_type="task.docs",
+            validation=["true"],
+            depends_on=["task-no-existe"],
+        )
+    made = add_task(
+        root=desk,
+        title="Depende de la base",
+        goal="g",
+        scope="s",
+        task_type="task.docs",
+        validation=["true"],
+        depends_on=["task-base"],
+    )
     assert made["id"] == "task-depende-de-la-base"
 
 
@@ -50,7 +64,10 @@ def test_editing_depends_on_to_a_missing_task_is_refused(desk: str) -> None:
 
 def test_a_task_is_not_document_evidence_of_itself(desk: str) -> None:
     edit_document(
-        "task", "task-base", "references", '["desk/tasks/task-base.md", "desk/reviews/task-base/preflight-1.md"]',
+        "task",
+        "task-base",
+        "references",
+        '["desk/tasks/task-base.md", "desk/reviews/task-base/preflight-1.md"]',
         root=desk,
     )
     from deskops.documents import read
@@ -62,10 +79,33 @@ def test_a_task_is_not_document_evidence_of_itself(desk: str) -> None:
 
 
 def test_a_dependency_that_shares_its_id_with_a_pill_still_resolves(desk: str) -> None:
-    create(Path(desk), "PillDoc", {
-        "id": "task-base", "title": "p", "status": "active", "summary": "", "current_node": "", "history": [],
-        "what": "w", "why": "w", "when": "w", "where": "w", "how": "w", "how_not": "w", "tags": [], "pointers": [],
-    })
-    made = add_task(root=desk, title="Depende de la base con pill", goal="g", scope="s",
-                    task_type="task.docs", validation=["true"], depends_on=["task-base"])
+    create(
+        Path(desk),
+        "PillDoc",
+        {
+            "id": "task-base",
+            "title": "p",
+            "status": "active",
+            "summary": "",
+            "current_node": "",
+            "history": [],
+            "what": "w",
+            "why": "w",
+            "when": "w",
+            "where": "w",
+            "how": "w",
+            "how_not": "w",
+            "tags": [],
+            "pointers": [],
+        },
+    )
+    made = add_task(
+        root=desk,
+        title="Depende de la base con pill",
+        goal="g",
+        scope="s",
+        task_type="task.docs",
+        validation=["true"],
+        depends_on=["task-base"],
+    )
     assert made["id"] == "task-depende-de-la-base-con-pill"
