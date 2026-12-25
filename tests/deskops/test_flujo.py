@@ -43,7 +43,7 @@ def test_view_flow_is_a_bpmn_of_the_lifecycle(desk: str) -> None:
     assert set(flow["elements"]) == {"ritual-execution", "ritual-testing", "ritual-closeout"}
     assert set(flow["elements"].values()) <= ids
     names = {flow_el.get("name") for flow_el in tree.iterfind(".//b:sequenceFlow", ns)}
-    assert {"task_hands_to_testing", "task_completes [status = \"ready_for_closeout\"]"} <= names
+    assert {"task_hands_to_testing", 'task_completes [status = "ready_for_closeout"]'} <= names
     assert tree.find(".//{http://www.omg.org/spec/BPMN/20100524/DI}BPMNShape") is not None
     assert {"Task_ritual-execution", "Task_ritual-testing", "Task_ritual-closeout"} <= ids
     assert "StartEvent_ritual-execution" in ids  # the cycle starts at the entry ritual

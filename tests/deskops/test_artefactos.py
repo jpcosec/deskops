@@ -26,8 +26,13 @@ def desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def test_a_complete_artifact_raises_no_alert(desk: Path) -> None:
     created = interface.add_artifact(
-        "docs/informe.md", title="Informe", producer="agent:claude", consumer=["human:jp"],
-        source=["desk/tasks"], ran=True, root=str(desk),
+        "docs/informe.md",
+        title="Informe",
+        producer="agent:claude",
+        consumer=["human:jp"],
+        source=["desk/tasks"],
+        ran=True,
+        root=str(desk),
     )
     assert created["id"] == "artifact-informe" and created["last_run"]
     assert _artifact_check(desk) == ([], [], [])

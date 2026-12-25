@@ -22,13 +22,15 @@ def task_type_declarations() -> list[dict[str, Any]]:
             "name": row["name"],
             "base": row["base"],
             "example": {"status": "draft"},  # what TaskDoc's lifecycle check accepts for the roundtrip
-            "fields": [{
-                "name": "task_type",
-                "type": "str",
-                "enum": [row["kind"]],
-                "default": row["kind"],
-                "description": f"Workflow task type; fixed to {row['kind']!r}: {row['about']}.",
-            }],
+            "fields": [
+                {
+                    "name": "task_type",
+                    "type": "str",
+                    "enum": [row["kind"]],
+                    "default": row["kind"],
+                    "description": f"Workflow task type; fixed to {row['kind']!r}: {row['about']}.",
+                }
+            ],
         }
         for row in yaml.safe_load(_TYPES_FILE.read_text(encoding="utf-8"))
     ]

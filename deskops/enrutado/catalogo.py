@@ -119,9 +119,7 @@ def cargar_catalogo(
 
 def listar_pi() -> str:
     try:
-        proceso = subprocess.run(
-            ["pi", "--list-models"], capture_output=True, text=True, timeout=60
-        )
+        proceso = subprocess.run(["pi", "--list-models"], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise CatalogoNoDisponible(f"`pi --list-models` falló: {error}") from error
     return proceso.stdout

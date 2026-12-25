@@ -47,6 +47,7 @@ def _docs_task(desk: Desk, title: str, *, with_commit_ref: bool = True) -> str:
 
 # ------------------------------------------------------------------ activación por tipo
 
+
 def test_activation_without_receipts_is_blocked_and_task_does_not_move(desk: Desk) -> None:
     """ciclo-de-vida §Activación: sin el recibo del tipo, avanzar falla nombrando la compuerta
     y la tarea queda draft en ritual-execution, sin historia."""
@@ -156,9 +157,7 @@ def test_hands_to_closeout_requires_validation(desk: Desk, fake_pi_env: dict[str
     desk.run(
         "add",
         "task",
-        json.dumps(
-            {"title": "Sin validation", "goal": "g", "scope": "s", "task_type": "task.docs", "validation": []}
-        ),
+        json.dumps({"title": "Sin validation", "goal": "g", "scope": "s", "task_type": "task.docs", "validation": []}),
     )
     task_id = "task-sin-validation"
     _fake_review(desk, task_id, "preflight", fake_pi_env)
@@ -192,6 +191,7 @@ def test_next_shows_the_gate_without_mutating(desk: Desk) -> None:
 
 
 # ------------------------------------------------------------------ cierre y evidencia
+
 
 def _task_at_closeout(desk: Desk, fake_pi_env: dict[str, str], *, with_commit_ref: bool = True) -> str:
     task_id = _docs_task(desk, "Lista para cerrar", with_commit_ref=with_commit_ref)
@@ -277,6 +277,7 @@ def test_closeout_supersede_leaves_its_trailers_and_removes_the_task(desk: Desk)
 
 # ------------------------------------------------------------------ vistas: revision (ETag)
 
+
 def test_task_view_revision_is_stable_and_changes_with_the_task(desk: Desk) -> None:
     """superficies §3: la vista de tarea expone `revision` (ETag) y `contract`; sin cambios es
     estable y un cambio en la tarea la cambia."""
@@ -295,6 +296,7 @@ def test_task_view_revision_is_stable_and_changes_with_the_task(desk: Desk) -> N
 
 
 # ------------------------------------------------------------------ crear: validaciones y transacción
+
 
 def test_create_with_undeclared_tag_namespace_writes_nothing(desk: Desk) -> None:
     """operaciones: una escritura inválida se rechaza entera; el error dice cómo declararlo."""
@@ -321,8 +323,21 @@ def test_create_with_undeclared_tag_namespace_writes_nothing(desk: Desk) -> None
 def test_create_with_an_unknown_evidence_kind_is_refused(desk: Desk) -> None:
     """`closeout_evidence` usa un vocabulario cerrado (modelo.md §1)."""
     result = desk.run(
-        "add", "task", "--title", "Evidencia mala", "--goal", "g", "--scope", "s", "--validation", "v",
-        "--task-type", "task.docs", "--evidence", "bogus", expect=None,
+        "add",
+        "task",
+        "--title",
+        "Evidencia mala",
+        "--goal",
+        "g",
+        "--scope",
+        "s",
+        "--validation",
+        "v",
+        "--task-type",
+        "task.docs",
+        "--evidence",
+        "bogus",
+        expect=None,
     )
     assert result.returncode == 1
     assert not (desk.root / "desk/tasks/task-evidencia-mala.md").exists()
@@ -330,7 +345,16 @@ def test_create_with_an_unknown_evidence_kind_is_refused(desk: Desk) -> None:
 
 def test_create_without_goal_is_refused(desk: Desk) -> None:
     result = desk.run(
-        "add", "task", "--title", "Sin goal", "--scope", "s", "--validation", "v", "--task-type", "task.code",
+        "add",
+        "task",
+        "--title",
+        "Sin goal",
+        "--scope",
+        "s",
+        "--validation",
+        "v",
+        "--task-type",
+        "task.code",
         expect=None,
     )
     assert result.returncode == 1

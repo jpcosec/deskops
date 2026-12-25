@@ -13,7 +13,7 @@ from pathlib import Path
 
 from conftest import Desk
 
-MODEL = '''
+MODEL = """
 from sldb.api import StructuredNLDoc
 from pydantic import Field
 
@@ -27,13 +27,14 @@ class HookNoteDoc(StructuredNLDoc):
 
     title: str = Field(description="Title.")
     status: str = Field(default="open", description="open or closed.")
-'''
+"""
 
 
 def _sldb(desk: Desk, *argv: str) -> None:
     store = str(desk.root / ".sldb")
-    result = subprocess.run(["sldb", *argv, "--store", store, "--pythonpath", str(desk.root)],
-                            cwd=desk.root, capture_output=True, text=True)
+    result = subprocess.run(
+        ["sldb", *argv, "--store", store, "--pythonpath", str(desk.root)], cwd=desk.root, capture_output=True, text=True
+    )
     assert result.returncode == 0, result.stderr or result.stdout
 
 
@@ -47,8 +48,18 @@ def test_listen_corre_los_hooks_de_crear_y_de_un_update_que_cumple_el_when(desk:
     assert _listen(desk)["started"] is True, "la primera vez arranca desde el presente"
 
     (desk.root / "notes").mkdir()
-    _sldb(desk, "docs", "create", "--model", "HookNoteDoc", "-o", "notes/n1.md", "--name", "n1",
-          '{"title": "Uno", "status": "open"}')
+    _sldb(
+        desk,
+        "docs",
+        "create",
+        "--model",
+        "HookNoteDoc",
+        "-o",
+        "notes/n1.md",
+        "--name",
+        "n1",
+        '{"title": "Uno", "status": "open"}',
+    )
     ran = _listen(desk)["ran"]
     assert [item["hook"] for item in ran] == ["al-crear"] and ran[0]["returncode"] == 0
     assert (desk.root / "fired-create-n1").is_file()

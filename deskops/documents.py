@@ -176,7 +176,7 @@ def resolve(root: str | Path, selector: str) -> dict[str, str]:
 def read(root: str | Path, selector: str) -> dict[str, Any]:
     """The payload (as data) of the document ``selector`` names."""
     row = resolve(root, selector)
-    doc = runtime_document(_store(root), str(Path(root).resolve()), address(row['model'], row['name']))
+    doc = runtime_document(_store(root), str(Path(root).resolve()), address(row["model"], row["name"]))
     return dict(doc.payload)
 
 

@@ -32,9 +32,7 @@ def test_bootstrap_registers_the_models_in_the_global_store(tmp_path: Path) -> N
     home.mkdir()
     env = {**os.environ, "HOME": str(home)}
 
-    result = subprocess.run(
-        [*CLI, "bootstrap"], cwd=tmp_path, capture_output=True, text=True, env=env
-    )
+    result = subprocess.run([*CLI, "bootstrap"], cwd=tmp_path, capture_output=True, text=True, env=env)
 
     assert result.returncode == 0, result.stdout + result.stderr
     store_yaml = (home / ".sldb" / "store.yaml").read_text(encoding="utf-8")
@@ -51,9 +49,7 @@ def test_bootstrap_twice_without_store_yaml_redeclares_and_rebuilds_the_global_s
     env = {**os.environ, "HOME": str(home)}
 
     def bootstrap() -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            [*CLI, "bootstrap"], cwd=tmp_path, capture_output=True, text=True, env=env
-        )
+        return subprocess.run([*CLI, "bootstrap"], cwd=tmp_path, capture_output=True, text=True, env=env)
 
     first = bootstrap()
     assert first.returncode == 0, first.stdout + first.stderr

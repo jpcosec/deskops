@@ -28,8 +28,18 @@ def _specir_desk(desk: Desk, tmp_path: Path) -> Path:
 def _close(desk: Desk, task_id: str) -> dict:
     desk.run("closeout", "verify", "--task", task_id)
     result = desk.run(
-        "closeout", "commit", "--task", task_id, "--no-run", "--reason", "r", "--format", "json",
-        "--paths", f"desk/tasks/{task_id}.md", f"desk/reviews/{task_id}",
+        "closeout",
+        "commit",
+        "--task",
+        task_id,
+        "--no-run",
+        "--reason",
+        "r",
+        "--format",
+        "json",
+        "--paths",
+        f"desk/tasks/{task_id}.md",
+        f"desk/reviews/{task_id}",
     )
     return json.loads(result.stdout)
 

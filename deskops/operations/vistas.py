@@ -72,12 +72,20 @@ def _workers() -> tuple[list[dict[str, Any]] | None, str | None]:
         agents = (payload.get("result") or {}).get("agents")
         if not isinstance(agents, list):
             raise RuntimeError("Herdr response is missing result.agents list")
-        return [{
-            "pane": agent.get("pane_id"), "kind": agent.get("agent"), "name": agent.get("name"),
-            "status": agent.get("agent_status"), "cwd": agent.get("cwd"),
-            "title": agent.get("terminal_title_stripped"), "workspace": agent.get("workspace_id"),
-            "seq": agent.get("state_change_seq"), "focused": agent.get("focused"),
-        } for agent in agents], None
+        return [
+            {
+                "pane": agent.get("pane_id"),
+                "kind": agent.get("agent"),
+                "name": agent.get("name"),
+                "status": agent.get("agent_status"),
+                "cwd": agent.get("cwd"),
+                "title": agent.get("terminal_title_stripped"),
+                "workspace": agent.get("workspace_id"),
+                "seq": agent.get("state_change_seq"),
+                "focused": agent.get("focused"),
+            }
+            for agent in agents
+        ], None
     except Exception as exc:  # noqa: BLE001
         return None, f"{type(exc).__name__}: {exc}"
 
@@ -93,15 +101,20 @@ def _board_view(root_path: Path) -> dict[str, Any]:
     columns = [_column(node, groups.get(node, []), root_path, rituals, errors) for node in nodes]
     cards = [card for column in columns for card in column["tasks"]]
     return {
-        "view": "board", "contract": CONTRACT, "root": str(root_path),
-        "board": {"path": board["path"], "pills": _pills(board)}, "columns": columns,
+        "view": "board",
+        "contract": CONTRACT,
+        "root": str(root_path),
+        "board": {"path": board["path"], "pills": _pills(board)},
+        "columns": columns,
         "counts": {
             "tasks": len(cards),
             "by_node": {column["node"]: column["count"] for column in columns if column["in_lifecycle"]},
             "gates_holding": sum(card["gates_holding"] for card in cards),
             "gates_total": sum(card["gates_total"] for card in cards),
         },
-        "phases": _phases(board), "recent_closures": _recent_closures(root_path), "errors": errors,
+        "phases": _phases(board),
+        "recent_closures": _recent_closures(root_path),
+        "errors": errors,
     }
 
 
@@ -118,7 +131,12 @@ def _recent_closures(root: Path, limit: int = 10) -> list[dict[str, Any]]:
     every closeout mode writes.
     """
     log = _git(
-        root, "log", "-n", str(limit), "--grep=^Closeout-Mode: ", "--format=%H%x1f%aI%x1f%B%x1e",
+        root,
+        "log",
+        "-n",
+        str(limit),
+        "--grep=^Closeout-Mode: ",
+        "--format=%H%x1f%aI%x1f%B%x1e",
     )
     closures = []
     for entry in log.stdout.split("\x1e") if log.returncode == 0 else []:
@@ -131,18 +149,23 @@ def _recent_closures(root: Path, limit: int = 10) -> list[dict[str, Any]]:
         )
         task_id = trailers.get("Task-Id", "")
         if task_id:
-            closures.append({
-                "id": task_id, "title": _closed_title(root, sha, task_id), "date": date,
-                "commit": sha[:9], "mode": trailers.get("Closeout-Mode", ""),
-            })
+            closures.append(
+                {
+                    "id": task_id,
+                    "title": _closed_title(root, sha, task_id),
+                    "date": date,
+                    "commit": sha[:9],
+                    "mode": trailers.get("Closeout-Mode", ""),
+                }
+            )
     return closures
 
 
 def _task_view(task: str, root_path: Path) -> dict[str, Any]:
     """One task card plus its sections, next ritual, receipts and revision ETag."""
     row = _task_row(str(root_path), task)
-    task_id = str(read(root_path, address(row['model'], row['name'])).get("id") or row["name"])
-    result = _run(root_path, "task", {"id": task_id, "needle": "doc:" + address(row['model'], task_id)})
+    task_id = str(read(root_path, address(row["model"], row["name"])).get("id") or row["name"])
+    result = _run(root_path, "task", {"id": task_id, "needle": "doc:" + address(row["model"], task_id)})
     task_rows = _rows(result, "task")
     if not task_rows:
         raise OperationError(f"Task {task_id!r} does not resolve: it is not tracked in the desk's store.")
@@ -156,16 +179,21 @@ def _task_view(task: str, root_path: Path) -> dict[str, Any]:
     node = str(_field(fields, "current_node"))
     next_report = _next_report(result, node)
     return {
-        "view": "task", "contract": CONTRACT, "root": str(root_path),
-        "task": detail, "next": next_report, "revision": str(result["revision"]), "errors": [],
+        "view": "task",
+        "contract": CONTRACT,
+        "root": str(root_path),
+        "task": detail,
+        "next": next_report,
+        "revision": str(result["revision"]),
+        "errors": [],
     }
 
 
 def task_revision(task: str, root_path: Path) -> str:
     """The task view's ETag: what ``advance_task`` compares a caller's ``version`` against."""
     row = _task_row(str(root_path), task)
-    task_id = str(read(root_path, address(row['model'], row['name'])).get("id") or row["name"])
-    return str(_run(root_path, "task", {"id": task_id, "needle": "doc:" + address(row['model'], task_id)})["revision"])
+    task_id = str(read(root_path, address(row["model"], row["name"])).get("id") or row["name"])
+    return str(_run(root_path, "task", {"id": task_id, "needle": "doc:" + address(row["model"], task_id)})["revision"])
 
 
 def _drawer_view(root_path: Path) -> dict[str, Any]:
@@ -180,14 +208,24 @@ def _drawer_view(root_path: Path) -> dict[str, Any]:
         text = path.read_text(encoding="utf-8")
         data = _doc_data(models.TaskDoc, by_path, rel, text, errors)
         title = data.get("title") or _heading(text)
-        tasks.append({
-            "id": data.get("id") or path.stem, "markdown": text, "title": title,
-            "status": data.get("status") if data else None, "excerpt": _excerpt(text), "path": rel,
-            "command": f"deskops add task --root . --from-drawer {shlex.quote(rel)} --title {shlex.quote(title)}",
-        })
+        tasks.append(
+            {
+                "id": data.get("id") or path.stem,
+                "markdown": text,
+                "title": title,
+                "status": data.get("status") if data else None,
+                "excerpt": _excerpt(text),
+                "path": rel,
+                "command": f"deskops add task --root . --from-drawer {shlex.quote(rel)} --title {shlex.quote(title)}",
+            }
+        )
     return {
-        "view": "drawer", "contract": CONTRACT, "root": str(root_path), "count": len(tasks),
-        "tasks": tasks, "errors": errors,
+        "view": "drawer",
+        "contract": CONTRACT,
+        "root": str(root_path),
+        "count": len(tasks),
+        "tasks": tasks,
+        "errors": errors,
     }
 
 
@@ -216,17 +254,30 @@ def _inbox_view(root_path: Path) -> dict[str, Any]:
                 date = datetime(*map(int, stamp.groups())).isoformat()
             except ValueError:
                 date = None
-        notes.append({
-            "id": path.stem, "path": rel, "kind": data.get("kind") or "",
-            "title": data.get("title") or _heading(text), "sender": data.get("sender_project"),
-            "target": data.get("target_project"), "date": date, "status": data.get("status") or "",
-            "acknowledged_by": data.get("acknowledged_by"),
-            "acknowledged_at": data.get("acknowledged_at"), "body": data.get("body") or "",
-            "revision": (by_path.get(rel) or {}).get("version") or hashlib.sha256(raw).hexdigest(),
-        })
+        notes.append(
+            {
+                "id": path.stem,
+                "path": rel,
+                "kind": data.get("kind") or "",
+                "title": data.get("title") or _heading(text),
+                "sender": data.get("sender_project"),
+                "target": data.get("target_project"),
+                "date": date,
+                "status": data.get("status") or "",
+                "acknowledged_by": data.get("acknowledged_by"),
+                "acknowledged_at": data.get("acknowledged_at"),
+                "body": data.get("body") or "",
+                "revision": (by_path.get(rel) or {}).get("version") or hashlib.sha256(raw).hexdigest(),
+            }
+        )
     return {
-        "view": "inbox", "contract": CONTRACT, "root": str(root_path), "count": len(notes),
-        "open": len(notes), "notes": notes, "errors": errors,
+        "view": "inbox",
+        "contract": CONTRACT,
+        "root": str(root_path),
+        "count": len(notes),
+        "open": len(notes),
+        "notes": notes,
+        "errors": errors,
     }
 
 
@@ -268,27 +319,42 @@ def _agents_view(root_path: Path, runs: int) -> dict[str, Any]:
                 if not isinstance(entry, dict):
                     raise ValueError("entry is not an object")
             except ValueError as exc:
-                errors.append({
-                    "reference": f"runs/subagents/index.jsonl:{number}",
-                    "cause": f"Run index line does not parse: {exc}",
-                })
+                errors.append(
+                    {
+                        "reference": f"runs/subagents/index.jsonl:{number}",
+                        "cause": f"Run index line does not parse: {exc}",
+                    }
+                )
                 continue
             entries.append(entry)
     total = len(entries)
     recent = []
     for entry in reversed(entries[-runs:] if runs > 0 else []):
         task_id = str(entry.get("task_id") or "")
-        recent.append({
-            "task_id": task_id, "run_id": entry.get("run_id"), "run_dir": entry.get("run_dir"),
-            "commit": entry.get("commit"), "mode": entry.get("mode"), "host": entry.get("host"),
-            "outcome": entry.get("outcome"), "started_at": entry.get("started_at"),
-            "on_board": task_id in board_ids,
-        })
+        recent.append(
+            {
+                "task_id": task_id,
+                "run_id": entry.get("run_id"),
+                "run_dir": entry.get("run_dir"),
+                "commit": entry.get("commit"),
+                "mode": entry.get("mode"),
+                "host": entry.get("host"),
+                "outcome": entry.get("outcome"),
+                "started_at": entry.get("started_at"),
+                "on_board": task_id in board_ids,
+            }
+        )
     return {
-        "view": "agents", "contract": CONTRACT, "root": str(root_path),
-        "workers": workers, "workers_error": workers_error,
+        "view": "agents",
+        "contract": CONTRACT,
+        "root": str(root_path),
+        "workers": workers,
+        "workers_error": workers_error,
         "live_workers": None if workers is None else len(workers),
-        "runs": recent, "runs_total": total, "runs_limit": runs, "errors": errors,
+        "runs": recent,
+        "runs_total": total,
+        "runs_limit": runs,
+        "errors": errors,
     }
 
 

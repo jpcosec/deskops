@@ -181,9 +181,7 @@ def _match_graph_finding(root: Path, finding: str) -> Any:
     source_id, target_id = source_id.strip(), target_id.strip()
     if not sep or not source_id or not target_id:
         raise OperationError(f"Invalid --from-graph value '{finding}'. Expected SOURCE_ID->TARGET_ID.")
-    matches = [
-        item for item in _missing_targets(root) if item.source_id == source_id and item.target_id == target_id
-    ]
+    matches = [item for item in _missing_targets(root) if item.source_id == source_id and item.target_id == target_id]
     if not matches:
         raise OperationError(
             f"Graph finding not found for selector {finding}. Run 'deskops graph missing --root {root}' "
@@ -213,8 +211,7 @@ def _atom_from_graph(
             "creation is blocked."
         )
     lines = [
-        f"Graph finding `{kind}` records a missing reference from `{found.source_id}` to "
-        f"`{found.target_id}`.",
+        f"Graph finding `{kind}` records a missing reference from `{found.source_id}` to `{found.target_id}`.",
         "",
         f"- Reason: {found.reason}",
     ]
@@ -371,9 +368,7 @@ def _atom_row(root: Path, path: Path, axis: str | None) -> dict[str, Any] | None
     except OperationError:
         return None
     tags = list(payload.get("tags") or [])
-    values = (
-        sorted({tag.split(":", 1)[1] for tag in tags if tag.split(":", 1)[0] == axis}) if axis else []
-    )
+    values = sorted({tag.split(":", 1)[1] for tag in tags if tag.split(":", 1)[0] == axis}) if axis else []
     return {**payload, "path": _rel(root, path), "axis_values": values}
 
 
@@ -779,9 +774,9 @@ def _comment_citations(text: str) -> list[tuple[int, str]]:
 def _scan_citations(root: Path) -> list[tuple[str, int, str]]:
     """Every ``(file, line, atom)`` citation in the versioned files (``git ls-files``)."""
     try:
-        listed = subprocess.run(
-            ["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True
-        ).stdout.decode("utf-8", "surrogateescape")
+        listed = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True).stdout.decode(
+            "utf-8", "surrogateescape"
+        )
     except (OSError, subprocess.CalledProcessError) as exc:
         raise OperationError(f"Cannot list the versioned files of {root} with git ls-files: {exc}") from exc
     citations = []

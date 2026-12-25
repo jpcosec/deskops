@@ -21,7 +21,9 @@ DEFAULT_ENGINE = "runtime-claude-haiku-reviewer"
 # The default reviewer when a desk has no profile of that id: Claude Haiku, print mode, no tools.
 _BUILTIN_PROFILES: dict[str, dict[str, Any]] = {
     DEFAULT_ENGINE: {
-        "kind": "claude", "binary": "claude", "system_prompt_flag": "--system-prompt",
+        "kind": "claude",
+        "binary": "claude",
+        "system_prompt_flag": "--system-prompt",
         "extra_args": ["--print", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", ""],
     },
 }
@@ -261,18 +263,13 @@ def _task_review_input(task_md: str, task_id: str, kind: str) -> bytes:
         f"Revisión en frío {kind} de la tarea {task_id}. Reformula el encargo, lista ambigüedades "
         "con cita textual y da el DRY-RUN sin ejecutar nada."
     )
-    return (
-        f"FILE:desk/tasks/{task_id}.md\n{task_md.rstrip()}\n\n"
-        f"FILE:instruccion\n{instruction}\n"
-    ).encode()
+    return (f"FILE:desk/tasks/{task_id}.md\n{task_md.rstrip()}\n\nFILE:instruccion\n{instruction}\n").encode()
 
 
 def _bundle_input(root: Path, row: dict[str, str], task_md: str, task_id: str) -> tuple[bytes, list[dict[str, Any]]]:
     parts = [f"FILE:desk/tasks/{task_id}.md\n{task_md.rstrip()}"]
-    sources: list[dict[str, Any]] = [
-        {"path": f"desk/tasks/{task_id}.md", "sha256": _sha(task_md.encode())}
-    ]
-    payload = read(root, address(row['model'], row['name']))
+    sources: list[dict[str, Any]] = [{"path": f"desk/tasks/{task_id}.md", "sha256": _sha(task_md.encode())}]
+    payload = read(root, address(row["model"], row["name"]))
     board_path = root / "desk" / "tasks" / "Board.md"
     if board_path.is_file():
         board = frontmatter_mapping(board_path.read_text(encoding="utf-8")) or {}
@@ -375,7 +372,7 @@ def _review_task(root: str, task: str, kind: str, *, run: str = "", engine: str 
         kind=kind,
         title=f"{kind.capitalize()} review of {task_id}",
         summary=f"{kind} review of {task_id}",
-        subject="doc:" + address(row['model'], task_id),
+        subject="doc:" + address(row["model"], task_id),
         subject_ref="",
         input_data=input_data,
         sources=sources,
@@ -441,7 +438,7 @@ def review_record(
         review_id=review_id,
         title=f"{kind.capitalize()} review of {task_id}",
         kind=kind,
-        subject="doc:" + address(row['model'], task_id),
+        subject="doc:" + address(row["model"], task_id),
         subject_ref="",
         engine="human",
         actor=operator or "operator",
@@ -480,7 +477,7 @@ def review_dispose(
         raise OperationError(f"{review!r} is a {row['model']}, not a review receipt")
     if version and _sha((Path(root).resolve() / row["path"]).read_bytes()) != version:
         raise StaleVersion(f"{row['name']} changed since it was read; read it again.", fix=f"show review {row['name']}")
-    payload = read(root, address(row['model'], row['name']))
+    payload = read(root, address(row["model"], row["name"]))
     if str(payload.get("verdict") or "pending") != "pending":
         raise OperationError(f"review {row['name']} already has verdict {payload.get('verdict')!r}")
     now = _now()
@@ -576,7 +573,7 @@ def review_doc(selector: str, *, run: str = "", root: str = ".") -> dict[str, An
         kind="doc",
         title=f"Document review of {name}",
         summary=f"document review of {name}",
-        subject="doc:" + address(row['model'], name),
+        subject="doc:" + address(row["model"], name),
         subject_ref="",
         input_data=(
             f"FILE:{row['path']}\n{markdown.rstrip()}\n\n"

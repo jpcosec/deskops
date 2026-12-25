@@ -13,8 +13,14 @@ from deskops.operations import interface
 from deskops.operations.interface import OperationError
 
 WORK = {
-    "id": "task-obra", "title": "obra", "goal": "g", "scope": "s", "implementation_path": "i",
-    "done_when": "d", "task_type": "task.docs", "validation": ["true"],
+    "id": "task-obra",
+    "title": "obra",
+    "goal": "g",
+    "scope": "s",
+    "implementation_path": "i",
+    "done_when": "d",
+    "task_type": "task.docs",
+    "validation": ["true"],
 }
 PILL = {"title": "Una guía", "what": "w", "why": "y", "when": "n", "where": "r", "how": "h", "how_not": "x"}
 

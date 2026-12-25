@@ -15,7 +15,8 @@ class RepositoryDoc(StructuredNLDoc):
     """Model for registering a repository/tool within the opsys ecosystem."""
 
     __semantics__ = {
-        "type": ["desk", "repository"], "class": ["declaration"],
+        "type": ["desk", "repository"],
+        "class": ["declaration"],
         "workspace": ["desk", "registry"],
     }
     __template__ = _template("RepositoryDoc")

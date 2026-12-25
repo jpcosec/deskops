@@ -110,9 +110,7 @@ def test_secrets_env_con_comilla_sin_cierre_se_ignora(sin_key, comilla):
 
 
 def test_empate_con_ganadora_fuera_de_rango_usa_score(tmp_path):
-    datos = {
-        "answers": {"dificultad": {"probabilities": {"-1": 0.5, "1": 0.5}, "score": 2.1}}
-    }
+    datos = {"answers": {"dificultad": {"probabilities": {"-1": 0.5, "1": 0.5}, "score": 2.1}}}
     juicio = juzgar_tarea(TAREA, cache_dir=tmp_path, key="x", enviar=lambda _: datos)
     assert juicio.dificultad == 2
 
@@ -142,9 +140,7 @@ def test_respuesta_invalida_no_se_cachea(tmp_path, datos, motivo):
     assert not (tmp_path / "jev").exists()
 
 
-@pytest.mark.parametrize(
-    "texto", ["respuesta sin answers.dificultad", "respuesta sin dificultad utilizable"]
-)
+@pytest.mark.parametrize("texto", ["respuesta sin answers.dificultad", "respuesta sin dificultad utilizable"])
 def test_excepcion_de_envio_siempre_lleva_tipo(tmp_path, texto):
     def falla(_):
         raise ValueError(texto)

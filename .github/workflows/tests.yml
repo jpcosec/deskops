@@ -29,7 +29,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "git+https://github.com/jpcosec/sldb.git@main"
+          # [code]: tree-sitter, for the code anchor tests (tests/aceptacion_impl/test_hooks.py)
+          python -m pip install "structuredLanguageDB[code] @ git+https://github.com/jpcosec/sldb.git@main"
           python -m pip install "git+https://github.com/jpcosec/specir.git@main"
           python -m pip install -e ".[dev]" pytest-asyncio
 
@@ -49,26 +50,14 @@ jobs:
           ruff check deskops tests
           ruff format --check deskops tests
 
-      - name: Architecture guards
-        # AST ratchet over the deskops package (tests/arquitectura): fails fast on a
-        # new hand-parsed frontmatter, a subprocess to sldb, include_linked=False,
-        # a test importing a private function, or a public module without a
-        # docstring, beyond the dated exception list in the guard itself.
-        run: python -m pytest -q -p no:cacheprovider tests/arquitectura
-
-      - name: Acceptance tests (black-box CLI)
-        # One test per CLI capability (desk/drawer/plans/deskops-plugin-de-sldb/capacidades.md):
-        # deskops as a subprocess against a temporary desk, asserting on the effect
-        # (store, files, git log), never on the implementation. Runs first and alone so a
-        # broken capability is named before the long suite; the suite below excludes it.
-        run: python -m pytest -q -p no:cacheprovider tests/acceptance
-
       - name: Run tests
         # -n 2: two xdist workers on the standard 16 GB GitHub runner (pyproject
         # caps the full suite at 4 workers); the serial run took over an hour.
-        # tests/acceptance already ran above in its own step.
-        run: python -m pytest tests -q -n 2 --ignore=tests/acceptance
+        run: python -m pytest tests -q -n 2
 
+      # This step and the knowledge check fail while an AtomAdrDoc has no accepted owner
+      # receipt (rules/rule-adr-owner-receipt). Only the owner disposes it (deskops review
+      # dispose); do not record it for them and do not relax the rule to get a green run.
       - name: Check the store rebuilds from the versioned sources
         run: sldb stores build --check --store .sldb
 

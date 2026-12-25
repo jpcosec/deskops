@@ -22,9 +22,7 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 def _cli(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [*CLI, *args], cwd=cwd, capture_output=True, text=True
-    )
+    return subprocess.run([*CLI, *args], cwd=cwd, capture_output=True, text=True)
 
 
 def _send(sender: Path, target: Path, title: str) -> subprocess.CompletedProcess[str]:

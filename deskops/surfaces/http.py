@@ -37,8 +37,21 @@ HOST = "127.0.0.1"
 MAX_BODY = 1_000_000
 DIST = Path(__file__).resolve().parents[2] / "ui" / "dist"
 STATIC_SUFFIXES = {
-    ".html", ".js", ".css", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".ico",
-    ".json", ".map", ".woff", ".woff2", ".ttf", ".txt",
+    ".html",
+    ".js",
+    ".css",
+    ".svg",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".ico",
+    ".json",
+    ".map",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".txt",
 }
 CLIENT_ONLY = {"_r", "desk"}  # the UI's refresh nonce and desk selector: never an argument
 

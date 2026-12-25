@@ -50,11 +50,22 @@ def ask(
     if not text:
         raise OperationError("ask: the question is empty")
     task_id = _task_row(root, task)["name"]
-    return _new(root, "QuestionDoc", task_id, {
-        "asked_by": by.strip() or "agente", "asked_to": to.strip(), "created_at": _now(), "status": "open",
-        "answered_by": "", "answered_at": "", "title": text, "options": [o for o in options or [] if o.strip()],
-        "answer": "",
-    })
+    return _new(
+        root,
+        "QuestionDoc",
+        task_id,
+        {
+            "asked_by": by.strip() or "agente",
+            "asked_to": to.strip(),
+            "created_at": _now(),
+            "status": "open",
+            "answered_by": "",
+            "answered_at": "",
+            "title": text,
+            "options": [o for o in options or [] if o.strip()],
+            "answer": "",
+        },
+    )
 
 
 @_operation(writes=True, cli=("answer",))
@@ -71,8 +82,12 @@ def answer(question: str, *, text: str, by: str = "", root: str = ".") -> dict[s
     data = read(root, ref)
     if data.get("status") == "answered":
         raise OperationError(f"answer: {row['name']} is already answered")
-    for field, value in (("answer", reply), ("answered_by", by.strip() or "humano"), ("answered_at", _now()),
-                         ("status", "answered")):
+    for field, value in (
+        ("answer", reply),
+        ("answered_by", by.strip() or "humano"),
+        ("answered_at", _now()),
+        ("status", "answered"),
+    ):
         update_field(root, ref, field, value)
     task_row = _task_row(root, str(data["task"]))
     task_ref = address(task_row["model"], task_row["name"])
@@ -100,10 +115,19 @@ def decide(
     if not text:
         raise OperationError("decide: the decision is empty")
     task_id = _task_row(root, task)["name"]
-    return _new(root, "LightDecisionDoc", task_id, {
-        "decided_by": by.strip() or "agente", "created_at": _now(), "durable": durable, "title": text,
-        "context": context.strip(), "alternatives": [a for a in alternatives or [] if a.strip()],
-    })
+    return _new(
+        root,
+        "LightDecisionDoc",
+        task_id,
+        {
+            "decided_by": by.strip() or "agente",
+            "created_at": _now(),
+            "durable": durable,
+            "title": text,
+            "context": context.strip(),
+            "alternatives": [a for a in alternatives or [] if a.strip()],
+        },
+    )
 
 
 def retire_answered_questions(root: str | Path, task_id: str) -> list[str]:

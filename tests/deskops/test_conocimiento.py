@@ -62,10 +62,20 @@ def _atom(title: str, answer: str = "Answer.", **extra) -> str:
 
 def test_interface_declares_the_r5_operations() -> None:
     for name in (
-        "atoms_create", "atoms_merge", "atoms_delete", "atoms_validate", "atoms_citations",
-        "atoms_add_namespace", "drawer_remove",
-        "message_send", "message_list", "message_read", "message_ack",
-        "repo_register", "repo_whoami", "owner",
+        "atoms_create",
+        "atoms_merge",
+        "atoms_delete",
+        "atoms_validate",
+        "atoms_citations",
+        "atoms_add_namespace",
+        "drawer_remove",
+        "message_send",
+        "message_list",
+        "message_read",
+        "message_ack",
+        "repo_register",
+        "repo_whoami",
+        "owner",
     ):
         assert name in interface.__all__
 
@@ -127,8 +137,14 @@ def test_atoms_create_and_citations(desk: Path, capsys: pytest.CaptureFixture[st
     (desk / "docs").mkdir()
     (desk / "docs" / "source.mmd").write_text("flowchart TB\n  A --> B\n", encoding="utf-8")
     out = _run(
-        capsys, "atoms", "create", "atom-from-diagram", "--five-wh-one-plus", "what",
-        "--from-diagram", "docs/source.mmd",
+        capsys,
+        "atoms",
+        "create",
+        "atom-from-diagram",
+        "--five-wh-one-plus",
+        "what",
+        "--from-diagram",
+        "docs/source.mmd",
     )
     assert "Created atom atom-from-diagram" in out
     assert "Source kind: diagram" in out
@@ -141,8 +157,16 @@ def test_atoms_add_namespace(desk: Path, capsys: pytest.CaptureFixture[str]) -> 
     _ok("init", ".")
     capsys.readouterr()
     out = _run(
-        capsys, "atoms", "add-namespace", "ruta-critica", "--meaning", "Prioridad",
-        "--use-when", "Bloquea el hito", "--do-not-use-when", "General",
+        capsys,
+        "atoms",
+        "add-namespace",
+        "ruta-critica",
+        "--meaning",
+        "Prioridad",
+        "--use-when",
+        "Bloquea el hito",
+        "--do-not-use-when",
+        "General",
     )
     assert "Added atom tag namespace ruta-critica" in out
     assert "ruta-critica" in (desk / ".sldb" / "store.yaml").read_text(encoding="utf-8")

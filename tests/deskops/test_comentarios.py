@@ -35,8 +35,12 @@ def desk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
 
 def test_add_list_resolve(desk: str) -> None:
     quoted = interface.comment_add(
-        "task-comentable", "Falta decir cuál es el núcleo.", quote="el núcleo de deskops", field="scope",
-        author="ana", root=desk,
+        "task-comentable",
+        "Falta decir cuál es el núcleo.",
+        quote="el núcleo de deskops",
+        field="scope",
+        author="ana",
+        root=desk,
     )
     whole = interface.comment_add("task-comentable", "Se ve bien.", author="beto", root=desk)
     assert quoted["id"] == "comment-task-comentable-1" and whole["id"] == "comment-task-comentable-2"

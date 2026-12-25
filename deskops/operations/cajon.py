@@ -167,9 +167,7 @@ def _resolve_drawer_target(drawer: Path, selector: str) -> tuple[Path | None, Pa
         return plan, None
 
 
-def _remove_drawer_entry(
-    root: Path, board: Path, source: Path, force: bool
-) -> tuple[list[str], str, bool, list[str]]:
+def _remove_drawer_entry(root: Path, board: Path, source: Path, force: bool) -> tuple[list[str], str, bool, list[str]]:
     """Delete one drawer file (plus orphaned issue assets); (report, rel, board changed, dangling)."""
     rel = _rel(root, source)
     if not force and (owners := _tasks_recording(root, rel)):
@@ -228,7 +226,7 @@ def drawer_remove(
             messages, rel, board_changed, dangling = _remove_drawer_entry(root_path, board, source, force)
         if board_changed:
             messages.append(f"Removed its bullets from {_rel(root_path, board)}")
-    if (clean_reason := " ".join((reason or "").split())):
+    if clean_reason := " ".join((reason or "").split()):
         messages.append(f"Reason: {clean_reason}")
     if clean_refs := [item.strip() for item in ref or [] if item.strip()]:
         messages.append(f"Refs: {', '.join(clean_refs)}")
@@ -282,7 +280,12 @@ def promote_inbox_to_drawer_task(
         _create_doc(root_path, TaskDoc, f"drawer-{task_id}", data, rel)
         _delete_doc(root_path, note)
     return {
-        "id": task_id, "path": rel, "title": note_title, "status": "deferred", "source": source, "source_deleted": True,
+        "id": task_id,
+        "path": rel,
+        "title": note_title,
+        "status": "deferred",
+        "source": source,
+        "source_deleted": True,
     }
 
 

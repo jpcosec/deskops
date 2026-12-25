@@ -11,9 +11,7 @@ from conftest import Desk
 from test_spec_reconstruccion import _fake_review
 
 
-def test_next_close_retires_a_closed_tasks_receipts_and_git_keeps_them(
-    desk: Desk, fake_pi_env: dict[str, str]
-) -> None:
+def test_next_close_retires_a_closed_tasks_receipts_and_git_keeps_them(desk: Desk, fake_pi_env: dict[str, str]) -> None:
     (desk.root / "doc.md").write_text("documento\n", encoding="utf-8")
     seed = desk.git("rev-parse", "HEAD")
     task_a = desk.add_task("Tarea A cerrada", task_type="task.docs", references=["doc.md", seed])

@@ -72,8 +72,7 @@ def test_register_and_list(tmp_path: Path) -> None:
     listed = _cli_json(root, "runs", "list", "--host", "robocop2", "--root", str(root), "--format", "json")
     assert [run["run_id"] for run in listed["runs"]] == [entry["run_id"]]
     assert (
-        _cli_json(root, "runs", "list", "--host", "otra-maquina", "--root", str(root), "--format", "json")["runs"]
-        == []
+        _cli_json(root, "runs", "list", "--host", "otra-maquina", "--root", str(root), "--format", "json")["runs"] == []
     )
 
     agents = _cli_json(root, "view", "agents", "--root", str(root), "--format", "json")
