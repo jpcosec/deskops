@@ -134,6 +134,8 @@ El recibo se ancla al contrato de la tarea, no a archivos de declaración: cambi
 
 #### Closeout rules
 
+`deskops closeout commit` also refuses, before any write or commit, while a `QuestionDoc` of the task has status `open`; answer each one with `deskops answer <id> --text "<respuesta>"`.
+
 Átomo: `atom-closeout-evidence-is-declared-at-task-creation-and-verified-exactly`
 
 The closeout gate of a type is a `RuleDoc` too (CC33b): `desk/lifecycle/rule-closeout-<type>.md`, a managed seed of `deskops/data/rules/` declared and tracked like the activation rules. Every rule is `on_transition`, `severity: error`, applies `where current_node = "ritual-closeout"` (the source of `task_completes`, whose own condition is only `status = "ready_for_closeout"`) and has the subject `model <= <TypeDoc>`. It asks, per kind of the table, for an evidence receipt `deskops closeout verify` writes (CC33a): `any(^subject: kind = "evidence" and fact = "<kind>" and anchor_state = "intact" and verdict = "accepted")`, with `atom|materialization` as an `or` of the two.

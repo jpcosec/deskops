@@ -475,6 +475,23 @@ def _require_no_heirs(root: str | Path, task_id: str) -> None:
         )
 
 
+def _require_no_open_questions(root: str | Path, task_id: str) -> None:
+    """A close deletes the task; refuse while one of its questions is open (it would be orphaned)."""
+    from .hitl import _rows  # hitl imports interface, which imports this module
+
+    pending = []
+    for row in _rows(root, "QuestionDoc", task_id):
+        data = read(str(root), address("QuestionDoc", row["name"]))
+        if data.get("status") == "open":
+            pending.append((row["name"], str(data.get("title") or "")))
+    if pending:
+        listed = "; ".join(f"{name} ({title})" for name, title in sorted(pending))
+        raise OperationError(
+            f"{task_id} cannot close with open questions: {listed}.",
+            fix=f'answer {sorted(pending)[0][0]} --text "<respuesta>"',
+        )
+
+
 def _delete_for_close(root: Path, row: dict[str, str], *, paths: list[str] | None = None) -> list[str]:
     rel = row["path"]
     task_id = row["name"]
@@ -664,6 +681,7 @@ def closeout_commit(
     row = _task_row(root, task)
     _require_no_heirs(root, row["name"])
     task_id = row["name"]
+    _require_no_open_questions(root, task_id)
     taken = take_transition(
         _store(root),
         address(row["model"], row["name"]),
