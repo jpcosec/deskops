@@ -1,18 +1,24 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T06:19:33Z'
+  at: '2026-12-25T07:15:20Z'
   authority: generated
   via: save_document_payload
 id: task-el-gate-de-tests-acepta-la-carpeta-test-en-singular
-status: active
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
+current_node: ritual-closeout
 history:
 - task_hands_to_testing
 - 'task_returns_to_execution: avance prematuro: falta implementar'
-references: []
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- desk/inbox/20261225-023714-suggestion-huecos-de-deskops-para-el-flujo-polylith-antonia-lab-desde-el-acta-25.md
+- 2eb73153ac1c7251c341210364103b48146775b6
+- tests/deskops/test_gate_de_tests_singular.py
+- desk/atoms/atom-el-gate-de-tests-del-closeout-acepta-py-bajo-cualquier-tests-del-repo-o-declarados-en-files.md
 depends_on: []
 pills: []
 files:
