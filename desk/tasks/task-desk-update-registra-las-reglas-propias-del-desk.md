@@ -1,18 +1,24 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T06:19:59Z'
+  at: '2026-12-25T07:17:44Z'
   authority: generated
   via: save_document_payload
 id: task-desk-update-registra-las-reglas-propias-del-desk
-status: active
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
+current_node: ritual-closeout
 history:
 - task_hands_to_testing
 - 'task_returns_to_execution: avance prematuro: falta implementar'
-references: []
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- desk/inbox/20261225-023714-suggestion-huecos-de-deskops-para-el-flujo-polylith-antonia-lab-desde-el-acta-25.md
+- 18e6abe8ccd9cae57418893c2d4a0032f60ca846
+- tests/deskops/test_reglas_propias_del_desk.py
+- desk/atoms/atom-desk-update-registra-las-reglas-propias-del-desk-y-doctor-avisa-las-que-faltan.md
 depends_on: []
 pills: []
 files:
