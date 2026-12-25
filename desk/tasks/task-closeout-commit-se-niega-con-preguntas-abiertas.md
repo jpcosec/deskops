@@ -1,18 +1,24 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T06:20:24Z'
+  at: '2026-12-25T07:20:08Z'
   authority: generated
   via: save_document_payload
 id: task-closeout-commit-se-niega-con-preguntas-abiertas
-status: active
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
+current_node: ritual-closeout
 history:
 - task_hands_to_testing
 - 'task_returns_to_execution: avance prematuro: falta implementar'
-references: []
+- task_hands_to_testing
+- task_hands_to_closeout
+references:
+- desk/inbox/20261225-023714-suggestion-huecos-de-deskops-para-el-flujo-polylith-antonia-lab-desde-el-acta-25.md
+- d18b5447627141dc8f6f65fa0c2ea67d0979f21e
+- tests/deskops/test_cierre_con_preguntas.py
+- desk/atoms/atom-closeout-commit-se-niega-mientras-la-tarea-tenga-una-pregunta-abierta.md
 depends_on: []
 pills: []
 files:
