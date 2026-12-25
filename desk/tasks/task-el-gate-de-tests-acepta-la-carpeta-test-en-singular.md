@@ -5,24 +5,27 @@ sldb:
   authority: generated
   via: create_document
 id: task-el-gate-de-tests-acepta-la-carpeta-test-en-singular
-status: deferred
+status: draft
 summary: ''
 tags: []
-current_node: ''
+current_node: ritual-execution
 history: []
-references:
-- desk/inbox/20261225-023714-suggestion-huecos-de-deskops-para-el-flujo-polylith-antonia-lab-desde-el-acta-25.md
+references: []
 depends_on: []
 pills: []
-files: []
+files:
+- deskops/operations/closeout.py
+- tests/deskops/test_gate_de_tests_singular.py
+- docs/workflow-policy-reference.md
 pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
 atoms: []
+from_drawer: desk/drawer/tasks/task-el-gate-de-tests-acepta-la-carpeta-test-en-singular.md@7732a53b70c3f4a14fc867caf8e055be266c70b7
 ---
 
-# El gate de tests acepta la carpeta test/ en singular
+# El gate de tests acepta la carpeta test en singular
 
 ## Rationale
 

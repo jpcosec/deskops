@@ -274,3 +274,4 @@
 {"path": "desk/contexts/pill-phase-closeout-reconciles-pills-and-surfaces-next-work.md", "reason": "obsoleta: Fases y ritual de fase retirados", "refs": []}
 {"path": "desk/contexts/pill-ready-phases-prove-dependencies-and-non-overlap.md", "reason": "obsoleta: Fases retiradas; la lista de tareas listas la da el DAG de dependencias, no una fase", "refs": []}
 {"path": "desk/inbox/20261218-082225-alert-database-is-locked-otra-vez-en-el-segundo-advance-seguido.md", "reason": "Reenviado a sldb (dueño del índice SQLite) con la hipótesis de BEGIN IMMEDIATE; sldb ya arregló dos carreras hoy (b7281d98c, 937fb0f73).", "refs": []}
+{"path": "desk/inbox/20261225-023714-suggestion-huecos-de-deskops-para-el-flujo-polylith-antonia-lab-desde-el-acta-25.md", "reason": "Triage hecho: tareas activas para el gate test/, las reglas propias del desk y el cierre con preguntas; el resto en desk/drawer/tasks/Board.md; hueco 8 rechazado (decision del dueño abierta).", "refs": []}

@@ -1235,6 +1235,11 @@ include:
     name: run-deskops-e-bc933f8878ef
   - path: runs/subagents/run-deskops-t-3c6fb01c4e0e/run.md
     name: run-deskops-t-3c6fb01c4e0e
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-el-gate-de-tests-acepta-la-carpeta-test-en-singular.md
+  - desk/tasks/task-desk-update-registra-las-reglas-propias-del-desk.md
+  - desk/tasks/task-closeout-commit-se-niega-con-preguntas-abiertas.md
 graph_backend: networkx
 policy: {}
 seeds:

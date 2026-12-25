@@ -1,25 +1,28 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T05:45:00Z'
+  at: '2026-12-25T05:46:02Z'
   authority: generated
   via: create_document
 id: task-closeout-commit-se-niega-con-preguntas-abiertas
-status: deferred
+status: draft
 summary: ''
 tags: []
-current_node: ''
+current_node: ritual-execution
 history: []
-references:
-- desk/inbox/20261225-023714-suggestion-huecos-de-deskops-para-el-flujo-polylith-antonia-lab-desde-el-acta-25.md
+references: []
 depends_on: []
 pills: []
-files: []
+files:
+- deskops/operations/closeout.py
+- tests/deskops/test_cierre_con_preguntas.py
+- docs/workflow-policy-reference.md
 pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
 atoms: []
+from_drawer: desk/drawer/tasks/task-closeout-commit-se-niega-con-preguntas-abiertas.md@7732a53b70c3f4a14fc867caf8e055be266c70b7
 ---
 
 # closeout commit se niega con preguntas abiertas

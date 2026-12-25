@@ -1,25 +1,28 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T05:45:00Z'
+  at: '2026-12-25T05:45:31Z'
   authority: generated
   via: create_document
 id: task-desk-update-registra-las-reglas-propias-del-desk
-status: deferred
+status: draft
 summary: ''
 tags: []
-current_node: ''
+current_node: ritual-execution
 history: []
-references:
-- desk/inbox/20261225-023714-suggestion-huecos-de-deskops-para-el-flujo-polylith-antonia-lab-desde-el-acta-25.md
+references: []
 depends_on: []
 pills: []
-files: []
+files:
+- deskops/operations/mantenimiento.py
+- tests/deskops/test_reglas_propias_del_desk.py
+- docs/workflow-policy-reference.md
 pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
 atoms: []
+from_drawer: desk/drawer/tasks/task-desk-update-registra-las-reglas-propias-del-desk.md@7732a53b70c3f4a14fc867caf8e055be266c70b7
 ---
 
 # desk update registra las reglas propias del desk
