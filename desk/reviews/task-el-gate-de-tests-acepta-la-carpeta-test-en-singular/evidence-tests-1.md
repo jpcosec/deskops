@@ -1,21 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T18:26:40Z'
+  at: '2026-12-25T07:15:45Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-enrutado-d-decision-por-rol-cli-review-y-dispatch-evidence-tests-1
+id: review-task-el-gate-de-tests-acepta-la-carpeta-test-en-singular-evidence-tests-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
 fact: tests
 # kind evidence only: what the producer verified, one item per line
-value: 'tests/enrutado/test_decision.py
+value: 'tests/deskops/test_gate_de_tests_singular.py
 
-  tests/enrutado/test_cableado.py'
+  tests/deskops/test_gate_de_tests_singular.py'
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-enrutado-d-decision-por-rol-cli-review-y-dispatch@sha256:1aaaaa1f493b7e33fde4a1ade3d7eb138db5b2a3981abb88cf3a90048592bbb4
+subject: doc:st/TaskCodeDoc/task-el-gate-de-tests-acepta-la-carpeta-test-en-singular@sha256:05879c79f7f2c98d8a2b9d9c287391a67afd08514c168bd9148646d5340f1093
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -31,21 +31,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-24T18:26:32+00:00'
+created_at: '2026-12-25T07:15:27+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-24T18:26:32+00:00'
+disposed_at: '2026-12-25T07:15:27+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence tests of task-enrutado-d-decision-por-rol-cli-review-y-dispatch
+# Closeout evidence tests of task-el-gate-de-tests-acepta-la-carpeta-test-en-singular
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked tests: tests/enrutado/test_decision.py, tests/enrutado/test_cableado.py
+closeout verify checked tests: tests/deskops/test_gate_de_tests_singular.py, tests/deskops/test_gate_de_tests_singular.py
 
 ## Disposition
 
