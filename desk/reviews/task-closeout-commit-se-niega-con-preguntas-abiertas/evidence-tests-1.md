@@ -1,19 +1,21 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-25T07:18:08Z'
+  at: '2026-12-25T07:20:34Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-desk-update-registra-las-reglas-propias-del-desk-evidence-commit-1
+id: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-tests-1
 # preflight | bundle | reproduction | goldens | owner | node | doc | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: commit
+fact: tests
 # kind evidence only: what the producer verified, one item per line
-value: 18e6abe8ccd9cae57418893c2d4a0032f60ca846
+value: 'tests/deskops/test_cierre_con_preguntas.py
+
+  tests/deskops/test_cierre_con_preguntas.py'
 # doc:st/<Model>/<id> or empty for reviews of plan nodes
-subject: doc:st/TaskCodeDoc/task-desk-update-registra-las-reglas-propias-del-desk@sha256:905e21f79878dec96741fb2688887cb139e1c4f575aa4889354996a076cb20c9
+subject: doc:st/TaskCodeDoc/task-closeout-commit-se-niega-con-preguntas-abiertas@sha256:e90abd8961ebe98c5f37d106688951dd8d727730ef3e8c0a8019232cfe7ab79a
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -29,21 +31,21 @@ output_sha256: ''
 verdict: accepted
 reason: verified
 # ISO 8601 timestamp
-created_at: '2026-12-25T07:18:07+00:00'
+created_at: '2026-12-25T07:20:17+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-25T07:18:07+00:00'
+disposed_at: '2026-12-25T07:20:17+00:00'
 disposed_by: deskops
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence commit of task-desk-update-registra-las-reglas-propias-del-desk
+# Closeout evidence tests of task-closeout-commit-se-niega-con-preguntas-abiertas
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked commit: 18e6abe8ccd9cae57418893c2d4a0032f60ca846
+closeout verify checked tests: tests/deskops/test_cierre_con_preguntas.py, tests/deskops/test_cierre_con_preguntas.py
 
 ## Disposition
 
