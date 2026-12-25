@@ -131,7 +131,8 @@ def _as_repo_path(root: Path, ref: str) -> Path:
 
 
 def _looks_like_test(ref: str, name: str) -> bool:
-    return "/tests/" in f"/{ref.lstrip('./')}" or name.startswith("test_") or name.endswith(_TEST_SUFFIXES)
+    path = f"/{ref.lstrip('./')}"
+    return "/tests/" in path or "/test/" in path or name.startswith("test_") or name.endswith(_TEST_SUFFIXES)
 
 
 _REPO_PATH = re.compile(r"^(?P<repo>[A-Za-z][\w.-]*):(?P<path>[^/:][^:]*)$")
@@ -160,7 +161,9 @@ def _is_materialization_ref(root: Path, ref: str) -> bool:
 def _tests_from_validation(scan: _EvidenceScan) -> list[str]:
     for item in scan.payload.get("validation") or []:
         for token in str(item).replace("=", " ").split():
-            if (scan.root / token).is_file() and (token.startswith("tests/") or Path(token).name.startswith("test_")):
+            if (scan.root / token).is_file() and (
+                token.startswith(("tests/", "test/")) or Path(token).name.startswith("test_")
+            ):
                 return [token]
     return []
 
