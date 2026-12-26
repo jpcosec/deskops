@@ -9,18 +9,18 @@
 (relation has-template "Original StructuredNLDoc __template__ string attached to class A." {:kind :property})
 (relation semantic-facet "Compiled semantic facet token attached to class A." {:kind :property})
 (relation ack-reason "Why the inbox note was acknowledged, recorded by `deskops message ack --reason` in `desk/retirements.jsonl`; empty when none was given." {:kind :datatype})
-(relation acknowledged-at "Timestamp for when the inbox note was acknowledged." {:kind :property})
-(relation acknowledged-by "Project identity that acknowledged the inbox note." {:kind :property})
+(relation acknowledged-at "Timestamp for when the inbox note was acknowledged." {:kind :datatype})
+(relation acknowledged-by "Project identity that acknowledged the inbox note." {:kind :datatype})
 (relation action "What the step should do." {:kind :datatype})
 (relation actor "Identity that ran or disposed of the review (deskops/identity.py)." {:kind :datatype})
 (relation advance-when "What must hold for a task to leave this ritual by `deskops advance`; when empty, `next` prints the ritual's completion instead." {:kind :datatype})
-(relation alternatives "Optional: what was considered and discarded." {:kind :property})
+(relation alternatives "Optional: what was considered and discarded." {:kind :datatype})
 (relation answer "The curated raw answer to the selected 5WH1+ question, written as one stable knowledge unit." {:kind :datatype})
 (relation answered-at "ISO 8601 timestamp of the answer; empty while open." {:kind :datatype})
 (relation answered-by "Who answered; empty while open." {:kind :datatype})
 (relation asked-by "Who asks (an agent or a person)." {:kind :datatype})
 (relation asked-to "Whom it is for; empty for whoever answers." {:kind :datatype})
-(relation atom-type "Atom type; fixed to 'atom.adr' for this model." {:kind :property})
+(relation atom-type "Atom type; fixed to 'atom.adr' for this model." {:kind :datatype})
 (relation atoms "Workflow or knowledge atoms explicitly bound to the task." {:kind :object})
 (relation author "Who wrote the comment." {:kind :datatype})
 (relation binary "Executable name or path Herdr invokes to start this runtime kind." {:kind :datatype})
@@ -38,7 +38,7 @@
 (relation content "Written description of what hangs below this path; must not be empty." {:kind :datatype})
 (relation context "The forces and the situation that made the decision necessary." {:kind :datatype})
 (relation contract-sha256 "Preflight/bundle: SHA-256 of the review input with the TaskDoc text replaced by its __contract__ digest; review status compares it instead of input_sha256. Empty on older receipts." {:kind :datatype})
-(relation conversation-ref "Optional conversation reference in the form \"<thread>/<message id>\" or just \"<thread>\" (e.g. \"#acuerdos-sldb1/1234\"); empty is not written." {:kind :property})
+(relation conversation-ref "Optional conversation reference in the form \"<thread>/<message id>\" or just \"<thread>\" (e.g. \"#acuerdos-sldb1/1234\"); empty is not written." {:kind :datatype})
 (relation created-at "ISO 8601 timestamp when the comment was written." {:kind :datatype})
 (relation current-node "Current node of the artifact in its lifecycle graph (a ritual id, or 'complete')." {:kind :property})
 (relation decided-by "Who made the decision (the owner who disposes the receipt)." {:kind :datatype})
@@ -54,10 +54,10 @@
 (relation durable "True when it outlives its task: an atom keeps it when the task closes." {:kind :datatype})
 (relation ended-at "ISO 8601 timestamp when the run ended; empty while the run is in progress." {:kind :datatype})
 (relation engine "RuntimeProfileDoc name that produced the review, or 'human'." {:kind :datatype})
-(relation exit "How the pill ends when its work closes: it flows into code, into an atom, or is deleted." {:kind :property})
+(relation exit "How the pill ends when its work closes: it flows into code, into an atom, or is deleted." {:kind :datatype})
 (relation external-ref "External reference of the run, e.g. 'scion://agent/<slug>'." {:kind :datatype})
 (relation extra-args "Static CLI arguments always appended for this runtime, independent of role fields." {:kind :datatype})
-(relation fact "Closeout evidence kind a kind 'evidence' receipt records; empty for every other kind." {:kind :property})
+(relation fact "Closeout evidence kind a kind 'evidence' receipt records; empty for every other kind." {:kind :datatype})
 (relation failure-modes "Common mistakes, drifts, or anti-patterns to avoid." {:kind :datatype})
 (relation fallback-models "Fallback models." {:kind :datatype})
 (relation fallback-models-flag "CLI flag used to pass fallback model ids; empty means unsupported." {:kind :datatype})
@@ -68,10 +68,10 @@
 (relation from-drawer "Repo-relative path of the desk/drawer/ file this task was authored from; empty when it was not." {:kind :datatype})
 (relation goal "Concrete intended result for the task." {:kind :datatype})
 (relation herdr-pane-id "Herdr pane identifier the agent ran in; empty if not recorded or the pane no longer exists." {:kind :datatype})
-(relation history "Lifecycle transitions the artifact went through, by relation type." {:kind :property})
+(relation history "Lifecycle transitions the artifact went through, by relation type." {:kind :datatype})
 (relation how "How to apply the guidance in practice." {:kind :datatype})
 (relation how-not "How not to apply the guidance or what to avoid." {:kind :datatype})
-(relation id "'artifact-<slug>'." {:kind :property})
+(relation id "'artifact-<slug>'." {:kind :datatype})
 (relation implementation-path "Suggested implementation path for completing the task." {:kind :datatype})
 (relation inherit-acceptance-context "Whether validation and done-when context should be inherited from referenced tasks." {:kind :datatype})
 (relation inherit-project-context "Inherit project context." {:kind :datatype})
@@ -80,7 +80,7 @@
 (relation input-sha256 "SHA-256 of the review input, 64 lowercase hex digits or empty." {:kind :datatype})
 (relation intent "Human-readable intent describing how the target materializes the source atoms." {:kind :datatype})
 (relation intent-at "ISO 8601 timestamp when the runtime template recorded the dispatch intent." {:kind :datatype})
-(relation kind "Inbox note type: unresolved confusion, an improvement proposal, or a system alert to the desk." {:kind :property})
+(relation kind "Inbox note type: unresolved confusion, an improvement proposal, or a system alert to the desk." {:kind :datatype})
 (relation last-run "ISO 8601 time it was last generated; empty if it never ran." {:kind :datatype})
 (relation limits-exceeded-reason "max_turns or max_duration when the run stopped with limits_exceeded (read from the agent's [LIMITS_EXCEEDED] log line); empty if not applicable or not recorded." {:kind :datatype})
 (relation model "Primary model ID." {:kind :datatype})
@@ -95,7 +95,7 @@
 (relation owns-paths "Globs relative to the ecosystem root of the paths this repository owns." {:kind :datatype})
 (relation owns-topics "Topics this repository owns (answers `deskops owner <topic>`)." {:kind :datatype})
 (relation partial-supersedes "Ids of the ADRs this one replaces only in a section; each stays 'accepted'." {:kind :object})
-(relation path "Repo path of the artifact, or 'repo-<name>:<path>' in another repo." {:kind :property})
+(relation path "Repo path of the artifact, or 'repo-<name>:<path>' in another repo." {:kind :datatype})
 (relation pending "What is left; 'Nada' if nothing." {:kind :datatype})
 (relation phase "DAG phase id this task belongs to, as declared by the Board; empty when it belongs to none. Edited with 'deskops edit task'; there is no phase command." {:kind :datatype})
 (relation phases "DAG phase definitions: id and integration. A task names its phase in its own `phase` field; `Phase.tasks` is still read for boards declared before that field existed." {:kind :property})
@@ -104,7 +104,7 @@
 (relation pr "PR number on the forge." {:kind :datatype})
 (relation preconditions "Conditions that must hold before running the ritual." {:kind :datatype})
 (relation producer "Who generates it: agent:<id>, human:<id>, or the command." {:kind :datatype})
-(relation provenance "Optional URL or path to the authoritative source of this atom's knowledge. Used for traceability and provenance tracking." {:kind :property})
+(relation provenance "Optional URL or path to the authoritative source of this atom's knowledge. Used for traceability and provenance tracking." {:kind :datatype})
 (relation purpose "Why this board exists and what it indexes." {:kind :datatype})
 (relation quote "The selected text the comment points at; empty for the whole task." {:kind :datatype})
 (relation reason "Why the verdict was reached; required when accepted or rejected." {:kind :datatype})
@@ -116,7 +116,7 @@
 (relation role-id "RoleDoc identifier that was dispatched for this run." {:kind :object})
 (relation run-dir "Run evidence directory under runs/, relative to the project root." {:kind :datatype})
 (relation scope "What area or workspace this board routes." {:kind :datatype})
-(relation sender-project "Project that sent the inbox message, resolved from the repo registry when possible." {:kind :property})
+(relation sender-project "Project that sent the inbox message, resolved from the repo registry when possible." {:kind :datatype})
 (relation session "Task, run or assignment it was generated for; empty if none." {:kind :datatype})
 (relation session-flag "CLI flag used to pass the session/transcript file path; empty means this runtime has no resumable session concept." {:kind :datatype})
 (relation session-path "Path to the session/transcript file produced by the runtime, relative to the project root." {:kind :datatype})
@@ -124,21 +124,21 @@
 (relation source-atoms "Source atom identifiers that this materialization contract derives from." {:kind :datatype})
 (relation sources "What it is generated from." {:kind :datatype})
 (relation started-at "ISO 8601 timestamp when the run started." {:kind :datatype})
-(relation status "'accepted' while in force; 'superseded' once an accepted ADR replaces it in full." {:kind :property})
+(relation status "'accepted' while in force; 'superseded' once an accepted ADR replaces it in full." {:kind :datatype})
 (relation steps "Ordered prose steps to execute as part of the ritual; not document references." {:kind :datatype})
 (relation subject "Document anchor 'doc:st/<Model>/<id>' (optionally pinned with @sha256:<hash>); empty for reviews of plan nodes." {:kind :object})
 (relation subject-ref "Plan-node reference '<plan>/dag.yaml#node:<ID>'; empty when subject names a document." {:kind :datatype})
-(relation summary "What it says or is for." {:kind :property})
-(relation superseded-section "With partial_supersedes: the section of the earlier ADR this one replaces." {:kind :property})
+(relation summary "What it says or is for." {:kind :datatype})
+(relation superseded-section "With partial_supersedes: the section of the earlier ADR this one replaces." {:kind :datatype})
 (relation supersedes "Ids of the ADRs this one replaces in full; each becomes 'superseded'." {:kind :object})
-(relation system-prompt "Optional fixed system prompt text this profile carries (e.g. the isolated reviewer role); empty means the role provides the text." {:kind :property})
+(relation system-prompt "Optional fixed system prompt text this profile carries (e.g. the isolated reviewer role); empty means the role provides the text." {:kind :datatype})
 (relation system-prompt-delivery "How the system prompt text reaches the flag: 'inline' passes it directly as the flag value, 'file' writes it to a session-scoped file and passes the file path." {:kind :datatype})
 (relation system-prompt-flag "CLI flag used to append or override the system prompt; empty means unsupported." {:kind :datatype})
 (relation system-prompt-mode "System prompt mode." {:kind :datatype})
-(relation tags "Namespaced semantic tags used for retrieval and grouping, each in the form namespace:value (e.g. system:deskops, topic:templates). Tags do not encode lifecycle, relations, evidence, or materialization." {:kind :property})
+(relation tags "Namespaced semantic tags used for retrieval and grouping, each in the form namespace:value (e.g. system:deskops, topic:templates). Tags do not encode lifecycle, relations, evidence, or materialization." {:kind :datatype})
 (relation target-identity "Stable target node id or path that this materialization contract must resolve to." {:kind :datatype})
 (relation target-kind "Kind of artifact or surface targeted by this materialization contract." {:kind :datatype})
-(relation target-project "Project the inbox note targets, resolved from the shared desk identity contract." {:kind :property})
+(relation target-project "Project the inbox note targets, resolved from the shared desk identity contract." {:kind :datatype})
 (relation task "Id of the task the comment is about." {:kind :datatype})
 (relation task-id "TaskDoc identifier this run executed against." {:kind :object})
 (relation task-type "Workflow task type such as design, implementation, test, reflection, or closeout." {:kind :datatype})
@@ -149,16 +149,16 @@
 (relation tools-flag "CLI flag used to pass the tool allowlist; empty means unsupported." {:kind :datatype})
 (relation tools-join "How multiple tool values are combined for tools_flag: 'comma', 'space', or 'repeat'." {:kind :datatype})
 (relation trigger "When the ritual should be started." {:kind :datatype})
-(relation typed-as "Model:id of the document this protoatom was typed into; when set, the protoatom is a redirect stub." {:kind :property})
+(relation typed-as "Model:id of the document this protoatom was typed into; when set, the protoatom is a redirect stub." {:kind :datatype})
 (relation unsupported-role-fields "RoleDoc field names this runtime cannot honor; used to warn instead of silently dropping role settings." {:kind :datatype})
 (relation validation "Validation commands or checks expected for this materialization contract." {:kind :datatype})
 (relation value "What the closeout producer verified (kind 'evidence'): sorted items joined by newlines." {:kind :datatype})
-(relation verdict "Review verdict: pending, accepted, rejected, or incomplete." {:kind :property})
+(relation verdict "Review verdict: pending, accepted, rejected, or incomplete." {:kind :datatype})
 (relation what "What the pill defines or clarifies." {:kind :datatype})
 (relation when "When this pill should be applied." {:kind :datatype})
 (relation where "Where this pill applies, either as general scope or as references to existing code or docs." {:kind :datatype})
-(relation why "Why this context matters for implementation or refactoring." {:kind :property})
-(relation work "The work this pill belongs to: a task id (task-...) or a drawer plan path under desk/drawer/plans/. Required for new pills; older pills may lack it." {:kind :property})
+(relation why "Why this context matters for implementation or refactoring." {:kind :datatype})
+(relation work "The work this pill belongs to: a task id (task-...) or a drawer plan path under desk/drawer/plans/. Required for new pills; older pills may lack it." {:kind :datatype})
 
 ;; Class hierarchy
 (rdf/type deskops.onto/ArtifactDoc rdfs/Class)
@@ -336,33 +336,33 @@
 (sh/NodeShape deskops.onto/AtomDocShape
   {sh/targetClass deskops.onto/AtomDoc
    sh/property [{sh/path deskops.onto/answer sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/conversation-ref sh/maxCount 1}
+                {sh/path deskops.onto/conversation-ref sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/five-wh-one-plus sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string sh/in ["for_whom" "how" "how_not" "what" "when" "where" "why"]}
                 {sh/path deskops.onto/id sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
-                {sh/path deskops.onto/provenance sh/maxCount 1}
-                {sh/path deskops.onto/tags}
+                {sh/path deskops.onto/provenance sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/tags sh/datatype xsd/string}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/AtomAdrDocShape
   {sh/targetClass deskops.onto/AtomAdrDoc
-   sh/property [{sh/path deskops.onto/alternatives sh/maxCount 1}
+   sh/property [{sh/path deskops.onto/alternatives sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/answer sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/atom-type sh/maxCount 1 sh/in ["atom.adr"]}
+                {sh/path deskops.onto/atom-type sh/maxCount 1 sh/datatype xsd/string sh/in ["atom.adr"]}
                 {sh/path deskops.onto/consequences sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/context sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/conversation-ref sh/maxCount 1}
+                {sh/path deskops.onto/conversation-ref sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/decided-by sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/decided-on sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/five-wh-one-plus sh/maxCount 1 sh/datatype xsd/string sh/in ["for_whom" "how" "how_not" "what" "when" "where" "why"]}
                 {sh/path deskops.onto/id sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/partial-supersedes sh/class deskops.onto/AtomAdrDoc}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
-                {sh/path deskops.onto/provenance sh/maxCount 1}
+                {sh/path deskops.onto/provenance sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/references sh/datatype xsd/string}
-                {sh/path deskops.onto/status sh/maxCount 1 sh/in ["accepted" "superseded"]}
-                {sh/path deskops.onto/superseded-section sh/maxCount 1}
+                {sh/path deskops.onto/status sh/maxCount 1 sh/datatype xsd/string sh/in ["accepted" "superseded"]}
+                {sh/path deskops.onto/superseded-section sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/supersedes sh/class deskops.onto/AtomAdrDoc}
-                {sh/path deskops.onto/tags}
+                {sh/path deskops.onto/tags sh/datatype xsd/string}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/PrimitiveDocShape
   {sh/targetClass deskops.onto/PrimitiveDoc
@@ -406,7 +406,7 @@
                 {sh/path deskops.onto/quote sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/resolved-at sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/resolved-by sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/status sh/maxCount 1 sh/in ["open" "resolved"]}
+                {sh/path deskops.onto/status sh/maxCount 1 sh/datatype xsd/string sh/in ["open" "resolved"]}
                 {sh/path deskops.onto/task sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/CrossroadDocShape
@@ -422,15 +422,15 @@
 (sh/NodeShape deskops.onto/InboxNoteDocShape
   {sh/targetClass deskops.onto/InboxNoteDoc
    sh/property [{sh/path deskops.onto/ack-reason sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/acknowledged-at sh/maxCount 1}
-                {sh/path deskops.onto/acknowledged-by sh/maxCount 1}
+                {sh/path deskops.onto/acknowledged-at sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/acknowledged-by sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/body sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/conversation-ref sh/maxCount 1}
+                {sh/path deskops.onto/conversation-ref sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/created-at sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/kind sh/minCount 1 sh/maxCount 1 sh/in ["alert" "suggestion" "unclear"]}
-                {sh/path deskops.onto/sender-project sh/maxCount 1}
-                {sh/path deskops.onto/status sh/minCount 1 sh/maxCount 1 sh/in ["open"]}
-                {sh/path deskops.onto/target-project sh/maxCount 1}
+                {sh/path deskops.onto/kind sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string sh/in ["alert" "suggestion" "unclear"]}
+                {sh/path deskops.onto/sender-project sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/status sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string sh/in ["open"]}
+                {sh/path deskops.onto/target-project sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/LightDecisionDocShape
   {sh/targetClass deskops.onto/LightDecisionDoc
@@ -446,9 +446,9 @@
   {sh/targetClass deskops.onto/MaterializationContractDoc
    sh/property [{sh/path deskops.onto/id sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/intent sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/provenance sh/maxCount 1}
+                {sh/path deskops.onto/provenance sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/source-atoms sh/datatype xsd/string}
-                {sh/path deskops.onto/tags}
+                {sh/path deskops.onto/tags sh/datatype xsd/string}
                 {sh/path deskops.onto/target-identity sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/target-kind sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
@@ -468,30 +468,30 @@
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/PillDocShape
   {sh/targetClass deskops.onto/PillDoc
-   sh/property [{sh/path deskops.onto/current-node sh/maxCount 1}
-                {sh/path deskops.onto/exit sh/maxCount 1 sh/in ["atom" "code" "delete"]}
-                {sh/path deskops.onto/history sh/maxCount 1}
+   sh/property [{sh/path deskops.onto/current-node sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/exit sh/maxCount 1 sh/datatype xsd/string sh/in ["atom" "code" "delete"]}
+                {sh/path deskops.onto/history sh/datatype xsd/string}
                 {sh/path deskops.onto/how sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/how-not sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/id sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/pointers sh/datatype xsd/string}
-                {sh/path deskops.onto/status sh/maxCount 1}
-                {sh/path deskops.onto/summary sh/maxCount 1}
+                {sh/path deskops.onto/status sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/summary sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/tags sh/datatype xsd/string}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/what sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/when sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/where sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/why sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/work sh/maxCount 1}]})
+                {sh/path deskops.onto/work sh/maxCount 1 sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/ProtoAtomDocShape
   {sh/targetClass deskops.onto/ProtoAtomDoc
    sh/property [{sh/path deskops.onto/content sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/id sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/provenance sh/maxCount 1}
-                {sh/path deskops.onto/tags}
+                {sh/path deskops.onto/provenance sh/maxCount 1 sh/datatype xsd/string}
+                {sh/path deskops.onto/tags sh/datatype xsd/string}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/typed-as sh/maxCount 1}]})
+                {sh/path deskops.onto/typed-as sh/maxCount 1 sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/QuestionDocShape
   {sh/targetClass deskops.onto/QuestionDoc
    sh/property [{sh/path deskops.onto/answer sh/maxCount 1 sh/datatype xsd/string}
@@ -502,17 +502,17 @@
                 {sh/path deskops.onto/created-at sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/id sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/options sh/datatype xsd/string}
-                {sh/path deskops.onto/status sh/maxCount 1 sh/in ["answered" "open"]}
+                {sh/path deskops.onto/status sh/maxCount 1 sh/datatype xsd/string sh/in ["answered" "open"]}
                 {sh/path deskops.onto/task sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/RepositoryDocShape
   {sh/targetClass deskops.onto/RepositoryDoc
    sh/property [{sh/path deskops.onto/description sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/id sh/maxCount 1}
+                {sh/path deskops.onto/id sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/name sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/owns-paths sh/datatype xsd/string}
                 {sh/path deskops.onto/owns-topics sh/datatype xsd/string}
-                {sh/path deskops.onto/path sh/maxCount 1}
+                {sh/path deskops.onto/path sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/status sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/tags sh/datatype xsd/string}]})
 (sh/NodeShape deskops.onto/ReviewDocShape
@@ -524,10 +524,10 @@
                 {sh/path deskops.onto/disposed-by sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/disposition sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/engine sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/fact sh/maxCount 1 sh/in ["" "atom" "commit" "document" "external" "materialization" "tests"]}
+                {sh/path deskops.onto/fact sh/maxCount 1 sh/datatype xsd/string sh/in ["" "atom" "commit" "document" "external" "materialization" "tests"]}
                 {sh/path deskops.onto/id sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/input-sha256 sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/kind sh/minCount 1 sh/maxCount 1 sh/in ["bundle" "doc" "evidence" "goldens" "node" "owner" "preflight" "reproduction"]}
+                {sh/path deskops.onto/kind sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string sh/in ["bundle" "doc" "evidence" "goldens" "node" "owner" "preflight" "reproduction"]}
                 {sh/path deskops.onto/output-sha256 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/reason sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/run-dir sh/maxCount 1 sh/datatype xsd/string}
@@ -537,7 +537,7 @@
                 {sh/path deskops.onto/tags sh/datatype xsd/string}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/value sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/verdict sh/maxCount 1 sh/in ["accepted" "incomplete" "pending" "rejected"]}]})
+                {sh/path deskops.onto/verdict sh/maxCount 1 sh/datatype xsd/string sh/in ["accepted" "incomplete" "pending" "rejected"]}]})
 (sh/NodeShape deskops.onto/RitualDocShape
   {sh/targetClass deskops.onto/RitualDoc
    sh/property [{sh/path deskops.onto/advance-when sh/datatype xsd/string}
@@ -604,7 +604,7 @@
                 {sh/path deskops.onto/session-flag sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/status sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/summary sh/maxCount 1 sh/datatype xsd/string}
-                {sh/path deskops.onto/system-prompt sh/maxCount 1}
+                {sh/path deskops.onto/system-prompt sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/system-prompt-delivery sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/system-prompt-flag sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/tags sh/datatype xsd/string}
@@ -645,4 +645,4 @@
                 {sh/path deskops.onto/task-type sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}
                 {sh/path deskops.onto/validation sh/datatype xsd/string}
-                {sh/path deskops.onto/why sh/maxCount 1}]})
+                {sh/path deskops.onto/why sh/maxCount 1 sh/datatype xsd/string}]})
