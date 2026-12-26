@@ -774,26 +774,6 @@ include:
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-1
   - path: desk/reviews/task-c5-el-conocimiento-pasa-a-specir-repo-por-repo/preflight-2.md
     name: review-task-c5-el-conocimiento-pasa-a-specir-repo-por-repo-preflight-2
-  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/preflight-1.md
-    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-preflight-1
-  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/bundle-1.md
-    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-bundle-1
-  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/preflight-2.md
-    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-preflight-2
-  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/bundle-2.md
-    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-bundle-2
-  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/preflight-3.md
-    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-preflight-3
-  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/bundle-3.md
-    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-bundle-3
-  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-tests-1.md
-    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-tests-1
-  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-commit-1.md
-    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-commit-1
-  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-atom-1.md
-    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-atom-1
-  - path: desk/reviews/task-closeout-commit-se-niega-con-preguntas-abiertas/evidence-materialization-1.md
-    name: review-task-closeout-commit-se-niega-con-preguntas-abiertas-evidence-materialization-1
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
@@ -1211,9 +1191,6 @@ include:
   glob: desk/PRS/pr-*.md
 - model: ArtifactDoc
   glob: desk/artifacts/artifact-*.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-las-declaraciones-de-kimun-de-deskops-salen-de-los-modelos-y-leen-el-desk-actual.md
 graph_backend: networkx
 policy: {}
 seeds:
