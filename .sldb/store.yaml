@@ -1211,6 +1211,9 @@ include:
   glob: desk/PRS/pr-*.md
 - model: ArtifactDoc
   glob: desk/artifacts/artifact-*.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-las-declaraciones-de-kimun-de-deskops-salen-de-los-modelos-y-leen-el-desk-actual.md
 graph_backend: networkx
 policy: {}
 seeds:
