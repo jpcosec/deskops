@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-18T01:56:07Z'
+  at: '2026-12-26T00:50:34Z'
   authority: generated
   via: save_document_payload
 # review-<task>-<kind>-<n>
@@ -26,14 +26,13 @@ input_sha256: ''
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
-verdict: pending
-reason: 'Recibo del dueño pendiente: ADR del 2026-11-25 cargado desde su documento;
-  lo dispone JP.'
+verdict: accepted
+reason: 'JP, 25-12: decidido el 26-11; pidio registrar su aprobacion'
 # ISO 8601 timestamp
 created_at: '2026-11-26T03:00:39.495736+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: ''
-disposed_by: ''
+disposed_at: '2026-12-26T00:50:32+00:00'
+disposed_by: JP
 # e.g. system:deskops
 tags: []
 ---
@@ -49,3 +48,5 @@ owner receipt recorded by deskops; evidence: (none)
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
+
+Verdict accepted: JP, 25-12: decidido el 26-11; pidio registrar su aprobacion; disposed_by JP
